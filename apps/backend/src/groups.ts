@@ -51,7 +51,7 @@ export const groups = new Hono<Env>()
 	// With member ids, so the edit dialog needs no extra request.
 	.get("/", async (c) => {
 		const userId = c.get("user").id;
-		const [rows, members] = await Promise.all([
+		const [rows, members, [adminChat]] = await Promise.all([
 			db
 				.select({
 					id: agentGroup.id,
@@ -77,6 +77,11 @@ export const groups = new Hono<Env>()
 					and(eq(chat.id, groupMember.chatId), eq(chat.userId, userId)),
 				)
 				.where(eq(groupMember.userId, userId)),
+			// The Admin leads every group: its face goes first.
+			db
+				.select({ id: chat.id })
+				.from(chat)
+				.where(and(eq(chat.userId, userId), eq(chat.admin, true))),
 		]);
 		return c.json(
 			{
@@ -84,6 +89,7 @@ export const groups = new Hono<Env>()
 					const inGroup = members.filter((m) => m.groupId === g.id);
 					return {
 						...g,
+						admin: adminChat?.id ?? null,
 						members: inGroup.map((m) => m.chatId),
 						// No reply yet: the line under the name lists who is in it.
 						status:

@@ -142,12 +142,12 @@ export function ModelPicker({
 						size="sm"
 						variant="outline"
 						aria-label={`Model: ${m.name}${e ? `, reasoning: ${effortNames[e]}` : ""}`}
-						className="min-w-0"
+						className="min-w-0 shrink"
 					/>
 				}
 			>
 				<ProviderLogo provider={m.provider} />
-				<span className="max-w-24 truncate sm:max-w-40">{m.name}</span>
+				<span className="min-w-0 truncate sm:max-w-40">{m.name}</span>
 				{e && (
 					<span className="hidden text-muted-foreground sm:inline">
 						{effortNames[e]}
@@ -318,7 +318,7 @@ export function ModePicker({ value, onChange }: PickerProps) {
 			>
 				<Icon />
 				<span className="hidden sm:inline">{current.name}</span>
-				<ChevronDownIcon />
+				<ChevronDownIcon className="hidden sm:block" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" side="top" className="w-36">
 				<Glide items="[role^=menuitem]" />
@@ -477,7 +477,7 @@ export function ImagePicker({ value, onChange }: PickerProps) {
 				<span className="hidden max-w-32 truncate sm:inline">
 					{current?.name ?? value.split("/").pop()}
 				</span>
-				<ChevronDownIcon />
+				<ChevronDownIcon className="hidden sm:block" />
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"

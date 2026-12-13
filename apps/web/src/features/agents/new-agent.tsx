@@ -26,7 +26,8 @@ export function NewAgentButton() {
 
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
-			if (e.key.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey)) return;
+			// Autofill fires keydown events with no key.
+			if (e.key?.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey)) return;
 			e.preventDefault();
 			setOpens((n) => n + 1);
 			setOpen(true);

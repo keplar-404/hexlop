@@ -16,6 +16,7 @@ import {
 	FieldGroup,
 	FieldLabel,
 } from "@/components/ui/field";
+import { glideSurface } from "@/components/ui/glide";
 import { api } from "@/lib/api";
 import { closePanelTab, openPanelTab } from "@/lib/chat-ui";
 import { refreshRoutines, useRoutine } from "./data";
@@ -161,7 +162,7 @@ export function RoutineStartCard() {
 			type="button"
 			data-glide-item
 			onClick={() => openPanelTab("routine")}
-			className="flex w-full items-center gap-4 rounded-xl border bg-card px-5 py-4 text-left text-card-foreground transition-colors hover:bg-accent"
+			className={`flex w-full items-center gap-4 rounded-xl border px-5 py-4 text-left text-card-foreground hover:opacity-100 ${glideSurface}`}
 		>
 			<span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
 				<ClockIcon className="size-4" aria-hidden />

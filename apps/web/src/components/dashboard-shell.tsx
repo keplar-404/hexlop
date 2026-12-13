@@ -26,7 +26,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 	const [open, setOpen] = useState(false);
 	const [opened, setOpened] = useState(false);
 	if (open && !opened) setOpened(true);
-	const isMobile = useIsMobile();
+	const isMobile = useIsMobile(1280); // below laptop width there is no room for three columns: use the sheet
 	const [mobileOpen, setMobileOpen] = useState(false);
 	useEffect(() => {
 		if (isMobile) panel.current?.collapse();
@@ -35,13 +35,13 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 	useEffect(() => {
 		if (computerBusy) openPanelTab("computer");
 		if (computerBusy && !isMobile && panel.current?.isCollapsed())
-			panel.current.resize("40%");
+			panel.current.resize("36%");
 	}, [computerBusy, isMobile, panel]);
 	const viewFile = useViewFile();
 	useEffect(() => {
 		if (!viewFile) return;
 		if (isMobile) return setMobileOpen(true);
-		if (panel.current?.isCollapsed()) panel.current.resize("40%");
+		if (panel.current?.isCollapsed()) panel.current.resize("36%");
 		// onResize can miss a resize made right after load, leaving the panel empty.
 		setOpen(true);
 	}, [viewFile, isMobile, panel]);
@@ -91,7 +91,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 					collapsedSize="0%"
 					defaultSize="0%"
 					minSize="30%"
-					maxSize="60%"
+					maxSize="36%"
 					onResize={(size) => setOpen(size.asPercentage > 0)}
 				>
 					<aside aria-label="Side panel" className="h-full">

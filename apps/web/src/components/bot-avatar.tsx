@@ -3,7 +3,7 @@
 import type { AvatarDefinition } from "@repo/shared/avatar";
 import type { AvatarState } from "open-bot-avatar";
 import type { MountedAvatar } from "open-bot-avatar/dom";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { stillUrl, useAvatar, useChatAvatarRef } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +45,17 @@ const useCursorAway = () =>
 		() => cursorAway,
 		() => true,
 	);
+
+// A click makes a face happy for a moment: spread the handlers on a wrapper.
+export function usePetted() {
+	const [petted, setPetted] = useState(false);
+	useEffect(() => {
+		if (!petted) return;
+		const t = setTimeout(() => setPetted(false), 2000);
+		return () => clearTimeout(t);
+	}, [petted]);
+	return [petted, { onPointerDown: () => setPetted(true) }] as const;
+}
 
 export function AvatarView({
 	look,
@@ -188,7 +199,8 @@ export function Crown({ className }: { className?: string }) {
 	);
 }
 
-// A group's face: up to three member faces, overlapping side by side.
+// A group's face: up to three member faces side by side, each later one in front, like stacked coins.
+// The outline is the background color (--stack-bg), so overlapping faces never blend into one shape.
 export function GroupStack({
 	members,
 	size = 30,
@@ -197,17 +209,23 @@ export function GroupStack({
 	size?: number;
 }) {
 	const shown = members.slice(0, 3);
+	const w = Math.max(1.5, size / 20);
+	const c = "var(--stack-bg, var(--sidebar))";
 	return (
 		<span
 			className="k4-stack flex shrink-0 items-end"
-			// Room for three faces: names line up whatever the member count.
-			style={{ height: size + 4, width: size * 2.24 }}
+			style={{ height: size + 4 }}
 		>
 			{shown.map((id, i) => (
 				<span
 					key={id}
-					className="rounded-full"
-					style={{ marginLeft: i ? -size * 0.38 : 0, zIndex: shown.length - i }}
+					style={{
+						marginLeft: i ? -size * 0.3 : 0,
+						zIndex: i,
+						filter: i
+							? `drop-shadow(${w}px 0 0 ${c}) drop-shadow(-${w}px 0 0 ${c}) drop-shadow(0 ${w}px 0 ${c}) drop-shadow(0 -${w}px 0 ${c})`
+							: undefined,
+					}}
 				>
 					<Member id={id} size={size} />
 				</span>

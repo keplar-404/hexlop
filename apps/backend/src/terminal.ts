@@ -1,7 +1,8 @@
 // Token comes in the first message, never the URL (keeps it out of logs).
 import { userFromBearer } from "@repo/shared/auth";
-import { IDLE_MS, userDesktop } from "@repo/shared/computer";
+import { IDLE_MS } from "@repo/shared/computer";
 import { overLimit } from "@repo/shared/rate-limit";
+import { terminalComputer } from "@repo/shared/terminal";
 import { Hono } from "hono";
 import { upgradeWebSocket } from "hono/bun";
 import type { WSContext } from "hono/ws";
@@ -27,7 +28,8 @@ async function open(hello: string, ws: WSContext) {
 	const user = await userFromBearer(`Bearer ${parsed.token}`);
 	if (!user || (await overLimit(db, `terminal:${user.id}`, 10, 60_000)))
 		return null;
-	const { sbx } = await userDesktop(db, user.id);
+	// Also reboots a computer shut down from inside (`poweroff`).
+	const sbx = await terminalComputer(db, user.id);
 	const pty = await sbx.pty.create({
 		cols: parsed.cols,
 		rows: parsed.rows,
@@ -73,7 +75,10 @@ export const terminal = new Hono().get(
 						? e.data
 						: new TextDecoder().decode(e.data as ArrayBuffer);
 				if (!pty) {
-					pty = open(text, ws).catch(() => null);
+					pty = open(text, ws).catch((error) => {
+						console.error("terminal open failed", error);
+						return null;
+					});
 					pty.then((p) => p ?? ws.close(1008, "Unauthorized"));
 					return;
 				}

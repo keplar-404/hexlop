@@ -26,7 +26,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BotAvatar } from "@/components/bot-avatar";
+import { BotAvatar, GroupStack } from "@/components/bot-avatar";
 import { MessagesSkeleton } from "@/components/chat/chat-skeleton";
 import { ChatStats } from "@/components/chat/chat-stats";
 import {
@@ -81,6 +81,7 @@ import {
 	MessageScrollerViewport,
 	useMessageScrollerScrollable,
 } from "@/components/ui/message-scroller";
+import { useGroups } from "@/features/groups/data";
 import { api, notifyAttention, notifyChatsChanged } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 import { ChatFace, useChatAvatarRef } from "@/lib/avatar";
@@ -278,6 +279,7 @@ export function Chat({
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const marksRef = useRef<HTMLDivElement>(null);
 	const [sweep, setSweep] = useState(0);
+	const group = useGroups()?.find((g) => g.id === chatIdRef.current);
 	const [upload, setUpload] = useState<{
 		name: string;
 		type?: string;
@@ -403,7 +405,8 @@ export function Chat({
 			}
 			if (!RUNNING.has(p.state)) continue;
 			if (p.name.startsWith("profile__")) savingMemory = true;
-			if (computer) usingComputer = true;
+			// Turning it off isn't using it: busy would wake the computer.
+			if (computer && p.name !== "power_off_computer") usingComputer = true;
 			if (p.name === "ask_question") asking = true;
 		}
 	if (asking && usedComputer) usingComputer = true;
@@ -562,14 +565,25 @@ export function Chat({
 						) : empty ? (
 							<Empty className="h-full">
 								<EmptyHeader>
-									<EmptyMedia>
-										<BotAvatar
-											chatId={chatIdRef.current ?? "new"}
-											avatar={avatarRef}
-											size={88}
-											live
-											label="Your agent"
-										/>
+									<EmptyMedia className="[--stack-bg:var(--background)]">
+										{group ? (
+											<GroupStack
+												members={
+													group.admin
+														? [group.admin, ...group.members]
+														: group.members
+												}
+												size={72}
+											/>
+										) : (
+											<BotAvatar
+												chatId={chatIdRef.current ?? "new"}
+												avatar={avatarRef}
+												size={88}
+												live
+												label="Your agent"
+											/>
+										)}
 									</EmptyMedia>
 									<EmptyTitle>What should we do?</EmptyTitle>
 									<EmptyDescription>
@@ -671,7 +685,7 @@ export function Chat({
 									key={sweep}
 									data-sweep
 									aria-hidden
-									className="pointer-events-none absolute inset-0 -z-10 animate-[sweep_900ms_cubic-bezier(0.16,1,0.3,1)_both] bg-[linear-gradient(90deg,transparent,oklch(0.72_0.19_25/0.6),oklch(0.8_0.17_85/0.6),oklch(0.75_0.18_150/0.6),oklch(0.7_0.15_240/0.6),oklch(0.65_0.2_300/0.6),transparent)]"
+									className="pointer-events-none absolute inset-0 -z-10 animate-[sweep_1500ms_cubic-bezier(0.16,1,0.3,1)_both] bg-[linear-gradient(90deg,transparent,var(--primary),var(--chart-2),var(--chart-3),var(--chart-2),var(--primary),transparent)]"
 								/>
 							)}
 							{(upload || menu.chipList) && (
@@ -740,7 +754,7 @@ export function Chat({
 								<div
 									ref={marksRef}
 									aria-hidden
-									className="pointer-events-none absolute inset-0 overflow-hidden px-2.5 py-2 text-base break-words whitespace-pre-wrap text-transparent md:text-sm"
+									className="pointer-events-none absolute inset-0 overflow-hidden px-3 pt-3 pb-2 text-base break-words whitespace-pre-wrap text-transparent md:text-sm"
 								>
 									{withCommands(
 										`${input}
@@ -766,7 +780,7 @@ export function Chat({
 									aria-label="Message"
 									aria-expanded={menu.open}
 									disabled={resuming}
-									className="relative max-h-40 min-h-14 text-base md:text-sm"
+									className="relative max-h-40 min-h-14 px-3 pt-3 placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap text-base md:text-sm"
 									onScroll={(e) => {
 										if (marksRef.current)
 											marksRef.current.scrollTop = e.currentTarget.scrollTop;
@@ -784,7 +798,10 @@ export function Chat({
 									}}
 								/>
 							</div>
-							<InputGroupAddon align="block-end" className="pt-1">
+							<InputGroupAddon
+								align="block-end"
+								className="flex-nowrap px-3 pt-1 pb-3"
+							>
 								<input
 									ref={fileRef}
 									type="file"
@@ -802,7 +819,7 @@ export function Chat({
 									aria-label="Add files, web search and apps"
 									aria-expanded={menu.plus}
 									disabled={upload?.state === "uploading"}
-									className="rounded-lg transition-transform active:scale-95"
+									className="-ml-2 rounded-lg transition-transform active:scale-95"
 									onClick={menu.togglePlus}
 								>
 									<PlusIcon
@@ -813,45 +830,6 @@ export function Chat({
 										}
 									/>
 								</InputGroupButton>
-								{voice.supported && (
-									<InputGroupButton
-										type="button"
-										size="icon-sm"
-										variant={voice.state === "recording" ? "default" : "ghost"}
-										aria-pressed={voice.state === "recording"}
-										disabled={voice.state === "working"}
-										aria-label={
-											voice.state === "recording"
-												? "Stop and type what I said"
-												: "Voice typing"
-										}
-										title={
-											voice.state === "recording"
-												? "Stop and type what I said"
-												: "Voice typing"
-										}
-										onClick={voice.toggle}
-									>
-										{voice.state === "working" ? (
-											<LoaderCircleIcon className="animate-spin" />
-										) : voice.state === "recording" ? (
-											<span
-												aria-hidden
-												className="flex h-3.5 items-center gap-0.5"
-											>
-												{[0, 150, 300].map((d) => (
-													<span
-														key={d}
-														className="h-full w-0.5 animate-[eq-bounce_900ms_ease-in-out_infinite] rounded-full bg-current"
-														style={{ animationDelay: `${d}ms` }}
-													/>
-												))}
-											</span>
-										) : (
-											<MicIcon />
-										)}
-									</InputGroupButton>
-								)}
 								<ModelPicker
 									model={model}
 									effort={effort}
@@ -868,33 +846,77 @@ export function Chat({
 								)}
 								<ImagePicker value={image} onChange={setImage} />
 								<ModePicker value={mode} onChange={setMode} />
-								{running && !input.trim() ? (
-									<InputGroupButton
-										type="button"
-										size="icon-sm"
-										variant="default"
-										className="ml-auto rounded-lg transition-transform active:scale-95"
-										onClick={() => void agent.cancel()}
-									>
-										<SquareIcon />
-										<span className="sr-only">Stop</span>
-									</InputGroupButton>
-								) : (
-									<InputGroupButton
-										type="submit"
-										size="icon-sm"
-										variant="default"
-										className="ml-auto rounded-lg transition-transform enabled:active:scale-95"
-										disabled={!input.trim() || resuming || !!pending}
-									>
-										{pending ? (
-											<LoaderCircleIcon className="animate-spin" />
-										) : (
-											<ArrowUpIcon />
-										)}
-										<span className="sr-only">{pending ?? "Send"}</span>
-									</InputGroupButton>
-								)}
+								<div className="ml-auto flex shrink-0 items-center gap-1">
+									{voice.supported && (
+										<InputGroupButton
+											type="button"
+											size="icon-sm"
+											variant={
+												voice.state === "recording" ? "default" : "ghost"
+											}
+											className="size-7 rounded-lg"
+											aria-pressed={voice.state === "recording"}
+											disabled={voice.state === "working"}
+											aria-label={
+												voice.state === "recording"
+													? "Stop and type what I said"
+													: "Voice typing"
+											}
+											title={
+												voice.state === "recording"
+													? "Stop and type what I said"
+													: "Voice typing"
+											}
+											onClick={voice.toggle}
+										>
+											{voice.state === "working" ? (
+												<LoaderCircleIcon className="animate-spin" />
+											) : voice.state === "recording" ? (
+												<span
+													aria-hidden
+													className="flex h-3.5 items-center gap-0.5"
+												>
+													{[0, 150, 300].map((d) => (
+														<span
+															key={d}
+															className="h-full w-0.5 animate-[eq-bounce_900ms_ease-in-out_infinite] rounded-full bg-current"
+															style={{ animationDelay: `${d}ms` }}
+														/>
+													))}
+												</span>
+											) : (
+												<MicIcon />
+											)}
+										</InputGroupButton>
+									)}
+									{running && !input.trim() ? (
+										<InputGroupButton
+											type="button"
+											size="icon-sm"
+											variant="default"
+											className="size-7 rounded-lg transition-transform active:scale-95"
+											onClick={() => void agent.cancel()}
+										>
+											<SquareIcon />
+											<span className="sr-only">Stop</span>
+										</InputGroupButton>
+									) : (
+										<InputGroupButton
+											type="submit"
+											size="icon-sm"
+											variant="default"
+											className="size-7 rounded-lg transition-transform enabled:active:scale-95"
+											disabled={!input.trim() || resuming || !!pending}
+										>
+											{pending ? (
+												<LoaderCircleIcon className="animate-spin" />
+											) : (
+												<ArrowUpIcon />
+											)}
+											<span className="sr-only">{pending ?? "Send"}</span>
+										</InputGroupButton>
+									)}
+								</div>
 							</InputGroupAddon>
 						</InputGroup>
 					</form>

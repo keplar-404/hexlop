@@ -10,11 +10,10 @@ import {
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BotAvatar } from "@/components/bot-avatar";
-import { ToolRow } from "@/components/chat/messages";
+import { BotAvatar, usePetted } from "@/components/bot-avatar";
+import { RUNNING, ToolRow } from "@/components/chat/messages";
 import { useMemberScreens } from "@/components/chat/subagents";
 import { Button } from "@/components/ui/button";
-import { editAgent } from "@/features/agents/edit-agent";
 import { api } from "@/lib/api";
 import { useChatAvatarRef } from "@/lib/avatar";
 import {
@@ -22,6 +21,8 @@ import {
 	useComputerSession,
 	useComputerSteps,
 } from "@/lib/chat-ui";
+
+const FRONT = { x: 0, y: 0 };
 
 export function ComputerPanel() {
 	const chatId = usePathname().match(/^\/dashboard\/chat\/([^/]+)/)?.[1];
@@ -116,53 +117,84 @@ export function ComputerPanel() {
 		if (!res?.ok) toast.error("Could not stop the computer. Try again.");
 	}
 
+	// The agent is turning it off: drop the stream first, like the power button,
+	// or the open stream wakes the computer back up.
+	const offing = useRef(new Set<string>());
+	const turningOff = steps.some(
+		(p) => p.name === "power_off_computer" && RUNNING.has(p.state),
+	);
+	for (const p of steps)
+		if (p.name === "power_off_computer" && RUNNING.has(p.state))
+			offing.current.add(p.callId);
+	useEffect(() => {
+		if (!turningOff) return;
+		setPaused(true);
+		setControl(false);
+		setViews({});
+	}, [turningOff]);
+	// It failed: the computer is still on, so show it again.
+	const failedKey = steps
+		.filter(
+			(p) =>
+				offing.current.has(p.callId) &&
+				!RUNNING.has(p.state) &&
+				!(p.output as { paused?: boolean } | undefined)?.paused,
+		)
+		.map((p) => p.callId)
+		.join();
+	// biome-ignore lint/correctness/useExhaustiveDependencies: failedKey is the trigger
+	useEffect(() => {
+		if (!failedKey) return;
+		for (const id of failedKey.split(",")) offing.current.delete(id);
+		turnOn();
+	}, [failedKey]);
+
 	const url = view?.url;
 	const srcOf = (k: string, u: string) =>
 		control && k === key ? u : `${u}&view_only=true`;
 	const uptime = useUptime(url ? view?.startedAt : undefined);
 
-	// What the peeking bot shows: it mirrors the computer.
-	const mood: {
-		state: "idle" | "thinking" | "working" | "blocked" | "done";
-		label: string;
-		tone: string;
-		halo: string;
-	} = paused
-		? {
-				state: "idle",
-				label: "Napping",
-				tone: "text-muted-foreground",
-				halo: "opacity-0",
-			}
-		: error
-			? {
-					state: "blocked",
-					label: "Can't start",
-					tone: "text-destructive",
-					halo: "bg-destructive/40 opacity-100",
-				}
-			: !url
-				? {
-						state: "thinking",
-						label: "Booting up…",
-						tone: "text-amber-400",
-						halo: "bg-amber-400/40 animate-pulse opacity-100",
-					}
+	const [petted, pet] = usePetted();
+	// The face shows only the computer: booting, just started or finished, in use, waiting.
+	const [cheer, setCheer] = useState(false);
+	const was = useRef({ url: false, busy: false });
+	useEffect(() => {
+		const started = !!url && !was.current.url;
+		const finished = !busy && was.current.busy;
+		was.current = { url: !!url, busy };
+		if (!started && !finished) return;
+		setCheer(true);
+		const t = setTimeout(() => setCheer(false), 6000);
+		return () => {
+			clearTimeout(t);
+			setCheer(false);
+		};
+	}, [url, busy]);
+	// A computer step waiting on an approval or a question (busy is true then too).
+	const asking = steps.some((p) => p.interaction?.status === "open");
+	const face = error
+		? "blocked"
+		: !paused && !url
+			? "thinking"
+			: asking
+				? "waiting"
 				: busy
-					? {
-							state: "working",
-							label: "Working…",
-							tone: "text-primary",
-							halo: "bg-primary/50 animate-pulse opacity-100",
-						}
-					: {
-							state: "done",
-							label: "Ready",
-							tone: "text-emerald-400",
-							halo: "bg-emerald-400/30 opacity-100",
-						};
+					? "working"
+					: cheer
+						? "done"
+						: "idle";
+	// The halo behind the face mirrors the computer.
+	const halo = paused
+		? "opacity-0"
+		: error
+			? "bg-destructive/40 opacity-100"
+			: !url
+				? "bg-amber-400/40 animate-pulse opacity-100"
+				: busy
+					? "bg-primary/50 animate-pulse opacity-100"
+					: "bg-emerald-400/30 opacity-100";
 	return (
-		<div className="flex h-full min-h-0 flex-col gap-3 p-3">
+		<div className="flex h-full min-h-0 min-w-0 flex-col gap-3 p-3">
 			{screens.size > 0 && (
 				<fieldset
 					className="m-0 flex min-w-0 shrink-0 flex-wrap gap-1 border-0 p-0"
@@ -190,41 +222,39 @@ export function ComputerPanel() {
 			{!expanded && chatId && (
 				// The agent peeks over its computer.
 				<div className="relative mt-7 h-0" aria-hidden>
-					<span className="pointer-events-none absolute right-5 -bottom-7 z-10 flex items-end gap-1.5">
-						{!paused && (
-							<span
-								className={`mb-6 rounded-full border bg-card px-2 py-0.5 font-medium text-[11px] shadow-sm transition-colors ${mood.tone}`}
-							>
-								{mood.label}
-							</span>
-						)}
-						<span className="relative">
+					{/* Behind the card (z-0 < its z-1), so the card's edge hides its bottom third. */}
+					<span className="pointer-events-none absolute right-28 -bottom-7 z-0 flex items-end gap-1.5">
+						<span className="pointer-events-auto relative">
 							{/* A soft halo that breathes while the agent drives the computer. */}
 							<span
-								className={`absolute inset-0 rounded-full blur-md transition-opacity ${mood.halo}`}
+								className={`absolute inset-0 rounded-full blur-md transition-opacity ${halo}`}
 							/>
 							{paused && (
 								<span className="absolute -top-3 -right-1 animate-bounce font-bold text-muted-foreground text-xs [animation-duration:2.4s]">
 									z<span className="text-[9px]">z</span>
 								</span>
 							)}
-							<BotAvatar
-								chatId={chatId}
-								avatar={avatarRef}
-								size={44}
-								live={!paused}
-								// Asleep: a still face with closed eyes, no cursor following.
-								asleep={paused}
-								state={mood.state}
-								mood={mood.state === "done" ? "happy" : undefined}
-							/>
+							<span className="contents" {...pet}>
+								<BotAvatar
+									chatId={chatId}
+									avatar={avatarRef}
+									size={44}
+									live={!paused}
+									// Asleep: a still face with closed eyes.
+									asleep={paused}
+									// The computer's state; it looks at you, not the cursor.
+									state={face}
+									mood={petted || face === "done" ? "happy" : undefined}
+									lookAt={FRONT}
+								/>
+							</span>
 						</span>
 					</span>
 				</div>
 			)}
 			<section
 				aria-label="Your computer"
-				className={`flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm ${expanded ? "fixed inset-4 z-50 shadow-2xl" : "shrink-0"}`}
+				className={`flex flex-col overflow-hidden rounded-2xl border bg-card shadow-sm ${expanded ? "fixed inset-4 z-50 shadow-2xl" : "relative z-1 shrink-0"}`}
 			>
 				<div className="flex h-11 shrink-0 items-center gap-2 px-3 text-xs">
 					<span
@@ -288,18 +318,7 @@ export function ComputerPanel() {
 						<div className="flex h-full flex-col items-center justify-center p-6 text-center text-sm text-muted-foreground">
 							Your computer is off. Nothing is billed; files are kept.
 						</div>
-					) : url ? (
-						!control && (
-							<Button
-								size="sm"
-								variant="outline"
-								onClick={() => setControl(true)}
-								className="absolute right-2 bottom-2 border-primary/70 bg-background/80 text-primary backdrop-blur hover:bg-background"
-							>
-								Take control
-							</Button>
-						)
-					) : error ? (
+					) : url ? null : error ? (
 						<div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm">
 							<p>Couldn't start your computer.</p>
 							<Button size="sm" variant="outline" onClick={turnOn}>
@@ -317,7 +336,7 @@ export function ComputerPanel() {
 					)}
 				</div>
 			</section>
-			<div className="flex min-h-0 shrink flex-col gap-2.5 overflow-y-auto rounded-2xl border bg-card p-4 text-sm shadow-sm">
+			<div className="flex max-h-80 min-h-0 min-w-0 shrink flex-col gap-2.5 rounded-2xl border bg-card p-4 text-sm shadow-sm">
 				<p className="font-semibold text-sm">Computer steps</p>
 				<p className="text-muted-foreground text-xs">Activity</p>
 				{steps.length === 0 ? (
@@ -325,51 +344,16 @@ export function ComputerPanel() {
 						No computer steps yet.
 					</p>
 				) : (
-					<div className="ml-1 flex flex-col gap-2.5 border-border border-l border-dashed pl-4 [&>*]:relative [&>*]:before:absolute [&>*]:before:top-2 [&>*]:before:-left-[19.5px] [&>*]:before:size-1.5 [&>*]:before:rounded-full [&>*]:before:bg-muted-foreground">
-						{steps.map((p) => (
-							<ToolRow key={p.callId} part={p} />
-						))}
+					// Fixed-height card: only the list scrolls, with a thin bar.
+					<div className="-mr-2 min-h-0 overflow-x-hidden overflow-y-auto pr-2 [scrollbar-width:thin]">
+						<div className="ml-1 flex min-w-0 flex-col gap-2.5 border-border border-l border-dashed pl-4 [&>*]:relative [&>*]:before:absolute [&>*]:before:top-2 [&>*]:before:-left-[19.5px] [&>*]:before:size-1.5 [&>*]:before:rounded-full [&>*]:before:bg-muted-foreground">
+							{steps.map((p) => (
+								<ToolRow key={p.callId} part={p} />
+							))}
+						</div>
 					</div>
 				)}
 			</div>
-			<MemoryCard />
-		</div>
-	);
-}
-
-// The open agent's memory, read on chat change. Edit it via right-click → Edit agent.
-function MemoryCard() {
-	const id = usePathname().match(/^\/dashboard\/chat\/([^/]+)/)?.[1];
-	const [memory, setMemory] = useState<string>();
-	useEffect(() => {
-		setMemory(undefined);
-		if (!id) return;
-		let live = true;
-		void api.api.chats[":id"]
-			.$get({ param: { id }, query: { after: "2147483647" } })
-			.then((r) => (r.ok ? r.json() : undefined))
-			.then((b) => live && setMemory(b?.chat.memory ?? ""))
-			.catch(() => {});
-		return () => {
-			live = false;
-		};
-	}, [id]);
-	if (!id || memory === undefined) return null;
-	return (
-		<div className="shrink-0 rounded-2xl border bg-card p-4 text-sm shadow-sm">
-			<div className="mb-1.5 flex items-center justify-between">
-				<p className="font-semibold text-sm">Memory</p>
-				<button
-					type="button"
-					onClick={() => editAgent(id)}
-					className="font-medium text-primary text-xs hover:underline"
-				>
-					Edit
-				</button>
-			</div>
-			<p className="line-clamp-3 whitespace-pre-line text-muted-foreground text-xs">
-				{memory || "Nothing saved yet."}
-			</p>
 		</div>
 	);
 }

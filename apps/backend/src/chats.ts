@@ -63,6 +63,8 @@ export const chats = new Hono<Env>()
 						eq(chat.userId, userId),
 						// Routine runs have their own history (routines.ts), not Recent.
 						sql`not exists (select 1 from user_routine_run r where r.chat_id = ${chat.id})`,
+						// Groups list under Groups (groups.ts), not Agents.
+						sql`not exists (select 1 from ${agentGroup} g where g.id = ${chat.id})`,
 					),
 				)
 				.orderBy(desc(chat.updatedAt));

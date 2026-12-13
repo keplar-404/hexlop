@@ -89,7 +89,7 @@ export function CreateGroupDialog({
 			void loadGroups(true);
 			if (group) return void notifyChatsChanged();
 			const { id } = (await res.json()) as { id: string };
-			notifyChatsChanged({ id, title: parsed.data.name });
+			notifyChatsChanged();
 			router.push(`/dashboard/chat/${id}`);
 		},
 		undefined,

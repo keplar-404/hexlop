@@ -57,7 +57,9 @@ export function GroupsNav() {
 										render={<Link href={href} />}
 										className="h-14 gap-3 px-2.5 group-data-[collapsible=icon]:[&_img]:size-7! group-data-[collapsible=icon]:[&_.k4-stack]:w-7! group-data-[collapsible=icon]:[&_.k4-stack]:overflow-hidden group-data-[collapsible=icon]:[&_.k4-stack>*:not(:first-child)]:hidden group-data-[collapsible=icon]:[&_.k4-tile]:size-7! group-data-[collapsible=icon]:[&_svg.k4-crown]:hidden data-active:bg-linear-to-r data-active:from-primary/15 data-active:to-transparent"
 									>
-										<GroupStack members={g.members} />
+										<GroupStack
+											members={g.admin ? [g.admin, ...g.members] : g.members}
+										/>
 										<span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
 											<span className="flex items-baseline gap-2">
 												<span className="min-w-0 flex-1 truncate font-semibold text-[15px]">

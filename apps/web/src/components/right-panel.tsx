@@ -6,6 +6,7 @@ import {
 	CompassIcon,
 	FileIcon,
 	FolderIcon,
+	LoaderCircleIcon,
 	MonitorIcon,
 	PlusIcon,
 	SquareTerminalIcon,
@@ -24,7 +25,7 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
-import { Glide } from "@/components/ui/glide";
+import { Glide, glideSurface } from "@/components/ui/glide";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -108,11 +109,11 @@ export function RightPanel() {
 						return (
 							<span
 								key={id}
-								className="group/tab flex h-7 flex-1 items-center justify-center rounded-lg pr-1 transition-colors has-data-active:bg-card has-data-active:shadow-sm"
+								className="group/tab flex h-7 flex-1 items-center justify-center rounded-lg pr-1 transition-colors has-data-active:bg-card has-data-active:shadow-sm dark:has-data-active:bg-accent dark:has-data-active:ring-1 dark:has-data-active:ring-border"
 							>
 								<TabsTrigger
 									value={id}
-									className="flex-none border-0 bg-transparent! shadow-none! data-active:text-foreground/85!"
+									className="flex-none border-0 bg-transparent! shadow-none! data-active:text-foreground!"
 								>
 									<Icon aria-hidden />
 									<span className="max-w-32 truncate" title={label}>
@@ -159,7 +160,7 @@ export function RightPanel() {
 								type="button"
 								data-glide-item
 								onClick={() => openPanelTab(id)}
-								className="flex w-full items-center gap-4 rounded-xl border bg-card px-5 py-4 text-left text-card-foreground transition-colors hover:bg-accent"
+								className={`flex w-full items-center gap-4 rounded-xl border px-5 py-4 text-left text-card-foreground hover:opacity-100 ${glideSurface}`}
 							>
 								<span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
 									<Icon className="size-4" aria-hidden />
@@ -178,15 +179,22 @@ export function RightPanel() {
 				</div>
 			</TabsContent>
 			{/* Kept mounted: a tab switch must not drop the live stream. */}
-			<TabsContent value="computer" keepMounted className="min-h-0">
+			<TabsContent value="computer" keepMounted className="min-h-0 min-w-0">
 				<ComputerPanel />
 			</TabsContent>
 			<TabsContent value="files" className="min-h-0 overflow-y-auto p-3">
 				<Files />
 			</TabsContent>
-			<TabsContent value="terminal" className="min-h-0">
-				<Terminal />
-			</TabsContent>
+			{/* Kept while its tab is open, so switching tabs keeps the shell; closing the tab ends it. */}
+			{tabs.includes("terminal") && (
+				<TabsContent
+					value="terminal"
+					keepMounted
+					className="min-h-0 min-w-0 overflow-hidden"
+				>
+					<Terminal />
+				</TabsContent>
+			)}
 			<TabsContent
 				value="routine"
 				// Capped to the screen so this tab scrolls itself.
@@ -265,6 +273,8 @@ function Files() {
 // shortcut: size fixed at connect, send pty resizes if needed.
 function Terminal() {
 	const ref = useRef<HTMLDivElement>(null);
+	// Connecting until the shell sends its first output (the prompt).
+	const [ready, setReady] = useState(false);
 	useEffect(() => {
 		const el = ref.current;
 		if (!el) return;
@@ -293,6 +303,7 @@ function Terminal() {
 			const t = term;
 			ws = new WebSocket(`${API_URL.replace(/^http/, "ws")}/api/terminal`);
 			ws.binaryType = "arraybuffer";
+			ws.addEventListener("message", () => setReady(true), { once: true });
 			ws.onopen = async () => {
 				ws?.send(
 					JSON.stringify({
@@ -303,8 +314,10 @@ function Terminal() {
 				);
 				if (ws) t.loadAddon(new AttachAddon(ws));
 			};
-			ws.onclose = () =>
+			ws.onclose = () => {
+				setReady(true);
 				t.write("\r\n[disconnected: reopen the tab to reconnect]\r\n");
+			};
 		})();
 		return () => {
 			gone = true;
@@ -312,5 +325,18 @@ function Terminal() {
 			term?.dispose();
 		};
 	}, []);
-	return <div ref={ref} className="h-full bg-background p-2 text-foreground" />;
+	return (
+		<div className="relative h-full">
+			<div ref={ref} className="h-full bg-background p-2 text-foreground" />
+			{!ready && (
+				<div
+					role="status"
+					className="absolute inset-0 flex items-center justify-center gap-2 bg-background text-sm text-muted-foreground"
+				>
+					<LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
+					Terminal is connecting…
+				</div>
+			)}
+		</div>
+	);
 }

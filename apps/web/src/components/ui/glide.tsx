@@ -7,6 +7,10 @@ import { cn } from "@/lib/utils";
 // like the prompt bar's @ menu. Drop it in as a child of any list: it marks the parent
 // `data-glide`, and globals.css turns the items' own hover background off there.
 // The parent gets `isolation: isolate`, so the highlight (z -1) sits under the items.
+// For items with their own background: paints it under the highlight (z -20 < -10), so the glide shows.
+export const glideSurface =
+	"relative before:absolute before:inset-0 before:-z-20 before:rounded-[inherit] before:bg-card";
+
 export function Glide({
 	items,
 	className,

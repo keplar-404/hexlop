@@ -16,6 +16,8 @@ K4 gives each signed-in user **one** E2B desktop sandbox ("the computer", templa
 | Tool name (eve) | File | Purpose | Runs through |
 |---|---|---|---|
 | `computer_shell` | `apps/ai-agent/agent/tools/computer_shell.ts` | raw bash on the VM | `onComputer` |
+| `power_off_computer` | `apps/ai-agent/agent/tools/power_off_computer.ts` | pause the computer (power button); not `computer_*` so the panel doesn't mark it busy and wake it | `pauseComputer` |
+| `power_on_computer` | `apps/ai-agent/agent/tools/power_on_computer.ts` | turn the computer on (resume; reboots one shut down from inside; creates one if missing) | `terminalComputer` |
 | `browser` | `apps/ai-agent/agent/tools/browser.ts` | simple, numbered-element Chrome control (small-model friendly) | `runBrowser` -> `onComputer` |
 | `computer_browser` | `apps/ai-agent/agent/tools/computer_browser.ts` | advanced Browser Use harness Python on Chrome | `runBrowser` -> `onComputer` |
 | `app` | `apps/ai-agent/agent/tools/app.ts` | simple, numbered-element desktop-app control (Cua Driver accessibility tree) | `onComputer` + `oneAtATime` flock |

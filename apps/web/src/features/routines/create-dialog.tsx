@@ -113,7 +113,7 @@ export function CreateRoutineDialog({
 							<ToggleGroup
 								variant="outline"
 								size="sm"
-								className="grid w-full grid-cols-2"
+								className="grid w-full grid-cols-1 sm:grid-cols-2"
 								value={[onEvent ? "event" : "time"]}
 								onValueChange={(v: string[]) =>
 									v[0] && setOnEvent(v[0] === "event")

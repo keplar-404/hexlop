@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { memo, useContext, useEffect, useRef, useState } from "react";
 import { Streamdown } from "streamdown";
-import { BotAvatar } from "@/components/bot-avatar";
+import { BotAvatar, usePetted } from "@/components/bot-avatar";
 import { FileCard } from "@/components/chat/file-card";
 import { isCommand } from "@/components/chat/prompt-menu";
 import { type Replay, ReplayCard } from "@/components/chat/replay-card";
@@ -273,17 +273,20 @@ function StepFace({
 }) {
 	const chatId = useContext(ChatFace);
 	const avatar = useChatAvatarRef(chatId);
+	const [petted, pet] = usePetted();
 	// Always live: it follows the cursor and acts out the turn's state.
 	// ponytail: one live face per turn; the shared loop pauses off-screen ones.
 	return (
-		<BotAvatar
-			chatId={chatId ?? "new"}
-			avatar={avatar}
-			size={34}
-			live
-			state={state}
-			mood={state === "done" ? "happy" : undefined}
-		/>
+		<span className="contents" {...pet}>
+			<BotAvatar
+				chatId={chatId ?? "new"}
+				avatar={avatar}
+				size={44}
+				live
+				state={state}
+				mood={petted || state === "done" ? "happy" : undefined}
+			/>
+		</span>
 	);
 }
 
@@ -341,24 +344,27 @@ function Steps({
 	return (
 		<Trace>
 			<TraceCollapsible open={open} onOpenChange={setManual}>
-				<TraceCollapsibleTrigger>
+				{/* The face is outside: only "Steps", the count and the chevron open the rows. */}
+				<div className="flex w-fit max-w-full min-w-0 items-center gap-1">
 					<StepFace state={faceState(steps, running, waiting, justDone)} />
-					<TraceLine status={running ? "running" : undefined}>
-						<TraceTitle>{running ? "Deep diving" : "Steps"}</TraceTitle>
-						{running ? (
-							<TraceDescription className="font-mono text-xs">
-								{clock(secs)}
-							</TraceDescription>
-						) : (
-							count > 0 && (
-								<TraceDescription>
-									{count}
-									{secs >= 1 ? ` · ${Math.round(secs)}s` : ""}
+					<TraceCollapsibleTrigger>
+						<TraceLine status={running ? "running" : undefined}>
+							<TraceTitle>{running ? "Deep diving" : "Steps"}</TraceTitle>
+							{running ? (
+								<TraceDescription className="font-mono text-xs">
+									{clock(secs)}
 								</TraceDescription>
-							)
-						)}
-					</TraceLine>
-				</TraceCollapsibleTrigger>
+							) : (
+								count > 0 && (
+									<TraceDescription>
+										{count}
+										{secs >= 1 ? ` · ${Math.round(secs)}s` : ""}
+									</TraceDescription>
+								)
+							)}
+						</TraceLine>
+					</TraceCollapsibleTrigger>
+				</div>
 				<span role="status" className="sr-only">
 					{running ? "Working" : ""}
 				</span>
@@ -478,8 +484,13 @@ export function ToolRow({ part }: { part: EveToolPart }) {
 					<TraceIcon>
 						{running ? <LoaderCircleIcon className="animate-spin" /> : <Icon />}
 					</TraceIcon>
+					{/* Both trim, the gist (URL, command) far faster; the › chevron never moves out. */}
 					<TraceTitle>{part.label}</TraceTitle>
-					{g && <TraceDescription className="truncate">{g}</TraceDescription>}
+					{g && (
+						<TraceDescription className="min-w-0 shrink-[10] truncate">
+							{g}
+						</TraceDescription>
+					)}
 				</TraceLine>
 			</TraceCollapsibleTrigger>
 			<TraceCollapsibleContent className="flex flex-col gap-2">
