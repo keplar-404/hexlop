@@ -835,7 +835,8 @@ Auth column: "Bearer" = `requireUser` (JWT check + rate limit in feature 4). All
 | GET | `/api/me/providers` | `providers.ts` | Bearer | `Cache-Control: no-store` |
 | PUT | `/api/me/providers/:id` | `providers.ts` | Bearer | `{values}`; 20/h Neon; max 60 providers per user |
 | DELETE | `/api/me/providers/:id` | `providers.ts` | Bearer | |
-| GET | `/api/routines` | `routines.ts` | Bearer | sidebar list with pending-approval counts |
+| GET | `/api/routines` | `routines.ts` | Bearer | the user's routines (with `agentId`) and pending-approval counts |
+| GET | `/api/routines/agent/:id/runs` | `routines.ts` | Bearer | one agent's last 50 runs (input, step labels, reply), user-scoped |
 | POST | `/api/routines` | `routines.ts` | Bearer | max 10 per user; 201 `{id}` |
 | GET | `/api/routines/:id` | `routines.ts` | Bearer | routine, stats, last 50 runs, pending approvals |
 | PATCH | `/api/routines/:id` | `routines.ts` | Bearer | partial edit incl. `enabled` |

@@ -504,7 +504,7 @@ Authenticated frame around the chat.
 ### 5 Backend: `GET /api/auth/*` proxy route `app/api/auth/[...path]/route.ts` (Neon Auth; not read), `getSession()`.
 ### 6 DB: Neon Auth tables (managed).
 ### 7 External: Neon Auth (`@neon/auth`).
-### 8 Connections: right panel (computer, files, terminal) via `lib/chat-ui.ts`; routines sidebar group.
+### 8 Connections: right panel (computer, files, terminal) via `lib/chat-ui.ts`; routines in the right panel (Routines and Run tabs, `features/routines/agent-routines.tsx`); run cards in the agent's chat.
 ### 9 Tech: `react-resizable-panels@^4`, `next-themes@^0.4.6` (`attribute=class`, system default, `disableTransitionOnChange`, with a script-props workaround for next-themes#385), Next fonts Inter + JetBrains Mono.
 ### 10 Auth: middleware + server session; sign-out clears local data.
 ### 11 Edge: the app only has a dark/light via system/theme class; there is no theme toggle in the files read for this area (not verified in settings dialog).

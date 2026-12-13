@@ -26,8 +26,15 @@ import { type Repeat, RepeatPicker, timezone } from "./timing";
 const useCurrentStore = create<{ id?: string; owner?: object }>(() => ({}));
 const useCurrent = () => useCurrentStore((s) => s.id);
 
-export function useEditRoutine(routineId: string) {
+// Inside an agent's Routines tab: the edit form shows this routine, in place.
+export function editRoutine(id: string) {
+	useCurrentStore.setState({ id, owner: {} });
+	refreshRoutines(id);
+}
+
+export function useEditRoutine(routineId: string, enabled = true) {
 	useEffect(() => {
+		if (!enabled) return;
 		const owner = {};
 		useCurrentStore.setState({ id: routineId, owner });
 		// A run may have just saved new steps: don't show the cached copy.
@@ -38,7 +45,7 @@ export function useEditRoutine(routineId: string) {
 			useCurrentStore.setState({ id: undefined, owner: undefined });
 			closePanelTab("routine");
 		};
-	}, [routineId]);
+	}, [routineId, enabled]);
 }
 
 export function RoutineEditPanel() {

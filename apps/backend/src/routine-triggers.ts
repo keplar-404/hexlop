@@ -1,9 +1,14 @@
 // Module: routines started by a Composio trigger (events arrive in apps/ai-agent/agent/channels/routine-events.ts).
 import { zValidator } from "@hono/zod-validator";
-import { overLimitInMemory } from "@repo/shared/rate-limit";
+import { overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
 import { routineTrigger, triggerApp } from "@repo/shared/routine-triggers";
-import { MAX_ROUTINES, routine } from "@repo/shared/routines";
-import { and, count, eq, isNull } from "drizzle-orm";
+import {
+	capRefusal,
+	ownAgent,
+	routine,
+	routineCapError,
+} from "@repo/shared/routines";
+import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "./auth";
@@ -95,15 +100,15 @@ export const routineTriggers = new Hono<Env>()
 		async (c) => {
 			const userId = c.get("user").id;
 			const { slug, config, ...r } = c.req.valid("json");
-			const [{ n }] = await db
-				.select({ n: count() })
-				.from(routine)
-				.where(eq(routine.userId, userId));
-			if (n >= MAX_ROUTINES)
+			if (!(await ownAgent(db, userId, r.agentId)))
+				return c.json({ error: "Not found" }, 404);
+			if (await overLimit(db, `routine-create:${userId}`, 20, 3_600_000))
 				return c.json(
-					{ error: `You can have up to ${MAX_ROUTINES} routines.` },
-					409,
+					{ error: "Too many new routines. Try again later." },
+					429,
 				);
+			const full = await routineCapError(db, userId, r.agentId);
+			if (full) return c.json({ error: full }, 409);
 			// Composio checks the settings and the connection; its message is the user's next step.
 			const made = await composio()
 				.triggers.create(userId, slug, { triggerConfig: config })
@@ -125,12 +130,19 @@ export const routineTriggers = new Hono<Env>()
 				})
 				.then(
 					() => true,
-					() => false,
+					(e: unknown) => capRefusal(e) ?? false,
 				);
-			if (!saved)
+			// Refused by the cap: the trigger it just made would fire for nothing.
+			if (typeof saved === "string")
+				await composio()
+					.triggers.delete(made.triggerId)
+					.catch(() => {});
+			if (saved !== true)
 				return c.json(
 					{
-						error: "A routine already watches this event with these settings.",
+						error:
+							saved ||
+							"A routine already watches this event with these settings.",
 					},
 					409,
 				);

@@ -18,7 +18,7 @@
 - **Agents:** each `chat` row is an agent (`title` = name, `instructions` = job, `memory` = its own notes).
 - **Admin-only tools:** `adminOnly()` in `agent/lib/admin.ts`, already used by `create_agent`, `edit_agent`, `delete_agent`, `list_agents`.
 - **Module template:** routines are a plug-in module. Groups copy that layout:
-  - Web: `features/routines/` (sidebar list, create dialog, a data store cached in IndexedDB).
+  - Web: `features/routines/` (agent Routines/Run panel tabs, run cards in the agent's chat, create dialog, a data store cached in IndexedDB).
   - Backend: `apps/backend/src/routines.ts` on its own route.
   - Shared: its own table file in `packages/shared/src/routines.ts`.
   - Agent: `apps/ai-agent/agent/channels/routines.ts` plus tools and instructions.

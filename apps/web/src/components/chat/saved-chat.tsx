@@ -19,7 +19,9 @@ type Saved = {
 	events: unknown[];
 };
 
-export function SavedChat({ id }: { id: string }) {
+// A saved chat's session and events: the IndexedDB copy at once, then what's new from the backend.
+// quiet: a run card inside another chat; a missing chat or a failed load just shows nothing.
+export function useSavedChat(id: string, quiet = false) {
 	const router = useRouter();
 	const [saved, setSaved] = useState<Saved>();
 	const [failed, setFailed] = useState(false);
@@ -40,6 +42,7 @@ export function SavedChat({ id }: { id: string }) {
 			);
 			// Missing, or another user's chat: back to a new chat.
 			if (res.status === 404) {
+				if (quiet) return;
 				clearChatChecks();
 				await dropCachedChat(id);
 				return router.replace("/dashboard/chat?notfound=1");
@@ -67,12 +70,24 @@ export function SavedChat({ id }: { id: string }) {
 		return () => {
 			live = false;
 		};
-	}, [id, router]);
+	}, [id, router, quiet]);
+	if (failed && !saved && !quiet) throw new Error("Could not load the chat");
+	return saved;
+}
 
-	if (failed && !saved) throw new Error("Could not load the chat");
+export function SavedChat({
+	id,
+	embedded,
+}: {
+	id: string;
+	// Read only, inside the right panel (a routine run).
+	embedded?: boolean;
+}) {
+	const saved = useSavedChat(id);
 	if (!saved) return <ChatSkeleton />;
 	return (
 		<Chat
+			embedded={embedded}
 			key={`${saved.sessionId}:${saved.events.length}`}
 			chatId={id}
 			sessionId={saved.sessionId}

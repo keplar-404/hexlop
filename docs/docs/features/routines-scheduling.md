@@ -108,6 +108,8 @@ none (pure computation).
 
 ## 2. Feature: Routine CRUD, sidebar, routine page (web + backend API)
 
+> **Changed 2026-12-13 (§13):** the sidebar Routines group (`routines-group.tsx`) is gone. Routines live in each agent's right-panel Routines tab, New routine sends `agentId`, and runs show in the agent's chat. The rest of this section describes the older layout.
+
 ### 1. Name & purpose
 Create, list, view, edit, pause/resume and delete routines; show counts, waiting drafts and run history.
 
@@ -130,7 +132,7 @@ Endpoints (prefix `/api/routines`):
 Steps/autoOk are **not** editable through `PATCH` (the schema `fields` has no such keys); only the agent writes them (comment in code: "editable by the user" in schema comment is not implemented by API; the UI shows them read-only).
 
 ### 3. User flow
-1. Sidebar "Routines" group (+ button) → **New routine** dialog: Name (≤60), Instructions (≤4000), First run (datetime-local), Repeat toggle; shows "Your time zone: X".
+1. (Now: right panel → Routines tab → **New routine**, §13; was the sidebar "Routines" group.) **New routine** dialog: Name (≤60), Instructions (≤4000), First run (datetime-local), Repeat toggle; shows "Your time zone: X".
 2. Create → POST → `refreshRoutines()` → dialog closes → router pushes `/dashboard/routines/{id}`.
 3. Routine page: title; timing line; routine ID copy button; **Pause/Resume**, **Run test**, **Delete** (confirm dialog); three stat cards (Runs / Succeeded / Failed); "Need your attention" list (Review / Cancel / Approve); "Runs" history (links to the run chats, badges test/status).
 4. Right panel has an **Edit routine** tab (name, instructions, read-only notes, first run, repeat; Save).
@@ -314,7 +316,7 @@ Whole underscore-delimited words only (GMAIL_SEND_EMAIL, SLACK_CHAT_POST_MESSAGE
 5. `result` = `JSON.stringify(r.data ?? {})` truncated to 2000 chars on success, or error text (2000 chars) on failure; row updated to `status: "done"` or `"failed"` with `result`. Response `{status, result, chatId}` with 200 (done) or **502** (failed).
 
 ### 3. User flow
-Run hits a gated action → model calls `request_approval` → run status "Needs you", sidebar badge "N need you", routine page "Need your attention" list. User clicks **Review** (modal shows title, summary and the `preview` text in a `<pre>`; buttons "Cancel draft"/"Approve") or directly **Approve**/**Cancel** on the row. Approve of an app draft → toast "Approved and done" (or the error text on failure, 409, 502); Approve of a chat-kind draft → navigates to the run chat; Cancel → toast "Draft cancelled". Page data refreshed via `refreshRoutines(id)`.
+Run hits a gated action → model calls `request_approval` → run status "Needs you", the agent's sidebar badge (§13), routine page "Need your attention" list. User clicks **Review** (modal shows title, summary and the `preview` text in a `<pre>`; buttons "Cancel draft"/"Approve") or directly **Approve**/**Cancel** on the row. Approve of an app draft → toast "Approved and done" (or the error text on failure, 409, 502); Approve of a chat-kind draft → navigates to the run chat; Cancel → toast "Draft cancelled". Page data refreshed via `refreshRoutines(id)`.
 
 ### 4. Frontend
 `routine-page.tsx`: `decide(a, decision)` posts to `api.api.routines.approvals[":id"].$post`; `review` dialog; `Approval` type from the page response; `a.kind` drives navigation.
@@ -468,7 +470,7 @@ Let the user say "do X every morning" in normal chat and have the agent create t
 Notes are read back in `instructions/routine.ts` each new run. The `turn.settled` hook (Feature 4) nudges the model once to call them if it didn't.
 
 ### 3. User flow
-Chat: user asks for a recurring job → model confirms time/repeat → `routine create` → returns page link → user sees routine in sidebar. After the first successful run the user can open "Edit routine" and read "Steps that worked" and "No approval needed for".
+Chat: user asks for a recurring job → model confirms time/repeat → `routine create` → returns page link → the routine shows in that agent's Routines tab and its runs in the agent's chat (§13). After the first successful run the user can open "Edit routine" and read "Steps that worked" and "No approval needed for".
 
 ### 4. Frontend
 `edit-panel.tsx` `Note` (read-only; "Written by the assistant. Given to every new run."; autoOk hint "Sending, posting, merging and deleting always ask you.").
@@ -582,7 +584,7 @@ Browser                         Backend                     Next /eve proxy -> A
 A routine can start when a connected app's event happens (new email, new row, ...) instead of on a clock. Built as a removable module: every file or line is marked `trigger module` / `Module:`.
 
 - **Create** (web `features/routines/event-fields.tsx` in `create-dialog.tsx`): pick a connected app, then one of its event types from `GET /api/routine-triggers/types?app=` (Composio `triggers.listTypes`, cached per app per day in `app_cache`, 30/min per user), fill its config form. `POST /api/routine-triggers` (`apps/backend/src/routine-triggers.ts`) checks `MAX_ROUTINES`, calls Composio `triggers.create(userId, slug, { triggerConfig })` (Composio checks the config and connection; its error is shown), then inserts the `user_routine` row (`startAt: ""`, `repeat: "once"`, so the scheduler never picks it) and the `user_routine_trigger` row in one transaction. The same trigger id twice → 409.
-- **Create from the Admin chat**: tool `create_event_routine` (`apps/ai-agent/agent/tools/create_event_routine.ts`, `adminOnly`, approval in Ask mode). Called with only `app` it lists that app's events and config fields (`triggers.listTypes`); with `slug`, `config`, `name`, `instructions` and `timezone` it does the same steps as `POST /api/routine-triggers`, inserting both rows with one `batch()` (the agent's neon-http driver has no transactions). Browser-tested 2026-12-12: a plain request ("every new IMPORTANT email, summarize it") picks this tool without naming it (the `routine` tool description points here), and a signed V3 event posted to `/routines/events` started an `event` run that received the email text.
+- **Create from the Admin chat**: tool `create_event_routine` (`apps/ai-agent/agent/tools/create_event_routine.ts`; since 2026-12-13 any agent's own chat, not helpers, runs or Plan, owner from the session (§13); approval in Ask mode). Called with only `app` it lists that app's events and config fields (`triggers.listTypes`); with `slug`, `config`, `name`, `instructions` and `timezone` it does the same steps as `POST /api/routine-triggers`, inserting both rows with one `batch()` (the agent's neon-http driver has no transactions). Browser-tested 2026-12-12: a plain request ("every new IMPORTANT email, summarize it") picks this tool without naming it (the `routine` tool description points here), and a signed V3 event posted to `/routines/events` started an `event` run that received the email text.
 - **DB**: `user_routine_trigger` (`routine_id` PK → `user_routine.id` on delete cascade, `trigger_id` unique). Table in `packages/shared/src/routine-triggers.ts`; migration `0023_routine_trigger_module.sql`.
 - **Receive**: Composio posts every trigger event of the project to one webhook URL, the agent's `POST /routines/events` (`apps/ai-agent/agent/channels/routine-events.ts`). No `COMPOSIO_WEBHOOK_SECRET` → 503; body over 256 KB → 413; bad signature or age → 401 (checked by `triggers.parse` before any DB call). Only V3 `composio.trigger.message` events count; repeats by event id are dropped for 5 min (in memory, per instance). The trigger must belong to an enabled routine of the same user; unknown triggers are ignored, never deleted. Caps: 20 runs/hour per routine, 50/day per user (`overLimit`). Then `startRun(to, routine, "event", payload)` with the payload trimmed to 8,000 chars.
 - **Safety**: an event run reads text written by outsiders with nobody watching, so `routineGate` (`agent/lib/routine.ts`) denies `computer_*`, `browser`, `app`, `agent`, `create_agent`, `edit_agent`, `delete_agent`, `routine`, `connect_app`, `delete_file` and `share_file` in it. Risky app actions still become drafts (§5).
@@ -618,3 +620,16 @@ A routine can start when a connected app's event happens (new email, new row, ..
 11. Existing docs under `docs/reference/agent-file-docs/...routine*.md` and `docs/audits/*` mention routines; preserved as reference/historical context.
 
 **Sidebar tile (2026-12-13).** A scheduled routine's tile shows its run time (`09:00`); an event routine's shows the logo of the app it watches on a white tile (`logos.composio.dev/api/<app>`). The app is `user_routine_trigger.app` (migration `0026`), saved on create from the trigger slug (`triggerApp`: `GMAIL_NEW_GMAIL_MESSAGE` -> `gmail`). Rows made earlier are filled once by `fillTriggerApps` (one Composio `listActive` call, from `GET /api/routines`); a trigger Composio no longer has gets `""` and keeps the ⚡ tile.
+
+## 13. Agent routines (2026-12-13)
+
+Routines belong to an agent, like scheduled tasks belong to a chat in other assistants.
+
+- **Data:** `user_routine.agent_id` references `chat.id` (`on delete set null`: a deleted agent's routines keep running as K4). Migration `0027` moved existing routines to each user's Admin chat.
+- **Creating:** the web's New routine (right panel, Routines tab) sends `agentId`; the backend checks it with `ownAgent` (the user's own chat, not a group, not a run's chat) on create and edit, for scheduled and event routines. In chat, `routine` and `create_event_routine` work in every agent's own chat (not helpers, runs or Plan mode) and take the agent from the session's `chat` attribute (`newRoutineOwner`), never from the model.
+- **Runs:** `instructions/routine.ts` loads the agent (same user as the run, memoized per turn) and tells the run to act as it; memory is read only there. `createRun` copies the agent's avatar onto the run's chat. The run's last message is its report.
+- **Opening:** the Start tab of the right panel lists Routines (the header button was removed 2026-12-13).
+- **Showing:** `GET /api/routines/agent/:id/runs` (user-scoped, last 50) also returns each run's input (first `delivery.consumed` text) and step labels (`call.settled`), and feeds the agent chat's run cards, shaped like a turn: the input as a user bubble, then Steps and the reply (placed before the first message that came after the run, by turn times from the events) and the panel's Routines tab. Polled every 4 s only while a run is going, else refreshed on focus. "Open run" shows the run's chat read only (`SavedChat embedded`) in the Run tab.
+- **Badges:** `GET /api/chats` adds pending, unexpired approvals of the agent's routines to its `attention`; the open chat adds them too.
+- **Limits:** 10 routines per user and 5 per agent (`routineCapError` for the message; the `user_routine_cap` trigger from `0028` takes a per-user advisory lock, so parallel requests can't pass; `capRefusal` turns its error into a 409 or a tool error, and a refused event routine deletes its new Composio trigger); 20 new routines an hour per user (`routine-create:<user>`, shared by web and agent); an event is dropped while the routine has a run that started under 30 minutes ago.
+- **Staying in the chat:** clicking a routine in the Routines tab opens it in the same tab (`RoutinePage` with `onBack`: Edit opens the Edit routine tab, runs and test runs open in the Run tab, delete returns to the list). A run card's "Review N waiting" opens its routine there (`pickRoutine`). The `/dashboard/routines/:id` page still works for old links.

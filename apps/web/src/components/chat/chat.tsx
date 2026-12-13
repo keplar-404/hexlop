@@ -26,7 +26,7 @@ import {
 	SquareIcon,
 	XIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BotAvatar, GroupStack } from "@/components/bot-avatar";
 import { MessagesSkeleton } from "@/components/chat/chat-skeleton";
@@ -84,6 +84,8 @@ import {
 	useMessageScrollerScrollable,
 } from "@/components/ui/message-scroller";
 import { useGroups } from "@/features/groups/data";
+import { RunCard } from "@/features/routines/agent-routines";
+import { useAgentRuns } from "@/features/routines/data";
 import { api, notifyAttention, notifyChatsChanged } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 import { ChatFace, useChatAvatarRef } from "@/lib/avatar";
@@ -218,11 +220,14 @@ export function Chat({
 	sessionId,
 	session,
 	events,
+	embedded,
 }: {
 	chatId?: string;
 	sessionId?: string | null;
 	session?: ClientSessionState;
 	events?: unknown[];
+	// Read only in the right panel (a routine run): no composer, doesn't take over the panel.
+	embedded?: boolean;
 }) {
 	const chatIdRef = useRef(savedChatId);
 	const avatarRef = useChatAvatarRef(savedChatId);
@@ -347,7 +352,7 @@ export function Chat({
 	const live = past.messages.length
 		? agent.messages.filter((m) => !m.metadata?.imported)
 		: agent.messages;
-	const empty = past.messages.length === 0 && live.length === 0;
+	let empty = past.messages.length === 0 && live.length === 0;
 	const [shown, setShown] = useState(PAGE);
 	// Earlier sessions are over: their rows never stream.
 	const rows = [
@@ -360,9 +365,37 @@ export function Chat({
 	// A turn paused on a question isn't running: no timer, normal Send.
 	const open = openInteractions(agent.view).length;
 	const waiting = open > 0;
+	// This agent's routine runs: shown in its chat, and their approvals in its badge.
+	const runs = useAgentRuns(embedded || group ? undefined : chatIdRef.current)
+		.data?.runs;
+	const runNeeds = runs?.reduce((n, r) => n + r.needs, 0) ?? 0;
+	if (runs?.length) empty = false;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: embedded never changes
 	useEffect(() => {
-		if (chatIdRef.current) notifyAttention(chatIdRef.current, open);
-	}, [open]);
+		if (chatIdRef.current && !embedded)
+			notifyAttention(chatIdRef.current, open + runNeeds);
+	}, [open, runNeeds]);
+	// Each run sits before the first message that came after it (turn times from the events).
+	const turnAt = new Map<string, number>();
+	for (const e of agent.events) {
+		const t = (e.data as { turnId?: unknown } | undefined)?.turnId;
+		if (typeof t === "string" && !turnAt.has(t))
+			turnAt.set(t, Date.parse(e.meta.at));
+	}
+	// A message without a turn time (user messages, earlier sessions) takes the one before it.
+	let last = Number.NEGATIVE_INFINITY;
+	const rowAt = rows.slice(hidden).map(([m]) => {
+		const t = m.metadata?.turnId ? turnAt.get(m.metadata.turnId) : undefined;
+		if (t !== undefined) last = t;
+		return last;
+	});
+	const runsBefore = new Map<number, typeof runs>();
+	for (const run of [...(runs ?? [])].reverse()) {
+		const at = Date.parse(run.startedAt);
+		let i = rowAt.findIndex((t) => t > at);
+		if (i < 0) i = rowAt.length;
+		runsBefore.set(i, [...(runsBefore.get(i) ?? []), run]);
+	}
 	const running = activeTurn(agent.view) !== undefined && !waiting;
 	const busy = agent.status === "busy" || running;
 	const voice = useDictation((text) =>
@@ -436,11 +469,14 @@ export function Chat({
 	const stepsKey = computerSteps.map((p) => p.callId + p.state).join();
 	// biome-ignore lint/correctness/useExhaustiveDependencies: stepsKey stands for computerSteps
 	useEffect(() => {
+		if (embedded) return;
 		setComputerSteps(computerSteps);
 		return () => setComputerSteps([]);
 	}, [stepsKey]);
 	const eveSession = agent.session?.sessionId;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: embedded never changes
 	useEffect(() => {
+		if (embedded) return;
 		setComputerSession(eveSession, chatIdRef.current);
 		return () => setComputerSession(undefined);
 	}, [eveSession]);
@@ -614,30 +650,46 @@ export function Chat({
 										className="mx-auto max-w-4xl gap-6 pb-8"
 									>
 										{rows.slice(hidden).map(([m, o, key, ended], i) => (
-											<MessageScrollerItem key={key} messageId={key}>
-												{m.role === "user" ? (
-													<UserMessage message={m} />
-												) : (
-													<ChatFace
-														value={
-															speakerAfter(rows[hidden + i - 1]?.[0])?.id ??
-															chatIdRef.current
-														}
-													>
-														<AssistantMessage
-															speaker={
-																speakerAfter(rows[hidden + i - 1]?.[0])?.name
+											<Fragment key={key}>
+												{runsBefore.get(i)?.map((run) => (
+													<MessageScrollerItem key={run.id} messageId={run.id}>
+														<ChatFace value={chatIdRef.current}>
+															<RunCard run={run} />
+														</ChatFace>
+													</MessageScrollerItem>
+												))}
+												<MessageScrollerItem messageId={key}>
+													{m.role === "user" ? (
+														<UserMessage message={m} />
+													) : (
+														<ChatFace
+															value={
+																speakerAfter(rows[hidden + i - 1]?.[0])?.id ??
+																chatIdRef.current
 															}
-															message={m}
-															streaming={
-																!ended &&
-																!waiting &&
-																m.metadata?.status === "streaming"
-															}
-															order={o}
-														/>
-													</ChatFace>
-												)}
+														>
+															<AssistantMessage
+																speaker={
+																	speakerAfter(rows[hidden + i - 1]?.[0])?.name
+																}
+																message={m}
+																streaming={
+																	!ended &&
+																	!waiting &&
+																	m.metadata?.status === "streaming"
+																}
+																order={o}
+															/>
+														</ChatFace>
+													)}
+												</MessageScrollerItem>
+											</Fragment>
+										))}
+										{runsBefore.get(rows.length - hidden)?.map((run) => (
+											<MessageScrollerItem key={run.id} messageId={run.id}>
+												<ChatFace value={chatIdRef.current}>
+													<RunCard run={run} />
+												</ChatFace>
 											</MessageScrollerItem>
 										))}
 										{busy && live.at(-1)?.role === "user" && (
@@ -703,7 +755,7 @@ export function Chat({
 
 					<form
 						ref={formRef}
-						className="relative"
+						className={embedded ? "hidden" : "relative"}
 						onSubmit={(e) => {
 							e.preventDefault();
 							void send(input);

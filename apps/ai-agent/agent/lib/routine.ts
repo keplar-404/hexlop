@@ -1,5 +1,8 @@
+import { overLimit } from "@repo/shared/rate-limit";
 import {
 	needsUser,
+	ownAgent,
+	routineCapError,
 	runById,
 	runOfSession,
 	slugsIn,
@@ -72,4 +75,21 @@ export async function routineGate(ctx: {
 		type: "denied" as const,
 		reason: `This is an unattended routine run: ${blocked.join(", ")} needs the user. Call request_approval with this exact tool and arguments instead.`,
 	};
+}
+
+// The agent a new routine belongs to: the chat it was asked in, if it is the user's own agent.
+// Never taken from the model's input, so an injected prompt can't pick another chat.
+export async function newRoutineOwner(auth: Session["auth"]["current"]) {
+	const userId = appUserId(auth);
+	const agentId = auth?.attributes.chat;
+	if (!userId || typeof agentId !== "string")
+		return { error: "Routines can be made only from an agent's chat." };
+	if (!(await ownAgent(db(), userId, agentId)))
+		return { error: "Routines can be made only from an agent's chat." };
+	// Spam guard, shared with the web app's New routine (apps/backend/src/routines.ts).
+	if (await overLimit(db(), `routine-create:${userId}`, 20, 3_600_000))
+		return { error: "Too many new routines this hour. Try again later." };
+	const full = await routineCapError(db(), userId, agentId);
+	if (full) return { error: full };
+	return { userId, agentId };
 }

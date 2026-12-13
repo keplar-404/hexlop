@@ -1,7 +1,6 @@
 "use client";
 
 import { ClockIcon, ZapIcon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -35,11 +34,13 @@ const tomorrowNine = () => {
 export function CreateRoutineDialog({
 	open,
 	onOpenChange,
+	agentId,
 }: {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
+	// The agent it belongs to: its runs act as it and show in its chat.
+	agentId: string;
 }) {
-	const router = useRouter();
 	const [repeat, setRepeat] = useState<Repeat>("daily");
 	const [onEvent, setOnEvent] = useState(false); // trigger module
 
@@ -48,6 +49,7 @@ export function CreateRoutineDialog({
 			name: v.name,
 			instructions: v.instructions,
 			timezone: timezone(),
+			agentId,
 		};
 		if (onEvent && !v.slug) {
 			toast.error("Pick an app and an event.");
@@ -68,10 +70,9 @@ export function CreateRoutineDialog({
 			toast.error(body?.error ?? "Could not create the routine.");
 			return false;
 		}
-		const { id } = (await res.json()) as { id: string };
 		refreshRoutines();
 		onOpenChange(false);
-		router.push(`/dashboard/routines/${id}`);
+		toast.success("Routine created");
 	}
 
 	return (
@@ -86,9 +87,9 @@ export function CreateRoutineDialog({
 						<DialogTitle>New routine</DialogTitle>
 						<DialogDescription>
 							{onEvent
-								? "The assistant runs this on its own when the app event happens."
-								: "The assistant runs this on its own, at the time you pick."}{" "}
-							Each run gets its own chat.
+								? "This agent runs it on its own when the app event happens."
+								: "This agent runs it on its own, at the time you pick."}{" "}
+							Each run's result shows in this chat.
 						</DialogDescription>
 					</DialogHeader>
 					<FieldGroup className="min-h-0 overflow-y-auto p-6 *:shrink-0">

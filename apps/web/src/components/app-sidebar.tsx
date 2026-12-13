@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/sidebar";
 import { NewAgentButton } from "@/features/agents/new-agent";
 import { GroupsNav } from "@/features/groups/groups-nav";
-import { RoutinesGroup } from "@/features/routines/routines-group";
 
 const MENU_ITEMS =
 	"[data-sidebar=menu-button],[data-slot=sidebar-menu-sub-button]";
@@ -88,7 +87,6 @@ export function AppSidebar({
 				<Glide items={MENU_ITEMS} className="bg-sidebar-accent" />
 				<GroupsNav />
 				<SidebarSeparator className="hidden group-data-[collapsible=icon]:block" />
-				<RoutinesGroup />
 				<ChatHistory />
 			</SidebarContent>
 			<SidebarFooter className="border-t border-sidebar-border">

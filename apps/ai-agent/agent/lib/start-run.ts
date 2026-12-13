@@ -18,6 +18,7 @@ export async function startRun(
 		name: string;
 		instructions: string;
 		timezone: string;
+		agentId?: string | null;
 	},
 	trigger: "schedule" | "agent" | "event",
 	event?: string,

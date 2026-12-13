@@ -1,22 +1,22 @@
 import {
-	MAX_ROUTINES,
+	capRefusal,
 	nextRun,
 	REPEATS,
 	routine,
 	validStart,
 	validTimezone,
 } from "@repo/shared/routines";
-import { and, count, eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { appUserId, db } from "../lib/db";
 import { notInPlan } from "../lib/mode";
-import { routineRunOf } from "../lib/routine";
+import { newRoutineOwner, routineRunOf } from "../lib/routine";
 import { startRun } from "../lib/start-run";
 
 const tool = defineTool({
 	description:
-		"Create a routine: a job you run on a schedule, each run in its own chat that the user finds under Routines in the sidebar. `create` needs name, instructions (what to do each run, written for yourself), startAt (YYYY-MM-DDTHH:mm in the user's time), repeat and timezone (IANA, e.g. Asia/Dhaka). `run_test` starts one run now (needs routineId). Confirm the time and repeat with the user first. For a routine that should run when something happens in an app (a new email, a new row...), use create_event_routine instead (Admin chat only; elsewhere tell the user to ask the Admin chat or use New routine > When an app event happens).",
+		"Create a routine for yourself: a job you run on a schedule as this chat's agent. Each run's result shows in this chat, and the user finds every run in the right panel's Routines tab. `create` needs name, instructions (what to do each run, written for yourself), startAt (YYYY-MM-DDTHH:mm in the user's time), repeat and timezone (IANA, e.g. Asia/Dhaka). `run_test` starts one run now (needs routineId). Confirm the time and repeat with the user first. For a routine that should run when something happens in an app (a new email, a new row...), use create_event_routine instead.",
 	inputSchema: z.object({
 		action: z.enum(["create", "run_test"]),
 		name: z.string().trim().min(1).max(60).optional(),
@@ -44,24 +44,26 @@ const tool = defineTool({
 					error:
 						"create needs name, instructions, startAt, repeat and timezone",
 				};
-			const [{ n }] = await db()
-				.select({ n: count() })
-				.from(routine)
-				.where(eq(routine.userId, userId));
-			if (n >= MAX_ROUTINES)
-				return { error: `The user already has ${MAX_ROUTINES} routines.` };
+			const owner = await newRoutineOwner(ctx.session.auth.current);
+			if ("error" in owner) return owner;
 			const timing = { startAt, repeat, timezone };
-			const [row] = await db()
+			const row = await db()
 				.insert(routine)
 				.values({
 					id: crypto.randomUUID(),
 					userId,
 					name,
 					instructions,
+					agentId: owner.agentId,
 					...timing,
 					nextRunAt: nextRun(timing, new Date()),
 				})
-				.returning({ id: routine.id, nextRunAt: routine.nextRunAt });
+				.returning({ id: routine.id, nextRunAt: routine.nextRunAt })
+				.then(
+					([r]) => r,
+					(e: unknown) => capRefusal(e) ?? Promise.reject(e),
+				);
+			if (typeof row === "string") return { error: row };
 			return {
 				created: true,
 				routineId: row.id,
@@ -85,7 +87,7 @@ const tool = defineTool({
 
 // Hidden in routine runs and Plan mode; shares the routine tools' memo key.
 export default defineDynamic(async (ctx) => {
-	if (!notInPlan(tool)(ctx)) return null;
+	if (ctx.session.parent || !notInPlan(tool)(ctx)) return null;
 	if (!ctx.turn) return tool;
 	const run = await ctx.memo(`routine:${ctx.turn.id}`, () =>
 		routineRunOf(ctx.session),

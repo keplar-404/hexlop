@@ -274,7 +274,7 @@ const clock = (s: number) =>
 		: `${Math.floor(s / 60)}m ${(s % 60).toFixed(1)}s`;
 
 // The agent itself shows what it's doing: live only while the turn runs or waits.
-function StepFace({
+export function StepFace({
 	state,
 }: {
 	state: "idle" | "thinking" | "working" | "waiting" | "blocked" | "done";

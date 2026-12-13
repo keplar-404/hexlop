@@ -18,7 +18,13 @@ import {
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { openPanelTab, useComputerBusy, useViewFile } from "@/lib/chat-ui";
+import {
+	openPanelTab,
+	useComputerBusy,
+	usePickedRoutine,
+	useRunChat,
+	useViewFile,
+} from "@/lib/chat-ui";
 
 // Right panel only collapses, so the chat's eve stream never remounts.
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -38,13 +44,19 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 			panel.current.resize("36%");
 	}, [computerBusy, isMobile, panel]);
 	const viewFile = useViewFile();
-	useEffect(() => {
-		if (!viewFile) return;
+	const runChat = useRunChat();
+	const pickedRoutine = usePickedRoutine();
+	const reveal = () => {
 		if (isMobile) return setMobileOpen(true);
 		if (panel.current?.isCollapsed()) panel.current.resize("36%");
 		// onResize can miss a resize made right after load, leaving the panel empty.
 		setOpen(true);
-	}, [viewFile, isMobile, panel]);
+	};
+	// A file, a routine run or a routine opened from the chat shows in the panel.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reveal reads the same values
+	useEffect(() => {
+		if (viewFile || runChat || pickedRoutine) reveal();
+	}, [viewFile, runChat, pickedRoutine, isMobile, panel]);
 	const shown = isMobile ? mobileOpen : open;
 	const toggle = () =>
 		isMobile

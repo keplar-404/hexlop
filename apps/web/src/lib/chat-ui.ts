@@ -12,6 +12,8 @@ const useStore = create<{
 	panelTabs: string[];
 	viewFile: ViewFile | undefined;
 	openFiles: Record<string, ViewFile>;
+	runChat: string | undefined;
+	routine: string | undefined;
 }>(() => ({
 	open: {},
 	memoryBusy: false,
@@ -23,7 +25,23 @@ const useStore = create<{
 	panelTabs: ["start"],
 	viewFile: undefined,
 	openFiles: {},
+	runChat: undefined,
+	routine: undefined,
 }));
+
+// A routine opened in the right panel's Routines tab (undefined: the agent's list).
+export const usePickedRoutine = () => useStore((s) => s.routine);
+export const pickRoutine = (routine: string | undefined) => {
+	useStore.setState({ routine });
+	if (routine) openPanelTab("routines");
+};
+
+// A routine run opened in the right panel's Run tab.
+export const useRunChat = () => useStore((s) => s.runChat);
+export const openRun = (runChat: string) => {
+	useStore.setState({ runChat });
+	openPanelTab("run");
+};
 
 export function useManualOpen(key: string) {
 	const value = useStore((s) => s.open[key]);

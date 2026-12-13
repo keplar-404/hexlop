@@ -1,11 +1,11 @@
-// Trigger module: the Admin makes event routines. Same steps as apps/backend/src/routine-triggers.ts POST.
+// Trigger module: an agent makes event routines for itself. Same steps as apps/backend/src/routine-triggers.ts POST.
 import { routineTrigger, triggerApp } from "@repo/shared/routine-triggers";
-import { MAX_ROUTINES, routine, validTimezone } from "@repo/shared/routines";
-import { count, eq } from "drizzle-orm";
-import { defineTool } from "eve/tools";
+import { routine, validTimezone } from "@repo/shared/routines";
+import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
-import { adminOnly, adminUser } from "../lib/admin";
-import { db, httpDb } from "../lib/db";
+import { appUserId, httpDb } from "../lib/db";
+import { notInPlan } from "../lib/mode";
+import { newRoutineOwner, routineRunOf } from "../lib/routine";
 
 const tool = defineTool({
 	description:
@@ -30,9 +30,8 @@ const tool = defineTool({
 			slug ? `Create event routine ${slug}` : `List ${app ?? ""} events`,
 	},
 	async execute({ app, slug, config = {}, name, instructions, timezone }, ctx) {
-		const userId = await adminUser(ctx.session.auth.current);
-		if (!userId)
-			return { error: "Only the Admin chat can create event routines." };
+		const userId = appUserId(ctx.session.auth.current);
+		if (!userId) return { error: "Sign in to use routines." };
 		const { Composio } = await import("@composio/core");
 		const composio = new Composio();
 		if (!slug) {
@@ -52,12 +51,8 @@ const tool = defineTool({
 			return { error: "Creating needs name, instructions and timezone." };
 		if (JSON.stringify(config).length > 4000)
 			return { error: "config is too big." };
-		const [{ n }] = await db()
-			.select({ n: count() })
-			.from(routine)
-			.where(eq(routine.userId, userId));
-		if (n >= MAX_ROUTINES)
-			return { error: `The user already has ${MAX_ROUTINES} routines.` };
+		const owner = await newRoutineOwner(ctx.session.auth.current);
+		if ("error" in owner) return owner;
 		// Composio checks the config and the app connection; its message says what's wrong.
 		const made = await composio.triggers
 			.create(userId, slug, { triggerConfig: config })
@@ -74,6 +69,7 @@ const tool = defineTool({
 					name,
 					instructions,
 					timezone,
+					agentId: owner.agentId,
 					startAt: "",
 					repeat: "once",
 				}),
@@ -97,4 +93,12 @@ const tool = defineTool({
 	},
 });
 
-export default adminOnly(tool);
+// Any agent's own chat; hidden in helpers, routine runs and Plan mode (shares the routine memo key).
+export default defineDynamic(async (ctx) => {
+	if (ctx.session.parent || !notInPlan(tool)(ctx)) return null;
+	if (!ctx.turn) return tool;
+	const run = await ctx.memo(`routine:${ctx.turn.id}`, () =>
+		routineRunOf(ctx.session),
+	);
+	return run ? null : tool;
+});

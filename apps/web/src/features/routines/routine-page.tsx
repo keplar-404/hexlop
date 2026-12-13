@@ -1,6 +1,12 @@
 "use client";
 
-import { CopyIcon, PlayIcon, Trash2Icon } from "lucide-react";
+import {
+	ArrowLeftIcon,
+	CopyIcon,
+	PencilIcon,
+	PlayIcon,
+	Trash2Icon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -33,13 +39,14 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { dropCachedChat, forgetChatCheck } from "@/lib/chat-cache";
+import { openRun } from "@/lib/chat-ui";
 import {
 	forgetRoutine,
 	type RoutinePage as Page,
 	refreshRoutines,
 	useRoutine,
 } from "./data";
-import { useEditRoutine } from "./edit-panel";
+import { editRoutine, RoutineEditPanel, useEditRoutine } from "./edit-panel";
 import { startTestRun } from "./start-run";
 import { describeTiming, type Repeat } from "./timing";
 
@@ -62,13 +69,27 @@ const when = (d: string | Date) =>
 		timeStyle: "short",
 	});
 
-export function RoutinePage({ id }: { id: string }) {
+export function RoutinePage({
+	id,
+	onBack,
+}: {
+	id: string;
+	// Set inside an agent's right panel: runs open in the Run tab, no page changes.
+	onBack?: () => void;
+}) {
 	const router = useRouter();
 	const { data, error } = useRoutine(id);
-	useEditRoutine(id);
+	const inPanel = !!onBack;
+	useEditRoutine(id, !inPanel);
+	// A run's chat: the panel's Run tab, or its own page.
+	const showRun = (chatId: string) =>
+		inPanel
+			? openRun(chatId)
+			: router.push(`/dashboard/routines/${id}/runs/${chatId}`);
 	const [review, setReview] = useState<Approval>();
 	const [busy, setBusy] = useState<string>();
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [editing, setEditing] = useState(false);
 
 	if (error)
 		return (
@@ -93,7 +114,7 @@ export function RoutinePage({ id }: { id: string }) {
 		try {
 			const { chatId } = await startTestRun(id);
 			refreshRoutines(id);
-			router.push(`/dashboard/routines/${id}/runs/${chatId}`);
+			showRun(chatId);
 		} catch (e) {
 			toast.error((e as Error).message);
 		} finally {
@@ -114,8 +135,7 @@ export function RoutinePage({ id }: { id: string }) {
 		if (!res?.ok)
 			return toast.error(body?.error ?? body?.result ?? "That didn't work.");
 		if (decision === "cancel") return toast("Draft cancelled");
-		if (a.kind === "chat")
-			return router.push(`/dashboard/routines/${id}/runs/${a.chatId}`);
+		if (a.kind === "chat") return showRun(a.chatId);
 		toast.success("Approved and done");
 	}
 	async function remove() {
@@ -131,7 +151,8 @@ export function RoutinePage({ id }: { id: string }) {
 			forgetChatCheck(c);
 		}
 		setConfirmDelete(false);
-		router.push("/dashboard/chat");
+		if (onBack) onBack();
+		else router.push("/dashboard/chat");
 		forgetRoutine(id);
 		toast("Routine deleted");
 	}
@@ -145,7 +166,23 @@ export function RoutinePage({ id }: { id: string }) {
 	}
 
 	return (
-		<div className="mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-y-auto p-4 sm:p-6">
+		<div
+			className={
+				inPanel
+					? "flex w-full min-w-0 flex-col gap-4 p-3"
+					: "mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-y-auto p-4 sm:p-6"
+			}
+		>
+			{onBack && (
+				<Button
+					variant="ghost"
+					size="sm"
+					className="-ml-2 w-fit"
+					onClick={onBack}
+				>
+					<ArrowLeftIcon /> Routines
+				</Button>
+			)}
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
 					<h1 className="truncate text-xl font-semibold">{r.name}</h1>
@@ -162,7 +199,7 @@ export function RoutinePage({ id }: { id: string }) {
 					</p>
 					<button
 						type="button"
-						className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground"
+						className={`mt-1 items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground ${inPanel ? "hidden" : "inline-flex"}`}
 						onClick={() =>
 							navigator.clipboard
 								.writeText(r.id)
@@ -172,16 +209,37 @@ export function RoutinePage({ id }: { id: string }) {
 						{r.id} <CopyIcon className="size-3" aria-label="Copy routine ID" />
 					</button>
 				</div>
-				<div className="flex gap-2">
-					<Button variant="outline" onClick={toggle}>
+				<div className="flex flex-wrap gap-2">
+					{inPanel && (
+						<Button
+							variant="outline"
+							size="sm"
+							aria-pressed={editing}
+							onClick={() => {
+								editRoutine(id);
+								setEditing(!editing);
+							}}
+						>
+							<PencilIcon /> Edit
+						</Button>
+					)}
+					<Button
+						variant="outline"
+						size={inPanel ? "sm" : "default"}
+						onClick={toggle}
+					>
 						{r.enabled ? "Pause" : "Resume"}
 					</Button>
-					<Button onClick={runTest} disabled={busy === "test"}>
+					<Button
+						size={inPanel ? "sm" : "default"}
+						onClick={runTest}
+						disabled={busy === "test"}
+					>
 						<PlayIcon /> {busy === "test" ? "Starting…" : "Run test"}
 					</Button>
 					<Button
 						variant="outline"
-						size="icon"
+						size={inPanel ? "icon-sm" : "icon"}
 						aria-label="Delete routine"
 						title="Delete routine"
 						className="hover:text-destructive"
@@ -192,20 +250,31 @@ export function RoutinePage({ id }: { id: string }) {
 				</div>
 			</div>
 
-			<div className="grid grid-cols-3 gap-3">
-				{[
-					["Runs", stats.runs],
-					["Succeeded", stats.ok],
-					["Failed", stats.failed],
-				].map(([label, n]) => (
-					<Card key={label} size="sm">
-						<CardHeader>
-							<CardDescription>{label}</CardDescription>
-							<CardTitle className="text-2xl tabular-nums">{n}</CardTitle>
-						</CardHeader>
-					</Card>
-				))}
-			</div>
+			{inPanel && editing && (
+				<div className="-mx-3 border-y">
+					<RoutineEditPanel />
+				</div>
+			)}
+			{inPanel ? (
+				<p className="text-sm text-muted-foreground">
+					{stats.runs} runs · {stats.ok} succeeded · {stats.failed} failed
+				</p>
+			) : (
+				<div className="grid grid-cols-3 gap-3">
+					{[
+						["Runs", stats.runs],
+						["Succeeded", stats.ok],
+						["Failed", stats.failed],
+					].map(([label, n]) => (
+						<Card key={label} size="sm">
+							<CardHeader>
+								<CardDescription>{label}</CardDescription>
+								<CardTitle className="text-2xl tabular-nums">{n}</CardTitle>
+							</CardHeader>
+						</Card>
+					))}
+				</div>
+			)}
 
 			<section className="flex flex-col gap-2">
 				<h2 className="text-sm font-medium">
@@ -226,9 +295,13 @@ export function RoutinePage({ id }: { id: string }) {
 								</ItemTitle>
 								<ItemDescription className="truncate">
 									{a.summary} · from{" "}
-									<Link href={`/dashboard/routines/${id}/runs/${a.chatId}`}>
+									<button
+										type="button"
+										className="underline-offset-2 hover:underline"
+										onClick={() => showRun(a.chatId)}
+									>
 										run of {when(a.createdAt)}
-									</Link>
+									</button>
 								</ItemDescription>
 							</ItemContent>
 							<ItemActions>
@@ -274,7 +347,15 @@ export function RoutinePage({ id }: { id: string }) {
 							variant="outline"
 							size="sm"
 							render={
-								<Link href={`/dashboard/routines/${id}/runs/${run.chatId}`} />
+								inPanel ? (
+									<button
+										type="button"
+										className="w-full text-left"
+										onClick={() => showRun(run.chatId)}
+									/>
+								) : (
+									<Link href={`/dashboard/routines/${id}/runs/${run.chatId}`} />
+								)
 							}
 						>
 							<ItemContent>

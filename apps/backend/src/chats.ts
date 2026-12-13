@@ -32,9 +32,9 @@ export const attentionSql = (
 
 // The agent's last reply, trimmed: the sidebar's status line.
 // ponytail: walks the session's events backwards via the PK; add a last_reply column if lists get slow.
-export const statusSql = (session: AnyColumn) => sql<
+export const statusSql = (session: AnyColumn, max = 80) => sql<
 	string | null
->`(select left(e.data->>'value', 80) from agent_event e
+>`(select left(e.data->>'value', ${max}) from agent_event e
 	where e.session_id = ${session} and e.type = 'content.completed' and e.data->>'kind' = 'text'
 	order by e.line desc, e.index desc limit 1)`;
 
@@ -54,7 +54,8 @@ export const chats = new Hono<Env>()
 					blurb: sql<string | null>`left(${chat.instructions}, 80)`,
 					updatedAt: chat.updatedAt,
 					// Approvals and questions still waiting for the user in this chat's session.
-					attention: attentionSql(chat.eveSessionId),
+					// Plus its routines' runs waiting for an approval: one badge per agent. Table-qualified: drizzle writes a bare "id" here.
+					attention: sql<number>`${attentionSql(chat.eveSessionId)} + (select count(*)::int from user_routine_approval a join user_routine r on r.id = a.routine_id where r.agent_id = "chat"."id" and r.user_id = "chat"."user_id" and a.status = 'pending' and a.created_at > now() - interval '7 days')`,
 					status: statusSql(chat.eveSessionId),
 				})
 				.from(chat)

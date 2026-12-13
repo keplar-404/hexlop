@@ -4,12 +4,14 @@ import { deletePrefix } from "@repo/shared/r2";
 import { overLimit } from "@repo/shared/rate-limit";
 import {
 	APPROVAL_TTL_MS,
+	capRefusal,
 	createRun,
-	MAX_ROUTINES,
 	nextRun,
+	ownAgent,
 	REPEATS,
 	routine,
 	routineApproval,
+	routineCapError,
 	routineRun,
 	validStart,
 	validTimezone,
@@ -19,6 +21,7 @@ import { and, count, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser, webUrl } from "./auth";
+import { statusSql } from "./chats";
 import { db } from "./db";
 import { composio } from "./me";
 import { dropRoutineTrigger, fillTriggerApps } from "./routine-triggers"; // trigger module
@@ -35,6 +38,8 @@ export const fields = z.object({
 	name: z.string().trim().min(1).max(60),
 	instructions: z.string().trim().min(1).max(4000),
 	...timing,
+	// The agent it belongs to; checked against the user's own chats (ownAgent).
+	agentId: z.uuid(),
 });
 const eveUrl = process.env.EVE_URL ?? webUrl;
 const mine = (userId: string, routineId: string) =>
@@ -53,6 +58,7 @@ export const routines = new Hono<Env>()
 					// For the sidebar's "Daily · 9:00 AM" line; "" startAt = started by an event.
 					startAt: routine.startAt,
 					repeat: routine.repeat,
+					agentId: routine.agentId,
 					// Table-qualified on purpose: a bare "id" here would mean the subquery's own a.id.
 					needs: sql<number>`(select count(*)::int from user_routine_approval a where a.routine_id = "user_routine"."id" and a.status = 'pending')`,
 					lastRun: sql<
@@ -75,19 +81,49 @@ export const routines = new Hono<Env>()
 			rows = await list();
 		return c.json({ routines: rows }, 200);
 	})
+	// One agent's latest runs: shown in its chat and its Routines tab.
+	.get("/agent/:id/runs", id, async (c) => {
+		const userId = c.get("user").id;
+		const agentId = c.req.valid("param").id;
+		const runs = await db
+			.select({
+				id: routineRun.id,
+				routineId: routineRun.routineId,
+				routine: routine.name,
+				chatId: routineRun.chatId,
+				trigger: routineRun.trigger,
+				status: routineRun.status,
+				startedAt: routineRun.startedAt,
+				endedAt: routineRun.endedAt,
+				// The run's last reply, as shown in the agent's chat.
+				reply: statusSql(chat.eveSessionId, 1500),
+				// What the run was sent (instructions, plus the event's data), and its steps' labels.
+				input: sql<
+					string | null
+				>`(select left(e.data->'parts'->0->>'text', 2000) from agent_event e where e.session_id = "chat"."eve_session_id" and e.type = 'delivery.consumed' order by e.line, e.index limit 1)`,
+				steps: sql<
+					string[] | null
+				>`(select array_agg(x.l) from (select e.data->>'label' l from agent_event e where e.session_id = "chat"."eve_session_id" and e.type = 'call.settled' and e.data->>'label' is not null order by e.line, e.index limit 30) x)`,
+				needs: sql<number>`(select count(*)::int from user_routine_approval a where a.run_id = "user_routine_run"."id" and a.status = 'pending')`,
+			})
+			.from(routineRun)
+			.innerJoin(routine, eq(routine.id, routineRun.routineId))
+			.leftJoin(chat, eq(chat.id, routineRun.chatId))
+			.where(and(eq(routine.agentId, agentId), eq(routineRun.userId, userId)))
+			.orderBy(desc(routineRun.startedAt))
+			.limit(50);
+		return c.json({ runs }, 200);
+	})
 	.post("/", zValidator("json", fields), async (c) => {
 		const userId = c.get("user").id;
 		const body = c.req.valid("json");
-		const [{ n }] = await db
-			.select({ n: count() })
-			.from(routine)
-			.where(eq(routine.userId, userId));
-		if (n >= MAX_ROUTINES)
-			return c.json(
-				{ error: `You can have up to ${MAX_ROUTINES} routines.` },
-				409,
-			);
-		const [row] = await db
+		if (!(await ownAgent(db, userId, body.agentId)))
+			return c.json({ error: "Not found" }, 404);
+		if (await overLimit(db, `routine-create:${userId}`, 20, 3_600_000))
+			return c.json({ error: "Too many new routines. Try again later." }, 429);
+		const full = await routineCapError(db, userId, body.agentId);
+		if (full) return c.json({ error: full }, 409);
+		const row = await db
 			.insert(routine)
 			.values({
 				id: crypto.randomUUID(),
@@ -95,7 +131,12 @@ export const routines = new Hono<Env>()
 				...body,
 				nextRunAt: nextRun(body, new Date()),
 			})
-			.returning({ id: routine.id });
+			.returning({ id: routine.id })
+			.then(
+				([r]) => r,
+				(e: unknown) => capRefusal(e) ?? Promise.reject(e),
+			);
+		if (typeof row === "string") return c.json({ error: row }, 409);
 		return c.json({ id: row.id }, 201);
 	})
 	.get("/:id", id, async (c) => {
@@ -188,15 +229,26 @@ export const routines = new Hono<Env>()
 			const patch = c.req.valid("json");
 			const [r] = await db.select().from(routine).where(mine(userId, rid));
 			if (!r) return c.json({ error: "Not found" }, 404);
+			if (patch.agentId && patch.agentId !== r.agentId) {
+				if (!(await ownAgent(db, userId, patch.agentId)))
+					return c.json({ error: "Not found" }, 404);
+				const full = await routineCapError(db, userId, patch.agentId);
+				if (full) return c.json({ error: full }, 409);
+			}
 			const next = { ...r, ...patch };
-			const [row] = await db
+			const row = await db
 				.update(routine)
 				.set({
 					...patch,
 					nextRunAt: next.enabled ? nextRun(next, new Date()) : null,
 				})
 				.where(mine(userId, rid))
-				.returning({ id: routine.id, nextRunAt: routine.nextRunAt });
+				.returning({ id: routine.id, nextRunAt: routine.nextRunAt })
+				.then(
+					([r]) => r,
+					(e: unknown) => capRefusal(e) ?? Promise.reject(e),
+				);
+			if (typeof row === "string") return c.json({ error: row }, 409);
 			return c.json(row, 200);
 		},
 	)

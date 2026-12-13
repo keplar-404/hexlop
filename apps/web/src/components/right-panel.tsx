@@ -6,6 +6,7 @@ import {
 	CompassIcon,
 	FileIcon,
 	FolderIcon,
+	HistoryIcon,
 	LoaderCircleIcon,
 	MonitorIcon,
 	PlusIcon,
@@ -28,6 +29,7 @@ import {
 import { Glide, glideSurface } from "@/components/ui/glide";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AgentRoutines, RunPanel } from "@/features/routines/agent-routines";
 import {
 	RoutineEditPanel,
 	RoutineStartCard,
@@ -66,6 +68,13 @@ const TOOLS = {
 		key: "`",
 		shortcut: "Ctrl `",
 	},
+	routines: {
+		label: "Routines",
+		hint: "This agent's routines, their runs and what needs you",
+		Icon: ClockIcon,
+		key: "",
+		shortcut: "",
+	},
 } as const;
 type Tool = keyof typeof TOOLS;
 // Always shown, never closed: the panel's three homes.
@@ -75,6 +84,7 @@ const TAB = {
 	start: { label: "Start", Icon: CompassIcon },
 	...TOOLS,
 	routine: { label: "Edit routine", Icon: ClockIcon },
+	run: { label: "Run", Icon: HistoryIcon },
 };
 const FileViewer = dynamic(() => import("@/components/file-viewer"), {
 	ssr: false,
@@ -102,37 +112,45 @@ export function RightPanel() {
 		>
 			<div className="flex h-16 shrink-0 items-center gap-1 border-b px-2 group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
 				<TabsList className="h-9! w-full min-w-0 justify-start gap-0.5 overflow-x-auto rounded-xl bg-muted/60 p-1 [scrollbar-width:none]">
-					{[...FIXED, ...tabs.filter((t) => !FIXED.includes(t))].map((id) => {
-						const { label, Icon } = openFiles[id]
-							? { label: openFiles[id].name, Icon: FileIcon }
-							: TAB[id as keyof typeof TAB];
-						return (
-							<span
-								key={id}
-								className="group/tab flex h-7 flex-1 items-center justify-center rounded-lg pr-1 transition-colors has-data-active:bg-card has-data-active:shadow-sm dark:has-data-active:bg-accent dark:has-data-active:ring-1 dark:has-data-active:ring-border"
-							>
-								<TabsTrigger
-									value={id}
-									className="flex-none border-0 bg-transparent! shadow-none! data-active:text-foreground!"
+					{[...FIXED, ...tabs.filter((t) => !FIXED.includes(t))].map(
+						(id, _, all) => {
+							// Five tabs or more: the others show only their icon, so the bar fits.
+							const crowded = all.length > 4;
+							const { label, Icon } = openFiles[id]
+								? { label: openFiles[id].name, Icon: FileIcon }
+								: TAB[id as keyof typeof TAB];
+							return (
+								<span
+									key={id}
+									title={label}
+									className="group/tab flex h-7 min-w-0 flex-1 items-center justify-center rounded-lg pr-1 transition-colors has-data-active:bg-card has-data-active:shadow-sm dark:has-data-active:bg-accent dark:has-data-active:ring-1 dark:has-data-active:ring-border"
 								>
-									<Icon aria-hidden />
-									<span className="max-w-32 truncate" title={label}>
-										{label}
-									</span>
-								</TabsTrigger>
-								{!FIXED.includes(id) && (
-									<button
-										type="button"
-										aria-label={`Close ${label}`}
-										onClick={() => closePanelTab(id)}
-										className="invisible rounded p-0.5 text-muted-foreground group-hover/tab:visible group-has-data-active/tab:visible hover:bg-accent hover:text-foreground focus-visible:visible"
+									<TabsTrigger
+										value={id}
+										className="flex-none border-0 bg-transparent! shadow-none! data-active:text-foreground!"
 									>
-										<XIcon className="size-3" />
-									</button>
-								)}
-							</span>
-						);
-					})}
+										<Icon aria-hidden />
+										<span
+											className={`max-w-32 truncate ${crowded ? "hidden group-has-data-active/tab:inline" : ""}`}
+											title={label}
+										>
+											{label}
+										</span>
+									</TabsTrigger>
+									{!FIXED.includes(id) && (
+										<button
+											type="button"
+											aria-label={`Close ${label}`}
+											onClick={() => closePanelTab(id)}
+											className="invisible rounded p-0.5 text-muted-foreground group-hover/tab:visible group-has-data-active/tab:visible hover:bg-accent hover:text-foreground focus-visible:visible"
+										>
+											<XIcon className="size-3" />
+										</button>
+									)}
+								</span>
+							);
+						},
+					)}
 				</TabsList>
 				<Button
 					size="icon-sm"
@@ -171,7 +189,7 @@ export function RightPanel() {
 										{hint}
 									</span>
 								</span>
-								<Kbd className="font-mono">{shortcut}</Kbd>
+								{shortcut && <Kbd className="font-mono">{shortcut}</Kbd>}
 							</button>
 						),
 					)}
@@ -195,6 +213,15 @@ export function RightPanel() {
 					<Terminal />
 				</TabsContent>
 			)}
+			<TabsContent
+				value="routines"
+				className="max-h-[calc(100svh-7rem)] min-h-0 min-w-0 overflow-y-auto md:max-h-[calc(100svh-4rem)]"
+			>
+				<AgentRoutines />
+			</TabsContent>
+			<TabsContent value="run" className="flex min-h-0 min-w-0 flex-col">
+				<RunPanel />
+			</TabsContent>
 			<TabsContent
 				value="routine"
 				// Capped to the screen so this tab scrolls itself.

@@ -17,6 +17,14 @@ type PageRes = Awaited<
 	>
 >;
 export type RoutinePage = Extract<PageRes, { routine: unknown }>;
+type RunsRes = Awaited<
+	ReturnType<
+		Awaited<
+			ReturnType<(typeof api.api.routines.agent)[":id"]["runs"]["$get"]>
+		>["json"]
+	>
+>;
+export type AgentRun = Extract<RunsRes, { runs: unknown }>["runs"][number];
 
 async function readSaved<T>(key: string): Promise<T | undefined> {
 	try {
@@ -161,6 +169,20 @@ export const useRoutine = (id: string | undefined) =>
 				? 4_000
 				: undefined,
 	);
+
+const fetchRuns = (id: string) =>
+	api.api.routines.agent[":id"].runs
+		.$get({ param: { id } })
+		.then((r) => json<{ runs: AgentRun[] }>(r));
+// One agent's runs: polled only while one runs; else on focus (Neon may sleep).
+export const useAgentRuns = (agentId: string | undefined) =>
+	useEntry(
+		agentId ? `runs:${agentId}` : undefined,
+		() => fetchRuns(agentId as string),
+		(d) => (d?.runs.some((r) => r.status === "running") ? 4_000 : undefined),
+	);
+export const refreshAgentRuns = (agentId: string) =>
+	void load(`runs:${agentId}`, () => fetchRuns(agentId), true);
 
 export function refreshRoutines(id?: string) {
 	void load("list", fetchList, true);

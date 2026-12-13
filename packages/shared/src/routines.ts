@@ -8,6 +8,7 @@ import {
 	timestamp,
 } from "drizzle-orm/pg-core";
 import type { Db } from "./db";
+import { chat } from "./schema";
 
 export const REPEATS = [
 	"once",
@@ -18,6 +19,7 @@ export const REPEATS = [
 ] as const;
 export type Repeat = (typeof REPEATS)[number];
 export const MAX_ROUTINES = 10;
+export const MAX_PER_AGENT = 5;
 export const MAX_NOTES = 2000;
 
 export const routine = pgTable(
@@ -34,11 +36,16 @@ export const routine = pgTable(
 		enabled: boolean("enabled").notNull().default(true),
 		steps: text("steps").notNull().default(""),
 		autoOk: text("auto_ok").notNull().default(""),
+		// The agent (chat) the routine belongs to: runs act as it and show in its chat.
+		agentId: text("agent_id").references(() => chat.id, {
+			onDelete: "set null",
+		}),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 	},
 	(t) => [
 		index("user_routine_user_idx").on(t.userId),
 		index("user_routine_due_idx").on(t.nextRunAt),
+		index("user_routine_agent_idx").on(t.agentId),
 	],
 );
 
@@ -222,7 +229,13 @@ export async function runById(db: Db, runId: string, userId: string) {
 
 export async function createRun(
 	db: Db,
-	r: { id: string; userId: string; name: string; instructions: string },
+	r: {
+		id: string;
+		userId: string;
+		name: string;
+		instructions: string;
+		agentId?: string | null;
+	},
 	trigger: "schedule" | "test" | "agent" | "event",
 ) {
 	const runId = crypto.randomUUID();
@@ -230,11 +243,48 @@ export async function createRun(
 	const when = new Date().toISOString().slice(0, 16).replace("T", " ");
 	await db.execute(sql`
 		with c as (
-			insert into chat (id, user_id, title)
-			values (${chatId}, ${r.userId}, ${`${r.name} · ${when}`})
+			-- The run shows its agent's face (the user's own agent only).
+			insert into chat (id, user_id, title, avatar)
+			values (${chatId}, ${r.userId}, ${`${r.name} · ${when}`},
+				(select a.avatar from chat a where a.id = ${r.agentId ?? null} and a.user_id = ${r.userId}))
 			returning id
 		)
 		insert into user_routine_run (id, routine_id, user_id, chat_id, trigger)
 		select ${runId}, ${r.id}, ${r.userId}, c.id, ${trigger} from c`);
 	return { runId, chatId, prompt: r.instructions };
+}
+
+// Why a new routine can't be added to this agent, or null. Spam guard: per user and per agent.
+export async function routineCapError(db: Db, userId: string, agentId: string) {
+	const rows = await db.execute<{ total: number; agent: number }>(sql`
+		select count(*)::int as total, count(*) filter (where agent_id = ${agentId})::int as agent
+		from user_routine where user_id = ${userId}`);
+	const [n] =
+		(rows as { rows?: { total: number; agent: number }[] }).rows ??
+		(rows as unknown as { total: number; agent: number }[]);
+	if (n.total >= MAX_ROUTINES)
+		return `You can have up to ${MAX_ROUTINES} routines.`;
+	if (n.agent >= MAX_PER_AGENT)
+		return `An agent can have up to ${MAX_PER_AGENT} routines.`;
+	return null;
+}
+
+// The database's own cap (migration 0028) refused a parallel insert: its message, else null.
+export const capRefusal = (e: unknown) => {
+	const m = /routine_cap: ([^\n"]+)/.exec(
+		`${(e as Error)?.message} ${(e as { cause?: Error })?.cause?.message}`,
+	);
+	return m ? m[1] : null;
+};
+
+// A routine's agent: one of the user's own agent chats, never a group or a run's chat.
+export async function ownAgent(db: Db, userId: string, chatId: string) {
+	const rows = await db.execute<{ id: string }>(sql`
+		select c.id from chat c
+		where c.id = ${chatId} and c.user_id = ${userId}
+		and not exists (select 1 from user_group g where g.id = c.id)
+		and not exists (select 1 from user_routine_run r where r.chat_id = c.id)
+		limit 1`);
+	const list = (rows as { rows?: unknown[] }).rows ?? (rows as unknown[]);
+	return list.length > 0;
 }

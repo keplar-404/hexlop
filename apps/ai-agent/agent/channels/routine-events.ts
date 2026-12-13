@@ -1,8 +1,8 @@
 // Module: Composio delivers trigger events here (one webhook URL per project). See packages/shared/src/routine-triggers.ts.
 import { overLimit } from "@repo/shared/rate-limit";
 import { routineTrigger } from "@repo/shared/routine-triggers";
-import { routine } from "@repo/shared/routines";
-import { and, eq } from "drizzle-orm";
+import { routine, routineRun } from "@repo/shared/routines";
+import { and, eq, gt } from "drizzle-orm";
 import { defineChannel, POST } from "eve/channels";
 import { db } from "../lib/db";
 import { startRun } from "../lib/start-run";
@@ -49,9 +49,23 @@ export default defineChannel({
 						eq(routine.enabled, true),
 					),
 				);
-			// Anyone can email the user: cap the runs this can start.
+			// Anyone can email the user: cap the runs this can start, one at a time per routine
+			// (a run stuck for 30 min no longer blocks it).
 			if (
 				!r ||
+				(
+					await db()
+						.select({ id: routineRun.id })
+						.from(routineRun)
+						.where(
+							and(
+								eq(routineRun.routineId, r.routine.id),
+								eq(routineRun.status, "running"),
+								gt(routineRun.startedAt, new Date(Date.now() - 30 * 60_000)),
+							),
+						)
+						.limit(1)
+				).length > 0 ||
 				(await overLimit(db(), `event-run:${r.routine.id}`, 20, 3_600_000)) ||
 				(await overLimit(db(), `event-runs:${userId}`, 50, 86_400_000))
 			)

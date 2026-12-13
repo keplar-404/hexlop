@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { needsUser, nextRun, slugsIn, zonedTime } from "./routines";
+import { capRefusal, needsUser, nextRun, slugsIn, zonedTime } from "./routines";
 
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
@@ -62,4 +62,13 @@ test("needsUser and slugsIn", () => {
 	expect(slugsIn({ connector: "a", tool: "post_thing" })).toEqual([
 		"post_thing",
 	]);
+});
+
+test("capRefusal reads the database cap's message, and nothing else", () => {
+	const e = new Error("Failed query", {
+		cause: new Error("routine_cap: An agent can have up to 5 routines."),
+	});
+	expect(capRefusal(e)).toBe("An agent can have up to 5 routines.");
+	expect(capRefusal(new Error("duplicate key"))).toBeNull();
+	expect(capRefusal(undefined)).toBeNull();
 });
