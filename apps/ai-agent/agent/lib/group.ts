@@ -84,6 +84,9 @@ export async function groupGate(ctx: {
 	const g = groupChatOf(ctx.session);
 	const members = g && (await membersOf(g.chatId, g.userId));
 	if (!members) return undefined;
+	// A member named with @ answers itself: no hand-offs in its turn.
+	if (ctx.session.auth.current?.attributes.speaker)
+		return denied("The member answers this message itself: no hand-offs.");
 	const result = checkHandOff({
 		input: ctx.toolInput,
 		callId: ctx.callId,

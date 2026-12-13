@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { AS_MEMBER } from "./groups";
-import { newGroup } from "./groups-input";
+import { newGroup, soleMention } from "./groups-input";
 
 test("AS_MEMBER reads the member name from a helper prompt", () => {
 	expect(AS_MEMBER.exec('You are the chat agent "Writer". Task: x')?.[1]).toBe(
@@ -17,4 +17,20 @@ test("newGroup trims and limits input", () => {
 	expect(newGroup.safeParse({ name: "x", members: ["nope"] }).success).toBe(
 		false,
 	);
+});
+
+test("soleMention finds the one member a message names", () => {
+	const m = [
+		{ name: "Writer" },
+		{ name: "Write" },
+		{ name: "Turn off my computer." },
+	];
+	expect(soleMention("@writer hi", m)?.name).toBe("Writer");
+	expect(soleMention("@Write, go", m)?.name).toBe("Write");
+	expect(soleMention("@Turn off my computer. how are you?", m)?.name).toBe(
+		"Turn off my computer.",
+	);
+	expect(soleMention("hi all", m)).toBeUndefined();
+	expect(soleMention("@Writer and @Write", m)).toBeUndefined();
+	expect(soleMention("@everyone @Writer", m)).toBeUndefined();
 });

@@ -10,8 +10,6 @@ import {
 	GlobeIcon,
 	LoaderCircleIcon,
 	MessageSquareTextIcon,
-	ThumbsDownIcon,
-	ThumbsUpIcon,
 	Volume2Icon,
 	WrenchIcon,
 } from "lucide-react";
@@ -119,16 +117,20 @@ export const AssistantMessage = memo(
 	(a, b) =>
 		a.message === b.message &&
 		a.streaming === b.streaming &&
+		a.speaker === b.speaker &&
 		(!b.streaming || a.order === b.order),
 );
 function AssistantMessageView({
 	message,
 	streaming,
 	order,
+	speaker,
 }: {
 	message: EveMessage;
 	streaming: boolean;
 	order?: StartOrder;
+	// Group chat: who answered, shown by the face when the turn has no Steps block.
+	speaker?: string;
 }) {
 	const turn = splitTurn(message.parts, order);
 	const steps = turn.steps;
@@ -175,8 +177,14 @@ function AssistantMessageView({
 	return (
 		<Message>
 			<MessageContent className="gap-3">
-				{(running || steps.length > 0) && (
+				{running || steps.length > 0 ? (
 					<Steps id={message.id} steps={steps} running={running} />
+				) : (
+					// No Steps header (e.g. an earlier session's text-only turns): the face still shows.
+					<span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+						<StepFace state="idle" />
+						{speaker}
+					</span>
 				)}
 				{members.map((m) => (
 					<div key={m.id} className="flex flex-col gap-1">
@@ -552,7 +560,6 @@ function Terminal({ text }: { text: string }) {
 
 function Actions({ text }: { text: string }) {
 	const [copied, setCopied] = useState(false);
-	const [vote, setVote] = useState<"up" | "down">();
 	const btn = (
 		label: string,
 		icon: React.ReactNode,
@@ -586,14 +593,6 @@ function Actions({ text }: { text: string }) {
 			{btn("Read aloud", <Volume2Icon />, {
 				onClick: () =>
 					speechSynthesis.speaking ? stopSpeaking() : speak(text),
-			})}
-			{btn("Good response", <ThumbsUpIcon />, {
-				"aria-pressed": vote === "up",
-				onClick: () => setVote(vote === "up" ? undefined : "up"),
-			})}
-			{btn("Bad response", <ThumbsDownIcon />, {
-				"aria-pressed": vote === "down",
-				onClick: () => setVote(vote === "down" ? undefined : "down"),
 			})}
 		</div>
 	);

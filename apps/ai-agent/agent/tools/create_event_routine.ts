@@ -1,5 +1,5 @@
 // Trigger module: the Admin makes event routines. Same steps as apps/backend/src/routine-triggers.ts POST.
-import { routineTrigger } from "@repo/shared/routine-triggers";
+import { routineTrigger, triggerApp } from "@repo/shared/routine-triggers";
 import { MAX_ROUTINES, routine, validTimezone } from "@repo/shared/routines";
 import { count, eq } from "drizzle-orm";
 import { defineTool } from "eve/tools";
@@ -79,7 +79,11 @@ const tool = defineTool({
 				}),
 				httpDb()
 					.insert(routineTrigger)
-					.values({ routineId: id, triggerId: made.triggerId }),
+					.values({
+						routineId: id,
+						triggerId: made.triggerId,
+						app: triggerApp(slug),
+					}),
 			])
 			.then(
 				() => true,

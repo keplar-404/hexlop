@@ -1,5 +1,6 @@
 "use client";
 
+import { soleMention } from "@repo/shared/groups-input";
 import {
 	defaultModelId,
 	type Effort,
@@ -11,6 +12,7 @@ import {
 import { ClientError, type ClientSessionState } from "eve/client";
 import { activeTurn, openInteractions } from "eve/events";
 import {
+	type EveMessage,
 	type EveToolPart,
 	type UseEveAgentOptions,
 	useEveAgent,
@@ -280,6 +282,19 @@ export function Chat({
 	const marksRef = useRef<HTMLDivElement>(null);
 	const [sweep, setSweep] = useState(0);
 	const group = useGroups()?.find((g) => g.id === chatIdRef.current);
+	// Group chat: who answered a turn, by the same rule the agent routes by (channels/eve.ts).
+	const speakerAfter = (user: EveMessage | undefined) => {
+		if (!group) return undefined;
+		const text = (user?.parts ?? [])
+			.flatMap((p) => (p.type === "text" ? [p.text] : []))
+			.join(" ");
+		return (
+			soleMention(
+				text,
+				group.members.map((id, i) => ({ id, name: group.names[i] ?? "" })),
+			) ?? { id: group.admin ?? chatIdRef.current ?? "new", name: "Admin" }
+		);
+	};
 	const [upload, setUpload] = useState<{
 		name: string;
 		type?: string;
@@ -598,26 +613,42 @@ export function Chat({
 										aria-busy={busy}
 										className="mx-auto max-w-4xl gap-6 pb-8"
 									>
-										{rows.slice(hidden).map(([m, o, key, ended]) => (
+										{rows.slice(hidden).map(([m, o, key, ended], i) => (
 											<MessageScrollerItem key={key} messageId={key}>
 												{m.role === "user" ? (
 													<UserMessage message={m} />
 												) : (
-													<AssistantMessage
-														message={m}
-														streaming={
-															!ended &&
-															!waiting &&
-															m.metadata?.status === "streaming"
+													<ChatFace
+														value={
+															speakerAfter(rows[hidden + i - 1]?.[0])?.id ??
+															chatIdRef.current
 														}
-														order={o}
-													/>
+													>
+														<AssistantMessage
+															speaker={
+																speakerAfter(rows[hidden + i - 1]?.[0])?.name
+															}
+															message={m}
+															streaming={
+																!ended &&
+																!waiting &&
+																m.metadata?.status === "streaming"
+															}
+															order={o}
+														/>
+													</ChatFace>
 												)}
 											</MessageScrollerItem>
 										))}
 										{busy && live.at(-1)?.role === "user" && (
 											<MessageScrollerItem messageId="pending">
-												<PendingAssistant />
+												<ChatFace
+													value={
+														speakerAfter(live.at(-1))?.id ?? chatIdRef.current
+													}
+												>
+													<PendingAssistant />
+												</ChatFace>
 											</MessageScrollerItem>
 										)}
 									</MessageScrollerContent>

@@ -616,3 +616,5 @@ A routine can start when a connected app's event happens (new email, new row, ..
 9. `drizzle-kit` migration state of the live database (only migration SQL and journal entry were seen).
 10. Whether Vercel cron config exists (no `vercel.json` in `apps/ai-agent`; comments mention Vercel Hobby limit; deployment config not inspected).
 11. Existing docs under `docs/reference/agent-file-docs/...routine*.md` and `docs/audits/*` mention routines; preserved as reference/historical context.
+
+**Sidebar tile (2026-12-13).** A scheduled routine's tile shows its run time (`09:00`); an event routine's shows the logo of the app it watches on a white tile (`logos.composio.dev/api/<app>`). The app is `user_routine_trigger.app` (migration `0026`), saved on create from the trigger slug (`triggerApp`: `GMAIL_NEW_GMAIL_MESSAGE` -> `gmail`). Rows made earlier are filled once by `fillTriggerApps` (one Composio `listActive` call, from `GET /api/routines`); a trigger Composio no longer has gets `""` and keeps the ⚡ tile.

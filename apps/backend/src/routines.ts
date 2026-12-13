@@ -21,7 +21,7 @@ import { z } from "zod";
 import { type Env, requireUser, webUrl } from "./auth";
 import { db } from "./db";
 import { composio } from "./me";
-import { dropRoutineTrigger } from "./routine-triggers"; // trigger module
+import { dropRoutineTrigger, fillTriggerApps } from "./routine-triggers"; // trigger module
 
 const id = zValidator("param", z.object({ id: z.uuid() }), (r, c) => {
 	if (!r.success) return c.json({ error: "Not found" }, 404);
@@ -44,23 +44,35 @@ export const routines = new Hono<Env>()
 	.use(requireUser)
 	.get("/", async (c) => {
 		const userId = c.get("user").id;
-		const rows = await db
-			.select({
-				id: routine.id,
-				name: routine.name,
-				enabled: routine.enabled,
-				// For the sidebar's "Daily · 9:00 AM" line; "" startAt = started by an event.
-				startAt: routine.startAt,
-				repeat: routine.repeat,
-				// Table-qualified on purpose: a bare "id" here would mean the subquery's own a.id.
-				needs: sql<number>`(select count(*)::int from user_routine_approval a where a.routine_id = "user_routine"."id" and a.status = 'pending')`,
-				lastRun: sql<
-					string | null
-				>`(select max(r.started_at) from user_routine_run r where r.routine_id = "user_routine"."id")`,
-			})
-			.from(routine)
-			.where(eq(routine.userId, userId))
-			.orderBy(desc(routine.createdAt));
+		const list = () =>
+			db
+				.select({
+					id: routine.id,
+					name: routine.name,
+					enabled: routine.enabled,
+					// For the sidebar's "Daily · 9:00 AM" line; "" startAt = started by an event.
+					startAt: routine.startAt,
+					repeat: routine.repeat,
+					// Table-qualified on purpose: a bare "id" here would mean the subquery's own a.id.
+					needs: sql<number>`(select count(*)::int from user_routine_approval a where a.routine_id = "user_routine"."id" and a.status = 'pending')`,
+					lastRun: sql<
+						string | null
+					>`(select max(r.started_at) from user_routine_run r where r.routine_id = "user_routine"."id")`,
+					// Event routines: the watched app, for its logo (trigger module).
+					app: sql<
+						string | null
+					>`(select t.app from user_routine_trigger t where t.routine_id = "user_routine"."id")`,
+				})
+				.from(routine)
+				.where(eq(routine.userId, userId))
+				.orderBy(desc(routine.createdAt));
+		let rows = await list();
+		// Older event routines lack the app: fill it once, then list again.
+		if (
+			rows.some((r) => !r.startAt && !r.app) &&
+			(await fillTriggerApps(userId))
+		)
+			rows = await list();
 		return c.json({ routines: rows }, 200);
 	})
 	.post("/", zValidator("json", fields), async (c) => {

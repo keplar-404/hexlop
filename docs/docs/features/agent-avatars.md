@@ -41,3 +41,4 @@ Opening the dialog: one 171 ms long task (25 thumbnails + live mount). Color cha
 - Routine rows show the last run time (`lastRun`, max `started_at`).
 - Groups with no reply yet show their member names (`groups.ts`, own chats only).
 - Right panel: fixed Start/Files/Computer tabs, the agent peeks over its computer card, steps as a timeline. The face behind the card shows only the computer's state, never the chat's: asleep when off, `blocked` on a start error, thinking dots while it boots, `waiting` on an open computer approval, `working` while the agent uses it, a 6s `done` after it starts or the agent stops using it, else `idle`, looks straight out, and gets happy on click. Agent memory is edited from the sidebar (right-click → Edit agent).
+

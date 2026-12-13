@@ -278,8 +278,12 @@ function ConnectApp({
 	return (
 		<div className="flex items-center gap-3 rounded-lg border bg-card p-3">
 			{app.logo && (
-				// biome-ignore lint/performance/noImgElement: small remote app logo
-				<img src={app.logo} alt="" className="size-8 shrink-0 rounded" />
+				// biome-ignore lint/performance/noImgElement: small remote app logo; white tile keeps dark logos (GitHub) visible
+				<img
+					src={app.logo}
+					className="size-8 shrink-0 rounded-md bg-white p-1"
+					alt=""
+				/>
 			)}
 			<p className="min-w-0 flex-1 text-sm">
 				Connect {name} so the assistant can continue.

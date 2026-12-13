@@ -6,7 +6,10 @@
 
 The user makes a group (sidebar > Groups > **+**): a name and up to 10 of their agents. The Admin is always in. The group opens as a normal chat: same prompt bar, models, modes, files, right panel and computer view.
 
-- A message that names members (`@name`, `@everyone`) is answered by them; a message without a name is the Admin's: it answers itself or hands it to the member that fits.
+- A message that names **one** member (`@Writer …`) is answered by that member directly, in the group's own turn: no Admin step, no hand-off. `channels/eve.ts` matches the name against the user's own group (`soleMention` in `packages/shared/src/groups-input.ts`, `membersOf`; only when the text has an `@`) and sets the turn's `speaker`; `instructions/group.ts` gives the model that member's instructions and memory as a user-role note (the system prompt stays cached); `groupGate` refuses hand-offs in that turn.
+- Several names or `@everyone`: the Admin hands off to them as helpers. No name: the Admin answers itself or hands it to the member that fits.
+- Each reply shows who answered: the chat applies the same `soleMention` rule to the user's message (member names come with `GET /api/groups` as `names`), so the Steps face, or a face and name line on a reply without Steps, is that member's, otherwise the Admin's. A renamed member's old turns fall back to the Admin's face.
+- `instructions/ask-chat.ts` (the `@chat` rules) is off in group chats, so its rules don't clash with the group's.
 - The chat shows each member's own reply (its hand-off output) under its name, in code (`memberReplies` in `components/chat/split-turn.ts`). When any member replied in a turn, the Admin's own text is hidden, so a model can't reword or invent member replies.
 - Members reply as chat messages, not with the helper Result/Data/Files/Gaps report (a member-only instruction in `instructions/group.ts`).
 - The Admin hands work to members, in parallel, as helpers labelled with the member's name. A member's reply that asks another member is passed on by the Admin: that is how members talk to each other.

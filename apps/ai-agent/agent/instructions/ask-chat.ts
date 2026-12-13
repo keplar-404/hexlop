@@ -3,6 +3,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { defineDynamic, defineInstructions } from "eve/instructions";
 import { chatHistory } from "../lib/chat-history";
 import { appUserId, db } from "../lib/db";
+import { isGroupChat } from "../lib/group";
 import { modeOf } from "../lib/mode";
 
 const MESSAGES = 12;
@@ -14,6 +15,8 @@ export default defineDynamic(async (ctx) => {
 	if (!userId || !ctx.turn || ctx.session.parent) return null;
 	if (!Array.isArray(ids) || !ids.length) return null;
 	const chats = await ctx.memo(`ask-chat:${ctx.turn.id}`, async () => {
+		// Group chats name members with @; the group rules handle them (instructions/group.ts).
+		if (await isGroupChat(ctx.session)) return [];
 		const rows = await db()
 			.select({
 				id: chat.id,

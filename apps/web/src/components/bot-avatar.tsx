@@ -209,7 +209,7 @@ export function GroupStack({
 	size?: number;
 }) {
 	const shown = members.slice(0, 3);
-	const w = Math.max(1.5, size / 20);
+	const w = size / 40; // thin: just enough to split overlapping faces
 	const c = "var(--stack-bg, var(--sidebar))";
 	return (
 		<span
@@ -230,6 +230,11 @@ export function GroupStack({
 					<Member id={id} size={size} />
 				</span>
 			))}
+			{members.length > 3 && (
+				<span className="ml-0.5 self-center text-[10px] font-medium text-muted-foreground">
+					+{members.length - 3}
+				</span>
+			)}
 		</span>
 	);
 }

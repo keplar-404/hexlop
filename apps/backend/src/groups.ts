@@ -91,6 +91,8 @@ export const groups = new Hono<Env>()
 						...g,
 						admin: adminChat?.id ?? null,
 						members: inGroup.map((m) => m.chatId),
+						// Same order as members: the chat matches @names to faces (soleMention).
+						names: inGroup.map((m) => m.title),
 						// No reply yet: the line under the name lists who is in it.
 						status:
 							g.status ?? (inGroup.map((m) => m.title).join(", ") || null),

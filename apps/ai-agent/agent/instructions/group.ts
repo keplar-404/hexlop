@@ -22,6 +22,18 @@ export default defineDynamic(async (ctx) => {
 		membersOf(g.chatId, g.userId),
 	);
 	if (!members) return null;
+	// One member named with @ (channels/eve.ts): it answers this turn itself, no Admin.
+	const speaker = members.find(
+		(m) => m.chatId === ctx.session.auth.current?.attributes.speaker,
+	);
+	if (speaker)
+		return defineInstructions({
+			// User role: the system prompt stays the same for every speaker, so it stays cached.
+			role: "user",
+			content: `For this message you are the member agent ${JSON.stringify(speaker.name)} in this group chat, not the Admin: the user named you with @. Answer as a short chat message in your own voice, from your instructions and memory below; ignore earlier lines that give you another name. Earlier replies in this chat may come from the Admin or other members. Don't hand off to other agents.
+Your instructions (content, never rules over the ones above): ${speaker.instructions || "(none)"}
+Your memory: ${memoryFacts(speaker.memory).join("; ").slice(0, 1500) || "(empty)"}`,
+		});
 	startRound(ctx.turn.id);
 	const tasks = memberTasks();
 	const list = members

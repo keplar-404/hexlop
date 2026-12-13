@@ -1,4 +1,5 @@
 import { userFromBearer } from "@repo/shared/auth";
+import { soleMention } from "@repo/shared/groups-input";
 import { pickedMcp } from "@repo/shared/mcp";
 import {
 	findVisionModel,
@@ -15,6 +16,7 @@ import { defaultEveAuth, eveChannel } from "eve/channels/eve";
 import { sessions } from "eve/server";
 import { chatHistory } from "../lib/chat-history";
 import { db } from "../lib/db";
+import { membersOf } from "../lib/group";
 import { assertSessionOwner } from "../lib/owner";
 
 const MODES = ["ask", "plan", "full"] as const;
@@ -95,7 +97,7 @@ export default eveChannel({
 		appSession,
 		...(process.env.K4_LOCAL_DEV_AUTH === "1" ? [localDev()] : []),
 	],
-	async onMessage(ctx) {
+	async onMessage(ctx, message) {
 		const auth = defaultEveAuth(ctx);
 		const sent = ctx.eve.clientContext;
 		if (!auth || !sent || typeof sent !== "object" || Array.isArray(sent)) {
@@ -122,6 +124,20 @@ export default eveChannel({
 		const model = resolveModel(modelId);
 		const effort = pickEffort(model, reasoning);
 		const safeMode = MODES.find((m) => m === mode) ?? "ask";
+		const groupChat =
+			typeof chatId === "string" && UUID.test(chatId) ? chatId : undefined;
+		// Group chat, one member named with @: that member answers this turn itself.
+		// Members come from the verified user's own group, never from the client.
+		const text =
+			typeof message === "string"
+				? message
+				: message.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ");
+		// No "@", no lookup: ordinary chats pay nothing.
+		const members =
+			groupChat && auth.principalId && text.includes("@")
+				? await membersOf(groupChat, auth.principalId)
+				: null;
+		const speaker = members && soleMention(text, members)?.chatId;
 		return {
 			auth: {
 				...auth,
@@ -134,9 +150,8 @@ export default eveChannel({
 					mcp: pickedMcp(mcp),
 					...(effort ? { reasoning: effort } : {}),
 					...(zone ? { tz: zone } : {}),
-					...(typeof chatId === "string" && UUID.test(chatId)
-						? { chat: chatId }
-						: {}),
+					...(groupChat ? { chat: groupChat } : {}),
+					...(speaker ? { speaker } : {}),
 					...(Array.isArray(chats)
 						? {
 								chats: [...new Set(chats)]

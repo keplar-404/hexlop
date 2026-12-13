@@ -1,6 +1,6 @@
 "use client";
 
-import { ClockIcon, PlusIcon, ZapIcon } from "lucide-react";
+import { PlusIcon, ZapIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -71,12 +71,27 @@ export function RoutinesGroup() {
 									className={cn(
 										"k4-tile grid size-9 shrink-0 place-items-center rounded-xl",
 										r.startAt
-											? "bg-primary/15 text-primary"
-											: "bg-amber-400/15 text-amber-400",
+											? "bg-primary/15 font-semibold text-[11px] text-primary tabular-nums"
+											: r.app
+												? "bg-white p-1.5"
+												: "bg-amber-400/15 text-amber-400",
 										!r.enabled && "opacity-40",
 									)}
 								>
-									{r.startAt ? <ClockIcon /> : <ZapIcon />}
+									{r.startAt ? (
+										// Scheduled: its run time, like a clock face.
+										r.startAt.slice(11, 16)
+									) : r.app ? (
+										// Event: the app it watches (white tile: dark logos stay visible).
+										// biome-ignore lint/performance/noImgElement: tiny remote app logo
+										<img
+											src={`https://logos.composio.dev/api/${r.app}`}
+											alt=""
+											className="size-full object-contain"
+										/>
+									) : (
+										<ZapIcon />
+									)}
 								</span>
 								<span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-tight">
 									<span className="flex items-baseline gap-2">
