@@ -5,11 +5,7 @@ import { useEffect, useState } from "react";
 import { usePanelRef } from "react-resizable-panels";
 import { RightPanel } from "@/components/right-panel";
 import { Button } from "@/components/ui/button";
-import {
-	ResizableHandle,
-	ResizablePanel,
-	ResizablePanelGroup,
-} from "@/components/ui/resizable";
+import { ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
@@ -25,6 +21,7 @@ import {
 	useRunChat,
 	useViewFile,
 } from "@/lib/chat-ui";
+import { cn } from "@/lib/utils";
 
 // Right panel only collapses, so the chat's eve stream never remounts.
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -41,14 +38,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 	useEffect(() => {
 		if (computerBusy) openPanelTab("computer");
 		if (computerBusy && !isMobile && panel.current?.isCollapsed())
-			panel.current.resize("36%");
+			panel.current.resize("30%");
 	}, [computerBusy, isMobile, panel]);
 	const viewFile = useViewFile();
 	const runChat = useRunChat();
 	const pickedRoutine = usePickedRoutine();
 	const reveal = () => {
 		if (isMobile) return setMobileOpen(true);
-		if (panel.current?.isCollapsed()) panel.current.resize("36%");
+		if (panel.current?.isCollapsed()) panel.current.resize("30%");
 		// onResize can miss a resize made right after load, leaving the panel empty.
 		setOpen(true);
 	};
@@ -58,16 +55,30 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 		if (viewFile || runChat || pickedRoutine) reveal();
 	}, [viewFile, runChat, pickedRoutine, isMobile, panel]);
 	const shown = isMobile ? mobileOpen : open;
-	const toggle = () =>
-		isMobile
-			? setMobileOpen((o) => !o)
-			: panel.current?.isCollapsed()
-				? panel.current.expand()
-				: panel.current?.collapse();
+	const [closing, setClosing] = useState(false);
+	const toggle = () => {
+		if (isMobile) return setMobileOpen((o) => !o);
+		// onResize can miss these, so the open state is set here too.
+		if (panel.current?.isCollapsed()) {
+			panel.current.expand();
+			return setOpen(true);
+		}
+		// Let the slide-out play, then collapse.
+		setClosing(true);
+		setTimeout(() => {
+			panel.current?.collapse();
+			setOpen(false);
+			setClosing(false);
+		}, 200);
+	};
 
 	return (
 		<>
-			<ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+			{/* Exactly the screen's height: a tall tab (terminal rows, a run's chat) can't make the page scroll. */}
+			<ResizablePanelGroup
+				orientation="horizontal"
+				className="h-svh max-h-svh min-h-0 flex-1"
+			>
 				<ResizablePanel id="main" minSize="40%" className="min-w-0">
 					<div className="flex h-full flex-col">
 						<header className="flex h-16 shrink-0 items-center gap-2 px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
@@ -95,18 +106,27 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 						<div className="min-h-0 flex-1">{children}</div>
 					</div>
 				</ResizablePanel>
-				<ResizableHandle className={open && !isMobile ? undefined : "hidden"} />
 				<ResizablePanel
 					id="right"
 					panelRef={panel}
 					collapsible
 					collapsedSize="0%"
 					defaultSize="0%"
-					minSize="30%"
-					maxSize="36%"
+					minSize="30%" // fixed width: min = max, no handle
+					maxSize="30%"
 					onResize={(size) => setOpen(size.asPercentage > 0)}
 				>
-					<aside aria-label="Side panel" className="h-full">
+					<aside
+						aria-label="Side panel"
+						className={cn(
+							"h-full border-l bg-sidebar text-sidebar-foreground",
+							// Slides in from the right when opened, out to the right before it closes.
+							closing
+								? "slide-out-to-right fade-out-0 animate-out fill-mode-forwards duration-200"
+								: open &&
+										"slide-in-from-right fade-in-0 animate-in duration-300",
+						)}
+					>
 						{/* Kept once opened: closing must not drop the computer stream. */}
 						{(open || opened) && !isMobile && <RightPanel />}
 					</aside>
@@ -116,7 +136,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 				<Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
 					<SheetContent
 						side="right"
-						className="gap-0 p-0 pt-12 data-[side=right]:w-full data-[side=right]:sm:max-w-none"
+						className="gap-0 bg-sidebar p-0 pt-12 data-[side=right]:w-full data-[side=right]:sm:max-w-none"
 					>
 						<SheetTitle className="sr-only">Side panel</SheetTitle>
 						{mobileOpen && <RightPanel />}

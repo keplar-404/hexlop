@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { Loader2Icon } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -130,7 +131,17 @@ export function LoginForm({
 							</FieldDescription>
 						</FieldGroup>
 					</Form>
-					<div className="relative hidden bg-muted md:block" />
+					<div className="relative hidden bg-muted md:block">
+						{/* K4's bots (docs/design/login-bots.png); wide screens only. */}
+						<Image
+							src="/login-bots.webp"
+							alt=""
+							fill
+							priority
+							sizes="(min-width: 768px) 448px, 0px"
+							className="object-cover"
+						/>
+					</div>
 				</CardContent>
 			</Card>
 			<FieldDescription className="px-6 text-center">

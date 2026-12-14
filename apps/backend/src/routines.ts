@@ -17,7 +17,17 @@ import {
 	validTimezone,
 } from "@repo/shared/routines";
 import { agentEvent, chat } from "@repo/shared/schema";
-import { and, count, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	getTableColumns,
+	gt,
+	inArray,
+	isNull,
+	sql,
+} from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser, webUrl } from "./auth";
@@ -139,10 +149,61 @@ export const routines = new Hono<Env>()
 		if (typeof row === "string") return c.json({ error: row }, 409);
 		return c.json({ id: row.id }, 201);
 	})
+	// Runs counted per day/week/month/year in the routine's timezone, for its chart.
+	.get(
+		"/:id/chart",
+		id,
+		zValidator(
+			"query",
+			z.object({
+				unit: z.enum(["day", "week", "month", "year"]),
+				from: z.iso.date(),
+				to: z.iso.date(),
+			}),
+		),
+		async (c) => {
+			const userId = c.get("user").id;
+			const rid = c.req.valid("param").id;
+			const { unit, from, to } = c.req.valid("query");
+			const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+			// Caps the bars: a year of days, 20 years of anything else.
+			if (days < 0)
+				return c.json({ error: "End date is before start date" }, 400);
+			if (days > (unit === "day" ? 366 : 7305))
+				return c.json({ error: "Range too long" }, 400);
+			const [r] = await db
+				.select({ tz: routine.timezone })
+				.from(routine)
+				.where(mine(userId, rid));
+			if (!r) return c.json({ error: "Not found" }, 404);
+			const { rows } = await db.execute<{
+				at: string;
+				ok: number;
+				failed: number;
+			}>(sql`
+				select to_char(g, 'YYYY-MM-DD') at,
+					count(*) filter (where r.status = 'ok')::int ok,
+					count(*) filter (where r.status = 'failed')::int failed
+				from generate_series(date_trunc(${unit}, ${from}::timestamp), date_trunc(${unit}, ${to}::timestamp), ('1 ' || ${unit})::interval) g
+				left join user_routine_run r on r.routine_id = ${rid} and r.user_id = ${userId}
+					and date_trunc(${unit}, r.started_at at time zone 'UTC' at time zone ${r.tz}) = g
+				group by g order by g`);
+			return c.json({ bars: rows }, 200);
+		},
+	)
 	.get("/:id", id, async (c) => {
 		const userId = c.get("user").id;
 		const rid = c.req.valid("param").id;
-		const [r] = await db.select().from(routine).where(mine(userId, rid));
+		const [r] = await db
+			.select({
+				...getTableColumns(routine),
+				// Event routines: the watched app, for its logo and trigger line (trigger module).
+				app: sql<
+					string | null
+				>`(select t.app from user_routine_trigger t where t.routine_id = "user_routine"."id")`,
+			})
+			.from(routine)
+			.where(mine(userId, rid));
 		if (!r) return c.json({ error: "Not found" }, 404);
 		const [stats, runs, approvals] = await Promise.all([
 			db
@@ -161,8 +222,11 @@ export const routines = new Hono<Env>()
 					error: routineRun.error,
 					startedAt: routineRun.startedAt,
 					endedAt: routineRun.endedAt,
+					// The run's last reply, one line in the runs timeline.
+					summary: statusSql(chat.eveSessionId, 160),
 				})
 				.from(routineRun)
+				.leftJoin(chat, eq(chat.id, routineRun.chatId))
 				.where(
 					and(eq(routineRun.routineId, rid), eq(routineRun.userId, userId)),
 				)
@@ -220,6 +284,9 @@ export const routines = new Hono<Env>()
 			fields
 				.extend({
 					enabled: z.boolean(),
+					// The user can only clear the agent's notes ("Reset"), never write them.
+					steps: z.literal(""),
+					autoOk: z.literal(""),
 				})
 				.partial(),
 		),

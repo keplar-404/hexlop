@@ -21,8 +21,8 @@ const useStore = create<{
 	computerSession: undefined,
 	chatId: undefined,
 	computerSteps: [],
-	panelTab: "start",
-	panelTabs: ["start"],
+	panelTab: "computer",
+	panelTabs: ["start", "computer"],
 	viewFile: undefined,
 	openFiles: {},
 	runChat: undefined,
@@ -84,10 +84,25 @@ export const closePanelTab = (id: string) =>
 	useStore.setState((s) => {
 		const left = s.panelTabs.filter((t) => t !== id);
 		const panelTabs = left.length ? left : ["start"];
+		// Like a browser: closing the active tab shows its right neighbour, else its left one.
+		const at = s.panelTabs.indexOf(id);
 		const panelTab =
-			s.panelTab === id ? panelTabs[panelTabs.length - 1] : s.panelTab;
+			s.panelTab === id
+				? panelTabs[Math.min(at, panelTabs.length - 1)]
+				: s.panelTab;
 		const { [id]: _closed, ...openFiles } = s.openFiles;
 		return { panelTabs, panelTab, openFiles };
+	});
+
+// Drag to reorder: moves `id` to where `to` is.
+export const movePanelTab = (id: string, to: string) =>
+	useStore.setState((s) => {
+		const tabs = s.panelTabs.filter((t) => t !== id);
+		const i = tabs.indexOf(to);
+		if (i < 0 || !s.panelTabs.includes(id)) return s;
+		const from = s.panelTabs.indexOf(id);
+		tabs.splice(from <= s.panelTabs.indexOf(to) ? i + 1 : i, 0, id);
+		return { panelTabs: tabs };
 	});
 
 export type ViewFile = { key: string; name: string; type?: string };

@@ -3,7 +3,8 @@ import { auth } from "@/lib/auth/server";
 // /eve is excluded: the agent checks its own bearer token.
 export default auth.middleware({
 	loginUrl: "/login",
-	publicRoutes: ["/", "/login", "/eve"],
+	// The login page's picture is shown before sign-in.
+	publicRoutes: ["/", "/login", "/eve", "/login-bots.webp"],
 });
 
 export const config = {

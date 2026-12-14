@@ -10,11 +10,21 @@ import {
 	type FormValues,
 	SubmitButton,
 } from "@/components/form";
+import { Button } from "@/components/ui/button";
+import {
+	Card,
+	CardAction,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
 import {
 	Field,
-	FieldDescription,
 	FieldGroup,
 	FieldLabel,
+	FieldLegend,
+	FieldSet,
 } from "@/components/ui/field";
 import { glideSurface } from "@/components/ui/glide";
 import { api } from "@/lib/api";
@@ -48,7 +58,8 @@ export function useEditRoutine(routineId: string, enabled = true) {
 	}, [routineId, enabled]);
 }
 
-export function RoutineEditPanel() {
+// onDone: shown inline under a routine; Cancel and Save close it.
+export function RoutineEditPanel({ onDone }: { onDone?: () => void } = {}) {
 	const id = useCurrent();
 	const r = useRoutine(id).data?.routine;
 	if (!id)
@@ -59,12 +70,12 @@ export function RoutineEditPanel() {
 		);
 	if (!r) return <p className="p-4 text-sm text-muted-foreground">Loading…</p>;
 	// key: a new routine starts a fresh form, not on every refresh.
-	return <EditForm key={r.id} r={r} />;
+	return <EditForm key={r.id} r={r} onDone={onDone} />;
 }
 
 type Routine = NonNullable<ReturnType<typeof useRoutine>["data"]>["routine"];
 
-function EditForm({ r }: { r: Routine }) {
+function EditForm({ r, onDone }: { r: Routine; onDone?: () => void }) {
 	const [repeat, setRepeat] = useState(r.repeat as Repeat);
 
 	async function save(v: FormValues) {
@@ -86,6 +97,7 @@ function EditForm({ r }: { r: Routine }) {
 		}
 		toast.success("Routine saved");
 		refreshRoutines(r.id);
+		onDone?.();
 	}
 
 	return (
@@ -108,18 +120,6 @@ function EditForm({ r }: { r: Routine }) {
 					rows={4}
 					maxLength={4000}
 				/>
-				<Note
-					label="Steps that worked"
-					text={r.steps}
-					empty="The assistant saves these after a run succeeds."
-					hint="Written by the assistant. Given to every new run."
-				/>
-				<Note
-					label="No approval needed for"
-					text={r.autoOk}
-					empty="The assistant lists these after a run succeeds."
-					hint="Written by the assistant. Sending, posting, merging and deleting always ask you."
-				/>
 				{r.startAt && (
 					<>
 						<FormField
@@ -135,30 +135,85 @@ function EditForm({ r }: { r: Routine }) {
 					</>
 				)}
 			</FieldGroup>
-			<SubmitButton>Save</SubmitButton>
+			<FieldSet>
+				<FieldLegend
+					variant="label"
+					className="font-mono text-[11px] text-muted-foreground uppercase"
+				>
+					Learned by the agent
+				</FieldLegend>
+				<Note
+					id={r.id}
+					label="Steps that worked"
+					field="steps"
+					text={r.steps}
+					empty="The assistant saves these after a run succeeds."
+					hint="Written by the assistant. Given to every new run."
+				/>
+				<Note
+					id={r.id}
+					label="No approval needed for"
+					field="autoOk"
+					text={r.autoOk}
+					empty="The assistant lists these after a run succeeds."
+					hint="Written by the assistant. Sending, posting, merging and deleting always ask you."
+				/>
+			</FieldSet>
+			<div className="sticky bottom-0 -mx-4 flex justify-end gap-2 border-t bg-sidebar px-4 py-3">
+				{onDone && (
+					<Button type="button" variant="outline" onClick={onDone}>
+						Cancel
+					</Button>
+				)}
+				<SubmitButton>Save</SubmitButton>
+			</div>
 		</Form>
 	);
 }
 
+// The agent's notes: read only; Reset clears them and the next good run writes new ones.
 function Note({
+	id,
+	field,
 	label,
 	text,
 	empty,
 	hint,
 }: {
+	id: string;
+	field: "steps" | "autoOk";
 	label: string;
 	text?: string;
 	empty: string;
 	hint: string;
 }) {
+	async function reset() {
+		const res = await api.api.routines[":id"]
+			.$patch({ param: { id }, json: { [field]: "" } })
+			.catch(() => undefined);
+		if (!res?.ok) return toast.error("Could not reset.");
+		toast(`${label} cleared`);
+		refreshRoutines(id);
+	}
 	return (
-		<Field>
-			<FieldLabel>{label}</FieldLabel>
-			<p className="rounded-md border bg-muted/50 px-3 py-2 text-sm whitespace-pre-wrap text-muted-foreground">
-				{text || empty}
-			</p>
-			<FieldDescription>{hint}</FieldDescription>
-		</Field>
+		<Card size="sm">
+			<CardHeader>
+				<CardTitle className="text-sm">{label}</CardTitle>
+				<CardDescription>{hint}</CardDescription>
+				{text && (
+					<CardAction>
+						<Button type="button" variant="ghost" size="xs" onClick={reset}>
+							Reset
+						</Button>
+					</CardAction>
+				)}
+			</CardHeader>
+			<CardContent>
+				<p className="rounded-md border bg-muted/50 px-3 py-2 text-sm whitespace-pre-wrap text-muted-foreground">
+					{text || empty}
+				</p>
+			</CardContent>
+		</Card>
 	);
 }
 

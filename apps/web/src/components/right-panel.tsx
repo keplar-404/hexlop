@@ -2,6 +2,8 @@
 
 import { typeOf } from "@repo/shared/files";
 import {
+	ChevronLeftIcon,
+	ChevronRightIcon,
 	ClockIcon,
 	CompassIcon,
 	FileIcon,
@@ -38,6 +40,7 @@ import { API_URL, api } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 import {
 	closePanelTab,
+	movePanelTab,
 	openPanelTab,
 	setPanelTab,
 	useChatId,
@@ -45,6 +48,7 @@ import {
 	usePanelTab,
 	usePanelTabs,
 } from "@/lib/chat-ui";
+import { cn } from "@/lib/utils";
 
 const TOOLS = {
 	computer: {
@@ -77,8 +81,6 @@ const TOOLS = {
 	},
 } as const;
 type Tool = keyof typeof TOOLS;
-// Always shown, never closed: the panel's three homes.
-const FIXED: string[] = ["start", "files", "computer"];
 
 const TAB = {
 	start: { label: "Start", Icon: CompassIcon },
@@ -94,6 +96,52 @@ const FileViewer = dynamic(() => import("@/components/file-viewer"), {
 export function RightPanel() {
 	const tabs = usePanelTabs();
 	const openFiles = useOpenFiles();
+	const active = usePanelTab();
+	const strip = useRef<HTMLDivElement>(null);
+	const [over, setOver] = useState<string>();
+	// Arrows show only where there are hidden tabs.
+	const [edge, setEdge] = useState({ l: false, r: false });
+	const measure = () => {
+		const l = strip.current;
+		if (!l) return;
+		const e = {
+			l: l.scrollLeft > 1,
+			r: l.scrollLeft + l.clientWidth < l.scrollWidth - 2,
+		};
+		setEdge((p) => (p.l === e.l && p.r === e.r ? p : e));
+	};
+	const slide = (dir: number) =>
+		strip.current?.scrollBy({ left: dir * 160, behavior: "smooth" });
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when tabs change
+	useEffect(() => {
+		const l = strip.current;
+		if (!l) return;
+		measure();
+		const ro = new ResizeObserver(measure);
+		ro.observe(l);
+		return () => ro.disconnect();
+	}, [tabs, openFiles]);
+	// The active tab scrolls into view, like a browser's tab strip (only the strip scrolls, not the page).
+	// biome-ignore lint/correctness/useExhaustiveDependencies: also when tabs open or close
+	useEffect(() => {
+		// After the tabs' 150ms width transition, so the strip's final width is known.
+		const t = setTimeout(() => {
+			const list = strip.current;
+			const tab = list?.querySelector<HTMLElement>(
+				`[data-tab="${CSS.escape(active)}"]`,
+			)?.parentElement;
+			if (!list || !tab) return;
+			// 40px: room for the edge arrows; near an end, go all the way so that arrow hides.
+			const left = tab.offsetLeft - list.offsetLeft;
+			const max = list.scrollWidth - list.clientWidth;
+			let to = list.scrollLeft;
+			if (left - 40 < to) to = left - 40;
+			else if (left + tab.offsetWidth + 40 > to + list.clientWidth)
+				to = left + tab.offsetWidth + 40 - list.clientWidth;
+			list.scrollLeft = to < 40 ? 0 : to > max - 40 ? max : to;
+		}, 200);
+		return () => clearTimeout(t);
+	}, [active, tabs]);
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			const hit = Object.entries(TOOLS).find(([, t]) => t.key === e.key);
@@ -110,56 +158,101 @@ export function RightPanel() {
 			onValueChange={(v) => setPanelTab(String(v))}
 			className="h-full gap-0"
 		>
-			<div className="flex h-16 shrink-0 items-center gap-1 border-b px-2 group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-				<TabsList className="h-9! w-full min-w-0 justify-start gap-0.5 overflow-x-auto rounded-xl bg-muted/60 p-1 [scrollbar-width:none]">
-					{[...FIXED, ...tabs.filter((t) => !FIXED.includes(t))].map(
-						(id, _, all) => {
-							// Five tabs or more: the others show only their icon, so the bar fits.
-							const crowded = all.length > 4;
-							const { label, Icon } = openFiles[id]
-								? { label: openFiles[id].name, Icon: FileIcon }
-								: TAB[id as keyof typeof TAB];
-							return (
-								<span
-									key={id}
-									title={label}
-									className="group/tab flex h-7 min-w-0 flex-1 items-center justify-center rounded-lg pr-1 transition-colors has-data-active:bg-card has-data-active:shadow-sm dark:has-data-active:bg-accent dark:has-data-active:ring-1 dark:has-data-active:ring-border"
-								>
-									<TabsTrigger
-										value={id}
-										className="flex-none border-0 bg-transparent! shadow-none! data-active:text-foreground!"
+			<div className="flex h-16 shrink-0 items-center gap-2 border-b pr-3 pl-2 group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+				{/* Browser-like tabs in one track: scrolls sideways (wheel or arrows), drag to reorder,
+				    middle-click or x closes. Start has no tab; + opens it. */}
+				<Button
+					size="icon"
+					variant="outline"
+					className="size-10 shrink-0 rounded-md aria-pressed:bg-accent"
+					aria-label="New tab"
+					aria-pressed={active === "start"}
+					onClick={() => setPanelTab("start")}
+				>
+					<PlusIcon />
+				</Button>
+				<div className="relative flex min-w-0 flex-1 rounded-lg border bg-muted/40 p-1">
+					<TabsList
+						ref={strip}
+						onScroll={measure}
+						onWheel={(e) => {
+							if (e.deltaY) e.currentTarget.scrollLeft += e.deltaY;
+						}}
+						className="h-8! w-full min-w-0 justify-start gap-1 overflow-x-auto bg-transparent! p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+					>
+						{/* Start has no tab: + opens it. */}
+						{tabs
+							.filter((t) => t !== "start")
+							.map((id) => {
+								const { label, Icon } = openFiles[id]
+									? { label: openFiles[id].name, Icon: FileIcon }
+									: TAB[id as keyof typeof TAB];
+								return (
+									<span
+										key={id}
+										title={label}
+										className={cn(
+											"group/tab flex h-8 shrink-0 items-center rounded-md text-muted-foreground transition-colors hover:text-foreground has-data-active:bg-background has-data-active:text-foreground has-data-active:shadow-sm has-data-active:ring-1 has-data-active:ring-border",
+											over === id && "shadow-[inset_2px_0_0_var(--primary)]",
+										)}
 									>
-										<Icon aria-hidden />
-										<span
-											className={`max-w-32 truncate ${crowded ? "hidden group-has-data-active/tab:inline" : ""}`}
-											title={label}
+										<TabsTrigger
+											value={id}
+											data-tab={id}
+											draggable
+											onDragStart={(e) => e.dataTransfer.setData("tab", id)}
+											onDragOver={(e) => {
+												e.preventDefault();
+												setOver(id);
+											}}
+											onDragLeave={() => setOver(undefined)}
+											onDragEnd={() => setOver(undefined)}
+											onDrop={(e) => {
+												setOver(undefined);
+												const from = e.dataTransfer.getData("tab");
+												if (from && from !== id) movePanelTab(from, id);
+											}}
+											onAuxClick={(e) => {
+												if (e.button === 1) closePanelTab(id);
+											}}
+											className="h-full flex-initial border-0 bg-transparent! px-2 text-inherit! shadow-none! after:hidden data-active:[&_svg]:text-primary"
 										>
-											{label}
-										</span>
-									</TabsTrigger>
-									{!FIXED.includes(id) && (
+											<Icon aria-hidden />
+											<span className="max-w-28 truncate">{label}</span>
+										</TabsTrigger>
 										<button
 											type="button"
 											aria-label={`Close ${label}`}
 											onClick={() => closePanelTab(id)}
-											className="invisible rounded p-0.5 text-muted-foreground group-hover/tab:visible group-has-data-active/tab:visible hover:bg-accent hover:text-foreground focus-visible:visible"
+											className="-ml-0.5 mr-1.5 rounded p-0.5 text-muted-foreground opacity-0 transition-opacity group-hover/tab:opacity-100 group-has-data-active/tab:opacity-100 hover:bg-accent hover:text-foreground focus-visible:opacity-100"
 										>
 											<XIcon className="size-3" />
 										</button>
-									)}
-								</span>
-							);
-						},
+									</span>
+								);
+							})}
+					</TabsList>
+					{edge.l && (
+						<button
+							type="button"
+							aria-label="Scroll tabs left"
+							onClick={() => slide(-1)}
+							className="absolute inset-y-0 left-0 flex w-12 items-center rounded-l-lg bg-linear-to-r from-[color-mix(in_oklab,var(--foreground)_2%,var(--sidebar))] from-45% to-transparent pl-1.5 text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
+						>
+							<ChevronLeftIcon className="size-4" />
+						</button>
 					)}
-				</TabsList>
-				<Button
-					size="icon-sm"
-					variant="ghost"
-					aria-label="New tab"
-					onClick={() => openPanelTab("start")}
-				>
-					<PlusIcon />
-				</Button>
+					{edge.r && (
+						<button
+							type="button"
+							aria-label="Scroll tabs right"
+							onClick={() => slide(1)}
+							className="absolute inset-y-0 right-0 flex w-12 items-center justify-end rounded-r-lg bg-linear-to-l from-[color-mix(in_oklab,var(--foreground)_2%,var(--sidebar))] from-45% to-transparent pr-1.5 text-muted-foreground transition-colors hover:bg-transparent hover:text-foreground"
+						>
+							<ChevronRightIcon className="size-4" />
+						</button>
+					)}
+				</div>
 			</div>
 			<TabsContent
 				value="start"
@@ -354,11 +447,14 @@ function Terminal() {
 	}, []);
 	return (
 		<div className="relative h-full">
-			<div ref={ref} className="h-full bg-background p-2 text-foreground" />
+			<div
+				ref={ref}
+				className="h-full bg-sidebar p-2 text-sidebar-foreground"
+			/>
 			{!ready && (
 				<div
 					role="status"
-					className="absolute inset-0 flex items-center justify-center gap-2 bg-background text-sm text-muted-foreground"
+					className="absolute inset-0 flex items-center justify-center gap-2 bg-sidebar text-sm text-muted-foreground"
 				>
 					<LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
 					Terminal is connecting…

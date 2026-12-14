@@ -2,7 +2,7 @@
 
 import { type UseEveAgentOptions, useEveAgent } from "eve/react";
 // Routines belong to an agent: its runs show in its chat and in the right panel.
-import { ClockIcon, PlusIcon, ZapIcon } from "lucide-react";
+import { ClockIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Streamdown } from "streamdown";
 import {
@@ -13,9 +13,12 @@ import {
 import { SavedChat, useSavedChat } from "@/components/chat/saved-chat";
 import { startOrder } from "@/components/chat/split-turn";
 import { when } from "@/components/chat-history";
+import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
+import { Glide, glideSurface } from "@/components/ui/glide";
 import { Message, MessageContent } from "@/components/ui/message";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
 	TraceCollapsible,
 	TraceCollapsibleContent,
@@ -33,54 +36,38 @@ import { cn } from "@/lib/utils";
 import { CreateRoutineDialog } from "./create-dialog";
 import { type AgentRun, useAgentRuns, useRoutines } from "./data";
 import { RoutinePage } from "./routine-page";
+import { RoutineTile } from "./routine-tile";
+import { describeTiming, type Repeat } from "./timing";
 
-const REPEAT_LABEL: Record<string, string> = {
-	once: "Once",
-	daily: "Daily",
-	weekdays: "Weekdays",
-	weekly: "Weekly",
-	monthly: "Monthly",
-};
+type Filter = "all" | "active" | "paused";
 
-// "Daily · 9:00 AM", "On event", or "Paused".
-function schedule(r: { enabled: boolean; startAt: string; repeat: string }) {
-	if (!r.enabled) return "Paused";
-	if (!r.startAt) return "On event";
-	const [h, m] = r.startAt.slice(11, 16).split(":").map(Number);
-	const time = `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-	return `${REPEAT_LABEL[r.repeat] ?? r.repeat} · ${time}`;
-}
-
-// Scheduled: its run time; event: the app it watches (white tile: dark logos stay visible).
-function RoutineTile({
-	r,
-}: {
-	r: { enabled: boolean; startAt: string; app: string | null };
-}) {
+// 14 tiny bars, one per day, from the agent's latest runs already loaded (no request).
+// shortcut: those are the agent's last 50 runs, so a very busy routine's older days show low.
+function Spark({ runs }: { runs: AgentRun[] }) {
+	const days = Array.from({ length: 14 }, () => ({ n: 0, bad: false }));
+	const today = new Date().setHours(0, 0, 0, 0);
+	for (const r of runs) {
+		const i =
+			13 -
+			Math.floor((today - new Date(r.startedAt).setHours(0, 0, 0, 0)) / 864e5);
+		if (i < 0 || i > 13) continue;
+		days[i].n++;
+		if (r.status === "failed") days[i].bad = true;
+	}
+	const max = Math.max(1, ...days.map((d) => d.n));
 	return (
-		<span
-			className={cn(
-				"grid size-9 shrink-0 place-items-center rounded-xl",
-				r.startAt
-					? "bg-primary/15 font-semibold text-[11px] text-primary tabular-nums"
-					: r.app
-						? "bg-white p-1.5"
-						: "bg-amber-400/15 text-amber-400",
-				!r.enabled && "opacity-40",
-			)}
-		>
-			{r.startAt ? (
-				r.startAt.slice(11, 16)
-			) : r.app ? (
-				// biome-ignore lint/performance/noImgElement: tiny remote app logo
-				<img
-					src={`https://logos.composio.dev/api/${r.app}`}
-					alt=""
-					className="size-full object-contain"
+		<span className="ml-auto flex h-4 items-end gap-px" aria-hidden>
+			{days.map((d, i) => (
+				<span
+					// biome-ignore lint/suspicious/noArrayIndexKey: fixed 14 days
+					key={i}
+					className={cn(
+						"w-1 rounded-[1px]",
+						d.bad ? "bg-destructive" : d.n ? "bg-primary" : "bg-muted",
+					)}
+					style={{ height: `${d.n ? 30 + (70 * d.n) / max : 15}%` }}
 				/>
-			) : (
-				<ZapIcon />
-			)}
+			))}
 		</span>
 	);
 }
@@ -250,6 +237,7 @@ export function AgentRoutines() {
 	const { data } = useRoutines();
 	const runs = useAgentRuns(agentId).data?.runs;
 	const [open, setOpen] = useState(false);
+	const [filter, setFilter] = useState<Filter>("all");
 	// A routine picked here opens in this tab: the user stays in the agent's chat.
 	const picked = usePickedRoutine();
 	if (!agentId)
@@ -263,6 +251,7 @@ export function AgentRoutines() {
 		return <RoutinePage id={picked} onBack={() => pickRoutine(undefined)} />;
 	return (
 		<div className="flex w-full flex-col gap-3 p-3">
+			<Glide items="[data-glide-item]" className="rounded-xl" />
 			<div className="flex items-center gap-2">
 				<span className="font-medium">Routines</span>
 				<Button
@@ -281,45 +270,71 @@ export function AgentRoutines() {
 					or add one here.
 				</p>
 			)}
-			{mine.map((r) => (
-				<div key={r.id} className="overflow-hidden rounded-xl border">
-					<button
-						type="button"
-						onClick={() => pickRoutine(r.id)}
-						className="flex w-full items-center gap-3 bg-card p-3 text-left hover:bg-accent"
-					>
-						<RoutineTile r={r} />
-						<span className="min-w-0 flex-1">
-							<span className="block truncate font-medium">{r.name}</span>
-							<span className="block text-xs text-muted-foreground">
-								{schedule(r)}
-							</span>
-						</span>
-						{r.needs > 0 && (
-							<span
-								className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-semibold text-[11px] text-primary-foreground tabular-nums"
-								title={`${r.needs} need you`}
-							>
-								{r.needs}
-							</span>
-						)}
-					</button>
-					{runs
-						?.filter((x) => x.routineId === r.id)
-						.slice(0, 10)
-						.map((x) => (
-							<button
-								key={x.id}
-								type="button"
-								onClick={() => openRun(x.chatId)}
-								className="flex w-full items-center gap-2 border-t px-3 py-2 text-left text-sm hover:bg-accent"
-							>
-								<span className="flex-1 truncate">{when(x.startedAt)}</span>
-								<RunStatus run={x} />
-							</button>
+			{mine.length > 0 && (
+				<Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+					<TabsList className="w-full">
+						{(["all", "active", "paused"] as const).map((f) => (
+							<TabsTrigger key={f} value={f} className="capitalize">
+								{f}
+							</TabsTrigger>
 						))}
-				</div>
-			))}
+					</TabsList>
+				</Tabs>
+			)}
+			{mine
+				.filter((r) =>
+					filter === "all" ? true : (filter === "active") === r.enabled,
+				)
+				.map((r) => {
+					const own = runs?.filter((x) => x.routineId === r.id) ?? [];
+					const last = own[0];
+					return (
+						<button
+							key={r.id}
+							type="button"
+							data-glide-item
+							onClick={() => pickRoutine(r.id)}
+							className={cn(
+								"flex w-full min-w-0 items-start gap-3 rounded-xl border p-3 text-left",
+								glideSurface,
+							)}
+						>
+							<RoutineTile r={r} />
+							<span className="flex min-w-0 flex-1 flex-col gap-1">
+								<span className="flex items-center gap-2">
+									<span className="truncate font-medium">{r.name}</span>
+									<Badge variant="outline" className="ml-auto shrink-0 gap-1.5">
+										<span
+											className={cn(
+												"size-1.5 rounded-full",
+												r.enabled ? "bg-emerald-500" : "bg-amber-500",
+											)}
+										/>
+										{r.enabled ? "Active" : "Paused"}
+									</Badge>
+								</span>
+								<span className="truncate text-xs text-muted-foreground">
+									{describeTiming({
+										startAt: r.startAt,
+										repeat: r.repeat as Repeat,
+										app: r.app,
+									})}
+								</span>
+								<span className="flex flex-wrap items-center gap-2">
+									<Badge variant="secondary" className="font-normal">
+										{last
+											? `Last run ${when(last.startedAt)} · ${STATUS[last.status]}`
+											: r.lastRun
+												? `Last run ${when(r.lastRun)}`
+												: "No runs yet"}
+									</Badge>
+									{r.needs > 0 && <Badge>{r.needs} waiting approval</Badge>}
+									<Spark runs={own} />
+								</span>
+							</span>
+						</button>
+					);
+				})}
 			<CreateRoutineDialog
 				open={open}
 				onOpenChange={setOpen}

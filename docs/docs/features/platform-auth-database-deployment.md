@@ -154,7 +154,7 @@ None.
 Redirect signed-out visitors to `/login`; give server components the current user.
 
 ### 2 How it works
-- `apps/web/src/proxy.ts` (Next 16 "proxy", formerly middleware): `export default auth.middleware({ loginUrl: "/login", publicRoutes: ["/", "/login", "/eve"] })`. Matcher: `/((?!_next/static|_next/image|favicon.ico).*)` (everything but static assets). `/api/auth` is public by default (comment). `/eve` is public here because the agent itself requires a bearer token (a redirect would break API clients).
+- `apps/web/src/proxy.ts` (Next 16 "proxy", formerly middleware): `export default auth.middleware({ loginUrl: "/login", publicRoutes: ["/", "/login", "/eve", "/login-bots.webp"] })`. Matcher: `/((?!_next/static|_next/image|favicon.ico).*)` (everything but static assets). `/api/auth` is public by default (comment). `/eve` is public here because the agent itself requires a bearer token (a redirect would break API clients). `/login-bots.webp` (the login card's picture, 2026-12-14) is public so it loads before sign-in.
 - `apps/web/src/lib/session.ts`: `getSession()` = `auth.getSession()` -> `{ user }` or `null`. Comment: runtime-only (reads cookies), call inside `<Suspense>`.
 - `app/dashboard/layout.tsx` (async server component): `getSession()`; if a session exists renders `<ChatCacheOwner userId>` and `<AppSidebar user>`; always renders `<SidebarInset><DashboardShell>`. No `Suspense` on purpose (comment cites Next.js #94750).
 - `next.config.ts` redirect: `/dashboard` -> `/dashboard/chat` (non-permanent).

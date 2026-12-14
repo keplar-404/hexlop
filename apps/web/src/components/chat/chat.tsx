@@ -102,6 +102,7 @@ import {
 	setMemoryBusy,
 } from "@/lib/chat-ui";
 import { modelIn, useOwnModels } from "@/lib/providers";
+import { cn } from "@/lib/utils";
 
 const SUGGESTIONS = [
 	"Search the web for this week's top AI news.",
@@ -609,7 +610,13 @@ export function Chat({
 	return (
 		<ChatFace value={chatIdRef.current}>
 			<MessageScrollerProvider autoScroll>
-				<div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col gap-2 px-3 pb-1.5 *:mx-auto *:w-full *:max-w-4xl sm:px-6">
+				<div
+					className={cn(
+						"flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col gap-2 px-3 pb-1.5 *:mx-auto *:w-full *:max-w-4xl sm:px-6",
+						// A run in the right panel: a gap under the tab bar, inside the same height.
+						embedded && "pt-4",
+					)}
+				>
 					<div className="min-h-0 flex-1 max-w-none!">
 						{resuming && empty ? (
 							<MessagesSkeleton />
@@ -644,7 +651,7 @@ export function Chat({
 							</Empty>
 						) : (
 							<MessageScroller>
-								<MessageScrollerViewport className="scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+								<MessageScrollerViewport className="[scrollbar-width:auto]!">
 									<MessageScrollerContent
 										aria-busy={busy}
 										className="mx-auto max-w-4xl gap-6 pb-8"
@@ -1003,22 +1010,28 @@ export function Chat({
 							</InputGroupAddon>
 						</InputGroup>
 					</form>
-					<div
-						aria-live="polite"
-						className="flex h-5 shrink-0 items-center justify-center"
-					>
-						{pending ? (
-							<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-								<LoaderCircleIcon aria-hidden className="size-3 animate-spin" />
-								{pending}
-							</p>
-						) : (
-							<ChatStats
-								view={agent.view}
-								contextWindow={current.contextWindow}
-							/>
-						)}
-					</div>
+					{/* A run in the right panel has no stats line. */}
+					{!embedded && (
+						<div
+							aria-live="polite"
+							className="flex h-5 shrink-0 items-center justify-center"
+						>
+							{pending ? (
+								<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+									<LoaderCircleIcon
+										aria-hidden
+										className="size-3 animate-spin"
+									/>
+									{pending}
+								</p>
+							) : (
+								<ChatStats
+									view={agent.view}
+									contextWindow={current.contextWindow}
+								/>
+							)}
+						</div>
+					)}
 				</div>
 			</MessageScrollerProvider>
 		</ChatFace>

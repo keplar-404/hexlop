@@ -2,7 +2,9 @@
 
 import {
 	ArrowLeftIcon,
+	CheckIcon,
 	CopyIcon,
+	PauseIcon,
 	PencilIcon,
 	PlayIcon,
 	Trash2Icon,
@@ -16,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import {
 	Card,
 	CardDescription,
+	CardFooter,
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
@@ -28,18 +31,21 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Glide } from "@/components/ui/glide";
 import {
 	Item,
 	ItemActions,
 	ItemContent,
 	ItemDescription,
 	ItemGroup,
+	ItemMedia,
 	ItemTitle,
 } from "@/components/ui/item";
 import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { dropCachedChat, forgetChatCheck } from "@/lib/chat-cache";
 import { openRun } from "@/lib/chat-ui";
+import { cn } from "@/lib/utils";
 import {
 	forgetRoutine,
 	type RoutinePage as Page,
@@ -47,6 +53,8 @@ import {
 	useRoutine,
 } from "./data";
 import { editRoutine, RoutineEditPanel, useEditRoutine } from "./edit-panel";
+import { RoutineTile } from "./routine-tile";
+import { RunsChart } from "./runs-chart";
 import { startTestRun } from "./start-run";
 import { describeTiming, type Repeat } from "./timing";
 
@@ -63,6 +71,20 @@ const STATUS: Record<
 	failed: { label: "Failed", variant: "destructive" },
 	needs_you: { label: "Needs you", variant: "default" },
 };
+const day = (d: string | Date) => {
+	const t = new Date(d);
+	const diff = Math.round(
+		(new Date().setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) /
+			864e5,
+	);
+	return diff === 0
+		? "Today"
+		: diff === 1
+			? "Yesterday"
+			: t.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+};
+const time = (d: string | Date) =>
+	new Date(d).toLocaleTimeString(undefined, { timeStyle: "short" });
 const when = (d: string | Date) =>
 	new Date(d).toLocaleString(undefined, {
 		dateStyle: "medium",
@@ -90,6 +112,8 @@ export function RoutinePage({
 	const [busy, setBusy] = useState<string>();
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [editing, setEditing] = useState(false);
+	// Set once Edit was opened: coming back slides the detail in from the right.
+	const [edited, setEdited] = useState(false);
 
 	if (error)
 		return (
@@ -165,13 +189,30 @@ export function RoutinePage({
 		refreshRoutines(id);
 	}
 
+	// In the panel, Edit slides in over the whole routine; Save or back slides it out.
+	if (inPanel && editing)
+		return (
+			<div className="flex w-full min-w-0 flex-col fade-in slide-in-from-left-8 animate-in duration-300">
+				<Button
+					variant="ghost"
+					size="sm"
+					className="mx-1 mt-3 w-fit"
+					onClick={() => setEditing(false)}
+				>
+					<ArrowLeftIcon data-icon="inline-start" /> {r.name}
+				</Button>
+				<RoutineEditPanel onDone={() => setEditing(false)} />
+			</div>
+		);
+
 	return (
 		<div
-			className={
+			className={cn(
 				inPanel
 					? "flex w-full min-w-0 flex-col gap-4 p-3"
-					: "mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-y-auto p-4 sm:p-6"
-			}
+					: "mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-y-auto p-4 sm:p-6",
+				edited && "fade-in slide-in-from-right-8 animate-in duration-300",
+			)}
 		>
 			{onBack && (
 				<Button
@@ -183,33 +224,60 @@ export function RoutinePage({
 					<ArrowLeftIcon /> Routines
 				</Button>
 			)}
-			<div className="flex flex-wrap items-start justify-between gap-3">
-				<div className="min-w-0">
-					<h1 className="truncate text-xl font-semibold">{r.name}</h1>
-					<p className="text-sm text-muted-foreground">
-						{describeTiming({ startAt: r.startAt, repeat: r.repeat as Repeat })}{" "}
-						· {r.timezone}
-						{r.enabled
-							? r.nextRunAt
-								? ` · next ${when(r.nextRunAt)}`
-								: r.startAt
-									? " · no more runs"
-									: ""
-							: " · paused"}
-					</p>
-					<button
-						type="button"
-						className={`mt-1 items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground ${inPanel ? "hidden" : "inline-flex"}`}
-						onClick={() =>
-							navigator.clipboard
-								.writeText(r.id)
-								.then(() => toast("Routine ID copied"))
-						}
-					>
-						{r.id} <CopyIcon className="size-3" aria-label="Copy routine ID" />
-					</button>
-				</div>
-				<div className="flex flex-wrap gap-2">
+			<Card size="sm">
+				<CardHeader className="flex items-start gap-3">
+					<RoutineTile r={r} />
+					<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+						<div className="flex items-center gap-2">
+							<h1 className="truncate text-base font-semibold">{r.name}</h1>
+							<Badge variant="outline" className="ml-auto shrink-0 gap-1.5">
+								<span
+									className={cn(
+										"size-1.5 rounded-full",
+										r.enabled ? "bg-emerald-500" : "bg-amber-500",
+									)}
+								/>
+								{r.enabled ? "Active" : "Paused"}
+							</Badge>
+						</div>
+						<CardDescription className="truncate">
+							{describeTiming({
+								startAt: r.startAt,
+								repeat: r.repeat as Repeat,
+								app: r.app,
+							})}{" "}
+							· {r.timezone}
+							{r.enabled && r.nextRunAt ? ` · next ${when(r.nextRunAt)}` : ""}
+						</CardDescription>
+						<button
+							type="button"
+							className={cn(
+								"w-fit items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground",
+								inPanel ? "hidden" : "inline-flex",
+							)}
+							onClick={() =>
+								navigator.clipboard
+									.writeText(r.id)
+									.then(() => toast("Routine ID copied"))
+							}
+						>
+							{r.id} <CopyIcon aria-label="Copy routine ID" />
+						</button>
+					</div>
+				</CardHeader>
+				<CardFooter className="flex flex-wrap gap-2">
+					<Button size="sm" onClick={runTest} disabled={busy === "test"}>
+						<PlayIcon data-icon="inline-start" />
+						{busy === "test" ? "Starting…" : "Run test"}
+					</Button>
+					<Button variant="outline" size="sm" onClick={toggle}>
+						{r.enabled ? (
+							<PauseIcon data-icon="inline-start" />
+						) : (
+							<PlayIcon data-icon="inline-start" />
+						)}
+						{r.enabled ? "Pause" : "Resume"}
+					</Button>
 					{inPanel && (
 						<Button
 							variant="outline"
@@ -217,29 +285,16 @@ export function RoutinePage({
 							aria-pressed={editing}
 							onClick={() => {
 								editRoutine(id);
-								setEditing(!editing);
+								setEditing(true);
+								setEdited(true);
 							}}
 						>
-							<PencilIcon /> Edit
+							<PencilIcon data-icon="inline-start" /> Edit
 						</Button>
 					)}
 					<Button
 						variant="outline"
-						size={inPanel ? "sm" : "default"}
-						onClick={toggle}
-					>
-						{r.enabled ? "Pause" : "Resume"}
-					</Button>
-					<Button
-						size={inPanel ? "sm" : "default"}
-						onClick={runTest}
-						disabled={busy === "test"}
-					>
-						<PlayIcon /> {busy === "test" ? "Starting…" : "Run test"}
-					</Button>
-					<Button
-						variant="outline"
-						size={inPanel ? "icon-sm" : "icon"}
+						size="icon-sm"
 						aria-label="Delete routine"
 						title="Delete routine"
 						className="hover:text-destructive"
@@ -247,48 +302,75 @@ export function RoutinePage({
 					>
 						<Trash2Icon />
 					</Button>
-				</div>
+				</CardFooter>
+			</Card>
+
+			<div className="grid grid-cols-3 gap-2">
+				{(
+					[
+						["Runs", stats.runs, "Total runs"],
+						[
+							"Success",
+							stats.ok + stats.failed
+								? `${Math.round((100 * stats.ok) / (stats.ok + stats.failed))}%`
+								: "–",
+							`${stats.failed} failure${stats.failed === 1 ? "" : "s"}`,
+						],
+						[
+							"Last run",
+							runs[0] ? day(runs[0].startedAt) : "–",
+							runs[0]
+								? `${time(runs[0].startedAt)} · ${STATUS[runs[0].status]?.label ?? runs[0].status}`
+								: "No runs yet",
+						],
+					] as const
+				).map(([label, value, note]) => (
+					<Card key={label} size="sm" className="min-w-0">
+						<CardHeader className="gap-1">
+							<CardDescription className="font-mono text-[11px] uppercase">
+								{label}
+							</CardDescription>
+							<CardTitle className="truncate text-lg tabular-nums">
+								{value}
+							</CardTitle>
+							<CardDescription className="truncate text-xs">
+								{note}
+							</CardDescription>
+						</CardHeader>
+					</Card>
+				))}
 			</div>
 
-			{inPanel && editing && (
-				<div className="-mx-3 border-y">
-					<RoutineEditPanel />
-				</div>
-			)}
-			{inPanel ? (
-				<p className="text-sm text-muted-foreground">
-					{stats.runs} runs · {stats.ok} succeeded · {stats.failed} failed
-				</p>
-			) : (
-				<div className="grid grid-cols-3 gap-3">
-					{[
-						["Runs", stats.runs],
-						["Succeeded", stats.ok],
-						["Failed", stats.failed],
-					].map(([label, n]) => (
-						<Card key={label} size="sm">
-							<CardHeader>
-								<CardDescription>{label}</CardDescription>
-								<CardTitle className="text-2xl tabular-nums">{n}</CardTitle>
-							</CardHeader>
-						</Card>
-					))}
-				</div>
-			)}
+			{runs.length > 0 && <RunsChart id={id} />}
 
 			<section className="flex flex-col gap-2">
-				<h2 className="text-sm font-medium">
-					Need your attention{" "}
-					{approvals.length > 0 && <Badge>{approvals.length}</Badge>}
-				</h2>
-				{approvals.length === 0 && (
-					<p className="text-sm text-muted-foreground">
-						Nothing waiting on you.
-					</p>
+				{approvals.length === 0 ? (
+					<Item variant="outline" size="sm">
+						<ItemMedia>
+							<CheckIcon />
+						</ItemMedia>
+						<ItemContent>
+							<ItemTitle className="font-normal text-muted-foreground">
+								<span className="font-medium text-foreground">Needs you:</span>
+								Nothing waiting on you
+							</ItemTitle>
+						</ItemContent>
+					</Item>
+				) : (
+					<h2 className="flex items-center gap-2 text-sm font-medium">
+						Needs you <Badge>{approvals.length}</Badge>
+					</h2>
 				)}
 				<ItemGroup className="gap-2">
+					<Glide items="[data-glide-item]" />
 					{approvals.map((a) => (
-						<Item key={a.id} variant="outline" size="sm" className="flex-wrap">
+						<Item
+							key={a.id}
+							variant="outline"
+							size="sm"
+							data-glide-item
+							className="flex-wrap"
+						>
 							<ItemContent className="min-w-48">
 								<ItemTitle className="w-full">
 									<span className="truncate">{a.title}</span>
@@ -334,51 +416,81 @@ export function RoutinePage({
 			</section>
 
 			<section className="flex flex-col gap-2">
-				<h2 className="text-sm font-medium">Runs</h2>
+				<h2 className="font-mono text-[11px] text-muted-foreground uppercase">
+					Runs
+				</h2>
 				{runs.length === 0 && (
 					<p className="text-sm text-muted-foreground">
 						No runs yet. Press Run test to try it now.
 					</p>
 				)}
-				<ItemGroup className="gap-2">
-					{runs.map((run) => (
-						<Item
-							key={run.id}
-							variant="outline"
-							size="sm"
-							render={
-								inPanel ? (
+				<ol className="flex flex-col">
+					<Glide items="[data-glide-item]" />
+					{runs.map((run, i) => {
+						const row = (
+							<>
+								<span className="flex flex-col items-center self-stretch pt-1.5">
+									<span
+										className={cn(
+											"size-2 shrink-0 rounded-full",
+											run.status === "failed"
+												? "bg-destructive"
+												: run.status === "ok"
+													? "bg-muted-foreground"
+													: "bg-primary",
+										)}
+									/>
+									{i < runs.length - 1 && (
+										<span className="w-px flex-1 bg-border" />
+									)}
+								</span>
+								<span className="flex min-w-0 flex-1 flex-col gap-1">
+									<span className="flex flex-wrap items-center gap-2">
+										<span className="text-sm font-medium">
+											{when(run.startedAt)}
+										</span>
+										<Badge variant={STATUS[run.status]?.variant ?? "outline"}>
+											{STATUS[run.status]?.label ?? run.status}
+										</Badge>
+										{run.trigger !== "schedule" && (
+											<Badge variant="secondary">
+												{run.trigger === "event" ? "event" : "test"}
+											</Badge>
+										)}
+									</span>
+									{(run.error || run.summary) && (
+										<span className="line-clamp-2 text-xs text-muted-foreground">
+											{run.error || run.summary}
+										</span>
+									)}
+								</span>
+							</>
+						);
+						const cls = "flex w-full gap-3 rounded-md p-2 text-left";
+						return (
+							<li key={run.id}>
+								{inPanel ? (
 									<button
 										type="button"
-										className="w-full text-left"
+										data-glide-item
+										className={cls}
 										onClick={() => showRun(run.chatId)}
-									/>
+									>
+										{row}
+									</button>
 								) : (
-									<Link href={`/dashboard/routines/${id}/runs/${run.chatId}`} />
-								)
-							}
-						>
-							<ItemContent>
-								<ItemTitle>{when(run.startedAt)}</ItemTitle>
-								{run.error && (
-									<ItemDescription className="truncate">
-										{run.error}
-									</ItemDescription>
+									<Link
+										data-glide-item
+										className={cls}
+										href={`/dashboard/routines/${id}/runs/${run.chatId}`}
+									>
+										{row}
+									</Link>
 								)}
-							</ItemContent>
-							<ItemActions>
-								{run.trigger !== "schedule" && (
-									<Badge variant="secondary">
-										{run.trigger === "event" ? "event" : "test"}
-									</Badge>
-								)}
-								<Badge variant={STATUS[run.status]?.variant ?? "outline"}>
-									{STATUS[run.status]?.label ?? run.status}
-								</Badge>
-							</ItemActions>
-						</Item>
-					))}
-				</ItemGroup>
+							</li>
+						);
+					})}
+				</ol>
 			</section>
 
 			<Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>

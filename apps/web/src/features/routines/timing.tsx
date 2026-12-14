@@ -44,8 +44,33 @@ export function RepeatPicker({
 	);
 }
 
-export function describeTiming(r: { startAt: string; repeat: Repeat }) {
-	if (!r.startAt) return "When an app event happens"; // trigger module
+// App ids are lowercase slugs (googlecalendar): known ones get their real names, others a capital.
+const APP_NAMES: Record<string, string> = {
+	github: "GitHub",
+	gitlab: "GitLab",
+	googlecalendar: "Google Calendar",
+	googledocs: "Google Docs",
+	googledrive: "Google Drive",
+	googlesheets: "Google Sheets",
+	hubspot: "HubSpot",
+	linkedin: "LinkedIn",
+	youtube: "YouTube",
+	clickup: "ClickUp",
+	whatsapp: "WhatsApp",
+};
+export const appName = (slug: string) =>
+	APP_NAMES[slug] ?? `${slug[0].toUpperCase()}${slug.slice(1)}`;
+
+export function describeTiming(r: {
+	startAt: string;
+	repeat: Repeat;
+	app?: string | null;
+}) {
+	// Trigger module: the watched app, when known (gmail -> "When a Gmail event happens").
+	if (!r.startAt)
+		return r.app
+			? `When a ${appName(r.app)} event happens`
+			: "When an app event happens";
 	const [date, time] = r.startAt.split("T");
 	if (r.repeat === "once") return `Once on ${date} at ${time}`;
 	if (r.repeat === "weekly")

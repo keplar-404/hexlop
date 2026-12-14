@@ -1,5 +1,6 @@
 "use client";
 
+import { defaultRef, parseRef } from "@repo/shared/avatar";
 import {
 	LoaderCircleIcon,
 	MaximizeIcon,
@@ -184,15 +185,18 @@ export function ComputerPanel() {
 						? "done"
 						: "idle";
 	// The halo behind the face mirrors the computer.
+	// A faint light from behind the face, in the agent's own color; dimmer while it works,
+	// so it reads as coming from the face. An error stays red.
 	const halo = paused
 		? "opacity-0"
 		: error
-			? "bg-destructive/40 opacity-100"
-			: !url
-				? "bg-amber-400/40 animate-pulse opacity-100"
-				: busy
-					? "bg-primary/50 animate-pulse opacity-100"
-					: "bg-emerald-400/30 opacity-100";
+			? "bg-destructive opacity-15"
+			: !url || busy
+				? "opacity-[0.06]"
+				: "opacity-10";
+	const haloColor = error
+		? undefined
+		: (parseRef(avatarRef) ?? parseRef(defaultRef(chatId ?? "")))?.color;
 	return (
 		<div className="flex h-full min-h-0 min-w-0 flex-col gap-3 p-3">
 			{screens.size > 0 && (
@@ -227,7 +231,8 @@ export function ComputerPanel() {
 						<span className="pointer-events-auto relative">
 							{/* A soft halo that breathes while the agent drives the computer. */}
 							<span
-								className={`absolute inset-0 rounded-full blur-md transition-opacity ${halo}`}
+								className={`absolute inset-1 rounded-full blur-lg transition-opacity duration-700 ${halo}`}
+								style={{ backgroundColor: haloColor }}
 							/>
 							{paused && (
 								<span className="absolute -top-3 -right-1 animate-bounce font-bold text-muted-foreground text-xs [animation-duration:2.4s]">

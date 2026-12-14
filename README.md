@@ -23,6 +23,8 @@ K4 is a personal team of AI agents. You sign in to an Admin agent, create named 
 - **Helpers.** An agent can hand a task to a helper (a copy of itself): 1 at a time in a normal chat, up to 10 at once in the Admin chat and in groups.
 - **Agent groups.** Make a group chat of up to 10 of your chat agents, hosted by your Admin agent (**Groups** in the sidebar). It looks and works like a normal chat. Write `@name` or `@everyone` to talk to members, or just ask the Admin, who hands tasks out and passes messages between members. Every reply shows who said it, and each member keeps its memory of the group. Limits per message: 15 hand-offs in all, 10 to any one member. Edit a group to rename it or add and remove agents; `/clear` wipes its history; deleting it removes its sessions, events and files. See [docs/docs/features/agent-groups.md](docs/docs/features/agent-groups.md).
 - **Transparent steps.** The agent's reasoning and every tool call, with its input and output, can be expanded in the chat.
+- **Routines.** Each agent can run jobs on a schedule (once, daily, weekdays, weekly, monthly) or when something happens in a connected app (a new email, a GitHub issue, a Stripe payment…). Runs show in the agent's chat and in the right panel's **Routines** tab: a list with status and a 14-day sparkline, a detail view with stats, a runs chart (day, week, month, year or a date range) and a run timeline, and an edit view. Anything that sends, posts or deletes waits as a draft for your approval. See [docs/docs/features/routines-scheduling.md](docs/docs/features/routines-scheduling.md).
+- **Right panel.** A fixed-width side panel next to the chat with browser-style tabs (Computer, Files, Terminal, Routines, Run, opened files): scroll, drag to reorder, middle-click or × to close; **+** opens the start page.
 
 ## Architecture
 
@@ -58,5 +60,7 @@ Open http://localhost:3000. The web app runs on port 3000, the backend on 8787, 
 bun run test               # unit tests (shared, backend, agent)
 bunx biome check --write . # lint and format
 ```
+
+**Demo data (development only).** A **Demo data** button at the bottom right of the dashboard fills the app with a made-up workspace (agents, groups, chats with steps, routines and a year of runs) so you can see how it looks with lots of data. It is read only and writes nothing to the database. It lives in `apps/web/src/demo/` and is loaded by `apps/web/src/instrumentation-client.ts`; delete both to remove it.
 
 See [PROJECT.md](PROJECT.md) for the detailed layout, current status and known limitations.

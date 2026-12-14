@@ -129,7 +129,7 @@ Endpoints (prefix `/api/routines`):
 | `PATCH /runs/:id` | save session id; see Feature 6 | 200 |
 | `POST /approvals/:id` | decide a draft; see Feature 5 | 200/409/502 |
 
-Steps/autoOk are **not** editable through `PATCH` (the schema `fields` has no such keys); only the agent writes them (comment in code: "editable by the user" in schema comment is not implemented by API; the UI shows them read-only).
+Steps/autoOk can't be written through `PATCH`; it accepts only `""` for them (the edit form's **Reset**), so the agent stays their only author and the next good run writes them again.
 
 ### 3. User flow
 1. (Now: right panel → Routines tab → **New routine**, §13; was the sidebar "Routines" group.) **New routine** dialog: Name (≤60), Instructions (≤4000), First run (datetime-local), Repeat toggle; shows "Your time zone: X".
@@ -169,7 +169,7 @@ Hono 4.13.18, @hono/zod-validator ^0.9.1, zod ^4.6.7, drizzle-orm ^0.45.4, @neon
 ### 11. Errors / edge cases
 - Invalid UUID → 404; not owner → 404; limit → 409; zod failures → default zod-validator 400.
 - Sidebar badge counts all `pending` drafts including those older than 7 days, whereas the page lists/counts only non-expired ones; `syncBadge` then corrects the badge after a page fetch.
-- Frontend `useRoutine` polling condition `!r.endedAt` means a run that never ended (e.g. start failure, see Feature 4) keeps the page polling every 4 s while visible.
+- Frontend `useRoutine` polling condition `!r.endedAt` means a run that never ended (e.g. start failure, see Feature 4) keeps the page polling every 4 s while visible. Since 2026-12-14 each poll also returns up to 50 run summaries (one primary-key lookup each on `agent_event`, ~0.1 ms measured), so such a stuck run cost more per poll. Fixed 2026-12-14: a run that is still `running` or has no `endedAt` is polled only for 60 minutes after it started (`STUCK_MS` in `data.ts`); after that the page refreshes on focus only.
 - `PATCH` with `enabled:false` sets `nextRunAt=null`; with `enabled:true` it recomputes.
 - Edit panel does not offer enabled toggle; page header does.
 - `describeTiming` weekly label uses the browser's locale and `startAt` date (not the routine timezone).
@@ -633,3 +633,14 @@ Routines belong to an agent, like scheduled tasks belong to a chat in other assi
 - **Badges:** `GET /api/chats` adds pending, unexpired approvals of the agent's routines to its `attention`; the open chat adds them too.
 - **Limits:** 10 routines per user and 5 per agent (`routineCapError` for the message; the `user_routine_cap` trigger from `0028` takes a per-user advisory lock, so parallel requests can't pass; `capRefusal` turns its error into a 409 or a tool error, and a refused event routine deletes its new Composio trigger); 20 new routines an hour per user (`routine-create:<user>`, shared by web and agent); an event is dropped while the routine has a run that started under 30 minutes ago.
 - **Staying in the chat:** clicking a routine in the Routines tab opens it in the same tab (`RoutinePage` with `onBack`: Edit opens the Edit routine tab, runs and test runs open in the Run tab, delete returns to the list). A run card's "Review N waiting" opens its routine there (`pickRoutine`). The `/dashboard/routines/:id` page still works for old links.
+
+## Runs chart
+
+The routine page shows succeeded/failed runs as stacked bars (`features/routines/runs-chart.tsx`, shadcn Chart/Select/Calendar). Periods: Daily (14 days), Weekly (12 weeks), Monthly (12 months), Yearly (5 years), or a date range (daily bars; monthly past 366 days). Bars come from `GET /api/routines/:id/chart?unit&from&to`, counted in SQL in the routine timezone and cached per range like the other routine data (no polling). Look (2026-12-14): a summary line above the bars (runs, succeeded, failed, success rate for the period, with color keys), one bar per day (succeeded under failed, outer corners 3px, the seam between them square; custom `Rectangle` shapes), at most 28px wide, each bar's total above it, faint horizontal guide lines on a soft gray panel, a hidden y-axis that tops out at 4 or more (one run is not a full-height bar), and a label under every bar: day number, week start (M/d), month, year (a custom range over 14 days labels every k-th day as M/d). The range button shows years for Month and Year.
+
+## Routines tab layout (2026-12-14)
+
+- **List** (`agent-routines.tsx`): All / Active / Paused filter (ToggleGroup), each routine as a card: tile (`routine-tile.tsx`), name, Active/Paused badge, trigger sentence (`describeTiming`, event routines name the watched app), last-run badge, "N waiting approval" badge and a 14-day sparkline. Last run and sparkline come from the agent's runs the tab already loads (`useAgentRuns`, last 50), so no extra request; a very busy routine's older days can show low.
+- **Detail** (`routine-page.tsx`): hero card (tile, name, status, trigger · timezone · next run, Run test / Pause / Edit / Delete), stat strip (Runs, Success %, Last run), the runs chart in a card (Day / Week / Month / Year toggle plus an always-visible date-range button), "Needs you" as one line when empty, runs as a timeline with each run's last reply (`summary`, `statusSql(…,160)` in `GET /api/routines/:id`, which now also returns the watched `app`).
+- **Hover:** routine cards, runs, approvals and the toggles use the sidebar's gliding highlight (`Glide`), not a per-item hover background. Chart labels sit on every k-th bar from the first (k = bars / 7), so every period lines up the same.
+- **Edit** (`edit-panel.tsx`): in the panel it slides in from the left over the whole routine and the detail slides back from the right on Save, Cancel or back; "Learned by the agent" cards with Reset; a sticky Cancel / Save bar (Cancel only when opened inline).

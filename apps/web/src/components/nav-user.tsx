@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { type Section, SettingsDialog } from "@/components/settings-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -88,10 +89,13 @@ export function NavUser({
 						{avatar}
 						<div className="grid flex-1 text-left text-sm leading-tight">
 							<span className="truncate font-medium">{user.name}</span>
-							<span className="flex items-center gap-1.5 text-muted-foreground text-xs">
-								<span className="size-1.5 rounded-full bg-emerald-500" />
-								Active
-							</span>
+							{/* The plan: everyone is on Basic for now. */}
+							<Badge
+								variant="secondary"
+								className="mt-0.5 h-4 w-fit px-1.5 text-[10px]"
+							>
+								Basic
+							</Badge>
 						</div>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent
