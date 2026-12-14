@@ -21,7 +21,6 @@ import {
 	useRunChat,
 	useViewFile,
 } from "@/lib/chat-ui";
-import { cn } from "@/lib/utils";
 
 // Right panel only collapses, so the chat's eve stream never remounts.
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -55,7 +54,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 		if (viewFile || runChat || pickedRoutine) reveal();
 	}, [viewFile, runChat, pickedRoutine, isMobile, panel]);
 	const shown = isMobile ? mobileOpen : open;
-	const [closing, setClosing] = useState(false);
 	const toggle = () => {
 		if (isMobile) return setMobileOpen((o) => !o);
 		// onResize can miss these, so the open state is set here too.
@@ -63,13 +61,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 			panel.current.expand();
 			return setOpen(true);
 		}
-		// Let the slide-out play, then collapse.
-		setClosing(true);
-		setTimeout(() => {
-			panel.current?.collapse();
-			setOpen(false);
-			setClosing(false);
-		}, 200);
+		panel.current?.collapse();
+		setOpen(false);
 	};
 
 	return (
@@ -77,7 +70,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 			{/* Exactly the screen's height: a tall tab (terminal rows, a run's chat) can't make the page scroll. */}
 			<ResizablePanelGroup
 				orientation="horizontal"
-				className="h-svh max-h-svh min-h-0 flex-1"
+				// Panels animate their width like the left sidebar (200ms linear); there is no drag handle.
+				className="h-svh max-h-svh min-h-0 flex-1 *:data-panel:transition-[flex-grow] *:data-panel:duration-200 *:data-panel:ease-linear"
 			>
 				<ResizablePanel id="main" minSize="40%" className="min-w-0">
 					<div className="flex h-full flex-col">
@@ -118,14 +112,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 				>
 					<aside
 						aria-label="Side panel"
-						className={cn(
-							"h-full border-l bg-sidebar text-sidebar-foreground",
-							// Slides in from the right when opened, out to the right before it closes.
-							closing
-								? "slide-out-to-right fade-out-0 animate-out fill-mode-forwards duration-200"
-								: open &&
-										"slide-in-from-right fade-in-0 animate-in duration-300",
-						)}
+						className="h-full border-l bg-sidebar text-sidebar-foreground"
 					>
 						{/* Kept once opened: closing must not drop the computer stream. */}
 						{(open || opened) && !isMobile && <RightPanel />}

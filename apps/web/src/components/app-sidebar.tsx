@@ -1,6 +1,7 @@
 "use client";
 
-import { BotIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type * as React from "react";
 import { ChatHistory } from "@/components/chat-history";
@@ -44,9 +45,14 @@ export function AppSidebar({
 							tooltip="K4"
 							render={<Link href="/dashboard/chat" />}
 						>
-							<div className="flex aspect-square size-7 items-center justify-center rounded-lg bg-linear-to-br from-primary to-amber-400 text-primary-foreground shadow-sm">
-								<BotIcon className="size-3.5" />
-							</div>
+							{/* The favicon (app/icon.png), served at /icon.png. */}
+							<Image
+								src="/icon.png"
+								width={28}
+								height={28}
+								alt=""
+								className="size-7 shrink-0 rounded-[6px]"
+							/>
 							<span className="flex-1 truncate font-bold text-base tracking-tight">
 								K4
 							</span>
