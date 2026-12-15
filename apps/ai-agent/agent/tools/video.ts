@@ -9,7 +9,7 @@ import { sleep } from "eve/workflow";
 import { z } from "zod";
 import { appUserId } from "../lib/db";
 import { saveBytes } from "../lib/files";
-import { openrouter, overQuota, payMedia } from "../lib/media";
+import { holdMedia, NO_CREDITS, openrouter, overQuota } from "../lib/media";
 import { notInPlan } from "../lib/mode";
 import { savedForModel } from "../lib/saved";
 
@@ -58,6 +58,9 @@ async function submit(
 			error: "You reached today's limit of 3 videos. Try again tomorrow.",
 		};
 	const m = pickMediaModel("video", input.model);
+	const usd = input.seconds * m.price[input.resolution];
+	const hold = await holdMedia(userId, usd);
+	if (!hold) return { error: NO_CREDITS };
 	try {
 		const res = await openrouter("videos", {
 			model: m.id,
@@ -73,15 +76,16 @@ async function submit(
 		const { id } = (await res.json()) as { id?: string };
 		if (!id) return { error: "The video service returned no job id." };
 		// Paid on submit, like OpenRouter; the job id makes a retried step pay once.
-		await payMedia(
-			userId,
-			input.seconds * m.price[input.resolution],
+		await hold.pay(
+			usd,
 			`Video · ${m.id} · ${input.seconds}s ${input.resolution}`,
 			`media:video:${id}`,
 		);
 		return { id };
 	} catch (error) {
 		return { error: `Video request failed: ${String(error)}` };
+	} finally {
+		await hold.free();
 	}
 }
 

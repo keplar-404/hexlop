@@ -38,6 +38,10 @@ function load(force = false) {
 	return data;
 }
 
+// After a turn ends: it may have spent credits, so the badge refetches at once.
+// shortcut: waits 1.5 s for the settle hook to write; push the balance on the stream if this lags.
+export const refreshUsage = () => setTimeout(() => void load(true), 1500);
+
 // `refresh` refetches when stale; call it where the numbers become visible.
 export function useUsage() {
 	const [usage, setUsage] = useState<Usage | null>(null);

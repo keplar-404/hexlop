@@ -1,5 +1,6 @@
 // Credits module: plans, balances, charges. 1 credit = $0.001 of real cost × MARKUP.
 // Delete this file (and its calls) to run K4 without billing.
+import { hostname } from "node:os";
 import { sql } from "drizzle-orm";
 import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import type { Db } from "./db";
@@ -29,7 +30,26 @@ export const userCredit = pgTable("user_credit", {
 	extra: integer("extra").notNull().default(0),
 	periodEnd: timestamp("period_end").notNull(),
 	computerPaidUntil: timestamp("computer_paid_until"),
+	// Sum of live credit_hold rows: reserved for running work, not spendable elsewhere.
+	held: integer("held").notNull().default(0),
 });
+
+// Credits reserved before work whose cost isn't known yet (a turn, a media call).
+// `owner` groups a turn's chunks; a hold past `expiresAt` is freed by the next reserve.
+export const creditHold = pgTable(
+	"credit_hold",
+	{
+		id: text("id").primaryKey(),
+		owner: text("owner").notNull(),
+		userId: text("user_id").notNull(),
+		amount: integer("amount").notNull(),
+		expiresAt: timestamp("expires_at").notNull(),
+	},
+	(t) => [
+		index("credit_hold_owner_idx").on(t.owner),
+		index("credit_hold_user_idx").on(t.userId, t.expiresAt),
+	],
+);
 
 // Every change, once: the id is the idempotency key.
 export const creditLedger = pgTable(
@@ -71,6 +91,7 @@ type Row = {
 	extra: number;
 	period_end: string;
 	computer_paid_until: string | null;
+	held: number;
 };
 export async function credits(db: Db, userId: string) {
 	const rows = await db.execute(sql`
@@ -80,11 +101,11 @@ export async function credits(db: Db, userId: string) {
 			on conflict (user_id) do update set
 				monthly = (${grant})::int, period_end = now() + interval '1 month'
 			where user_credit.period_end <= now()
-			returning plan, monthly, extra, period_end, computer_paid_until
+			returning plan, monthly, extra, period_end, computer_paid_until, held
 		)
 		select * from up
 		union all
-		select plan, monthly, extra, period_end, computer_paid_until from user_credit
+		select plan, monthly, extra, period_end, computer_paid_until, held from user_credit
 		where user_id = ${userId} and not exists (select 1 from up)`);
 	// neon-serverless returns { rows }, neon-http the array.
 	const [row] = ((rows as { rows?: Row[] }).rows ??
@@ -94,6 +115,8 @@ export async function credits(db: Db, userId: string) {
 		monthly: Number(row.monthly),
 		extra: Number(row.extra),
 		left: Number(row.monthly) + Number(row.extra),
+		// What new work may still reserve: the balance less live holds.
+		available: Number(row.monthly) + Number(row.extra) - Number(row.held),
 		periodEnd: utc(row.period_end),
 		computerPaidUntil: row.computer_paid_until
 			? utc(row.computer_paid_until)
@@ -124,6 +147,89 @@ export async function charge(
 		where user_id = ${userId} and exists (select 1 from l)`);
 }
 
+const rowsOf = <T>(r: unknown) =>
+	((r as { rows?: T[] }).rows ?? (r as T[])) as T[];
+
+// Reserves up to `want` credits in one statement and returns how many it got (0 = out of credits).
+// Atomic: the update locks the user's row, so parallel work can't reserve the same credits.
+// Idempotent on `id`: a retried call returns the first result. Frees expired holds on the way.
+// Uses PostgreSQL 18's RETURNING old/new.
+export async function reserve(
+	db: Db,
+	userId: string,
+	owner: string,
+	id: string,
+	want: number,
+	ttlMs = 2 * 60 * 60_000,
+): Promise<number> {
+	if (!Number.isFinite(want)) throw new Error(`reserve: bad amount ${want}`);
+	const run = async () =>
+		rowsOf<{ amount: number }>(
+			await db.execute(sql`
+			with gone as (
+				delete from credit_hold
+				where user_id = ${userId} and expires_at < now()
+					and not exists (select 1 from credit_hold where id = ${id})
+				returning amount
+			), up as (
+				update user_credit set
+					monthly = case when period_end <= now() then (${grant})::int else monthly end,
+					period_end = case when period_end <= now() then now() + interval '1 month' else period_end end,
+					held = held - (select coalesce(sum(amount), 0) from gone) + greatest(0, least(${want}::int,
+						(case when period_end <= now() then (${grant})::int else monthly end) + extra
+						- (held - (select coalesce(sum(amount), 0) from gone))))
+				where user_id = ${userId} and not exists (select 1 from credit_hold where id = ${id})
+				returning new.held - old.held + (select coalesce(sum(amount), 0) from gone) as granted
+			), ins as (
+				insert into credit_hold (id, owner, user_id, amount, expires_at)
+				select ${id}, ${owner}, ${userId}, granted, now() + make_interval(secs => ${ttlMs / 1000})
+				from up where granted > 0
+				returning amount
+			)
+			select amount from ins
+			union all
+			select amount from credit_hold where id = ${id}`),
+		);
+	let [row] = await run();
+	// Nothing: out of credits, or a user with no row yet (credits() makes it).
+	if (!row) {
+		await credits(db, userId);
+		[row] = await run();
+	}
+	return Number(row?.amount ?? 0);
+}
+
+// Ends `owner`'s holds and charges the real cost, in one statement. A repeated key changes nothing.
+// cost 0 only frees the holds. Plan credits go first; bought ones may dip below 0 by the overshoot.
+export async function settle(
+	db: Db,
+	userId: string,
+	owner: string,
+	key: string,
+	cost: number,
+	reason: "chat" | "computer" | "media",
+	note?: string,
+) {
+	// A bad cost (NaN, Infinity) must fail loudly, not charge 0 or poison the balance.
+	if (!Number.isFinite(cost))
+		throw new Error(`settle: bad cost ${cost} for ${key}`);
+	const c = Math.max(0, Math.ceil(cost));
+	await db.execute(sql`
+		with h as (
+			delete from credit_hold where owner = ${owner} and user_id = ${userId} returning amount
+		), l as (
+			insert into credit_ledger (id, user_id, delta, reason, note)
+			select ${key}, ${userId}, ${-c}, ${reason}, ${note ?? null} where ${c} > 0
+			on conflict (id) do nothing
+			returning 1
+		)
+		update user_credit set
+			held = held - (select coalesce(sum(amount), 0) from h),
+			monthly = monthly - case when exists (select 1 from l) then least(greatest(monthly, 0), ${c}) else 0 end,
+			extra = extra - case when exists (select 1 from l) then ${c} - least(greatest(monthly, 0), ${c}) else 0 end
+		where user_id = ${userId}`);
+}
+
 type Usage = {
 	inputTokens?: number;
 	outputTokens?: number;
@@ -148,11 +254,17 @@ export const mediaCredits = (usd: number, markup = MEDIA_MARKUP) =>
 // Charges up to now + 2 windows, so the next connects in this window cost no DB call.
 // ponytail: overcharges at most one idle window (~50 credits) per session; exact per-second billing would need E2B's lifecycle events.
 const paidUntil = new Map<string, number>();
-export async function prepayComputer(db: Db, userId: string, idleMs: number) {
+// `via` names what woke it; the host tells which server did (several may share one database).
+export async function prepayComputer(
+	db: Db,
+	userId: string,
+	idleMs: number,
+	via: string,
+) {
 	const now = Date.now();
 	if ((paidUntil.get(userId) ?? 0) >= now + idleMs) return;
 	const c = await credits(db, userId);
-	if (c.left <= 0) throw new OutOfCredits();
+	if (c.available <= 0) throw new OutOfCredits();
 	const from = Math.max(c.computerPaidUntil?.getTime() ?? 0, now);
 	const until = now + 2 * idleMs;
 	if (from < now + idleMs) {
@@ -163,6 +275,7 @@ export async function prepayComputer(db: Db, userId: string, idleMs: number) {
 			`computer:${userId}:${from}`,
 			Math.ceil((until - from) / 60_000) * COMPUTER_PER_MIN,
 			"computer",
+			`${via} · ${hostname()}`,
 		);
 		await db.execute(sql`
 			update user_credit set computer_paid_until = greatest(coalesce(computer_paid_until, to_timestamp(0)::timestamp), to_timestamp(${until / 1000}::double precision)::timestamp)

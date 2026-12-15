@@ -14,7 +14,7 @@ const tool = defineTool({
 		const userId = appUserId(ctx.session.auth.current);
 		if (!userId) return { error: "Sign in to use your computer." };
 		// Resumes a paused computer, reboots one shut down from inside, or creates one.
-		await terminalComputer(db(), userId);
+		await terminalComputer(db(), userId, `Agent power on · ${ctx.session.id}`);
 		return { on: true };
 	},
 });

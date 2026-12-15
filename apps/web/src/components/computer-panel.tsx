@@ -15,6 +15,7 @@ import { BotAvatar, usePetted } from "@/components/bot-avatar";
 import { RUNNING, ToolRow } from "@/components/chat/messages";
 import { useMemberScreens } from "@/components/chat/subagents";
 import { Button } from "@/components/ui/button";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { openSettings } from "@/features/credits/usage";
 import { useGroups } from "@/features/groups/data";
 import { api } from "@/lib/api";
@@ -47,6 +48,8 @@ export function ComputerPanel() {
 	const own = useComputerSession();
 	// ponytail: no auto-follow; add when users miss a member starting work.
 	const session = (pick && screens.get(pick)) || own;
+	// A member picked before it has used the computer here: say so instead of showing the Admin's screen.
+	const noScreen = !!pick && !screens.has(pick);
 	const key = session ?? "";
 	const view = views[key];
 	const busy = useComputerBusy();
@@ -78,6 +81,7 @@ export function ComputerPanel() {
 		return () => window.removeEventListener("keydown", onKey);
 	}, [expanded]);
 	const retries = useRef(0);
+	const screenRow = useRef<HTMLFieldSetElement>(null);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reset when the screen changes
 	useEffect(() => {
@@ -217,32 +221,34 @@ export function ComputerPanel() {
 	return (
 		<div className="flex h-full min-h-0 min-w-0 flex-col gap-3 p-3">
 			{(group || screens.size > 0) && (
-				<fieldset
-					className="m-0 flex min-w-0 shrink-0 flex-wrap gap-1 border-0 p-0"
-					aria-label="Screens"
-				>
-					{[
-						undefined,
-						...new Set([...(group?.names ?? []), ...screens.keys()]),
-					].map((n) => (
-						<Button
-							key={n ?? ""}
-							size="sm"
-							variant={pick === n ? "secondary" : "ghost"}
-							aria-pressed={pick === n}
-							// A member's screen exists once it has worked in this chat.
-							disabled={n !== undefined && !screens.has(n)}
-							title={
-								n !== undefined && !screens.has(n)
-									? `${n} hasn't used the computer in this chat yet`
-									: undefined
-							}
-							onClick={() => setPick(n)}
-						>
-							{n ?? "Admin"}
-						</Button>
-					))}
-				</fieldset>
+				// One sideways row, like the model picker's provider row: long member names don't wrap.
+				<div className="relative min-w-0 shrink-0">
+					<ScrollEdges target={screenRow} fade="from-background" />
+					<fieldset
+						ref={screenRow}
+						className="m-0 flex min-w-0 gap-1 overflow-x-auto border-0 p-0 [scrollbar-width:none]"
+						aria-label="Screens"
+						onWheel={(ev) => {
+							if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX))
+								ev.currentTarget.scrollLeft += ev.deltaY;
+						}}
+					>
+						{[
+							undefined,
+							...new Set([...(group?.names ?? []), ...screens.keys()]),
+						].map((n) => (
+							<Button
+								key={n ?? ""}
+								size="sm"
+								variant={pick === n ? "secondary" : "ghost"}
+								aria-pressed={pick === n}
+								onClick={() => setPick(n)}
+							>
+								{n ?? "Admin"}
+							</Button>
+						))}
+					</fieldset>
+				</div>
 			)}
 			{/* Restyled, not moved: moving remounts the iframe and its stream. */}
 			<div
@@ -295,7 +301,7 @@ export function ComputerPanel() {
 					/>
 					<span className="font-semibold text-sm">Cloud Computer</span>
 					<span className="truncate text-muted-foreground">
-						{url ? "Live" : paused ? "Off" : "Starting"}
+						{url ? "Live" : paused || error ? "Off" : "Starting"}
 						{view?.desktop === "agent" ? " · agent's desktop" : ""}
 					</span>
 					<span className="ml-auto font-mono text-muted-foreground tabular-nums">
@@ -342,26 +348,33 @@ export function ComputerPanel() {
 								key={srcOf(k, v.url)}
 								src={srcOf(k, v.url)}
 								title="Your computer, live"
-								className={`absolute inset-0 size-full border-0 ${k === key ? "" : "invisible"}`}
+								className={`absolute inset-0 size-full border-0 ${k === key && !noScreen ? "" : "invisible"}`}
 								allow="clipboard-read; clipboard-write"
 							/>
 						))}
-					{paused ? (
+					{noScreen ? (
+						<div className="flex h-full flex-col items-center justify-center p-6 text-center text-sm text-muted-foreground">
+							{pick} hasn't used the computer in this chat yet. Its screen shows
+							here once it does.
+						</div>
+					) : paused ? (
 						<div className="flex h-full flex-col items-center justify-center p-6 text-center text-sm text-muted-foreground">
 							Your computer is off. Nothing is billed; files are kept.
 						</div>
 					) : url ? null : error ? (
 						<div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm">
 							<p className="max-w-xs">{error}</p>
-							{error.includes("credits") ? (
-								<Button size="sm" onClick={() => openSettings("plan")}>
-									See plans
-								</Button>
-							) : (
+							<div className="flex gap-2">
+								{error.includes("credits") && (
+									<Button size="sm" onClick={() => openSettings("plan")}>
+										See plans
+									</Button>
+								)}
+								{/* After a top-up the stale error must not trap the user. */}
 								<Button size="sm" variant="outline" onClick={turnOn}>
 									Try again
 								</Button>
-							)}
+							</div>
 						</div>
 					) : (
 						<div

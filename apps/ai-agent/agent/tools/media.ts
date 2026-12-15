@@ -9,7 +9,13 @@ import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { appUserId } from "../lib/db";
 import { saveBytes, viewLink } from "../lib/files";
-import { canEditImages, openrouter, overQuota, payMedia } from "../lib/media";
+import {
+	canEditImages,
+	holdMedia,
+	NO_CREDITS,
+	openrouter,
+	overQuota,
+} from "../lib/media";
 import { notInPlan } from "../lib/mode";
 import { savedForModel } from "../lib/saved";
 
@@ -120,19 +126,30 @@ const tool = defineTool({
 					: null;
 			if (from && "error" in from) return from;
 			if (await overQuota(userId, "image", 1)) return { error: DAILY };
-			const { generateImage } = await import("ai");
-			const { image } = await generateImage({
-				model: provider.imageModel(imageModel),
-				prompt: from ? { images: [from.bytes], text: prompt } : prompt,
-				abortSignal: ctx.abortSignal,
-			});
 			// ponytail: a picked model outside mediaModels pays the dearest default price.
 			const price =
 				mediaModels.image.find((m) => m.id === imageModel)?.price ??
 				Math.max(...mediaModels.image.map((m) => m.price));
-			await payMedia(userId, price, `Image · ${imageModel}`);
-			const ext = image.mediaType.split("/")[1] ?? "png";
-			return saveBytes(ctx, `image.${ext}`, image.mediaType, image.uint8Array);
+			const hold = await holdMedia(userId, price);
+			if (!hold) return { error: NO_CREDITS };
+			try {
+				const { generateImage } = await import("ai");
+				const { image } = await generateImage({
+					model: provider.imageModel(imageModel),
+					prompt: from ? { images: [from.bytes], text: prompt } : prompt,
+					abortSignal: ctx.abortSignal,
+				});
+				await hold.pay(price, `Image · ${imageModel}`);
+				const ext = image.mediaType.split("/")[1] ?? "png";
+				return saveBytes(
+					ctx,
+					`image.${ext}`,
+					image.mediaType,
+					image.uint8Array,
+				);
+			} finally {
+				await hold.free();
+			}
 		}
 
 		if (kind === "speech") {
@@ -141,28 +158,42 @@ const tool = defineTool({
 			if (await overQuota(userId, "speech", Math.ceil(prompt.length / 15)))
 				return { error: DAILY };
 			const m = pickMediaModel("speech", model);
-			const res = await openrouter("audio/speech", {
-				model: m.id,
-				input: prompt,
-				voice: m.voice,
-				response_format: "mp3",
-			});
-			if (!res.ok)
-				return { error: `Speech failed (${res.status}): ${await res.text()}` };
-			const mp3 = new Uint8Array(await res.arrayBuffer());
-			await payMedia(userId, prompt.length * m.price, `Speech · ${m.id}`);
-			return saveBytes(ctx, "speech.mp3", "audio/mpeg", mp3);
+			const hold = await holdMedia(userId, prompt.length * m.price);
+			if (!hold) return { error: NO_CREDITS };
+			try {
+				const res = await openrouter("audio/speech", {
+					model: m.id,
+					input: prompt,
+					voice: m.voice,
+					response_format: "mp3",
+				});
+				if (!res.ok)
+					return {
+						error: `Speech failed (${res.status}): ${await res.text()}`,
+					};
+				const mp3 = new Uint8Array(await res.arrayBuffer());
+				await hold.pay(prompt.length * m.price, `Speech · ${m.id}`);
+				return saveBytes(ctx, "speech.mp3", "audio/mpeg", mp3);
+			} finally {
+				await hold.free();
+			}
 		}
 
 		if (kind === "music") {
 			if (!prompt) return { error: "music needs prompt" };
 			if (await overQuota(userId, "music", 1)) return { error: DAILY };
-			const made = await music(prompt, model);
-			if ("error" in made) return made;
 			const m = pickMediaModel("music", model);
-			await payMedia(userId, m.price, `Music · ${m.id}`);
-			const saved = await saveBytes(ctx, "music.mp3", "audio/mpeg", made.mp3);
-			return "error" in saved ? saved : { ...saved, lyrics: made.lyrics };
+			const hold = await holdMedia(userId, m.price);
+			if (!hold) return { error: NO_CREDITS };
+			try {
+				const made = await music(prompt, model);
+				if ("error" in made) return made;
+				await hold.pay(m.price, `Music · ${m.id}`);
+				const saved = await saveBytes(ctx, "music.mp3", "audio/mpeg", made.mp3);
+				return "error" in saved ? saved : { ...saved, lyrics: made.lyrics };
+			} finally {
+				await hold.free();
+			}
 		}
 
 		const audio = await source(ctx, { path, fileId }, 25 * 1024 * 1024);
@@ -173,24 +204,27 @@ const tool = defineTool({
 		if (await overQuota(userId, "transcribe", Math.ceil(audio.size / 16_000)))
 			return { error: DAILY };
 		const t = pickMediaModel("transcribe", model);
-		const res = await openrouter("audio/transcriptions", {
-			model: t.id,
-			input_audio: {
-				data: Buffer.from(audio.bytes).toString("base64"),
-				format: audio.name.split(".").pop() ?? "mp3",
-			},
-		});
-		if (!res.ok)
-			return {
-				error: `Transcription failed (${res.status}): ${await res.text()}`,
-			};
-		const { text } = (await res.json()) as { text?: string };
-		await payMedia(
-			userId,
-			(audio.size / 16_000) * t.price,
-			`Transcription · ${t.id}`,
-		);
-		return { file: audio.name, transcript: text ?? "" };
+		const usd = (audio.size / 16_000) * t.price;
+		const hold = await holdMedia(userId, usd);
+		if (!hold) return { error: NO_CREDITS };
+		try {
+			const res = await openrouter("audio/transcriptions", {
+				model: t.id,
+				input_audio: {
+					data: Buffer.from(audio.bytes).toString("base64"),
+					format: audio.name.split(".").pop() ?? "mp3",
+				},
+			});
+			if (!res.ok)
+				return {
+					error: `Transcription failed (${res.status}): ${await res.text()}`,
+				};
+			const { text } = (await res.json()) as { text?: string };
+			await hold.pay(usd, `Transcription · ${t.id}`);
+			return { file: audio.name, transcript: text ?? "" };
+		} finally {
+			await hold.free();
+		}
 	},
 });
 

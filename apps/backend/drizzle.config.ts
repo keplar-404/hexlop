@@ -32,6 +32,7 @@ export default defineConfig({
 		"user_avatar",
 		"user_credit",
 		"credit_ledger",
+		"credit_hold",
 	],
 	out: "./drizzle",
 	dialect: "postgresql",

@@ -10,7 +10,13 @@ import { z } from "zod";
 import { chatHistory } from "../lib/chat-history";
 import { appUserId, db } from "../lib/db";
 import { saveBytes } from "../lib/files";
-import { openrouter, overQuota, payMedia, usageCost } from "../lib/media";
+import {
+	holdMedia,
+	NO_CREDITS,
+	openrouter,
+	overQuota,
+	usageCost,
+} from "../lib/media";
 import { notInPlan } from "../lib/mode";
 import { savedForModel } from "../lib/saved";
 
@@ -88,39 +94,48 @@ const tool = defineTool({
 			return { error: "That chat has too little to replay yet." };
 		if (await overQuota(userId, "visual", 1))
 			return { error: "Daily replay limit reached. Try again tomorrow." };
-		const transcript = history
-			.map((m) => `${m.role}: ${m.text.slice(0, CHARS)}`)
-			.join("\n\n");
-		const res = await openrouter(
-			"chat/completions",
-			{
-				model: MODEL,
-				messages: [
-					{ role: "system", content: SYSTEM },
-					{
-						role: "user",
-						content: `Chat: ${JSON.stringify(target.title)} (last ${history.length} messages)${focus ? `\nFocus: ${focus}` : ""}\n\n<transcript>\n${transcript}\n</transcript>`,
-					},
-				],
-			},
-			180_000,
-		).catch(() => null);
-		if (!res?.ok)
-			return {
-				error: `The replay model failed (${res?.status ?? "timeout"}).`,
+		// shortcut: holds a fixed estimate (cost is known only after); measure real replays and tune it.
+		const hold = await holdMedia(userId, 0.1);
+		if (!hold) return { error: NO_CREDITS };
+		try {
+			const transcript = history
+				.map((m) => `${m.role}: ${m.text.slice(0, CHARS)}`)
+				.join("\n\n");
+			const res = await openrouter(
+				"chat/completions",
+				{
+					model: MODEL,
+					messages: [
+						{ role: "system", content: SYSTEM },
+						{
+							role: "user",
+							content: `Chat: ${JSON.stringify(target.title)} (last ${history.length} messages)${focus ? `\nFocus: ${focus}` : ""}\n\n<transcript>\n${transcript}\n</transcript>`,
+						},
+					],
+				},
+				180_000,
+			).catch(() => null);
+			if (!res?.ok)
+				return {
+					error: `The replay model failed (${res?.status ?? "timeout"}).`,
+				};
+			const body = (await res.json()) as {
+				choices?: { message?: { content?: string } }[];
 			};
-		const body = (await res.json()) as {
-			choices?: { message?: { content?: string } }[];
-		};
-		await payMedia(userId, usageCost(body), `Visual replay · ${MODEL}`);
-		const html = cleanReplay(body.choices?.[0]?.message?.content ?? "");
-		if (!/<[a-z]/i.test(html))
-			return { error: "The replay model returned no HTML. Try again." };
-		const bytes = new TextEncoder().encode(html);
-		if (bytes.byteLength > MAX_REPLAY_BYTES)
-			return { error: "The replay came out too large. Try a narrower focus." };
-		const saved = await saveBytes(ctx, "replay.html", REPLAY_TYPE, bytes);
-		return "error" in saved ? saved : { ...saved, title: target.title };
+			await hold.pay(usageCost(body), `Visual replay · ${MODEL}`);
+			const html = cleanReplay(body.choices?.[0]?.message?.content ?? "");
+			if (!/<[a-z]/i.test(html))
+				return { error: "The replay model returned no HTML. Try again." };
+			const bytes = new TextEncoder().encode(html);
+			if (bytes.byteLength > MAX_REPLAY_BYTES)
+				return {
+					error: "The replay came out too large. Try a narrower focus.",
+				};
+			const saved = await saveBytes(ctx, "replay.html", REPLAY_TYPE, bytes);
+			return "error" in saved ? saved : { ...saved, title: target.title };
+		} finally {
+			await hold.free();
+		}
 	},
 });
 

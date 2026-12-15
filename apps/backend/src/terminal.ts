@@ -34,7 +34,7 @@ async function open(hello: string, ws: WSContext) {
 	if (!user || (await overLimit(db, `terminal:${user.id}`, 10, 60_000)))
 		return null;
 	// Also reboots a computer shut down from inside (`poweroff`).
-	const sbx = await terminalComputer(db, user.id);
+	const sbx = await terminalComputer(db, user.id, "Terminal");
 	const pty = await sbx.pty.create({
 		cols: parsed.cols,
 		rows: parsed.rows,
@@ -55,7 +55,7 @@ async function open(hello: string, ws: WSContext) {
 			if (Date.now() - awake > 60_000) {
 				awake = Date.now();
 				// Credits module: keeping it on is paid like any connect.
-				prepayComputer(db, user.id, IDLE_MS)
+				prepayComputer(db, user.id, IDLE_MS, "Terminal typing")
 					.then(() => sbx.setTimeout(IDLE_MS))
 					.catch((e) => {
 						if (!(e instanceof OutOfCredits)) return;

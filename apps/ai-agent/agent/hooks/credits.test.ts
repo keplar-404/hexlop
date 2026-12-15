@@ -1,0 +1,78 @@
+// Billing outage: a failed end-of-turn settle retries, carries over to the next turn, and pays once.
+import { beforeEach, expect, mock, test } from "bun:test";
+
+let state: Record<string, unknown> = {};
+let failures = 0;
+const paid: string[] = [];
+
+mock.module("eve/hooks", () => ({ defineHook: (h: unknown) => h }));
+mock.module("../lib/db", () => ({ db: () => ({}) }));
+mock.module("../lib/credits", () => ({
+	CHUNK: 50,
+	holdOwner: (s: string, t: string) => `chat:${s}:${t}`,
+	payerOf: () => "u1",
+	turnCredits: {
+		get: () => state,
+		update: (f: (s: typeof state) => typeof state) => {
+			state = f(state);
+		},
+	},
+}));
+mock.module("@repo/shared/credits", () => ({
+	reserve: async () => 50,
+	tokenCredits: () => 7,
+	settle: async (_db: unknown, _u: string, _o: string, key: string) => {
+		if (failures-- > 0) throw new Error("db down");
+		paid.push(key);
+	},
+}));
+// Skip the real backoff waits.
+globalThis.setTimeout = ((f: () => void) => {
+	f();
+	return 0;
+}) as unknown as typeof setTimeout;
+
+const { default: hook } = await import("./credits");
+const on = (hook as { events: Record<string, Function> }).events;
+const ctx = (turn: string) => ({
+	session: { id: "s", auth: { current: null, initiator: null } },
+	turn: { id: turn },
+});
+const runTurn = async (turn: string) => {
+	await on["turn.started"]({}, ctx(turn));
+	await on["usage.recorded"]({ data: { kind: "model", usage: {} } }, ctx(turn));
+	await on["turn.settled"]({}, ctx(turn));
+};
+
+beforeEach(() => {
+	state = {};
+	failures = 0;
+	paid.length = 0;
+});
+
+test("settle succeeds after 2 failures, within the 3 tries", async () => {
+	failures = 2;
+	await runTurn("t1");
+	expect(paid).toEqual(["chat:s:t1"]);
+	expect(state.due).toBeNull();
+});
+
+test("3 failures: charge carries over and the next turn pays it first", async () => {
+	failures = 3;
+	await runTurn("t1");
+	expect(paid).toEqual([]);
+	expect(state.due).toEqual({ payer: "u1", owner: "chat:s:t1", spent: 7 });
+	await runTurn("t2");
+	expect(paid).toEqual(["chat:s:t1", "chat:s:t2"]);
+	expect(state.due).toBeNull();
+});
+
+test("still down at the next turn: it fails before any model call", async () => {
+	failures = 6;
+	await runTurn("t1").catch(() => {});
+	await expect(on["turn.started"]({}, ctx("t2"))).rejects.toThrow(
+		"Billing is unavailable",
+	);
+	expect(paid).toEqual([]);
+	expect((state.due as { owner: string }).owner).toBe("chat:s:t1");
+});

@@ -80,7 +80,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 			<ResizablePanelGroup
 				orientation="horizontal"
 				// Panels animate their width like the left sidebar (200ms linear); there is no drag handle.
-				className="h-svh max-h-svh min-h-0 flex-1 *:data-panel:transition-[flex-grow] *:data-panel:duration-200 *:data-panel:ease-linear"
+				className="@container/panels h-svh max-h-svh min-h-0 flex-1 *:data-panel:transition-[flex-grow] *:data-panel:duration-200 *:data-panel:ease-linear"
 			>
 				<ResizablePanel id="main" minSize="40%" className="min-w-0">
 					<div className="flex h-full flex-col">
@@ -123,10 +123,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 				>
 					<aside
 						aria-label="Side panel"
-						className="h-full border-l bg-sidebar text-sidebar-foreground"
+						className="h-full overflow-hidden border-l bg-sidebar text-sidebar-foreground"
 					>
-						{/* Kept once opened: closing must not drop the computer stream. */}
-						{(open || opened) && !isMobile && <RightPanel />}
+						{/* Always the open width (30% of the group, less the 1px border): the edge slides over it instead of
+						    squeezing it, so nothing reflows while the panel opens or closes. */}
+						<div className="h-full w-[calc(30cqw-1px)]">
+							{/* Kept once opened: closing must not drop the computer stream. */}
+							{(open || opened) && !isMobile && <RightPanel />}
+						</div>
 					</aside>
 				</ResizablePanel>
 			</ResizablePanelGroup>

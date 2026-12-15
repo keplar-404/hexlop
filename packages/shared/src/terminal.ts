@@ -7,8 +7,8 @@ import { userComputer } from "./schema";
 // The terminal needs only a shell, not the desktop: skip userDesktop's stream setup
 // (the computer panel's next userDesktop call does it). Measured on a powered-off
 // k4-desktop: health check 2 s, pause 7-14 s, reboot 8 s, shell 0.3 s.
-export async function terminalComputer(db: Db, userId: string) {
-	await prepayComputer(db, userId, IDLE_MS);
+export async function terminalComputer(db: Db, userId: string, via: string) {
+	await prepayComputer(db, userId, IDLE_MS, via);
 	const [row] = await db
 		.select({ sandboxId: userComputer.sandboxId })
 		.from(userComputer)
@@ -23,7 +23,7 @@ export async function terminalComputer(db: Db, userId: string) {
 			)
 		: null;
 	// No computer yet, or gone on E2B's side: userDesktop creates or replaces it.
-	if (!sbx) return (await userDesktop(db, userId)).sbx;
+	if (!sbx) return (await userDesktop(db, userId, via)).sbx;
 	// Shut down from inside (`poweroff`): E2B still says running but envd is gone.
 	// Only a paused sandbox can reboot, so pause first.
 	if (await sbx.isRunning({ requestTimeoutMs: 2_000 }).catch(() => false))

@@ -177,9 +177,9 @@ async function create(db: Db, userId: string) {
 	return { sbx, streamPassword, streamKey };
 }
 
-export async function userDesktop(db: Db, userId: string) {
+export async function userDesktop(db: Db, userId: string, via: string) {
 	// Credits module: every connect keeps it on IDLE_MS, so pay that window first.
-	await prepayComputer(db, userId, IDLE_MS);
+	await prepayComputer(db, userId, IDLE_MS, via);
 	const { Sandbox, NotFoundError, GuestUnresponsiveError } = await Promise.all([
 		import("@e2b/desktop"),
 		import("e2b"),
@@ -261,11 +261,11 @@ const warm = new Map<
 	{ sbx: Desktop; at: number; agents: Map<string, number> }
 >();
 
-async function warmDesktop(db: Db, userId: string) {
+async function warmDesktop(db: Db, userId: string, via: string) {
 	const now = Date.now();
 	const hit = warm.get(userId);
 	if (hit && now - hit.at < FRESH_MS) return hit;
-	const { sbx } = await userDesktop(db, userId);
+	const { sbx } = await userDesktop(db, userId, via);
 	const entry = {
 		sbx,
 		at: now,
@@ -285,7 +285,12 @@ export async function runOnComputer(
 	userId: string,
 	sessionId: string,
 	command: string,
-	opts: { timeoutMs?: number; signal?: AbortSignal; stdin?: string } = {},
+	opts: {
+		timeoutMs?: number;
+		signal?: AbortSignal;
+		stdin?: string;
+		via?: string;
+	} = {},
 ) {
 	const { CommandExitError } = await import("e2b");
 	const name = agentName(sessionId);
@@ -299,7 +304,7 @@ export async function runOnComputer(
 		const id = crypto.randomUUID().replaceAll("-", "");
 		const path = `/tmp/k4-${id}.sh`;
 		const script = `. /home/${name}/.k4env\n{\n${command}\n} <<'K4_${id}'\n${opts.stdin ?? ""}\nK4_${id}\n`;
-		const w = await warmDesktop(db, userId);
+		const w = await warmDesktop(db, userId, opts.via ?? `Agent · ${sessionId}`);
 		try {
 			if ((w.agents.get(name) ?? 0) < Date.now() - FRESH_MS) {
 				await w.sbx.commands.run(`k4-agent ${name}`, {

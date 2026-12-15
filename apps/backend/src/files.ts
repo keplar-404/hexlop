@@ -125,6 +125,7 @@ export const files = new Hono<Env>()
 				// Not awaited: waking a paused computer takes seconds; the R2 delete is done.
 				void runOnComputer(db, c.get("user").id, own.session, REMOVE, {
 					stdin: last(key),
+					via: "File delete",
 				}).catch((error) => console.error("computer delete failed", error));
 			return c.json({ ok: true }, 200);
 		},

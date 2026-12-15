@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { credits, OutOfCredits } from "@repo/shared/credits";
+import { OutOfCredits } from "@repo/shared/credits";
 import { findModel, pickEffort } from "@repo/shared/models";
 import {
 	decryptKey,
@@ -11,6 +11,7 @@ import { userProviderKey } from "@repo/shared/schema";
 import { and, eq } from "drizzle-orm";
 import { defineAgent, defineDynamic } from "eve";
 import { adminUser } from "./lib/admin";
+import { turnCredits } from "./lib/credits";
 import { appUserId, db } from "./lib/db";
 import { groupGate, isGroupChat } from "./lib/group";
 import {
@@ -65,15 +66,9 @@ const WRITE_TOOLS = new Set([
 export default defineAgent({
 	model: defineDynamic(async (ctx) => {
 		const attrs = ctx.session.auth.current?.attributes ?? {};
-		// Credits module: one balance read per turn; at 0 nothing runs.
-		const payer = appUserId(ctx.session.auth.current);
-		if (
-			payer &&
-			(await ctx.memo(["credits-left", ctx.turn?.id ?? null], () =>
-				credits(db(), payer).then((c) => c.left),
-			)) <= 0
-		)
-			throw new OutOfCredits();
+		// Credits module: hooks/credits.ts reserved this turn's credits; none left stops the next model call.
+		const held = turnCredits.get();
+		if (held.payer && held.out) throw new OutOfCredits();
 		const own = parseRef(attrs.model);
 		if (own) {
 			const userId = appUserId(ctx.session.auth.current);

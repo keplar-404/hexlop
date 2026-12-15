@@ -1,4 +1,4 @@
-import { charge, mediaCredits } from "@repo/shared/credits";
+import { mediaCredits, reserve, settle } from "@repo/shared/credits";
 import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
 import { db } from "./db";
 
@@ -38,14 +38,38 @@ export const overQuota = (
 	amount: number,
 ) => overLimit(db(), `media:${kind}:${userId}`, QUOTA[kind], DAY_MS, amount);
 
-// Charged after the call works; the turn's own check already blocked users out of credits.
-// `key` makes a retried step pay once.
-export const payMedia = (
-	userId: string,
-	usd: number,
-	note: string,
-	key = `media:${crypto.randomUUID()}`,
-) => charge(db(), userId, key, mediaCredits(usd), "media", note);
+export const NO_CREDITS =
+	"You're out of credits for this. Upgrade your plan in Settings > Plan & usage, or wait for the monthly refill.";
+
+// Reserves a media call's expected cost before it runs (null = not enough credits), like a turn's hold.
+// pay() charges the real cost once; free() releases an unpaid hold and is a no-op after pay():
+// call it in `finally`. A hold nobody frees (a crash) expires on its own.
+export async function holdMedia(userId: string, usd: number) {
+	const owner = `media:${crypto.randomUUID()}`;
+	const need = mediaCredits(usd);
+	const got = need > 0 ? await reserve(db(), userId, owner, owner, need) : 0;
+	const free = () =>
+		settle(db(), userId, owner, owner, 0, "media").catch(() => {});
+	if (got < need) {
+		await free();
+		return null;
+	}
+	return {
+		// `key` makes a retried step pay once.
+		// A missing or bad real cost (NaN) pays the held estimate, never 0.
+		pay: (realUsd: number, note: string, key = owner) =>
+			settle(
+				db(),
+				userId,
+				owner,
+				key,
+				Number.isFinite(realUsd) ? mediaCredits(realUsd) : need,
+				"media",
+				note,
+			),
+		free,
+	};
+}
 
 // OpenRouter's real cost of a chat completion, in USD.
 export const usageCost = (body: unknown) =>

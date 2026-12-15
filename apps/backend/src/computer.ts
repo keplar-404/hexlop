@@ -21,6 +21,7 @@ export const myComputer = new Hono<Env>()
 			const { sbx, streamPassword, streamKey } = await userDesktop(
 				db,
 				c.get("user").id,
+				"Computer panel",
 			);
 			const { session } = c.req.valid("query");
 			// Agent screens exist only on this user's computer: no cross-user access.

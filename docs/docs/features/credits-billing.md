@@ -15,8 +15,8 @@ Status: **Implemented** (2026-12-15). Payments are not built yet: upgrade and pa
 | Use | Price source | Where charged |
 |---|---|---|
 | Chat tokens | `price` on each built-in model in `models.ts` (required); own-key (`byok:`) and free models cost 0 | `apps/ai-agent/agent/hooks/credits.ts`, one charge per turn |
-| Computer | 10 credits/min (E2B 4 vCPU/8 GB ≈ $0.33/h), always charged | `prepayComputer` in `userDesktop`, `terminalComputer`, terminal keep-alive |
-| Image, speech, music, transcribe, video | `price` on each `mediaModels` entry (per image, character, second, song; video per second by resolution) | `payMedia` in `apps/ai-agent/agent/lib/media.ts`, after the call works; video once per job id |
+| Computer | 10 credits/min (E2B 4 vCPU/8 GB ≈ $0.33/h), always charged | `prepayComputer` in `userDesktop`, `terminalComputer`, terminal keep-alive; the ledger note names the caller and server host |
+| Image, speech, music, transcribe, video | `price` on each `mediaModels` entry (per image, character, second, song; video per second by resolution) | `holdMedia` in `apps/ai-agent/agent/lib/media.ts`: holds the cost first (refused if not there), pays after the call works, frees on failure; video once per job id |
 | Vision (`view_file`), visual replay | OpenRouter's real `usage.cost` | same |
 | Voice typing | Whisper cost price | `apps/backend/src/transcribe.ts` |
 
@@ -43,3 +43,21 @@ Add a built-in model: one entry with its `price` in `models.ts` (`models` or `me
 ## Remove
 
 Delete `packages/shared/src/credits.ts`, `apps/ai-agent/agent/hooks/credits.ts`, `apps/backend/src/credits.ts`, `apps/web/src/features/credits/` and their calls.
+
+## Holds (reserve, then settle) — 2026-12-16
+
+Work whose cost isn't known yet reserves credits first, as LibreChat and LiteLLM do.
+
+- `reserve(db, user, owner, id, want)`: one statement locks the user's `user_credit` row, frees expired holds, and grants up to `want` from `monthly + extra − held`. It's idempotent on `id`, so a retried call returns the first result. It uses PostgreSQL 18's `RETURNING old/new`.
+- `settle(db, user, owner, key, cost, reason)`: deletes the owner's holds and charges `cost` once (ledger key). Cost 0 only frees.
+- Chat (`agent/hooks/credits.ts`): `turn.started` holds 50 credits. Another 50 is held when the turn has spent its hold; none left stops the next model call. `turn.settled` and `session.ended` settle. Turn state is eve `defineState`. A paused turn keeps its hold.
+- Media: `holdMedia` around each call.
+- Computer: `prepayComputer` refuses when `available` ≤ 0.
+- Voice typing (backend) still charges after the call with no check; its daily limit caps it at about 6 credits.
+- Holds expire after 2 h; the next `reserve` for that user frees them.
+- A failed end-of-turn settle retries 3 times (eve never retries hooks). If it still fails, the charge is kept in turn state, and the next turn pays it first or fails before its first model call. The same ledger key means it's paid once.
+- `settle` and `reserve` throw on a NaN or infinite amount. Media with a bad real cost pays its held estimate.
+- `user_credit.held` has no repair job: only `reserve` and `settle` change it, each in one atomic statement. The check script asserts it matches `credit_hold`.
+- Check: `cd apps/ai-agent && bun --env-file=.env scripts/check-credit-holds.ts` (uses a throwaway user, deleted after).
+- Web: the credits badge refetches 1.5 s after any chat turn ends (`refreshUsage` in `features/credits/usage.ts`, called from the busy → idle effect in `chat.tsx`). The computer panel's out-of-credits card has "Try again" and its label reads "Off", so a top-up doesn't need a page reload.
+- Outage test: `apps/ai-agent/agent/hooks/credits.test.ts` (settle retries, carry-over, and blocking the next turn).

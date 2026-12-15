@@ -83,6 +83,7 @@ import {
 	MessageScrollerViewport,
 	useMessageScrollerScrollable,
 } from "@/components/ui/message-scroller";
+import { refreshUsage } from "@/features/credits/usage";
 import { useGroups } from "@/features/groups/data";
 import { RunCard } from "@/features/routines/agent-routines";
 import {
@@ -436,6 +437,7 @@ export function Chat({
 	useEffect(() => {
 		const ended = wasBusy.current && !busy;
 		wasBusy.current = busy;
+		if (ended) refreshUsage();
 		if (!ended || embedded || !chatIdRef.current) return;
 		const last = agent.events.findLast(
 			(e) =>

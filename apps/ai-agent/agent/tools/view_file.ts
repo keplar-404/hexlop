@@ -9,7 +9,7 @@ import {
 import { z } from "zod";
 import { appUserId } from "../lib/db";
 import { viewLink } from "../lib/files";
-import { openrouter, payMedia, usageCost } from "../lib/media";
+import { holdMedia, NO_CREDITS, openrouter, usageCost } from "../lib/media";
 import { notInPlan } from "../lib/mode";
 
 const DESCRIBE =
@@ -44,38 +44,46 @@ const tool = defineTool({
 		const got = await fetch(file.url, { signal: AbortSignal.timeout(60_000) });
 		if (!got.ok) return { error: `Reading the file failed (${got.status}).` };
 		const dataUrl = `data:${file.type};base64,${Buffer.from(await got.arrayBuffer()).toString("base64")}`;
-		const res = await openrouter("chat/completions", {
-			model: findVisionModel(attrs.vision).id,
-			messages: [
-				{
-					role: "user",
-					content: [
-						{ type: "text", text: DESCRIBE },
-						image
-							? { type: "image_url", image_url: { url: dataUrl } }
-							: {
-									type: "file",
-									file: { filename: file.name, file_data: dataUrl },
-								},
-					],
-				},
-			],
-		});
-		if (!res.ok)
-			return {
-				error: `Reading the file failed (${res.status}): ${await res.text()}`,
-			};
-		const data = (await res.json()) as {
-			choices?: { message?: { content?: string } }[];
-		};
 		const userId = appUserId(ctx.session.auth.current);
-		if (userId)
-			await payMedia(
-				userId,
+		// shortcut: holds a fixed estimate (cost is known only after); tune it from real vision calls.
+		const hold = userId ? await holdMedia(userId, 0.01) : null;
+		if (userId && !hold) return { error: NO_CREDITS };
+		try {
+			const res = await openrouter("chat/completions", {
+				model: findVisionModel(attrs.vision).id,
+				messages: [
+					{
+						role: "user",
+						content: [
+							{ type: "text", text: DESCRIBE },
+							image
+								? { type: "image_url", image_url: { url: dataUrl } }
+								: {
+										type: "file",
+										file: { filename: file.name, file_data: dataUrl },
+									},
+						],
+					},
+				],
+			});
+			if (!res.ok)
+				return {
+					error: `Reading the file failed (${res.status}): ${await res.text()}`,
+				};
+			const data = (await res.json()) as {
+				choices?: { message?: { content?: string } }[];
+			};
+			await hold?.pay(
 				usageCost(data),
 				`Vision · ${findVisionModel(attrs.vision).id}`,
 			);
-		return { ...file, description: data.choices?.[0]?.message?.content ?? "" };
+			return {
+				...file,
+				description: data.choices?.[0]?.message?.content ?? "",
+			};
+		} finally {
+			await hold?.free();
+		}
 	},
 	toModelOutput(output) {
 		if ("error" in output) return toolOutput.text(output.error);
