@@ -1,3 +1,4 @@
+import { charge, mediaCredits } from "@repo/shared/credits";
 import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
 import { db } from "./db";
 
@@ -36,6 +37,19 @@ export const overQuota = (
 	kind: keyof typeof QUOTA,
 	amount: number,
 ) => overLimit(db(), `media:${kind}:${userId}`, QUOTA[kind], DAY_MS, amount);
+
+// Charged after the call works; the turn's own check already blocked users out of credits.
+// `key` makes a retried step pay once.
+export const payMedia = (
+	userId: string,
+	usd: number,
+	note: string,
+	key = `media:${crypto.randomUUID()}`,
+) => charge(db(), userId, key, mediaCredits(usd), "media", note);
+
+// OpenRouter's real cost of a chat completion, in USD.
+export const usageCost = (body: unknown) =>
+	Number((body as { usage?: { cost?: number } }).usage?.cost) || 0;
 
 // shortcut: per instance, like the web picker's daily copy.
 let editors: { at: number; ids: Promise<Set<string> | null> } | undefined;

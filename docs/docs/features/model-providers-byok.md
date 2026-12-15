@@ -567,3 +567,7 @@ User flow: attach image/PDF with a text-only model; the agent calls `view_file`;
 - Any dollar cost/price accounting: none found in the files read; a repo-wide search for cost logic was not exhaustive.
 - Runtime behavior against real providers (nothing was run).
 
+
+## Credits
+
+Models on the user's own keys (`byok:` refs) cost 0 credits for tokens (`tokenCredits`); built-in models need a `price` in `models.ts`. The computer and media are still charged. See [credits-billing.md](./credits-billing.md).

@@ -288,3 +288,45 @@
 	background: transparent;
 }
 
+/* Premium plan card: a comet of light runs around the border. */
+@property --orbit {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+.orbit-border {
+	position: relative;
+	isolation: isolate;
+}
+.orbit-border::before {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	padding: 2px;
+	border-radius: inherit;
+	background: conic-gradient(
+		from var(--orbit),
+		transparent 0deg 250deg,
+		color-mix(in oklab, var(--primary) 40%, transparent) 300deg,
+		var(--primary) 345deg,
+		white 358deg,
+		transparent 360deg
+	);
+	mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	mask-composite: exclude;
+	animation: orbit 20s linear infinite;
+	filter: drop-shadow(0 0 3px var(--primary)) drop-shadow(0 0 6px var(--primary));
+	pointer-events: none;
+}
+@keyframes orbit {
+	to {
+		--orbit: 360deg;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.orbit-border::before {
+		animation: none;
+	}
+}

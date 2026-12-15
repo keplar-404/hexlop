@@ -1,9 +1,10 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, type SQL } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { removeChatUsers, sessionTree } from "./agent-users";
 import type { Db } from "./db";
 import { chatPrefix } from "./files";
 import { deletePrefix } from "./r2";
+import { routineApproval, routineRun } from "./routines";
 import { agentEvent, chat } from "./schema";
 
 export type Writes = [BatchItem<"pg">, ...BatchItem<"pg">[]];
@@ -60,4 +61,73 @@ export async function wipeChat(
 		console.error("chat agent users kept", chatId, e),
 	);
 	return "ok" as const;
+}
+
+// Routine runs matching `where` (the user's own only): sessions ended, files, chats,
+// events, drafts and run rows gone. The routines themselves stay. Returns the run chat ids.
+// ponytail: ends every run's session 5 at a time; skip already-ended runs if a busy agent's clear gets slow.
+export async function wipeRuns(
+	db: Db,
+	userId: string,
+	where: SQL,
+	opts: {
+		end: (sessionId: string) => Promise<unknown>;
+		atomic: (writes: (d: Db) => Writes) => Promise<unknown>;
+	},
+) {
+	const runs = await db
+		.select({
+			id: routineRun.id,
+			chatId: routineRun.chatId,
+			sessionId: routineRun.sessionId,
+		})
+		.from(routineRun)
+		.where(and(eq(routineRun.userId, userId), where));
+	if (!runs.length) return [];
+	// Failures are logged, never block; five at a time to spare eve and R2.
+	for (let i = 0; i < runs.length; i += 5)
+		await Promise.all(
+			runs
+				.slice(i, i + 5)
+				.flatMap((run) => [
+					run.sessionId &&
+						opts
+							.end(run.sessionId)
+							.catch((e) => console.error("end session", run.sessionId, e)),
+					deletePrefix(chatPrefix(userId, run.chatId)).catch((e) =>
+						console.error("run files kept", run.chatId, e),
+					),
+				]),
+		);
+	const runIds = runs.map((r) => r.id);
+	const chatIds = runs.map((r) => r.chatId);
+	const sessionIds = runs.flatMap((r) => (r.sessionId ? [r.sessionId] : []));
+	// Empty inArray is `false` in drizzle, so no session ids deletes no events.
+	await opts.atomic((d) => [
+		d
+			.delete(agentEvent)
+			.where(
+				and(
+					eq(agentEvent.userId, userId),
+					inArray(agentEvent.sessionId, sessionIds),
+				),
+			),
+		d
+			.delete(chat)
+			.where(and(eq(chat.userId, userId), inArray(chat.id, chatIds))),
+		d
+			.delete(routineApproval)
+			.where(
+				and(
+					eq(routineApproval.userId, userId),
+					inArray(routineApproval.runId, runIds),
+				),
+			),
+		d
+			.delete(routineRun)
+			.where(
+				and(eq(routineRun.userId, userId), inArray(routineRun.id, runIds)),
+			),
+	]);
+	return chatIds;
 }

@@ -85,13 +85,18 @@ import {
 } from "@/components/ui/message-scroller";
 import { useGroups } from "@/features/groups/data";
 import { RunCard } from "@/features/routines/agent-routines";
-import { useAgentRuns } from "@/features/routines/data";
+import {
+	refreshAgentRuns,
+	refreshRoutines,
+	useAgentRuns,
+} from "@/features/routines/data";
 import { api, notifyAttention, notifyChatsChanged } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 import { ChatFace, useChatAvatarRef } from "@/lib/avatar";
 import {
 	dropCachedChat,
 	forgetChatCheck,
+	getCachedList,
 	putCachedChat,
 	recorded,
 } from "@/lib/chat-cache";
@@ -107,7 +112,20 @@ import { cn } from "@/lib/utils";
 const SUGGESTIONS = [
 	"Search the web for this week's top AI news.",
 	"What can you do?",
+	"Set up a routine that sends me a morning briefing.",
 ];
+
+// The user's own clock (their time zone) picks the greeting.
+const greeting = () => {
+	const h = new Date().getHours();
+	return h < 5
+		? "Good evening"
+		: h < 12
+			? "Good morning"
+			: h < 17
+				? "Good afternoon"
+				: "Good evening";
+};
 
 // Native method: Next patches history.replaceState and would navigate.
 const setUrl = (path: string) =>
@@ -232,6 +250,14 @@ export function Chat({
 }) {
 	const chatIdRef = useRef(savedChatId);
 	const avatarRef = useChatAvatarRef(savedChatId);
+	// The agent's name for the empty-chat greeting, from the sidebar's cached list.
+	const [agentName, setAgentName] = useState("");
+	useEffect(() => {
+		if (savedChatId)
+			void getCachedList().then((l) =>
+				setAgentName(l?.find((c) => c.id === savedChatId)?.title ?? ""),
+			);
+	}, [savedChatId]);
 	const savedSessionRef = useRef(sessionId ?? undefined);
 	const [followAgents] = useState(() => followNew(events));
 	const agent = useEveAgent({
@@ -536,8 +562,16 @@ export function Chat({
 				.$post({ param: { id } })
 				.catch(() => undefined);
 			if (!res?.ok) return void toast.error("Could not clear this chat.");
-			void dropCachedChat(id);
-			forgetChatCheck(id);
+			// Its routines' runs went too: drop their cached chats and refetch the runs once.
+			const { chatIds } = await res.json();
+			for (const c of [id, ...chatIds]) {
+				void dropCachedChat(c);
+				forgetChatCheck(c);
+			}
+			if (chatIds.length) {
+				refreshAgentRuns(id);
+				refreshRoutines();
+			}
 			savedSessionRef.current = undefined;
 			setPast({ messages: [], order: new Map() });
 			agent.newSession();
@@ -643,9 +677,11 @@ export function Chat({
 											/>
 										)}
 									</EmptyMedia>
-									<EmptyTitle>What should we do?</EmptyTitle>
+									<EmptyTitle>{greeting()}</EmptyTitle>
 									<EmptyDescription>
-										Pick a suggestion below or type your own message.
+										{agentName
+											? `I'm ${agentName}, your teammate. How can I help you today?`
+											: "I'm your teammate. How can I help you today?"}
 									</EmptyDescription>
 								</EmptyHeader>
 							</Empty>

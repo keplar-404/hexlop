@@ -1,9 +1,9 @@
 "use client";
 
-import { SquarePenIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { BotAvatar } from "@/components/bot-avatar";
 import {
 	Dialog,
 	DialogContent,
@@ -66,15 +66,22 @@ export function NewAgentButton() {
 		<SidebarMenuItem>
 			<SidebarMenuButton
 				variant="outline"
-				tooltip="New chat"
-				className="h-9 rounded-lg bg-card shadow-sm"
+				tooltip="Hire new teammate"
+				className="h-12 rounded-lg bg-card shadow-sm group-data-[collapsible=icon]:[&>div]:size-7!"
 				onClick={() => {
 					setOpens((n) => n + 1);
 					setOpen(true);
 				}}
 			>
-				<SquarePenIcon />
-				<span className="font-medium">New chat</span>
+				{/* A fixed orange face: happy while the hire dialog is open. */}
+				<BotAvatar
+					chatId="hire"
+					avatar="g:controller.ff7a1a"
+					size={32}
+					live
+					mood={open ? "happy" : undefined}
+				/>
+				<span className="font-medium">Hire new teammate</span>
 				<Kbd className="ml-auto font-mono">Ctrl K</Kbd>
 			</SidebarMenuButton>
 			<Dialog open={open} onOpenChange={setOpen}>

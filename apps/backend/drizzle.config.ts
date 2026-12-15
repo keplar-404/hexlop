@@ -11,6 +11,7 @@ export default defineConfig({
 		"../../packages/shared/src/routines.ts",
 		"../../packages/shared/src/routine-triggers.ts",
 		"../../packages/shared/src/groups.ts",
+		"../../packages/shared/src/credits.ts",
 	],
 	// push only touches these tables
 	tablesFilter: [
@@ -29,6 +30,8 @@ export default defineConfig({
 		"user_group",
 		"user_group_member",
 		"user_avatar",
+		"user_credit",
+		"credit_ledger",
 	],
 	out: "./drizzle",
 	dialect: "postgresql",

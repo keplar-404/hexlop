@@ -6,6 +6,7 @@ import {
 	BlocksIcon,
 	BrainIcon,
 	CpuIcon,
+	CreditCardIcon,
 	ExternalLinkIcon,
 	LayoutGridIcon,
 	LogOutIcon,
@@ -59,6 +60,7 @@ import {
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { PlanSettings } from "@/features/credits/plan";
 import { API_URL, api } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 import { useMemoryBusy } from "@/lib/chat-ui";
@@ -73,6 +75,7 @@ const GROUPS = [
 		items: [
 			{ id: "account", label: "Account", icon: UserIcon },
 			{ id: "appearance", label: "Appearance", icon: PaletteIcon },
+			{ id: "plan", label: "Plan & usage", icon: CreditCardIcon },
 		],
 	},
 	{
@@ -154,6 +157,7 @@ export function SettingsDialog({
 							<AccountSettings user={user} onLogOut={onLogOut} />
 						)}
 						{open && section === "appearance" && <AppearanceSettings />}
+						{open && section === "plan" && <PlanSettings Head={SectionHead} />}
 						{open && section === "memory" && <MemorySettings />}
 						{open && section === "apps" && <AppsSettings />}
 						{open && section === "skills" && <SkillsSettings />}

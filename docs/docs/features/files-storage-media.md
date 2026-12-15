@@ -603,6 +603,8 @@ Missing prompt ("<kind> needs prompt"), quota errors, OpenRouter non-OK -> error
 
 ---
 
+Credits (2026-12-15): each media call is charged after it works (`payMedia`, see [credits-billing.md](./credits-billing.md)). Made files reach the model through `agent/lib/saved.ts` (`savedForModel` as `toModelOutput`), which says the user already sees the card and marks the file id as internal, so replies don't repeat keys.
+
 ## 13a. Feature: Visual replay — `visual_replay` tool (`/visual-replay`)
 
 - **Tool** (`apps/ai-agent/agent/tools/visual_replay.ts`, hidden in Plan mode): input `chat?` (another chat's name; `@`-mentioned chats break ties) and `focus?`. Reads the last 50 messages with `chatHistory` (owner-checked; each message cut to 4,000 chars), refuses under 2 messages, counts quota `visual` (20/day), and asks `google/gemini-3.8-flash` (OpenRouter, 180 s) for one HTML page. `cleanReplay` drops a code fence and doctype; over 200 KB (`MAX_REPLAY_BYTES`) is refused. Saved with `saveBytes` as `replay.html` (`text/html`) under the current chat. Returns `{ key, name, size, type, title }` only: the HTML is never in the agent's context.

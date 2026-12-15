@@ -1,6 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { chatPrefix } from "@repo/shared/files";
-import { deletePrefix } from "@repo/shared/r2";
+import { wipeRuns } from "@repo/shared/chat-wipe";
 import { overLimit } from "@repo/shared/rate-limit";
 import {
 	APPROVAL_TTL_MS,
@@ -16,7 +15,7 @@ import {
 	validStart,
 	validTimezone,
 } from "@repo/shared/routines";
-import { agentEvent, chat } from "@repo/shared/schema";
+import { chat } from "@repo/shared/schema";
 import {
 	and,
 	count,
@@ -24,14 +23,13 @@ import {
 	eq,
 	getTableColumns,
 	gt,
-	inArray,
 	isNull,
 	sql,
 } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
-import { type Env, requireUser, webUrl } from "./auth";
-import { statusSql } from "./chats";
+import { type Env, requireUser } from "./auth";
+import { endSession, inTx, statusSql } from "./chats";
 import { db } from "./db";
 import { composio } from "./me";
 import { dropRoutineTrigger, fillTriggerApps } from "./routine-triggers"; // trigger module
@@ -51,7 +49,6 @@ export const fields = z.object({
 	// The agent it belongs to; checked against the user's own chats (ownAgent).
 	agentId: z.uuid(),
 });
-const eveUrl = process.env.EVE_URL ?? webUrl;
 const mine = (userId: string, routineId: string) =>
 	and(eq(routine.id, routineId), eq(routine.userId, userId));
 
@@ -330,66 +327,11 @@ export const routines = new Hono<Env>()
 			.returning({ id: routine.id });
 		if (!r) return c.json({ error: "Not found" }, 404);
 		await dropRoutineTrigger(rid); // trigger module
-		const runs = await db
-			.select({ chatId: routineRun.chatId, sessionId: routineRun.sessionId })
-			.from(routineRun)
-			.where(and(eq(routineRun.routineId, rid), eq(routineRun.userId, userId)));
-		// Failures are logged, never block; five at a time to spare eve and R2.
-		for (let i = 0; i < runs.length; i += 5)
-			await Promise.all(
-				runs.slice(i, i + 5).flatMap((run) => [
-					run.sessionId
-						? fetch(
-								`${eveUrl}/eve/v1/session/${encodeURIComponent(run.sessionId)}/end`,
-								{
-									method: "POST",
-									headers: {
-										"content-type": "application/json",
-										authorization: c.req.header("authorization") ?? "",
-									},
-									body: JSON.stringify({ reason: "Routine deleted by user" }),
-									signal: AbortSignal.timeout(10_000),
-								},
-							).catch((e) =>
-								console.error("end session failed", run.sessionId, e),
-							)
-						: undefined,
-					deletePrefix(chatPrefix(userId, run.chatId)).catch((e) =>
-						console.error("run files not deleted", run.chatId, e),
-					),
-				]),
-			);
-		const chatIds = runs.map((x) => x.chatId);
-		const sessionIds = runs.flatMap((x) => (x.sessionId ? [x.sessionId] : []));
-		await db.transaction(async (tx) => {
-			if (sessionIds.length)
-				await tx
-					.delete(agentEvent)
-					.where(
-						and(
-							inArray(agentEvent.sessionId, sessionIds),
-							eq(agentEvent.userId, userId),
-						),
-					);
-			if (chatIds.length)
-				await tx
-					.delete(chat)
-					.where(and(inArray(chat.id, chatIds), eq(chat.userId, userId)));
-			await tx
-				.delete(routineApproval)
-				.where(
-					and(
-						eq(routineApproval.routineId, rid),
-						eq(routineApproval.userId, userId),
-					),
-				);
-			await tx
-				.delete(routineRun)
-				.where(
-					and(eq(routineRun.routineId, rid), eq(routineRun.userId, userId)),
-				);
-			await tx.delete(routine).where(mine(userId, rid));
+		const chatIds = await wipeRuns(db, userId, eq(routineRun.routineId, rid), {
+			end: endSession(c, "Routine deleted by user"),
+			atomic: inTx,
 		});
+		await db.delete(routine).where(mine(userId, rid));
 		return c.json({ ok: true, chatIds }, 200);
 	})
 	// The browser then starts the session and PATCHes its id.

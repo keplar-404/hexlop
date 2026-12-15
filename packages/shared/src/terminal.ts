@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { IDLE_MS, pauseComputer, userDesktop } from "./computer";
+import { prepayComputer } from "./credits";
 import type { Db } from "./db";
 import { userComputer } from "./schema";
 
@@ -7,6 +8,7 @@ import { userComputer } from "./schema";
 // (the computer panel's next userDesktop call does it). Measured on a powered-off
 // k4-desktop: health check 2 s, pause 7-14 s, reboot 8 s, shell 0.3 s.
 export async function terminalComputer(db: Db, userId: string) {
+	await prepayComputer(db, userId, IDLE_MS);
 	const [row] = await db
 		.select({ sandboxId: userComputer.sandboxId })
 		.from(userComputer)

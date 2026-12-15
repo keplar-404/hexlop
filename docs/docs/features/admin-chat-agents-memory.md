@@ -17,7 +17,7 @@
 | `delete_agent` | Deletes up to 20 agents (chat, events, R2 files, Linux users) | approval **always** with the names listed; each approved name must match its id; never the Admin chat; 50/hour |
 
 - **Per-agent memory.** One plain-text note per chat (`chat.memory`, max 8,000 chars, one fact per line). Separate from the user-wide `profile` memory (`agent_memory`).
-- **`/clear`** (solo slash command, no confirm dialog): `POST /api/chats/:id/clear` ends the eve session, deletes the chat's R2 files, its `agent_event` rows and agent Linux users, and sets `eve_session_id = null`; the chat row, name, instructions and memory stay. The web drops its IndexedDB copy and starts a new session.
+- **`/clear`** (solo slash command, no confirm dialog): `POST /api/chats/:id/clear` ends the eve session, deletes the chat's R2 files, its `agent_event` rows and agent Linux users, and sets `eve_session_id = null`; the chat row, name, instructions and memory stay. Since 2026-12-15 it also wipes every run of the agent's routines (`wipeRuns`: ends each run session, deletes its R2 files, then its `agent_event` rows, run chat, drafts and `user_routine_run` row in one transaction) and returns their `chatIds`; the routines and triggers stay. The web drops its IndexedDB copy (and the run chats'), refetches the agent's runs and the routine list once, and starts a new session.
 
 ## Where
 
@@ -27,7 +27,7 @@
 | Tools | `apps/ai-agent/agent/tools/{list,create,edit,delete}_agent.ts` |
 | Per-agent memory | `apps/ai-agent/agent/memory/chat.ts`; queries `readChatMemory` / `replaceChatMemory` in `packages/shared/src/memory.ts` |
 | Chat instructions into the prompt | `apps/ai-agent/agent/instructions/chat.ts` |
-| Delete / clear | `packages/shared/src/chat-wipe.ts` (`wipeChat`), used by `apps/backend/src/chats.ts` (`DELETE /:id`, `POST /:id/clear`) and `delete_agent` |
+| Delete / clear | `packages/shared/src/chat-wipe.ts` (`wipeChat`; `wipeRuns` for `/clear` and the routine delete), used by `apps/backend/src/chats.ts` (`DELETE /:id`, `POST /:id/clear`) and `delete_agent` |
 | Web | `apps/web/src/features/agents/*`, `/clear` in `components/chat/prompt-menu.tsx` + `chat.tsx` (`send`) |
 | DB | migrations `0017_chat_instructions`, `0018_chat_admin`, `0019_chat_memory` |
 

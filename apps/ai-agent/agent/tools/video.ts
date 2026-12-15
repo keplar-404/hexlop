@@ -9,8 +9,9 @@ import { sleep } from "eve/workflow";
 import { z } from "zod";
 import { appUserId } from "../lib/db";
 import { saveBytes } from "../lib/files";
-import { openrouter, overQuota } from "../lib/media";
+import { openrouter, overQuota, payMedia } from "../lib/media";
 import { notInPlan } from "../lib/mode";
+import { savedForModel } from "../lib/saved";
 
 const POLLS = 80; // × 15 s = 20 minutes
 
@@ -28,6 +29,7 @@ const tool = defineWorkflowTool({
 	description:
 		"Make a short video from a text prompt (paid; takes a few minutes). The user gets it at once as a download card; the result's `key` is its file id (download_file copies it to your computer). Describe the scene, camera and mood in `prompt`. Defaults: 5 s, 480p, 16:9; use higher resolution only when the user asks.",
 	inputSchema,
+	toModelOutput: savedForModel,
 	async execute(input, ctx) {
 		"use workflow";
 		const job = await submit(ctx, input);
@@ -55,9 +57,10 @@ async function submit(
 		return {
 			error: "You reached today's limit of 3 videos. Try again tomorrow.",
 		};
+	const m = pickMediaModel("video", input.model);
 	try {
 		const res = await openrouter("videos", {
-			model: pickMediaModel("video", input.model).id,
+			model: m.id,
 			prompt: input.prompt,
 			duration: input.seconds,
 			resolution: input.resolution,
@@ -68,7 +71,15 @@ async function submit(
 				error: `Video request failed (${res.status}): ${await res.text()}`,
 			};
 		const { id } = (await res.json()) as { id?: string };
-		return id ? { id } : { error: "The video service returned no job id." };
+		if (!id) return { error: "The video service returned no job id." };
+		// Paid on submit, like OpenRouter; the job id makes a retried step pay once.
+		await payMedia(
+			userId,
+			input.seconds * m.price[input.resolution],
+			`Video · ${m.id} · ${input.seconds}s ${input.resolution}`,
+			`media:video:${id}`,
+		);
+		return { id };
 	} catch (error) {
 		return { error: `Video request failed: ${String(error)}` };
 	}

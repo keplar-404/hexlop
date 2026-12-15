@@ -1,6 +1,7 @@
 // E2B is imported lazily so normal chat turns never load the SDK.
 import { createHash, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
+import { prepayComputer } from "./credits";
 import type { Db } from "./db";
 import { userComputer } from "./schema";
 
@@ -177,6 +178,8 @@ async function create(db: Db, userId: string) {
 }
 
 export async function userDesktop(db: Db, userId: string) {
+	// Credits module: every connect keeps it on IDLE_MS, so pay that window first.
+	await prepayComputer(db, userId, IDLE_MS);
 	const { Sandbox, NotFoundError, GuestUnresponsiveError } = await Promise.all([
 		import("@e2b/desktop"),
 		import("e2b"),

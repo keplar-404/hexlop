@@ -1,6 +1,7 @@
 "use client";
 
 import { PanelRightIcon } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usePanelRef } from "react-resizable-panels";
 import { RightPanel } from "@/components/right-panel";
@@ -53,6 +54,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 	useEffect(() => {
 		if (viewFile || runChat || pickedRoutine) reveal();
 	}, [viewFile, runChat, pickedRoutine, isMobile, panel]);
+	// The empty home (/dashboard/chat): no right panel and no button for it.
+	const home = usePathname() === "/dashboard/chat";
+	useEffect(() => {
+		if (!home) return;
+		panel.current?.collapse();
+		setOpen(false);
+		setMobileOpen(false);
+	}, [home, panel]);
 	const shown = isMobile ? mobileOpen : open;
 	const toggle = () => {
 		if (isMobile) return setMobileOpen((o) => !o);
@@ -77,25 +86,27 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 					<div className="flex h-full flex-col">
 						<header className="flex h-16 shrink-0 items-center gap-2 px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
 							<SidebarTrigger className="-ml-1" />
-							<Tooltip>
-								<TooltipTrigger
-									render={
-										<Button
-											variant="ghost"
-											size="icon-sm"
-											className="ml-auto -mr-1"
-											aria-label={shown ? "Close panel" : "Open panel"}
-											aria-pressed={shown}
-											onClick={toggle}
-										/>
-									}
-								>
-									<PanelRightIcon />
-								</TooltipTrigger>
-								<TooltipContent>
-									{shown ? "Close panel" : "Open panel"}
-								</TooltipContent>
-							</Tooltip>
+							{!home && (
+								<Tooltip>
+									<TooltipTrigger
+										render={
+											<Button
+												variant="ghost"
+												size="icon-sm"
+												className="ml-auto -mr-1"
+												aria-label={shown ? "Close panel" : "Open panel"}
+												aria-pressed={shown}
+												onClick={toggle}
+											/>
+										}
+									>
+										<PanelRightIcon />
+									</TooltipTrigger>
+									<TooltipContent>
+										{shown ? "Close panel" : "Open panel"}
+									</TooltipContent>
+								</Tooltip>
+							)}
 						</header>
 						<div className="min-h-0 flex-1">{children}</div>
 					</div>

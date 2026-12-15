@@ -192,7 +192,11 @@ export function RoutinePage({
 	// In the panel, Edit slides in over the whole routine; Save or back slides it out.
 	if (inPanel && editing)
 		return (
-			<div className="flex w-full min-w-0 flex-col fade-in slide-in-from-left-8 animate-in duration-300">
+			// Own key: a fresh element each time, so the slide replays (same `enter` animation name).
+			<div
+				key="edit"
+				className="flex w-full min-w-0 flex-col slide-in-from-right animate-in duration-300 ease-out"
+			>
 				<Button
 					variant="ghost"
 					size="sm"
@@ -207,11 +211,12 @@ export function RoutinePage({
 
 	return (
 		<div
+			key="view"
 			className={cn(
 				inPanel
 					? "flex w-full min-w-0 flex-col gap-4 p-3"
 					: "mx-auto flex w-full max-w-3xl flex-col gap-6 overflow-y-auto p-4 sm:p-6",
-				edited && "fade-in slide-in-from-right-8 animate-in duration-300",
+				edited && "slide-in-from-left animate-in duration-300 ease-out",
 			)}
 		>
 			{onBack && (

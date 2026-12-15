@@ -30,7 +30,8 @@
 		"./time": "./src/time.ts",
 		"./math": "./src/math.ts",
 		"./replay": "./src/replay.ts",
-		"./avatar": "./src/avatar.ts"
+		"./avatar": "./src/avatar.ts",
+		"./credits": "./src/credits.ts"
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1171.0",

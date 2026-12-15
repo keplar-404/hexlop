@@ -1,3 +1,4 @@
+import { OutOfCredits } from "@repo/shared/credits";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { websocket } from "hono/bun";
@@ -11,6 +12,7 @@ import { allowedOrigin } from "./auth";
 import { avatars } from "./avatars";
 import { chats } from "./chats";
 import { myComputer } from "./computer";
+import { usage } from "./credits"; // credits module
 import { files } from "./files";
 import { groups } from "./groups";
 import { mcp } from "./mcp";
@@ -78,6 +80,7 @@ const app = new Hono()
 	.route("/api/routines", routines)
 	.route("/api/groups", groups)
 	.route("/api/me/avatars", avatars)
+	.route("/api/me/usage", usage) // credits module
 	.route("/api/me", me)
 	.route("/api/terminal", terminal)
 	.route("/api/transcribe", transcribe)
@@ -85,6 +88,8 @@ const app = new Hono()
 	.notFound((c) => c.json({ error: "Not found" }, 404))
 	.onError((err, c) => {
 		if (err instanceof HTTPException) return err.getResponse();
+		// Credits module: any route that starts the computer can run out.
+		if (err instanceof OutOfCredits) return c.json({ error: err.message }, 402);
 		console.error(c.get("requestId"), err);
 		return c.json({ error: "Internal Server Error" }, 500);
 	});

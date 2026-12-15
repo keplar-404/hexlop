@@ -7,7 +7,7 @@ import {
 	SettingsIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type Section, SettingsDialog } from "@/components/settings-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,8 @@ import {
 	SidebarMenuItem,
 	useSidebar,
 } from "@/components/ui/sidebar";
+import { PlanBadge, UsageGlance } from "@/features/credits/glance";
+import { OPEN_SETTINGS } from "@/features/credits/usage";
 import { authClient, forgetToken } from "@/lib/auth-client";
 import { clearChatCache } from "@/lib/chat-cache";
 
@@ -44,6 +46,14 @@ export function NavUser({
 		setStart(s);
 		setSettingsOpen(true);
 	};
+	useEffect(() => {
+		const on = (e: Event) => {
+			setStart((e as CustomEvent<Section>).detail);
+			setSettingsOpen(true);
+		};
+		window.addEventListener(OPEN_SETTINGS, on);
+		return () => window.removeEventListener(OPEN_SETTINGS, on);
+	}, []);
 	const logOut = async () => {
 		await clearChatCache();
 		await authClient.signOut();
@@ -89,12 +99,11 @@ export function NavUser({
 						{avatar}
 						<div className="grid flex-1 text-left text-sm leading-tight">
 							<span className="truncate font-medium">{user.name}</span>
-							{/* The plan: everyone is on Basic for now. */}
 							<Badge
 								variant="secondary"
 								className="mt-0.5 h-4 w-fit px-1.5 text-[10px]"
 							>
-								Basic
+								<PlanBadge />
 							</Badge>
 						</div>
 					</DropdownMenuTrigger>
@@ -135,6 +144,7 @@ export function NavUser({
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
+				<UsageGlance />
 				<Button
 					size="icon-sm"
 					variant="ghost"

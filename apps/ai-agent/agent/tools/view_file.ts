@@ -7,8 +7,9 @@ import {
 	toolOutputPart,
 } from "eve/tools";
 import { z } from "zod";
+import { appUserId } from "../lib/db";
 import { viewLink } from "../lib/files";
-import { openrouter } from "../lib/media";
+import { openrouter, payMedia, usageCost } from "../lib/media";
 import { notInPlan } from "../lib/mode";
 
 const DESCRIBE =
@@ -67,6 +68,13 @@ const tool = defineTool({
 		const data = (await res.json()) as {
 			choices?: { message?: { content?: string } }[];
 		};
+		const userId = appUserId(ctx.session.auth.current);
+		if (userId)
+			await payMedia(
+				userId,
+				usageCost(data),
+				`Vision · ${findVisionModel(attrs.vision).id}`,
+			);
 		return { ...file, description: data.choices?.[0]?.message?.content ?? "" };
 	},
 	toModelOutput(output) {

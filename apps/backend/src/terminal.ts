@@ -1,6 +1,7 @@
 // Token comes in the first message, never the URL (keeps it out of logs).
 import { userFromBearer } from "@repo/shared/auth";
 import { IDLE_MS } from "@repo/shared/computer";
+import { OutOfCredits, prepayComputer } from "@repo/shared/credits";
 import { overLimit } from "@repo/shared/rate-limit";
 import { terminalComputer } from "@repo/shared/terminal";
 import { Hono } from "hono";
@@ -17,6 +18,10 @@ const Hello = z.object({
 });
 
 const MAX_MS = 60 * 60_000;
+
+// A line in the terminal itself, so the user sees why it stopped.
+const say = (ws: WSContext, text: string) =>
+	ws.send(new TextEncoder().encode(`\r\n\x1b[33m${text}\x1b[0m\r\n`));
 
 async function open(hello: string, ws: WSContext) {
 	let parsed: z.infer<typeof Hello>;
@@ -49,7 +54,14 @@ async function open(hello: string, ws: WSContext) {
 		send: (d: Uint8Array) => {
 			if (Date.now() - awake > 60_000) {
 				awake = Date.now();
-				sbx.setTimeout(IDLE_MS).catch(() => {});
+				// Credits module: keeping it on is paid like any connect.
+				prepayComputer(db, user.id, IDLE_MS)
+					.then(() => sbx.setTimeout(IDLE_MS))
+					.catch((e) => {
+						if (!(e instanceof OutOfCredits)) return;
+						say(ws, e.message);
+						sbx.pty.kill(pty.pid).catch(() => {});
+					});
 			}
 			return sbx.pty.sendInput(pty.pid, d);
 		},
@@ -76,7 +88,8 @@ export const terminal = new Hono().get(
 						: new TextDecoder().decode(e.data as ArrayBuffer);
 				if (!pty) {
 					pty = open(text, ws).catch((error) => {
-						console.error("terminal open failed", error);
+						if (error instanceof OutOfCredits) say(ws, error.message);
+						else console.error("terminal open failed", error);
 						return null;
 					});
 					pty.then((p) => p ?? ws.close(1008, "Unauthorized"));

@@ -10,8 +10,9 @@ import { z } from "zod";
 import { chatHistory } from "../lib/chat-history";
 import { appUserId, db } from "../lib/db";
 import { saveBytes } from "../lib/files";
-import { openrouter, overQuota } from "../lib/media";
+import { openrouter, overQuota, payMedia, usageCost } from "../lib/media";
 import { notInPlan } from "../lib/mode";
+import { savedForModel } from "../lib/saved";
 
 // A separate model writes the page, so the HTML never enters this chat's context.
 const MODEL = "google/gemini-3.8-flash";
@@ -71,6 +72,7 @@ const tool = defineTool({
 			.describe("What to focus on, e.g. 'only decisions' or 'today'"),
 	}),
 	label: { start: () => "Making a visual replay" },
+	toModelOutput: savedForModel,
 	async execute({ chat: name, focus }, ctx) {
 		const userId = appUserId(ctx.session.auth.current);
 		if (!userId) return { error: "Sign in to make a replay." };
@@ -110,6 +112,7 @@ const tool = defineTool({
 		const body = (await res.json()) as {
 			choices?: { message?: { content?: string } }[];
 		};
+		await payMedia(userId, usageCost(body), `Visual replay · ${MODEL}`);
 		const html = cleanReplay(body.choices?.[0]?.message?.content ?? "");
 		if (!/<[a-z]/i.test(html))
 			return { error: "The replay model returned no HTML. Try again." };

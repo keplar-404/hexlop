@@ -14,6 +14,7 @@ import {
 } from "@repo/shared/r2";
 import { chat } from "@repo/shared/schema";
 import { and, eq } from "drizzle-orm";
+import { toolOutput } from "eve/tools";
 import { onComputer } from "./computer";
 import { appUserId, db } from "./db";
 

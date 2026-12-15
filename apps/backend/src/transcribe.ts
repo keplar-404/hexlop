@@ -1,4 +1,5 @@
 // Paid per second: 1 MB body, 1 call/2s/user, 30 min/user/day, 60/min total.
+import { charge, mediaCredits, VOICE_MARKUP } from "@repo/shared/credits";
 import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -6,6 +7,7 @@ import { type Env, requireUser } from "./auth";
 import { db } from "./db";
 
 const MODEL = "openai/whisper-large-v3-turbo";
+const USD_PER_SECOND = 0.00000333;
 export const MAX_AUDIO_BYTES = 1024 * 1024;
 const FORMATS: Record<string, string> = {
 	"audio/webm": "webm",
@@ -54,6 +56,15 @@ export const transcribe = new Hono<Env>().use(requireUser).post(
 			return c.json({ error: "Transcription failed." }, 502);
 		}
 		const { text } = (await res.json()) as { text?: string };
+		// Voice typing: cost price, 1 credit per ~5 min of speech.
+		await charge(
+			db,
+			userId,
+			`media:${crypto.randomUUID()}`,
+			mediaCredits(seconds * USD_PER_SECOND, VOICE_MARKUP),
+			"media",
+			"Voice typing",
+		);
 		return c.json({ text: text?.trim() ?? "" }, 200);
 	},
 );

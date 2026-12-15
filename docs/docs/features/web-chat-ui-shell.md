@@ -135,7 +135,7 @@ Other internals:
 - `clientContext` sent: `{ model, reasoning: effort ?? null, mode, vision, tz (Intl timeZone), mcp? (names), chats? (chat ids picked with @), reseed? }`. The agent validates it in `onMessage` (`apps/ai-agent/agent/channels/eve.ts`): model via `resolveModel`, effort via `pickEffort`, mode coerced to one of `ask|plan|full` (default `ask`), vision via `findVisionModel`, tz via `validTimezone`, mcp via `pickedMcp`; local time is appended to `clientContext` as `userLocalTime` (not to the instructions) to keep the cached prompt prefix stable.
 
 ### 3 Complete user flow
-1. Open `/dashboard/chat` (empty state "What should we do?" + two suggestion buttons: "Search the web for this week's top AI news." and "What can you do?"; shown only when idle and empty).
+1. Open an agent chat with no messages: empty state greets by the user's local time ("Good morning/afternoon/evening") with "I'm <agent>, your teammate. How can I help you today?" (name from the cached sidebar list) and three suggestion buttons ("Search the web for this week's top AI news.", "What can you do?", "Set up a routine that sends me a morning briefing."); shown only when idle and empty. `/dashboard/chat` itself is blank.
 2. Type, optionally pick `@`/`/` items, attach a file, pick model/mode. Enter sends (Shift+Enter newline; ignored during IME composition).
 3. First send: `POST /api/chats`; URL silently changes to `/dashboard/chat/<id>` (native `History.prototype.replaceState` so Next's router does not navigate/remount); sidebar list refreshes via `CHATS_CHANGED` event.
 4. `PendingAssistant` shows immediately (Steps block "Deep diving" + timer) until eve projects the first assistant part.

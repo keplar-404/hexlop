@@ -1,12 +1,17 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { isImageModelId, pickMediaModel } from "@repo/shared/models";
+import {
+	isImageModelId,
+	mediaModels,
+	pickMediaModel,
+} from "@repo/shared/models";
 import { deleteFile } from "@repo/shared/r2";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { appUserId } from "../lib/db";
 import { saveBytes, viewLink } from "../lib/files";
-import { canEditImages, openrouter, overQuota } from "../lib/media";
+import { canEditImages, openrouter, overQuota, payMedia } from "../lib/media";
 import { notInPlan } from "../lib/mode";
+import { savedForModel } from "../lib/saved";
 
 const provider = createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY });
 const DAILY =
@@ -92,6 +97,7 @@ const tool = defineTool({
 		model: z.string().max(200).optional().describe("Omit for the default"),
 	}),
 	label: { start: ({ kind }) => LABELS[kind] },
+	toModelOutput: savedForModel,
 	async execute({ kind, prompt, path, fileId, model }, ctx) {
 		const userId = appUserId(ctx.session.auth.current);
 		if (!userId) return { error: "Sign in to use media." };
@@ -120,6 +126,11 @@ const tool = defineTool({
 				prompt: from ? { images: [from.bytes], text: prompt } : prompt,
 				abortSignal: ctx.abortSignal,
 			});
+			// ponytail: a picked model outside mediaModels pays the dearest default price.
+			const price =
+				mediaModels.image.find((m) => m.id === imageModel)?.price ??
+				Math.max(...mediaModels.image.map((m) => m.price));
+			await payMedia(userId, price, `Image · ${imageModel}`);
 			const ext = image.mediaType.split("/")[1] ?? "png";
 			return saveBytes(ctx, `image.${ext}`, image.mediaType, image.uint8Array);
 		}
@@ -139,6 +150,7 @@ const tool = defineTool({
 			if (!res.ok)
 				return { error: `Speech failed (${res.status}): ${await res.text()}` };
 			const mp3 = new Uint8Array(await res.arrayBuffer());
+			await payMedia(userId, prompt.length * m.price, `Speech · ${m.id}`);
 			return saveBytes(ctx, "speech.mp3", "audio/mpeg", mp3);
 		}
 
@@ -147,6 +159,8 @@ const tool = defineTool({
 			if (await overQuota(userId, "music", 1)) return { error: DAILY };
 			const made = await music(prompt, model);
 			if ("error" in made) return made;
+			const m = pickMediaModel("music", model);
+			await payMedia(userId, m.price, `Music · ${m.id}`);
 			const saved = await saveBytes(ctx, "music.mp3", "audio/mpeg", made.mp3);
 			return "error" in saved ? saved : { ...saved, lyrics: made.lyrics };
 		}
@@ -158,8 +172,9 @@ const tool = defineTool({
 		// shortcut: length estimated at 16 KB a second (128 kbps); read it with ffprobe if quotas matter more.
 		if (await overQuota(userId, "transcribe", Math.ceil(audio.size / 16_000)))
 			return { error: DAILY };
+		const t = pickMediaModel("transcribe", model);
 		const res = await openrouter("audio/transcriptions", {
-			model: pickMediaModel("transcribe", model).id,
+			model: t.id,
 			input_audio: {
 				data: Buffer.from(audio.bytes).toString("base64"),
 				format: audio.name.split(".").pop() ?? "mp3",
@@ -170,6 +185,11 @@ const tool = defineTool({
 				error: `Transcription failed (${res.status}): ${await res.text()}`,
 			};
 		const { text } = (await res.json()) as { text?: string };
+		await payMedia(
+			userId,
+			(audio.size / 16_000) * t.price,
+			`Transcription · ${t.id}`,
+		);
 		return { file: audio.name, transcript: text ?? "" };
 	},
 });

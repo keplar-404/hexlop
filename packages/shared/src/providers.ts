@@ -111,6 +111,8 @@ export const asOption = (p: CatalogProvider, m: CatalogModel): ModelOption => ({
 	via: p.name,
 	efforts: m.efforts ?? [],
 	contextWindow: m.contextWindow || 128_000,
+	// The user's own key pays the provider: no credits.
+	price: [0, 0, 0],
 	...(m.vision === false ? { vision: false as const } : {}),
 	...(m.pdf === false ? { pdf: false as const } : {}),
 });

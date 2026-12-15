@@ -15,6 +15,7 @@ import { BotAvatar, usePetted } from "@/components/bot-avatar";
 import { RUNNING, ToolRow } from "@/components/chat/messages";
 import { useMemberScreens } from "@/components/chat/subagents";
 import { Button } from "@/components/ui/button";
+import { openSettings } from "@/features/credits/usage";
 import { api } from "@/lib/api";
 import { useChatAvatarRef } from "@/lib/avatar";
 import {
@@ -42,7 +43,8 @@ export function ComputerPanel() {
 	const view = views[key];
 	const busy = useComputerBusy();
 	const steps = useComputerSteps();
-	const [error, setError] = useState(false);
+	// "" = fine; otherwise why the computer couldn't start.
+	const [error, setError] = useState("");
 	const [control, setControl] = useState(false);
 	const [attempt, setAttempt] = useState(0);
 	// Off until we know it's on: opening the tab must not start (and bill) the computer.
@@ -82,11 +84,16 @@ export function ComputerPanel() {
 		if (view?.desktop === "agent" || (view && !session)) return;
 		let live = true;
 		let timer: ReturnType<typeof setTimeout> | undefined;
-		setError(false);
+		setError("");
 		api.api.me.computer
 			.$get({ query: session ? { session } : {} })
 			.then(async (res) => {
-				if (!res.ok) throw new Error(String(res.status));
+				// 402 comes from the app-wide credits handler, not this route's type.
+				if ((res.status as number) === 402)
+					throw new Error(
+						((await (res as Response).json()) as { error: string }).error,
+					);
+				if (!res.ok) throw new Error("");
 				const next = await res.json();
 				if (!live) return;
 				setViews((vs) =>
@@ -102,7 +109,9 @@ export function ComputerPanel() {
 					timer = setTimeout(() => setAttempt((a) => a + 1), 2000);
 				}
 			})
-			.catch(() => live && setError(true));
+			.catch(
+				(e) => live && setError(e.message || "Couldn't start your computer."),
+			);
 		return () => {
 			live = false;
 			clearTimeout(timer);
@@ -325,10 +334,16 @@ export function ComputerPanel() {
 						</div>
 					) : url ? null : error ? (
 						<div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm">
-							<p>Couldn't start your computer.</p>
-							<Button size="sm" variant="outline" onClick={turnOn}>
-								Try again
-							</Button>
+							<p className="max-w-xs">{error}</p>
+							{error.includes("credits") ? (
+								<Button size="sm" onClick={() => openSettings("plan")}>
+									See plans
+								</Button>
+							) : (
+								<Button size="sm" variant="outline" onClick={turnOn}>
+									Try again
+								</Button>
+							)}
 						</div>
 					) : (
 						<div

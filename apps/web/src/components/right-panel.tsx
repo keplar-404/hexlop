@@ -308,7 +308,8 @@ export function RightPanel() {
 			)}
 			<TabsContent
 				value="routines"
-				className="max-h-[calc(100svh-7rem)] min-h-0 min-w-0 overflow-y-auto md:max-h-[calc(100svh-4rem)]"
+				// overflow-x hidden: the edit view slides in from the right edge without a scrollbar.
+				className="max-h-[calc(100svh-7rem)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto md:max-h-[calc(100svh-4rem)]"
 			>
 				<AgentRoutines />
 			</TabsContent>
