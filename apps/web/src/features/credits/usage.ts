@@ -57,8 +57,25 @@ export const spentToday = (u: Usage, k: Kind) =>
 
 // Opens Settings at a section from anywhere (nav-user owns the dialog).
 export const OPEN_SETTINGS = "k4:open-settings";
-export const openSettings = (section: string) =>
-	window.dispatchEvent(new CustomEvent(OPEN_SETTINGS, { detail: section }));
+// On phones the user card (which owns the dialog) lives in the closed sidebar: open it
+// (its Ctrl+B shortcut) and the card opens Settings when it mounts.
+export let pendingSettings: string | undefined;
+export function openSettings(section: string) {
+	const e = new CustomEvent(OPEN_SETTINGS, {
+		detail: section,
+		cancelable: true,
+	});
+	if (!window.dispatchEvent(e)) return;
+	pendingSettings = section;
+	window.dispatchEvent(
+		new KeyboardEvent("keydown", { key: "b", ctrlKey: true }),
+	);
+}
+export const takePendingSettings = () => {
+	const s = pendingSettings;
+	pendingSettings = undefined;
+	return s;
+};
 
 // This period's credits used, and each kind's share of it (for the block meters).
 export const usedOf = (u: Usage) => Math.max(0, u.grant - u.monthly);

@@ -80,21 +80,20 @@ export function UsageGlance() {
 			</PopoverTrigger>
 			<PopoverContent side="top" align="start" className="w-72 gap-3 p-4">
 				<div className="flex items-baseline justify-between">
-					<span className="font-mono text-[11px] tracking-wider text-primary">
-						[ USAGE ]
-					</span>
+					<span className="text-sm font-medium">Credits</span>
 					<span className="text-sm">
 						<b className="font-semibold">
 							{Math.max(0, usage.monthly).toLocaleString()}
 						</b>
 						<span className="text-muted-foreground">
 							{" "}
-							/ {usage.grant.toLocaleString()} credits
+							/ {usage.grant.toLocaleString()}
 						</span>
 					</span>
 				</div>
 				<Dots value={usedOf(usage)} max={usage.grant} count={44} />
 				<div className="flex flex-col gap-2 border-t pt-3">
+					<span className="text-xs text-muted-foreground">Usage</span>
 					{KINDS.map((k) => (
 						<div key={k.id} className="flex items-center gap-2 text-xs">
 							<k.icon className="size-3.5 text-muted-foreground" />
@@ -127,7 +126,7 @@ export function UsageGlance() {
 							openSettings("plan");
 						}}
 					>
-						See all <ArrowRightIcon className="size-3.5" />
+						Details <ArrowRightIcon className="size-3.5" />
 					</button>
 				</div>
 			</PopoverContent>

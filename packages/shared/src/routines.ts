@@ -277,12 +277,12 @@ export const capRefusal = (e: unknown) => {
 	return m ? m[1] : null;
 };
 
-// A routine's agent: one of the user's own agent chats, never a group or a run's chat.
+// A routine's agent: one of the user's own agent or group chats, never a run's chat.
+// A group's routine runs as the group: its Admin hands work to the members.
 export async function ownAgent(db: Db, userId: string, chatId: string) {
 	const rows = await db.execute<{ id: string }>(sql`
 		select c.id from chat c
 		where c.id = ${chatId} and c.user_id = ${userId}
-		and not exists (select 1 from user_group g where g.id = c.id)
 		and not exists (select 1 from user_routine_run r where r.chat_id = c.id)
 		limit 1`);
 	const list = (rows as { rows?: unknown[] }).rows ?? (rows as unknown[]);

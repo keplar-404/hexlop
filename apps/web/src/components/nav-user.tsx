@@ -11,7 +11,6 @@ import { useEffect, useState } from "react";
 import { type Section, SettingsDialog } from "@/components/settings-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -29,7 +28,7 @@ import {
 	useSidebar,
 } from "@/components/ui/sidebar";
 import { PlanBadge, UsageGlance } from "@/features/credits/glance";
-import { OPEN_SETTINGS } from "@/features/credits/usage";
+import { OPEN_SETTINGS, takePendingSettings } from "@/features/credits/usage";
 import { authClient, forgetToken } from "@/lib/auth-client";
 import { clearChatCache } from "@/lib/chat-cache";
 
@@ -48,9 +47,15 @@ export function NavUser({
 	};
 	useEffect(() => {
 		const on = (e: Event) => {
+			e.preventDefault(); // handled: openSettings needn't open the phone sidebar
 			setStart((e as CustomEvent<Section>).detail);
 			setSettingsOpen(true);
 		};
+		const pending = takePendingSettings();
+		if (pending) {
+			setStart(pending as Section);
+			setSettingsOpen(true);
+		}
 		window.addEventListener(OPEN_SETTINGS, on);
 		return () => window.removeEventListener(OPEN_SETTINGS, on);
 	}, []);
@@ -145,16 +150,6 @@ export function NavUser({
 					</DropdownMenuContent>
 				</DropdownMenu>
 				<UsageGlance />
-				<Button
-					size="icon-sm"
-					variant="ghost"
-					aria-label="Settings"
-					title="Settings"
-					className="text-muted-foreground group-data-[collapsible=icon]:hidden"
-					onClick={openSettings("account")}
-				>
-					<SettingsIcon />
-				</Button>
 				<SettingsDialog
 					open={settingsOpen}
 					onOpenChange={setSettingsOpen}

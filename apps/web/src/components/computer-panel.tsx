@@ -16,6 +16,7 @@ import { RUNNING, ToolRow } from "@/components/chat/messages";
 import { useMemberScreens } from "@/components/chat/subagents";
 import { Button } from "@/components/ui/button";
 import { openSettings } from "@/features/credits/usage";
+import { useGroups } from "@/features/groups/data";
 import { api } from "@/lib/api";
 import { useChatAvatarRef } from "@/lib/avatar";
 import {
@@ -28,7 +29,8 @@ const FRONT = { x: 0, y: 0 };
 
 export function ComputerPanel() {
 	const chatId = usePathname().match(/^\/dashboard\/chat\/([^/]+)/)?.[1];
-	const avatarRef = useChatAvatarRef(chatId);
+	// Group chat: every member gets a tab, and the face is the picked agent's own.
+	const group = useGroups()?.find((g) => g.id === chatId);
 	// One live view per screen seen, kept connected so switching is instant.
 	// ponytail: hidden screens keep streaming (max 5); drop the oldest if bandwidth matters.
 	const [views, setViews] = useState<
@@ -36,6 +38,12 @@ export function ComputerPanel() {
 	>({});
 	const screens = useMemberScreens();
 	const [pick, setPick] = useState<string>();
+	const faceId = group
+		? ((pick && group.members[group.names.indexOf(pick)]) ??
+			group.admin ??
+			chatId)
+		: chatId;
+	const avatarRef = useChatAvatarRef(faceId);
 	const own = useComputerSession();
 	// ponytail: no auto-follow; add when users miss a member starting work.
 	const session = (pick && screens.get(pick)) || own;
@@ -208,17 +216,27 @@ export function ComputerPanel() {
 		: (parseRef(avatarRef) ?? parseRef(defaultRef(chatId ?? "")))?.color;
 	return (
 		<div className="flex h-full min-h-0 min-w-0 flex-col gap-3 p-3">
-			{screens.size > 0 && (
+			{(group || screens.size > 0) && (
 				<fieldset
 					className="m-0 flex min-w-0 shrink-0 flex-wrap gap-1 border-0 p-0"
 					aria-label="Screens"
 				>
-					{[undefined, ...screens.keys()].map((n) => (
+					{[
+						undefined,
+						...new Set([...(group?.names ?? []), ...screens.keys()]),
+					].map((n) => (
 						<Button
 							key={n ?? ""}
 							size="sm"
 							variant={pick === n ? "secondary" : "ghost"}
 							aria-pressed={pick === n}
+							// A member's screen exists once it has worked in this chat.
+							disabled={n !== undefined && !screens.has(n)}
+							title={
+								n !== undefined && !screens.has(n)
+									? `${n} hasn't used the computer in this chat yet`
+									: undefined
+							}
 							onClick={() => setPick(n)}
 						>
 							{n ?? "Admin"}
@@ -250,7 +268,7 @@ export function ComputerPanel() {
 							)}
 							<span className="contents" {...pet}>
 								<BotAvatar
-									chatId={chatId}
+									chatId={faceId ?? chatId}
 									avatar={avatarRef}
 									size={44}
 									live={!paused}
@@ -356,7 +374,7 @@ export function ComputerPanel() {
 					)}
 				</div>
 			</section>
-			<div className="flex max-h-80 min-h-0 min-w-0 shrink flex-col gap-2.5 rounded-2xl border bg-card p-4 text-sm shadow-sm">
+			<div className="flex min-h-40 min-w-0 flex-1 flex-col gap-2.5 rounded-2xl border bg-card p-4 text-sm shadow-sm">
 				<p className="font-semibold text-sm">Computer steps</p>
 				<p className="text-muted-foreground text-xs">Activity</p>
 				{steps.length === 0 ? (
@@ -365,10 +383,21 @@ export function ComputerPanel() {
 					</p>
 				) : (
 					// Fixed-height card: only the list scrolls, with a thin bar.
-					<div className="-mr-2 min-h-0 overflow-x-hidden overflow-y-auto pr-2 [scrollbar-width:thin]">
-						<div className="ml-1 flex min-w-0 flex-col gap-2.5 border-border border-l border-dashed pl-4 [&>*]:relative [&>*]:before:absolute [&>*]:before:top-2 [&>*]:before:-left-[19.5px] [&>*]:before:size-1.5 [&>*]:before:rounded-full [&>*]:before:bg-muted-foreground">
+					<div className="-mr-2 min-h-0 overflow-x-hidden overflow-y-auto pr-2">
+						<div className="ml-1 flex min-w-0 flex-col gap-2.5 border-border border-l border-dashed pl-4 [&>*]:relative [&>*]:before:absolute [&>*]:before:top-2 [&>*]:before:-left-[19.5px] [&>*]:before:size-1.5 [&>*]:before:rounded-full [&>*]:before:bg-muted-foreground [&>[data-result=ok]]:before:bg-emerald-500 [&>[data-result=failed]]:before:bg-destructive">
 							{steps.map((p) => (
-								<ToolRow key={p.callId} part={p} />
+								<div
+									key={p.callId}
+									data-result={
+										p.state === "completed"
+											? "ok"
+											: p.state === "failed" || p.state === "rejected"
+												? "failed"
+												: undefined
+									}
+								>
+									<ToolRow part={p} />
+								</div>
 							))}
 						</div>
 					</div>

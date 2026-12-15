@@ -139,9 +139,9 @@ export function SettingsDialog({
 											aria-current={section === s.id ? "page" : undefined}
 											onClick={() => setSection(s.id)}
 											className={cn(
-												"flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-4",
+												"flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors [&_svg]:size-4",
 												section === s.id &&
-													"bg-background font-medium text-foreground shadow-xs ring-1 ring-border",
+													"bg-neutral-900 font-medium text-white shadow-xs ring-1 ring-border dark:bg-background dark:text-foreground",
 											)}
 										>
 											<s.icon />
@@ -1370,7 +1370,11 @@ function ProviderForm({
 					return [f.name, Array.isArray(v) ? v.join(", ") : String(v ?? "")];
 				}),
 			)}
-			className="flex flex-col gap-3 pl-12"
+			className={cn(
+				"flex flex-col gap-3 pl-12",
+				p.fields.length === 1 &&
+					"sm:flex-row sm:flex-wrap sm:items-end [&>:first-child]:sm:min-w-48 [&>:first-child]:sm:flex-1",
+			)}
 		>
 			<ProviderFields provider={p} error={error} setError={setError} />
 			{error && (

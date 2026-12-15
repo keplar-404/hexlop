@@ -644,3 +644,11 @@ The routine page shows succeeded/failed runs as stacked bars (`features/routines
 - **Detail** (`routine-page.tsx`): hero card (tile, name, status, trigger · timezone · next run, Run test / Pause / Edit / Delete), stat strip (Runs, Success %, Last run), the runs chart in a card (Day / Week / Month / Year toggle plus an always-visible date-range button), "Needs you" as one line when empty, runs as a timeline with each run's last reply (`summary`, `statusSql(…,160)` in `GET /api/routines/:id`, which now also returns the watched `app`).
 - **Hover:** routine cards, runs, approvals and the toggles use the sidebar's gliding highlight (`Glide`), not a per-item hover background. Chart labels sit on every k-th bar from the first (k = bars / 7), so every period lines up the same.
 - **Edit** (`edit-panel.tsx`): in the panel it slides in from the left over the whole routine and the detail slides back from the right on Save, Cancel or back; "Learned by the agent" cards with Reset; a sticky Cancel / Save bar (Cancel only when opened inline).
+
+## 14. Group routines (2026-12-15)
+
+- A routine may belong to a group chat (`ownAgent` in `packages/shared/src/routines.ts` now allows the user's own group chats; still never a run's chat). New routine in a group's Routines tab, or the `routine` tool in the group chat, makes one.
+- A group's run is the group: `lib/start-run.ts` adds `attributes.chat = <group id>` when the routine's agent is the user's group, so `instructions/group.ts` makes the run's agent the Admin who hands work to members; `instructions/routine.ts` then skips the single-agent persona. Event runs still can't hand off (`agent` is in `EVENT_OFF`).
+- Every group turn lists the group's routines (name, timing, paused) for the Admin and an @-named member (one query per turn, memoized). Members working through a hand-off get the routine in the Admin's message; helper sessions still have no `routine` tool.
+- `routine` tool: `create`, `run_test`, plus `list`, `pause`, `resume`, which act only on routines whose agent is the current chat (the group in a group chat). Pause/resume set `nextRunAt` like the backend PATCH.
+- Run cards now show in group chats too (`chat.tsx` no longer skips `useAgentRuns` for groups).

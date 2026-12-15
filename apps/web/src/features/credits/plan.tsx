@@ -110,8 +110,8 @@ export function PlanSettings({
 						</div>
 						<p className="mt-2 flex gap-4 text-xs text-muted-foreground">
 							<span className="flex items-center gap-1.5">
-								<span className="size-2 rounded-[2px] bg-primary" /> Earlier
-								this period
+								<span className="size-2 rounded-[2px] bg-primary" /> Total usage
+								this month
 							</span>
 							<span className="flex items-center gap-1.5">
 								<span className="size-2 rounded-[2px] bg-foreground/85" /> Last

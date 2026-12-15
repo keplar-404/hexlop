@@ -53,3 +53,7 @@ The user makes a group (sidebar > Groups > **+**): a name and up to 10 of their 
 ## Remove
 
 Delete the files above, the two lines in `agent.ts`, the lines in `index.ts`, `app-sidebar.tsx` (back to `NavGroups`), `subagents.tsx`, `drizzle.config.ts`, the `package.json` exports, and drop the two tables.
+
+## Routines
+
+A group can own routines: they run as the group (Admin hands work to members), every group turn lists them, and the `routine` tool lists, pauses and resumes them. See [routines-scheduling.md §14](./routines-scheduling.md).

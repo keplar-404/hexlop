@@ -221,6 +221,8 @@
 	body {
 		@apply bg-background text-foreground;
 		letter-spacing: var(--tracking-normal);
+		/* Long words, URLs and ids wrap instead of spilling out of their box, everywhere. */
+		overflow-wrap: break-word;
 	}
 	html {
 		@apply font-sans;
@@ -317,7 +319,8 @@
 		linear-gradient(#000 0 0);
 	mask-composite: exclude;
 	animation: orbit 20s linear infinite;
-	filter: drop-shadow(0 0 3px var(--primary)) drop-shadow(0 0 6px var(--primary));
+	filter: drop-shadow(0 0 3px var(--primary))
+		drop-shadow(0 0 6px var(--primary));
 	pointer-events: none;
 }
 @keyframes orbit {

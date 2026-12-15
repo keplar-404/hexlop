@@ -16,7 +16,7 @@ import { when } from "@/components/chat-history";
 import { Badge } from "@/components/ui/badge";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Button } from "@/components/ui/button";
-import { Glide, glideSurface } from "@/components/ui/glide";
+import { Glide } from "@/components/ui/glide";
 import { Message, MessageContent } from "@/components/ui/message";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -115,7 +115,7 @@ export function RunCard({ run }: { run: AgentRun }) {
 				// Remounts when the run ends, so its last events load.
 				<RunTurn key={`${run.chatId}:${run.status}`} run={run} />
 			)}
-			<span className="-mt-3 flex gap-3 text-xs">
+			<span className="-mt-3 flex gap-3 pl-12 text-xs">
 				<button
 					type="button"
 					className="text-primary hover:underline"
@@ -240,6 +240,8 @@ export function AgentRoutines() {
 	const [filter, setFilter] = useState<Filter>("all");
 	// A routine picked here opens in this tab: the user stays in the agent's chat.
 	const picked = usePickedRoutine();
+	// Set by Back: the list then slides in from the left.
+	const [back, setBack] = useState(false);
 	if (!agentId)
 		return (
 			<p className="p-6 text-center text-sm text-muted-foreground">
@@ -248,10 +250,28 @@ export function AgentRoutines() {
 		);
 	const mine = data?.routines.filter((r) => r.agentId === agentId) ?? [];
 	if (picked && mine.some((r) => r.id === picked))
-		return <RoutinePage id={picked} onBack={() => pickRoutine(undefined)} />;
+		return (
+			// Own key per routine: a fresh element, so the slide replays each time.
+			<div
+				key={picked}
+				className="flex w-full min-w-0 flex-col slide-in-from-right animate-in duration-300 ease-out"
+			>
+				<RoutinePage
+					id={picked}
+					onBack={() => {
+						setBack(true);
+						pickRoutine(undefined);
+					}}
+				/>
+			</div>
+		);
 	return (
-		<div className="flex w-full flex-col gap-3 p-3">
-			<Glide items="[data-glide-item]" className="rounded-xl" />
+		<div
+			className={cn(
+				"flex min-h-full w-full min-w-0 flex-col gap-3 overflow-hidden p-3",
+				back && "slide-in-from-left animate-in duration-300 ease-out",
+			)}
+		>
 			<div className="flex items-center gap-2">
 				<span className="font-medium">Routines</span>
 				<Button
@@ -265,7 +285,7 @@ export function AgentRoutines() {
 				</Button>
 			</div>
 			{data && !mine.length && (
-				<p className="text-sm text-muted-foreground">
+				<p className="m-auto max-w-64 pb-16 text-center text-base text-muted-foreground/60">
 					No routines yet. Ask this agent, e.g. "every morning at 9, check …",
 					or add one here.
 				</p>
@@ -273,6 +293,7 @@ export function AgentRoutines() {
 			{mine.length > 0 && (
 				<Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
 					<TabsList className="w-full">
+						<Glide items="[role=tab]" />
 						{(["all", "active", "paused"] as const).map((f) => (
 							<TabsTrigger key={f} value={f} className="capitalize">
 								{f}
@@ -281,6 +302,14 @@ export function AgentRoutines() {
 					</TabsList>
 				</Tabs>
 			)}
+			{mine.length > 0 &&
+				!mine.some((r) =>
+					filter === "all" ? true : (filter === "active") === r.enabled,
+				) && (
+					<p className="py-10 text-center text-xs text-muted-foreground/70">
+						No {filter} routines
+					</p>
+				)}
 			{mine
 				.filter((r) =>
 					filter === "all" ? true : (filter === "active") === r.enabled,
@@ -292,12 +321,8 @@ export function AgentRoutines() {
 						<button
 							key={r.id}
 							type="button"
-							data-glide-item
 							onClick={() => pickRoutine(r.id)}
-							className={cn(
-								"flex w-full min-w-0 items-start gap-3 rounded-xl border p-3 text-left",
-								glideSurface,
-							)}
+							className="flex w-full min-w-0 items-start gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-foreground/15 hover:bg-muted/40"
 						>
 							<RoutineTile r={r} />
 							<span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -320,8 +345,11 @@ export function AgentRoutines() {
 										app: r.app,
 									})}
 								</span>
-								<span className="flex flex-wrap items-center gap-2">
-									<Badge variant="secondary" className="font-normal">
+								<span className="flex min-w-0 items-center gap-2">
+									<Badge
+										variant="secondary"
+										className="min-w-0 max-w-full truncate font-normal"
+									>
 										{last
 											? `Last run ${when(last.startedAt)} · ${STATUS[last.status]}`
 											: r.lastRun

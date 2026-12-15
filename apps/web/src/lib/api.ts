@@ -29,6 +29,15 @@ export const notifyChatsChanged = (created?: {
 	updatedAt?: string;
 }) => window.dispatchEvent(new CustomEvent(CHATS_CHANGED, { detail: created }));
 
+// A finished turn's last reply, for the sidebar's second line (no list refetch).
+export const CHAT_STATUS = "chat-status";
+export const notifyStatus = (id: string, status: string) =>
+	window.dispatchEvent(
+		new CustomEvent(CHAT_STATUS, {
+			detail: { id, status, updatedAt: new Date().toISOString() },
+		}),
+	);
+
 // An open chat reports how many approvals/questions wait for the user, so its sidebar badge stays current.
 export const CHAT_ATTENTION = "chat-attention";
 export const notifyAttention = (id: string, n: number) =>

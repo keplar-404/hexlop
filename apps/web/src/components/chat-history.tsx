@@ -1,13 +1,12 @@
 "use client";
 
-import { LoaderCircleIcon, PlusIcon } from "lucide-react";
+import { LoaderCircleIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BotAvatar, Crown } from "@/components/bot-avatar";
 import {
 	SidebarGroup,
-	SidebarGroupAction,
 	SidebarGroupLabel,
 	SidebarMenu,
 	SidebarMenuButton,
@@ -15,7 +14,7 @@ import {
 	SidebarMenuSkeleton,
 } from "@/components/ui/sidebar";
 import { AgentMenu } from "@/features/agents/edit-agent";
-import { api, CHAT_ATTENTION, CHATS_CHANGED } from "@/lib/api";
+import { api, CHAT_ATTENTION, CHAT_STATUS, CHATS_CHANGED } from "@/lib/api";
 import { setChatAvatars } from "@/lib/avatar";
 import {
 	dropCachedChat,
@@ -113,11 +112,25 @@ export function ChatHistory() {
 			const { id, n } = (e as CustomEvent<{ id: string; n: number }>).detail;
 			setChats((c) => c.map((x) => (x.id === id ? { ...x, attention: n } : x)));
 		};
+		const status = (e: Event) => {
+			const d = (
+				e as CustomEvent<{ id: string; status: string; updatedAt: string }>
+			).detail;
+			setChats((c) =>
+				c.map((x) =>
+					x.id === d.id
+						? { ...x, status: d.status, updatedAt: d.updatedAt }
+						: x,
+				),
+			);
+		};
 		window.addEventListener(CHATS_CHANGED, changed);
 		window.addEventListener(CHAT_ATTENTION, attention);
+		window.addEventListener(CHAT_STATUS, status);
 		return () => {
 			window.removeEventListener(CHATS_CHANGED, changed);
 			window.removeEventListener(CHAT_ATTENTION, attention);
+			window.removeEventListener(CHAT_STATUS, status);
 		};
 	}, []);
 
@@ -207,7 +220,7 @@ export function ChatHistory() {
 								</span>
 								{!!chat.attention && (
 									<span
-										className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-primary px-1.5 font-semibold text-[11px] text-primary-foreground tabular-nums"
+										className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-primary px-1 font-semibold text-[10px] leading-none text-primary-foreground tabular-nums"
 										title={`${chat.attention} waiting for you`}
 									>
 										{chat.attention}
@@ -232,18 +245,6 @@ export function ChatHistory() {
 			<SidebarGroupLabel className="text-[11px] tracking-wider uppercase">
 				Agents
 			</SidebarGroupLabel>
-			<SidebarGroupAction
-				title="New agent"
-				// Same as Ctrl K: the New chat button owns the dialog.
-				onClick={() =>
-					window.dispatchEvent(
-						new KeyboardEvent("keydown", { key: "k", ctrlKey: true }),
-					)
-				}
-			>
-				<PlusIcon />
-				<span className="sr-only">New agent</span>
-			</SidebarGroupAction>
 			<SidebarMenu>
 				{loading &&
 					[0, 1, 2, 3, 4].map((i) => (

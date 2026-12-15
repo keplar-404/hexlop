@@ -174,50 +174,67 @@ function AssistantMessageView({
 				]
 			: [];
 	});
+	const content = (
+		<>
+			{members.map((m) => (
+				<div key={m.id} className="flex flex-col gap-1">
+					<span className="text-xs font-medium text-muted-foreground">
+						{m.name}
+					</span>
+					<Streamdown className="min-w-0 text-sm leading-relaxed">
+						{m.text}
+					</Streamdown>
+				</div>
+			))}
+			{reply && (
+				<Streamdown
+					className="min-w-0 text-sm leading-relaxed"
+					isAnimating={streaming}
+				>
+					{reply}
+				</Streamdown>
+			)}
+			{files.length > 0 && (
+				<div className="grid gap-2 sm:grid-cols-2">
+					{files.map((f) => (
+						<FileCard key={f.key} file={f} />
+					))}
+				</div>
+			)}
+			{replays.map((r) => (
+				<ReplayCard key={r.key} replay={r} />
+			))}
+			{!streaming && copy && (
+				<MessageFooter className="-ml-2 px-0">
+					<Actions text={copy} />
+				</MessageFooter>
+			)}
+		</>
+	);
 	return (
 		<Message>
 			<MessageContent className="gap-3">
 				{running || steps.length > 0 ? (
-					<Steps id={message.id} steps={steps} running={running} />
+					<>
+						<Steps id={message.id} steps={steps} running={running} />
+						{/* Under the steps, lined up with them (avatar 44px + 4px gap). */}
+						<div className="-mt-3 flex min-w-0 flex-col gap-3 pl-12">
+							{content}
+						</div>
+					</>
 				) : (
-					// No Steps header (e.g. an earlier session's text-only turns): the face still shows.
-					<span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+					// No steps: the answer takes their place beside the face.
+					<div className="flex min-w-0 items-start gap-1">
 						<StepFace state="idle" />
-						{speaker}
-					</span>
-				)}
-				{members.map((m) => (
-					<div key={m.id} className="flex flex-col gap-1">
-						<span className="text-xs font-medium text-muted-foreground">
-							{m.name}
-						</span>
-						<Streamdown className="min-w-0 text-sm leading-relaxed">
-							{m.text}
-						</Streamdown>
+						<div className="flex min-w-0 flex-1 flex-col gap-3 pt-2.5">
+							{speaker && (
+								<span className="-mb-2 text-xs font-medium text-muted-foreground">
+									{speaker}
+								</span>
+							)}
+							{content}
+						</div>
 					</div>
-				))}
-				{reply && (
-					<Streamdown
-						className="min-w-0 text-sm leading-relaxed"
-						isAnimating={streaming}
-					>
-						{reply}
-					</Streamdown>
-				)}
-				{files.length > 0 && (
-					<div className="grid gap-2 sm:grid-cols-2">
-						{files.map((f) => (
-							<FileCard key={f.key} file={f} />
-						))}
-					</div>
-				)}
-				{replays.map((r) => (
-					<ReplayCard key={r.key} replay={r} />
-				))}
-				{!streaming && copy && (
-					<MessageFooter>
-						<Actions text={copy} />
-					</MessageFooter>
 				)}
 			</MessageContent>
 		</Message>
@@ -355,19 +372,25 @@ function Steps({
 				{/* The face is outside: only "Steps", the count and the chevron open the rows. */}
 				<div className="flex w-fit max-w-full min-w-0 items-center gap-1">
 					<StepFace state={faceState(steps, running, waiting, justDone)} />
-					<TraceCollapsibleTrigger>
-						<TraceLine status={running ? "running" : undefined}>
-							<TraceTitle>{running ? "Deep diving" : "Steps"}</TraceTitle>
+					<TraceCollapsibleTrigger className="h-7 rounded-full border bg-muted/40 pr-1.5 pl-3 hover:bg-muted">
+						<TraceLine
+							status={running ? "running" : undefined}
+							className="gap-1.5 text-xs font-medium"
+						>
+							<TraceTitle>
+								{running
+									? "Deep diving"
+									: count > 0
+										? `${count} ${count === 1 ? "step" : "steps"}`
+										: "Steps"}
+							</TraceTitle>
 							{running ? (
-								<TraceDescription className="font-mono text-xs">
+								<TraceDescription className="font-mono">
 									{clock(secs)}
 								</TraceDescription>
 							) : (
-								count > 0 && (
-									<TraceDescription>
-										{count}
-										{secs >= 1 ? ` · ${Math.round(secs)}s` : ""}
-									</TraceDescription>
+								secs >= 1 && (
+									<TraceDescription>· {Math.round(secs)}s</TraceDescription>
 								)
 							)}
 						</TraceLine>
@@ -376,7 +399,7 @@ function Steps({
 				<span role="status" className="sr-only">
 					{running ? "Working" : ""}
 				</span>
-				<TraceCollapsibleContent className="flex flex-col gap-2.5">
+				<TraceCollapsibleContent className="mt-2 mb-4 ml-16 flex flex-col gap-2.5 border-l-0 pl-5 [&>*]:relative [&>*]:before:absolute [&>*]:before:top-[7px] [&>*]:before:-left-5 [&>*]:before:size-1.5 [&>*]:before:rounded-full [&>*]:before:bg-muted-foreground [&>[data-result=ok]]:before:bg-emerald-500 [&>[data-result=failed]]:before:bg-destructive [&>*]:after:absolute [&>*]:after:top-[17px] [&>*]:after:-bottom-[13px] [&>*]:after:-left-[17.5px] [&>*]:after:w-px [&>*]:after:bg-muted-foreground/35 [&>*:last-child]:after:hidden">
 					{steps.map((p, i) =>
 						p.type === "reasoning" ? (
 							<ReasoningRow
@@ -486,9 +509,18 @@ export function ToolRow({ part }: { part: EveToolPart }) {
 			: WrenchIcon;
 	const g = gist(part);
 	return (
-		<TraceCollapsible open={manual ?? false} onOpenChange={setManual}>
+		<TraceCollapsible
+			open={manual ?? false}
+			onOpenChange={setManual}
+			// The step timeline colors its dot by this.
+			data-result={
+				part.state === "completed" ? "ok" : failed ? "failed" : undefined
+			}
+		>
 			<TraceCollapsibleTrigger>
-				<TraceLine status={running ? "running" : failed ? "error" : undefined}>
+				<TraceLine // A failure shows as the red dot (and the error inside), not a red label.
+					status={running ? "running" : undefined}
+				>
 					<TraceIcon>
 						{running ? <LoaderCircleIcon className="animate-spin" /> : <Icon />}
 					</TraceIcon>

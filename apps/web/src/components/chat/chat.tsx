@@ -90,7 +90,12 @@ import {
 	refreshRoutines,
 	useAgentRuns,
 } from "@/features/routines/data";
-import { api, notifyAttention, notifyChatsChanged } from "@/lib/api";
+import {
+	api,
+	notifyAttention,
+	notifyChatsChanged,
+	notifyStatus,
+} from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 import { ChatFace, useChatAvatarRef } from "@/lib/avatar";
 import {
@@ -393,8 +398,8 @@ export function Chat({
 	const open = openInteractions(agent.view).length;
 	const waiting = open > 0;
 	// This agent's routine runs: shown in its chat, and their approvals in its badge.
-	const runs = useAgentRuns(embedded || group ? undefined : chatIdRef.current)
-		.data?.runs;
+	const runs = useAgentRuns(embedded ? undefined : chatIdRef.current).data
+		?.runs;
 	const runNeeds = runs?.reduce((n, r) => n + r.needs, 0) ?? 0;
 	if (runs?.length) empty = false;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: embedded never changes
@@ -425,6 +430,22 @@ export function Chat({
 	}
 	const running = activeTurn(agent.view) !== undefined && !waiting;
 	const busy = agent.status === "busy" || running;
+	// When a turn ends, its last reply becomes the sidebar's second line.
+	const wasBusy = useRef(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only on busy -> idle
+	useEffect(() => {
+		const ended = wasBusy.current && !busy;
+		wasBusy.current = busy;
+		if (!ended || embedded || !chatIdRef.current) return;
+		const last = agent.events.findLast(
+			(e) =>
+				e.type === "content.completed" &&
+				(e.data as { kind?: unknown }).kind === "text",
+		);
+		const text = (last?.data as { value?: unknown } | undefined)?.value;
+		if (typeof text === "string" && text.trim())
+			notifyStatus(chatIdRef.current, text.slice(0, 200));
+	}, [busy]);
 	const voice = useDictation((text) =>
 		setInput((v) => (v.trim() ? `${v.trimEnd()} ${text}` : text)),
 	);
@@ -926,7 +947,8 @@ export function Chat({
 							</div>
 							<InputGroupAddon
 								align="block-end"
-								className="flex-nowrap px-3 pt-1 pb-3"
+								// Labels follow the bar's own width (pickers.tsx @[..rem]), not the screen's.
+								className="@container w-full min-w-0 flex-nowrap px-3 pt-1 pb-3"
 							>
 								<input
 									ref={fileRef}

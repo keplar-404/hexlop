@@ -2,7 +2,7 @@
 // A group opens as its chat, so its messages use the normal chat cache.
 import { useEffect } from "react";
 import { create } from "zustand";
-import { api, CHATS_CHANGED } from "@/lib/api";
+import { api, CHAT_STATUS, CHATS_CHANGED } from "@/lib/api";
 import { idb as openIdb, owner } from "@/lib/idb";
 
 type ListRes = Awaited<
@@ -66,3 +66,20 @@ export function useGroups() {
 	}, []);
 	return list;
 }
+
+// A group's finished turn updates its sidebar line in place (same event as agent chats).
+if (typeof window !== "undefined")
+	window.addEventListener(CHAT_STATUS, (e) => {
+		const d = (
+			e as CustomEvent<{ id: string; status: string; updatedAt: string }>
+		).detail;
+		const list = useStore.getState().list;
+		if (list?.some((g) => g.id === d.id))
+			useStore.setState({
+				list: list.map((g) =>
+					g.id === d.id
+						? { ...g, status: d.status, updatedAt: d.updatedAt }
+						: g,
+				),
+			});
+	});

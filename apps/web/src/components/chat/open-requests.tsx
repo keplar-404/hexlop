@@ -4,13 +4,13 @@ import type { Interaction, SessionView } from "eve/events";
 import { openInteractions } from "eve/events";
 import type { UseEveAgentReturn } from "eve/react";
 import {
+	ChevronLeftIcon,
 	ChevronRightIcon,
 	LoaderCircleIcon,
 	ShieldCheckIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block";
 import {
 	Questionnaire,
 	QuestionnaireActions,
@@ -35,10 +35,19 @@ export function OpenRequests({
 	view: SessionView;
 	onAnswer: Answer;
 }) {
+	const [at, setAt] = useState(0);
 	const open = openInteractions(view);
 	if (open.length === 0) return null;
+	const isQuestion = (i: Interaction) =>
+		i.call?.name !== "connect_app" &&
+		!(i.request.kind === "approval" && i.request.options?.length) &&
+		i.request.kind !== "sign-in";
+	// Questions show one at a time, with arrows to step between them.
+	const questions = open.filter(isQuestion);
+	const shown = Math.min(at, questions.length - 1);
+	const q = questions[shown];
 	return (
-		<div className="flex flex-col gap-2">
+		<div className="flex min-w-0 flex-col gap-2">
 			{open.map((i) =>
 				i.call?.name === "connect_app" ? (
 					<ConnectApp key={i.interactionId} request={i} onAnswer={onAnswer} />
@@ -46,9 +55,43 @@ export function OpenRequests({
 					<Approval key={i.interactionId} request={i} onAnswer={onAnswer} />
 				) : i.request.kind === "sign-in" ? (
 					<SignIn key={i.interactionId} request={i} />
-				) : (
-					<Question key={i.interactionId} request={i} onAnswer={onAnswer} />
-				),
+				) : null,
+			)}
+			{q && (
+				<Question
+					key={q.interactionId}
+					request={q}
+					onAnswer={onAnswer}
+					nav={
+						questions.length > 1 && (
+							<div className="mr-auto flex items-center gap-1 text-xs text-muted-foreground">
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="ghost"
+									aria-label="Previous question"
+									disabled={shown === 0}
+									onClick={() => setAt(shown - 1)}
+								>
+									<ChevronLeftIcon />
+								</Button>
+								<span className="tabular-nums">
+									{shown + 1} / {questions.length}
+								</span>
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="ghost"
+									aria-label="Next question"
+									disabled={shown === questions.length - 1}
+									onClick={() => setAt(shown + 1)}
+								>
+									<ChevronRightIcon />
+								</Button>
+							</div>
+						)
+					}
+				/>
 			)}
 		</div>
 	);
@@ -121,18 +164,20 @@ function Approval({
 }
 
 function Question({
-	request: { interactionId, request, call },
+	request: { interactionId, request },
 	onAnswer,
+	nav,
 }: {
 	request: Interaction;
 	onAnswer: Answer;
+	nav?: React.ReactNode;
 }) {
 	const options = request.options ?? [];
 	const freeform = request.allowFreeform || options.length === 0;
 	const [sending, setSending] = useState(false);
 	return (
 		<Questionnaire
-			className="rounded-lg border bg-card p-4"
+			className="min-w-0 rounded-lg border bg-card p-4"
 			items={[
 				{
 					name: "answer",
@@ -160,13 +205,6 @@ function Question({
 				{request.title && (
 					<QuestionnaireDescription>{request.prompt}</QuestionnaireDescription>
 				)}
-				{call?.input != null && (
-					<CodeBlock size="sm">
-						<CodeBlockContent wrap className="max-h-64">
-							{JSON.stringify(call.input, null, 2)}
-						</CodeBlockContent>
-					</CodeBlock>
-				)}
 				<QuestionnaireChoices>
 					{options.map((o) => (
 						<QuestionnaireChoice key={o.id} value={o.id}>
@@ -187,6 +225,7 @@ function Question({
 				</QuestionnaireChoices>
 			</QuestionnaireItem>
 			<QuestionnaireActions>
+				{nav}
 				<QuestionnaireSubmit disabled={sending}>
 					{sending && <LoaderCircleIcon className="animate-spin" />}
 					{sending ? "Sending…" : "Send"}

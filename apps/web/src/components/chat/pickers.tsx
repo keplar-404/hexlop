@@ -18,7 +18,7 @@ import {
 	SparklesIcon,
 	ZapIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -35,6 +35,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useOwnModels } from "@/lib/providers";
@@ -127,6 +128,7 @@ export function ModelPicker({
 		onModel(id);
 		if (!all.find((x) => x.id === id)?.efforts.length) close();
 	};
+	const providerRow = useRef<HTMLDivElement>(null);
 	return (
 		<Popover
 			open={open}
@@ -147,9 +149,9 @@ export function ModelPicker({
 				}
 			>
 				<ProviderLogo provider={m.provider} />
-				<span className="min-w-0 truncate sm:max-w-40">{m.name}</span>
+				<span className="min-w-0 truncate @[30rem]:max-w-40">{m.name}</span>
 				{e && (
-					<span className="hidden text-muted-foreground sm:inline">
+					<span className="hidden text-muted-foreground @[34rem]:inline">
 						{effortNames[e]}
 					</span>
 				)}
@@ -160,8 +162,14 @@ export function ModelPicker({
 				side="top"
 				className="w-[min(22rem,calc(100vw-1.5rem))] gap-0 overflow-hidden p-0"
 			>
-				<Tabs value={via} onValueChange={(v) => setVia(String(v))}>
+				<Tabs
+					value={via}
+					onValueChange={(v) => setVia(String(v))}
+					className="relative"
+				>
+					<ScrollEdges target={providerRow} fade="from-popover" />
 					<TabsList
+						ref={providerRow}
 						variant="line"
 						// One sideways row: no scrollbar (it drew arrows), and a plain mouse wheel scrolls it.
 						className="w-full justify-start overflow-x-auto overflow-y-hidden px-2 pt-1 [scrollbar-width:none]"
@@ -317,8 +325,8 @@ export function ModePicker({ value, onChange }: PickerProps) {
 				}
 			>
 				<Icon />
-				<span className="hidden sm:inline">{current.name}</span>
-				<ChevronDownIcon className="hidden sm:block" />
+				<span className="hidden @[38rem]:inline">{current.name}</span>
+				<ChevronDownIcon className="hidden @[38rem]:block" />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" side="top" className="w-36">
 				<Glide items="[role^=menuitem]" />
@@ -354,7 +362,7 @@ export function VisionPicker({ value, onChange }: PickerProps) {
 				}
 			>
 				<EyeIcon />
-				<span className="hidden truncate sm:inline">{current.name}</span>
+				<span className="hidden truncate @[34rem]:inline">{current.name}</span>
 				<ChevronDownIcon />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" side="top" className="w-56">
@@ -474,10 +482,10 @@ export function ImagePicker({ value, onChange }: PickerProps) {
 				}
 			>
 				{current ? logo(current.id) : <ImageIcon />}
-				<span className="hidden max-w-32 truncate sm:inline">
+				<span className="hidden max-w-32 truncate @[30rem]:inline">
 					{current?.name ?? value.split("/").pop()}
 				</span>
-				<ChevronDownIcon className="hidden sm:block" />
+				<ChevronDownIcon className="hidden @[30rem]:block" />
 			</PopoverTrigger>
 			<PopoverContent
 				align="start"

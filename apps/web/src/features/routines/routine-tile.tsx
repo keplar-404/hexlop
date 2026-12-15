@@ -1,4 +1,4 @@
-import { ZapIcon } from "lucide-react";
+import { AlarmClockIcon, ZapIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // Scheduled: its run time; event: the app it watches (white tile: dark logos stay visible).
@@ -12,7 +12,7 @@ export function RoutineTile({
 			className={cn(
 				"grid size-9 shrink-0 place-items-center rounded-xl",
 				r.startAt
-					? "bg-primary/15 font-semibold text-[11px] text-primary tabular-nums"
+					? "border bg-muted/60 text-primary [&_svg]:size-4"
 					: r.app
 						? "bg-white p-1.5"
 						: "bg-amber-400/15 text-amber-400",
@@ -20,7 +20,7 @@ export function RoutineTile({
 			)}
 		>
 			{r.startAt ? (
-				r.startAt.slice(11, 16)
+				<AlarmClockIcon />
 			) : r.app ? (
 				// biome-ignore lint/performance/noImgElement: tiny remote app logo
 				<img

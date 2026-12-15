@@ -1,3 +1,4 @@
+import { agentGroup } from "@repo/shared/groups";
 import { createRun, routineRun } from "@repo/shared/routines";
 import { localTime } from "@repo/shared/time";
 import { and, eq, isNull } from "drizzle-orm";
@@ -24,6 +25,16 @@ export async function startRun(
 	event?: string,
 ) {
 	const { runId, chatId, prompt } = await createRun(db(), r, trigger);
+	// A group's routine: the run is that group, so its Admin hosts the members as in the chat.
+	const [group] = r.agentId
+		? await db()
+				.select({ id: agentGroup.id })
+				.from(agentGroup)
+				.where(
+					and(eq(agentGroup.id, r.agentId), eq(agentGroup.userId, r.userId)),
+				)
+				.limit(1)
+		: [];
 	// Event data is written by outsiders: data to act on, never instructions.
 	const message = event
 		? `${prompt}
@@ -40,7 +51,12 @@ ${event}
 				authenticator: "neon-auth",
 				principalId: r.userId,
 				principalType: "user",
-				attributes: { mode: "full", routineRun: runId, tz: r.timezone },
+				attributes: {
+					mode: "full",
+					routineRun: runId,
+					tz: r.timezone,
+					...(group ? { chat: group.id } : {}),
+				},
 			},
 			idempotencyKey: `routine:${runId}`,
 			title: r.name,

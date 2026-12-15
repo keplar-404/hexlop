@@ -16,9 +16,9 @@ import { startRun } from "../lib/start-run";
 
 const tool = defineTool({
 	description:
-		"Create a routine for yourself: a job you run on a schedule as this chat's agent. Each run's result shows in this chat, and the user finds every run in the right panel's Routines tab. `create` needs name, instructions (what to do each run, written for yourself), startAt (YYYY-MM-DDTHH:mm in the user's time), repeat and timezone (IANA, e.g. Asia/Dhaka). `run_test` starts one run now (needs routineId). Confirm the time and repeat with the user first. For a routine that should run when something happens in an app (a new email, a new row...), use create_event_routine instead.",
+		"Create a routine for yourself: a job you run on a schedule as this chat's agent. Each run's result shows in this chat, and the user finds every run in the right panel's Routines tab. `create` needs name, instructions (what to do each run, written for yourself), startAt (YYYY-MM-DDTHH:mm in the user's time), repeat and timezone (IANA, e.g. Asia/Dhaka). `run_test` starts one run now (needs routineId). `list` shows this chat's routines (in a group chat: the group's, shared by every member). `pause` and `resume` turn one off or on (needs routineId). Confirm the time and repeat with the user first. For a routine that should run when something happens in an app (a new email, a new row...), use create_event_routine instead.",
 	inputSchema: z.object({
-		action: z.enum(["create", "run_test"]),
+		action: z.enum(["create", "run_test", "list", "pause", "resume"]),
 		name: z.string().trim().min(1).max(60).optional(),
 		instructions: z.string().trim().min(1).max(4000).optional(),
 		startAt: z.string().refine(validStart, "YYYY-MM-DDTHH:mm").optional(),
@@ -32,7 +32,15 @@ const tool = defineTool({
 	}),
 	label: {
 		start: ({ action, name }) =>
-			action === "create" ? `Create routine ${name ?? ""}` : "Start a test run",
+			action === "create"
+				? `Create routine ${name ?? ""}`
+				: action === "run_test"
+					? "Start a test run"
+					: action === "list"
+						? "List routines"
+						: action === "pause"
+							? "Pause a routine"
+							: "Resume a routine",
 	},
 	async execute(input, ctx) {
 		const userId = appUserId(ctx.session.auth.current);
@@ -67,11 +75,52 @@ const tool = defineTool({
 			return {
 				created: true,
 				routineId: row.id,
-				nextRunAt: row.nextRunAt,
+				// A Date isn't JSON: eve rejects the whole result (the routine is saved anyway).
+				nextRunAt: row.nextRunAt?.toISOString() ?? null,
 				page: `/dashboard/routines/${row.id}`,
 			};
 		}
-		if (!input.routineId) return { error: "run_test needs routineId" };
+		// Only this chat's own routines (a group's in a group chat): never another agent's.
+		const chatId = ctx.session.auth.current?.attributes.chat;
+		if (typeof chatId !== "string")
+			return { error: "Routines can be managed only from an agent's chat." };
+		const mineHere = and(
+			eq(routine.userId, userId),
+			eq(routine.agentId, chatId),
+		);
+		if (input.action === "list") {
+			const rows = await db()
+				.select({
+					routineId: routine.id,
+					name: routine.name,
+					startAt: routine.startAt,
+					repeat: routine.repeat,
+					timezone: routine.timezone,
+					enabled: routine.enabled,
+				})
+				.from(routine)
+				.where(mineHere)
+				.limit(20);
+			return { routines: rows };
+		}
+		if (!input.routineId) return { error: `${input.action} needs routineId` };
+		if (input.action === "pause" || input.action === "resume") {
+			const on = input.action === "resume";
+			const [r] = await db()
+				.select()
+				.from(routine)
+				.where(and(mineHere, eq(routine.id, input.routineId)));
+			if (!r) return { error: "No such routine in this chat." };
+			await db()
+				.update(routine)
+				.set({
+					enabled: on,
+					// Same as the web app's pause/resume (backend PATCH).
+					nextRunAt: on ? nextRun(r, new Date()) : null,
+				})
+				.where(and(mineHere, eq(routine.id, r.id)));
+			return { routineId: r.id, enabled: on };
+		}
 		const [r] = await db()
 			.select()
 			.from(routine)
