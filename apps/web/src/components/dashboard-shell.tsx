@@ -2,11 +2,15 @@
 
 import { PanelRightIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePanelRef } from "react-resizable-panels";
 import { RightPanel } from "@/components/right-panel";
 import { Button } from "@/components/ui/button";
-import { ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import {
+	ResizableHandle,
+	ResizablePanel,
+	ResizablePanelGroup,
+} from "@/components/ui/resizable";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
@@ -22,8 +26,16 @@ import {
 	useRunChat,
 	useViewFile,
 } from "@/lib/chat-ui";
+import { cn } from "@/lib/utils";
 
 // Right panel only collapses, so the chat's eve stream never remounts.
+// Ctrl+Alt + D/F/R open Computer, Files, Routines (by physical key: Option changes e.key on a Mac).
+const TOOL_KEYS: Record<string, string> = {
+	KeyD: "computer",
+	KeyF: "files",
+	KeyR: "routines",
+};
+
 export function DashboardShell({ children }: { children: React.ReactNode }) {
 	const panel = usePanelRef();
 	const [open, setOpen] = useState(false);
@@ -63,24 +75,66 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 		setMobileOpen(false);
 	}, [home, panel]);
 	const shown = isMobile ? mobileOpen : open;
+	// The open width (% of the group), kept while it closes so the content doesn't squeeze.
+	const [width, setWidth] = useState(40);
+	// No width animation while dragging the handle: it would lag behind the pointer.
+	const [dragging, setDragging] = useState(false);
+	// A ref too: the panel library may keep an older onResize that sees stale state.
+	const draggingRef = useRef(false);
+	useEffect(() => {
+		draggingRef.current = dragging;
+		if (!dragging) return;
+		const up = () => setDragging(false);
+		window.addEventListener("pointerup", up);
+		return () => window.removeEventListener("pointerup", up);
+	}, [dragging]);
 	const toggle = () => {
 		if (isMobile) return setMobileOpen((o) => !o);
 		// onResize can miss these, so the open state is set here too.
 		if (panel.current?.isCollapsed()) {
-			panel.current.expand();
+			panel.current.resize(`${width}%`);
 			return setOpen(true);
 		}
 		panel.current?.collapse();
 		setOpen(false);
 	};
+	// Ctrl+Alt (⌃⌥ on a Mac) + B toggles the panel; + D/F/R and Ctrl+` open a tool in it. Browsers and
+	// operating systems leave Ctrl+Alt+letter/digit alone, unlike Ctrl+D/P/O. Here, not in the
+	// panel, so it works while the panel is closed.
+	const keys = useRef({ toggle, shown, home });
+	keys.current = { toggle, shown, home };
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (!e.ctrlKey || e.metaKey || e.getModifierState("AltGraph")) return;
+			const { toggle, shown, home } = keys.current;
+			if (home) return;
+			// Ctrl+` or Ctrl+~ (with Shift): Terminal, like VS Code. The rest need Alt too.
+			const tool =
+				e.code === "Backquote" && !e.altKey
+					? "terminal"
+					: e.altKey
+						? TOOL_KEYS[e.code]
+						: undefined;
+			if (!tool && !(e.altKey && e.code === "KeyB")) return;
+			e.preventDefault();
+			if (tool) openPanelTab(tool);
+			if (!tool || !shown) toggle();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
 
 	return (
 		<>
 			{/* Exactly the screen's height: a tall tab (terminal rows, a run's chat) can't make the page scroll. */}
 			<ResizablePanelGroup
 				orientation="horizontal"
-				// Panels animate their width like the left sidebar (200ms linear); there is no drag handle.
-				className="@container/panels h-svh max-h-svh min-h-0 flex-1 *:data-panel:transition-[flex-grow] *:data-panel:duration-200 *:data-panel:ease-linear"
+				// Opening and closing animate the width like the left sidebar (200ms linear); dragging doesn't.
+				className={cn(
+					"@container/panels h-svh max-h-svh min-h-0 flex-1",
+					!dragging &&
+						"*:data-panel:transition-[flex-grow] *:data-panel:duration-200 *:data-panel:ease-linear",
+				)}
 			>
 				<ResizablePanel id="main" minSize="40%" className="min-w-0">
 					<div className="flex h-full flex-col">
@@ -103,7 +157,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 										<PanelRightIcon />
 									</TooltipTrigger>
 									<TooltipContent>
-										{shown ? "Close panel" : "Open panel"}
+										{shown ? "Close panel" : "Open panel"} · Ctrl Alt B
 									</TooltipContent>
 								</Tooltip>
 							)}
@@ -111,23 +165,39 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 						<div className="min-h-0 flex-1">{children}</div>
 					</div>
 				</ResizablePanel>
+				<ResizableHandle
+					className={open && !isMobile ? undefined : "hidden"}
+					onPointerDown={() => {
+						draggingRef.current = true;
+						setDragging(true);
+					}}
+				/>
 				<ResizablePanel
 					id="right"
 					panelRef={panel}
 					collapsible
 					collapsedSize="0%"
 					defaultSize="0%"
-					minSize="30%" // fixed width: min = max, no handle
-					maxSize="30%"
-					onResize={(size) => setOpen(size.asPercentage > 0)}
+					minSize="40%"
+					maxSize="60%"
+					onResize={(size) => {
+						setOpen(size.asPercentage > 0);
+						// Only a drag sets the width: opening and closing pass through every size on the way.
+						if (draggingRef.current && size.asPercentage > 0)
+							setWidth(size.asPercentage);
+					}}
 				>
 					<aside
 						aria-label="Side panel"
 						className="h-full overflow-hidden border-l bg-sidebar text-sidebar-foreground"
 					>
-						{/* Always the open width (30% of the group, less the 1px border): the edge slides over it instead of
+						{/* Always the open width (less the 1px border): the edge slides over it instead of
 						    squeezing it, so nothing reflows while the panel opens or closes. */}
-						<div className="h-full w-[calc(30cqw-1px)]">
+						<div
+							className="h-full"
+							// Fills the panel; while it closes, keeps the last width so it slides instead of squeezing.
+							style={{ width: `max(100%, calc(${width}cqw - 1px))` }}
+						>
 							{/* Kept once opened: closing must not drop the computer stream. */}
 							{(open || opened) && !isMobile && <RightPanel />}
 						</div>

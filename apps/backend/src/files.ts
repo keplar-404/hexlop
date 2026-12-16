@@ -80,11 +80,14 @@ export const files = new Hono<Env>()
 				return c.json({ error: "Not found" }, 404);
 			const name = nameOf(key);
 			// HTML is never served inline: opened straight from R2 it would run unsandboxed.
+			const shown = !!inline && !isReplay(name);
+			// Media shown in the chat: 1-hour links, so the browser cache keeps it that long
+			// instead of downloading it again every 5 minutes. Downloads keep 5-minute links.
 			const url = await presignDownload(
 				key,
 				name,
-				undefined,
-				!!inline && !isReplay(name),
+				shown ? 60 * 60 : undefined,
+				shown,
 			);
 			return c.json({ url }, 200);
 		},

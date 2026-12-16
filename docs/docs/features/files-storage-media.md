@@ -367,7 +367,7 @@ Card appears (user message / after `share_file` / Files tab) -> thumbnail loads 
 React, `react-file-icon` 1.6.0, lucide-react, sessionStorage.
 
 ### 10 Security
-Links are bearer, cached in sessionStorage (per-tab) for 4 minutes.
+Links are bearer, cached in sessionStorage (per-tab): 4 minutes for download links, 55 minutes for inline media (images, video and audio shown in the chat; their links live 1-2 hours so the browser cache keeps the bytes for an hour).
 
 ### 11 Edge cases
 Cached link may be stale after a delete (card still shows until reload); a failed link request caches a `null` promise in memory for 4 min (the in-memory entry holds `null` url; only successful URLs persist to sessionStorage). Deletion from the Files tab removes list entry; the compact chat cards remain and would 404 afterwards in the viewer.
@@ -684,7 +684,8 @@ Searched the area: there is **no per-user "memory file" in R2**. The agent's mem
 | Computer copy link | 60 s window, signed 120 s (valid 1-2 min) | `r2ToComputer` |
 | Model read link | 7 d requested -> signed 7 d (capped, not doubled) | `SESSION_SECONDS` in backend & agent |
 | Skill file link | 3600 s window, 7200 s signed (valid 1-2 h) | `read_skill_file.ts` |
-| Web link cache | 4 min (memory + sessionStorage) | `file-card.tsx` |
+| Inline media link (shown in the chat, 2026-12-16) | window 3600 s, signed `X-Amz-Expires` 7200 s (valid 1-2 h), `Cache-Control private, max-age=3600` (confirmed against R2) | `backend files.ts` `GET /api/files?inline=1` |
+| Web link cache | 4 min for download links, 55 min for inline media (memory + sessionStorage) | `file-card.tsx` |
 | Files tab cache | 60 s | `right-panel.tsx` |
 | Files list rate limit | 20/min/user (in-memory per instance) | backend |
 | Media quotas/day | image 20, video 3, music 10, speech 1800 s, transcribe 3600 s | `lib/media.ts` |
@@ -718,3 +719,9 @@ Searched the area: there is **no per-user "memory file" in R2**. The agent's mem
 - Whether eve's `agent_event` persistence stores the full `read` URL (inferred from the comment about persisting events; the event schema was not inspected for file parts).
 - Real-world OpenRouter model availability/pricing (taken from comments in `models.ts`).
 
+
+## Image shapes and parallel calls (2026-12-16)
+
+- `media` takes an optional `aspect` (1:1, 16:9, 9:16, 4:3, 3:4, 3:2, 2:3), passed to OpenRouter's `/images` as `aspect_ratio` through `generateImage({ aspectRatio })`. No pixel `size`: some providers reject it, and larger pixels cost more than the flat held price.
+- The chat shapes each loader from the running call's `aspect` and lays images out in justified rows: flex-wrap, each tile `flex-grow` and `flex-basis` by its ratio (200px rows), a spacer keeps the last row at row height. Videos and audio (2026-12-16, `components/chat/media-card.tsx`), on both the user's and the agent's side: a video is a card in the same rows, shaped like the video, showing its first frame and playing in place, with download on hover and a dot loader while `video` runs; audio is a slim player bar (play/pause, seek, time, download) with a bobbing-bars loader and a counting timer while `media` makes music or speech. Both load only metadata until played. Every other file is a `FileCard` the whole of which opens the side viewer. Images the user sends use the image card. The Free router is marked text-only, so the vision picker chooses who reads its images, and a turn that ends with an error shows the blocked face.
+- eve runs one step's tool calls at once. `agent/lib/calls.ts` caps a chat at 15 calls at once (denied past that, freed on `call.settled`, reset each turn). Desktop steps keep their own file lock and the browser its 4 slots.

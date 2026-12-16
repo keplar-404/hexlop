@@ -24,3 +24,12 @@ test("the Admin and groups run 10 at a time", () => {
 		denied: expect.stringContaining("10 helpers are already working"),
 	});
 });
+
+test("a chat runs at most 15 tool calls at once", async () => {
+	const { MAX_CALLS } = await import("../agent/lib/calls");
+	let now: string[] = [];
+	for (let i = 0; i < MAX_CALLS; i++) now = take(now, `c${i}`, MAX_CALLS);
+	expect(MAX_CALLS).toBe(15);
+	expect("denied" in takeSlot(now, "c15", MAX_CALLS)).toBe(true);
+	expect(take(now.slice(1), "c15", MAX_CALLS)).toHaveLength(15); // one finished
+});

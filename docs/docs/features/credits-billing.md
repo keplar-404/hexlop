@@ -1,6 +1,6 @@
 # Credits, plans and billing
 
-Status: **Implemented** (2026-12-15). Payments are not built yet: upgrade and pack buttons say "Coming soon".
+Status: **Implemented** (2026-12-15). Real payments are not built yet: upgrade and pack buttons say "Coming soon", or, with the test payments module (PROJECT.md item 32, `K4_TEST_PAYMENTS=1`), add credits with one click and no money.
 
 ## Model
 

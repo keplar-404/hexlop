@@ -17,6 +17,13 @@ import { memo, useContext, useEffect, useRef, useState } from "react";
 import { Streamdown } from "streamdown";
 import { BotAvatar, usePetted } from "@/components/bot-avatar";
 import { FileCard } from "@/components/chat/file-card";
+import { ImageCard, ImageLoading } from "@/components/chat/image-card";
+import {
+	AudioCard,
+	AudioLoading,
+	VideoCard,
+	VideoLoading,
+} from "@/components/chat/media-card";
 import { isCommand } from "@/components/chat/prompt-menu";
 import { type Replay, ReplayCard } from "@/components/chat/replay-card";
 import { speak, stopSpeaking } from "@/components/chat/voice";
@@ -92,13 +99,25 @@ export const UserMessage = memo(function UserMessage({
 	return (
 		<Message align="end">
 			<MessageContent className="items-end gap-2">
-				{files.length > 0 && (
-					<div className="flex flex-wrap justify-end gap-2">
-						{files.map((f) => (
-							<FileCard key={f.key} file={f} compact />
-						))}
-					</div>
-				)}
+				{files.length > 0 &&
+					(/^(image\/(?!hei)|video\/)/.test(files[0].type ?? "") ? (
+						// Same cards as the agent's media: loader, reveal, hover, full view or player.
+						<div className="flex w-full max-w-sm justify-end">
+							{files[0].type?.startsWith("video/") ? (
+								<VideoCard file={files[0]} />
+							) : (
+								<ImageCard file={files[0]} />
+							)}
+						</div>
+					) : files[0].type?.startsWith("audio/") ? (
+						<AudioCard file={files[0]} />
+					) : (
+						<div className="flex flex-wrap justify-end gap-2">
+							{files.map((f) => (
+								<FileCard key={f.key} file={f} compact />
+							))}
+						</div>
+					))}
 				<Bubble align="end" variant="muted">
 					<BubbleContent className="whitespace-pre-wrap">
 						{withCommands(text.replace(ATTACHED, ""))}
@@ -118,6 +137,7 @@ export const AssistantMessage = memo(
 		a.message === b.message &&
 		a.streaming === b.streaming &&
 		a.speaker === b.speaker &&
+		a.failed === b.failed &&
 		(!b.streaming || a.order === b.order),
 );
 function AssistantMessageView({
@@ -125,12 +145,14 @@ function AssistantMessageView({
 	streaming,
 	order,
 	speaker,
+	failed,
 }: {
 	message: EveMessage;
 	streaming: boolean;
 	order?: StartOrder;
 	// Group chat: who answered, shown by the face when the turn has no Steps block.
 	speaker?: string;
+	failed?: boolean;
 }) {
 	const turn = splitTurn(message.parts, order);
 	const steps = turn.steps;
@@ -160,6 +182,49 @@ function AssistantMessageView({
 				]
 			: [];
 	});
+	const isImage = (f: { type?: string }) =>
+		/^image\/(?!hei)/.test(f.type ?? "");
+	const images = files.filter(isImage);
+	const isVideo = (f: { type?: string }) => !!f.type?.startsWith("video/");
+	const isAudio = (f: { type?: string }) => !!f.type?.startsWith("audio/");
+	const videos = files.filter(isVideo);
+	const audios = files.filter(isAudio);
+	const others = files.filter((f) => !isImage(f) && !isVideo(f) && !isAudio(f));
+	// The media tool's `aspect` ("16:9") shapes the loader and the card before the image loads.
+	const shapes = new Map<string, string>();
+	const making: { id: string; aspect?: string }[] = [];
+	const filming: { id: string; aspect?: string }[] = [];
+	const sounding: { id: string; what: string }[] = [];
+	for (const p of message.parts) {
+		if (p.type !== "tool") continue;
+		if (p.name === "video") {
+			const a = (p.input as { aspectRatio?: unknown } | undefined)?.aspectRatio;
+			const aspect =
+				typeof a === "string" && /^\d+:\d+$/.test(a) ? a : undefined;
+			const key = (p.output as { key?: unknown } | undefined)?.key;
+			if (RUNNING.has(p.state)) filming.push({ id: p.callId, aspect });
+			else if (typeof key === "string" && aspect) shapes.set(key, aspect);
+			continue;
+		}
+		if (p.name !== "media") continue;
+		const input = p.input as { kind?: unknown; aspect?: unknown } | undefined;
+		if (input?.kind === "music" || input?.kind === "speech") {
+			if (RUNNING.has(p.state))
+				sounding.push({
+					id: p.callId,
+					what: input.kind === "music" ? "song" : "speech",
+				});
+			continue;
+		}
+		if (input?.kind !== "image" && input?.kind !== "edit") continue;
+		const aspect =
+			typeof input.aspect === "string" && /^\d+:\d+$/.test(input.aspect)
+				? input.aspect
+				: undefined;
+		const key = (p.output as { key?: unknown } | undefined)?.key;
+		if (RUNNING.has(p.state)) making.push({ id: p.callId, aspect });
+		else if (typeof key === "string" && aspect) shapes.set(key, aspect);
+	}
 	const replays = message.parts.flatMap((p) => {
 		const r = (
 			p.type === "tool" && p.name === "visual_replay" ? p.output : undefined
@@ -194,9 +259,46 @@ function AssistantMessageView({
 					{reply}
 				</Streamdown>
 			)}
-			{files.length > 0 && (
+			{(images.length > 0 ||
+				making.length > 0 ||
+				videos.length > 0 ||
+				filming.length > 0) && (
+				// Justified rows: one height per row, widths from each image's ratio.
+				<div className="flex max-w-3xl flex-wrap gap-2">
+					{images.map((f) => (
+						<ImageCard
+							key={f.key}
+							file={f}
+							aspect={shapes.get(f.key)}
+							group={images}
+						/>
+					))}
+					{making.map((m) => (
+						<ImageLoading key={m.id} aspect={m.aspect} />
+					))}
+					{videos.map((f) => (
+						<VideoCard key={f.key} file={f} aspect={shapes.get(f.key)} />
+					))}
+					{filming.map((m) => (
+						<VideoLoading key={m.id} aspect={m.aspect} />
+					))}
+					{/* Takes the last row's spare width, so its tiles keep the row height. */}
+					<div aria-hidden className="grow-[999]" />
+				</div>
+			)}
+			{(audios.length > 0 || sounding.length > 0) && (
+				<div className="flex flex-col gap-2">
+					{audios.map((f) => (
+						<AudioCard key={f.key} file={f} />
+					))}
+					{sounding.map((m) => (
+						<AudioLoading key={m.id} what={m.what} />
+					))}
+				</div>
+			)}
+			{others.length > 0 && (
 				<div className="grid gap-2 sm:grid-cols-2">
-					{files.map((f) => (
+					{others.map((f) => (
 						<FileCard key={f.key} file={f} />
 					))}
 				</div>
@@ -216,7 +318,12 @@ function AssistantMessageView({
 			<MessageContent className="gap-3">
 				{running || steps.length > 0 ? (
 					<>
-						<Steps id={message.id} steps={steps} running={running} />
+						<Steps
+							id={message.id}
+							steps={steps}
+							running={running}
+							failed={failed || message.metadata?.status === "failed"}
+						/>
 						{/* Under the steps, lined up with them (avatar 44px + 4px gap). */}
 						<div className="-mt-3 flex min-w-0 flex-col gap-3 pl-12">
 							{content}
@@ -299,7 +406,7 @@ export function StepFace({
 	const chatId = useContext(ChatFace);
 	const avatar = useChatAvatarRef(chatId);
 	const [petted, pet] = usePetted();
-	// Always live: it follows the cursor and acts out the turn's state.
+	// Always live: it acts out the turn's state, looking straight out (it doesn't follow the cursor).
 	// ponytail: one live face per turn; the shared loop pauses off-screen ones.
 	return (
 		<span className="contents" {...pet}>
@@ -308,6 +415,7 @@ export function StepFace({
 				avatar={avatar}
 				size={44}
 				live
+				lookAt={LOOK_AHEAD}
 				state={state}
 				mood={petted || state === "done" ? "happy" : undefined}
 			/>
@@ -315,14 +423,19 @@ export function StepFace({
 	);
 }
 
+const LOOK_AHEAD = { x: 0, y: 0 };
+
 // What the face acts out: the last step decides while the turn runs.
 function faceState(
 	steps: Step[],
 	running: boolean,
 	waiting: boolean,
 	justDone: boolean,
+	failed: boolean,
 ) {
 	if (waiting) return "waiting";
+	// The turn itself errored (e.g. the model was rate-limited): never the happy face.
+	if (failed && !running) return "blocked";
 	const tools = steps.filter((p) => p.type === "tool");
 	if (running) {
 		const last = steps.filter((p) => p.type !== "text").at(-1);
@@ -340,10 +453,12 @@ function Steps({
 	id,
 	steps,
 	running,
+	failed = false,
 }: {
 	id: string;
 	steps: Step[];
 	running: boolean;
+	failed?: boolean;
 }) {
 	const [manual, setManual] = useManualOpen(`steps:${id}`);
 	const waiting = steps.some(
@@ -371,7 +486,9 @@ function Steps({
 			<TraceCollapsible open={open} onOpenChange={setManual}>
 				{/* The face is outside: only "Steps", the count and the chevron open the rows. */}
 				<div className="flex w-fit max-w-full min-w-0 items-center gap-1">
-					<StepFace state={faceState(steps, running, waiting, justDone)} />
+					<StepFace
+						state={faceState(steps, running, waiting, justDone, failed)}
+					/>
 					<TraceCollapsibleTrigger className="h-7 rounded-full border bg-muted/40 pr-1.5 pl-3 hover:bg-muted">
 						<TraceLine
 							status={running ? "running" : undefined}

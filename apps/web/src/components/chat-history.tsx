@@ -15,13 +15,14 @@ import {
 } from "@/components/ui/sidebar";
 import { AgentMenu } from "@/features/agents/edit-agent";
 import { api, CHAT_ATTENTION, CHAT_STATUS, CHATS_CHANGED } from "@/lib/api";
-import { setChatAvatars } from "@/lib/avatar";
+import { setChatAvatars, useAvatar, useChatAvatarRef } from "@/lib/avatar";
 import {
 	dropCachedChat,
 	forgetChatCheck,
 	getCachedList,
 	putCachedList,
 } from "@/lib/chat-cache";
+import { matchesSearch, useSidebarSearch } from "@/lib/chat-ui";
 import { cn } from "@/lib/utils";
 
 type Chat = {
@@ -80,6 +81,7 @@ export function when(iso?: string) {
 }
 
 export function ChatHistory() {
+	const search = useSidebarSearch();
 	const [chats, setChats] = useState<Chat[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [deleting, setDeleting] = useState<ReadonlySet<string>>(new Set());
@@ -197,7 +199,7 @@ export function ChatHistory() {
 						isActive={pathname === `/dashboard/chat/${chat.id}`}
 						tooltip={chat.title}
 						render={<Link href={`/dashboard/chat/${chat.id}`} />}
-						className="h-14 gap-3 px-2.5 group-data-[collapsible=icon]:[&_img]:size-7! group-data-[collapsible=icon]:[&_.k4-stack]:w-7! group-data-[collapsible=icon]:[&_.k4-stack]:overflow-hidden group-data-[collapsible=icon]:[&_.k4-tile]:size-7! group-data-[collapsible=icon]:[&_svg.k4-crown]:hidden data-active:bg-linear-to-r data-active:from-primary/15 data-active:to-transparent"
+						className="h-14 gap-3 px-2.5 group-data-[collapsible=icon]:[&_img]:size-7! group-data-[collapsible=icon]:[&_.k4-stack]:w-7! group-data-[collapsible=icon]:[&_.k4-stack]:overflow-hidden group-data-[collapsible=icon]:[&_.k4-tile]:size-7! group-data-[collapsible=icon]:[&_svg.k4-crown]:hidden relative isolate data-active:bg-transparent"
 					>
 						<span className="relative shrink-0">
 							<BotAvatar chatId={chat.id} avatar={chat.avatar} size={40} />
@@ -235,11 +237,13 @@ export function ChatHistory() {
 						{deleting.has(chat.id) && (
 							<LoaderCircleIcon className="animate-spin text-muted-foreground" />
 						)}
+						<AgentTint chatId={chat.id} avatar={chat.avatar} />
 					</SidebarMenuButton>
 				</AgentMenu>
 			</SidebarMenuItem>
 		);
 	};
+	const shown = chats.filter((c) => matchesSearch(search, c.title, c.blurb));
 	return (
 		<SidebarGroup>
 			<SidebarGroupLabel className="text-[11px] tracking-wider uppercase">
@@ -253,9 +257,46 @@ export function ChatHistory() {
 						</SidebarMenuItem>
 					))}
 				{/* The Admin is a card like the others, pinned first. */}
-				{chats.filter((c) => c.admin).map(row)}
-				{chats.filter((c) => !c.admin).map(row)}
+				{shown.filter((c) => c.admin).map(row)}
+				{shown.filter((c) => !c.admin).map(row)}
+				{!loading && search.trim() && !shown.length && (
+					<p className="px-2.5 py-2 text-xs text-muted-foreground">
+						No agents match "{search.trim()}".
+					</p>
+				)}
 			</SidebarMenu>
 		</SidebarGroup>
+	);
+}
+
+// The open agent's row glows in that agent's own color: a soft wash from the face, a faint rim.
+export function AgentTint({
+	chatId,
+	avatar,
+}: {
+	chatId: string;
+	avatar?: string | null;
+}) {
+	const color = useAvatar(avatar, chatId)?.color;
+	return color ? <Glow color={color} /> : null;
+}
+
+// A group glows in its first face's color (the Admin's, or the first member's).
+export function GroupTint({ id }: { id: string }) {
+	const color = useAvatar(useChatAvatarRef(id), id)?.color;
+	return color ? <Glow color={color} /> : null;
+}
+
+function Glow({ color }: { color: string }) {
+	// Last in its row, and kept when collapsed: the icon sidebar hides every child after the face.
+	return (
+		<i
+			aria-hidden
+			className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] opacity-0 group-data-[collapsible=icon]:block! transition-opacity duration-200 in-data-active:opacity-100"
+			style={{
+				background: `radial-gradient(120% 140% at 0% 50%, color-mix(in oklab, ${color} 26%, transparent), transparent 70%)`,
+				boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${color} 22%, transparent)`,
+			}}
+		/>
 	);
 }

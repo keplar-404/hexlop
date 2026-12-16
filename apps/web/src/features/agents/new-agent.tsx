@@ -67,7 +67,7 @@ export function NewAgentButton() {
 			<SidebarMenuButton
 				variant="outline"
 				tooltip="Hire new teammate"
-				className="h-12 rounded-lg bg-card shadow-sm group-data-[collapsible=icon]:[&>div]:size-7!"
+				className="h-10 rounded-lg bg-card shadow-sm group-data-[collapsible=icon]:[&>div]:size-7!"
 				onClick={() => {
 					setOpens((n) => n + 1);
 					setOpen(true);
@@ -77,7 +77,7 @@ export function NewAgentButton() {
 				<BotAvatar
 					chatId="hire"
 					avatar="g:controller.ff7a1a"
-					size={32}
+					size={26}
 					live
 					mood={open ? "happy" : undefined}
 				/>

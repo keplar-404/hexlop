@@ -29,6 +29,8 @@ export const models: ModelOption[] = [
 		provider: "OpenRouter",
 		via: "OpenRouter",
 		efforts: [],
+		// It may pick a text-only or rate-limited model: the vision picker's model reads images.
+		vision: false,
 	},
 	{
 		id: "anthropic/claude-sonnet-5.5",

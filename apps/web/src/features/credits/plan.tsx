@@ -5,6 +5,7 @@ import { CheckIcon } from "lucide-react";
 import { useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Buy } from "@/features/payments/buy"; // test payments module
 import { Blocks, Dots } from "./dots";
 import { Extra } from "./extra";
 import { day, KINDS } from "./glance";
@@ -30,13 +31,14 @@ const Label = ({ children, title }: { children: string; title?: string }) => (
 		{title && <p className="mt-0.5 font-semibold">{title}</p>}
 	</div>
 );
+// biome-ignore lint/correctness/noUnusedVariables: used again once the test payments module is deleted
 const Soon = ({ quiet }: { quiet?: boolean }) => (
 	<Button
 		size="sm"
 		variant={quiet ? "outline" : "secondary"}
 		disabled
 		title="Payments are coming soon"
-		className="w-full"
+		className="w-full disabled:pointer-events-auto disabled:cursor-not-allowed"
 	>
 		Coming soon
 	</Button>
@@ -160,11 +162,23 @@ export function PlanSettings({
 										</p>
 										<div className="mt-auto">
 											{current ? (
-												<Badge variant="outline" className="h-8 w-full">
+												<Button
+													size="sm"
+													variant="outline"
+													className="w-full cursor-pointer"
+												>
 													<CheckIcon /> Current plan
-												</Badge>
+												</Button>
 											) : (
-												<Soon />
+												// test payments module: was <Soon />
+												<Buy
+													item={id}
+													label={
+														p.price > usage.plans[usage.plan].price
+															? "Upgrade"
+															: "Switch"
+													}
+												/>
 											)}
 										</div>
 									</div>
@@ -182,7 +196,8 @@ export function PlanSettings({
 								</p>
 							</div>
 							<div className="w-32 shrink-0">
-								<Soon quiet />
+								{/* test payments module: was <Soon quiet /> */}
+								<Buy item="pack" label="Buy" quiet />
 							</div>
 						</div>
 					</section>

@@ -745,6 +745,13 @@ export function Chat({
 																	m.metadata?.status === "streaming"
 																}
 																order={o}
+																// The red error under the chat belongs to the last turn: its face shows it.
+																failed={
+																	hidden + i === rows.length - 1 &&
+																	!!agent.error &&
+																	!busy &&
+																	!dead
+																}
 															/>
 														</ChatFace>
 													)}
@@ -1055,7 +1062,7 @@ export function Chat({
 											type="submit"
 											size="icon-sm"
 											variant="default"
-											className="size-7 rounded-lg transition-transform enabled:active:scale-95"
+											className="size-7 rounded-lg transition-transform enabled:active:scale-95 has-[>svg]:pr-px"
 											disabled={!input.trim() || resuming || !!pending}
 										>
 											{pending ? (
@@ -1074,7 +1081,7 @@ export function Chat({
 					{!embedded && (
 						<div
 							aria-live="polite"
-							className="flex h-5 shrink-0 items-center justify-center"
+							className="flex min-h-5 shrink-0 items-center justify-center empty:hidden"
 						>
 							{pending ? (
 								<p className="flex items-center gap-1.5 text-xs text-muted-foreground">

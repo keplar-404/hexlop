@@ -14,7 +14,12 @@ export type Usage = {
 	// This period; `today` = the last 24 hours of it.
 	spent: { reason: Kind; used: number; today: number }[];
 	// Plan and pack purchases, newest first.
-	purchases: { delta: number; note: string | null; at: string }[];
+	purchases: {
+		reason: string;
+		delta: number;
+		note: string | null;
+		at: string;
+	}[];
 	plans: Record<
 		Usage["plan"],
 		{ name: string; price: number; credits: number }
@@ -25,6 +30,16 @@ export type Kind = "chat" | "computer" | "media";
 
 const EVENT = "k4:usage";
 const FRESH_MS = 60_000;
+// Last read, per tab: a refresh shows it at once while the fresh read runs.
+// Tab-scoped (not localStorage) so another account in this browser never sees it after the tab closes.
+const SAVED = "k4.usage";
+const saved = (): Usage | null => {
+	try {
+		return JSON.parse(sessionStorage.getItem(SAVED) ?? "null");
+	} catch {
+		return null;
+	}
+};
 let cache: { at: number; data: Promise<Usage | null> } | undefined;
 
 function load(force = false) {
@@ -34,6 +49,9 @@ function load(force = false) {
 		.then(async (r) => (r.ok ? ((await r.json()) as Usage) : null))
 		.catch(() => null);
 	cache = { at: Date.now(), data };
+	void data.then((u) => {
+		if (u) sessionStorage.setItem(SAVED, JSON.stringify(u));
+	});
 	void data.then(() => window.dispatchEvent(new Event(EVENT)));
 	return data;
 }
@@ -48,7 +66,8 @@ export function useUsage() {
 	useEffect(() => {
 		const read = () => void cache?.data.then(setUsage);
 		window.addEventListener(EVENT, read);
-		void load().then(setUsage);
+		if (!cache) setUsage(saved());
+		void load().then((u) => setUsage((now) => u ?? now));
 		return () => window.removeEventListener(EVENT, read);
 	}, []);
 	return { usage, refresh: () => void load() };

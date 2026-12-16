@@ -2,9 +2,11 @@ import { Dots } from "./dots";
 import type { Usage } from "./usage";
 
 // Bought credits, kept apart from the plan's: shown only once the user has bought some.
-// ponytail: counts every purchase as packs; split by item once plans are sold too.
 export function Extra({ usage, compact }: { usage: Usage; compact?: boolean }) {
-	const bought = usage.purchases.reduce((n, p) => n + p.delta, 0);
+	// Packs only: a plan's credits are in `monthly`, not `extra`.
+	const bought = usage.purchases
+		.filter((p) => p.reason === "pack")
+		.reduce((n, p) => n + p.delta, 0);
 	if (bought <= 0) return null;
 	const left = Math.max(0, usage.extra);
 	const used = Math.max(0, bought - left);

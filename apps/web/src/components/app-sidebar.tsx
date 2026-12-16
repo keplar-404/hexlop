@@ -4,6 +4,7 @@ import { SearchIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type * as React from "react";
+import { useEffect } from "react";
 import { ChatHistory } from "@/components/chat-history";
 import { NavUser } from "@/components/nav-user";
 import { Glide } from "@/components/ui/glide";
@@ -23,6 +24,7 @@ import {
 } from "@/components/ui/sidebar";
 import { NewAgentButton } from "@/features/agents/new-agent";
 import { GroupsNav } from "@/features/groups/groups-nav";
+import { setSidebarSearch, useSidebarSearch } from "@/lib/chat-ui";
 
 const MENU_ITEMS =
 	"[data-sidebar=menu-button],[data-slot=sidebar-menu-sub-button]";
@@ -34,6 +36,25 @@ export function AppSidebar({
 	user: { name: string; email: string; image?: string | null };
 }) {
 	const { setOpen } = useSidebar();
+	const search = useSidebarSearch();
+	// "/" jumps to the search box, unless the user is typing somewhere.
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+			const t = e.target as HTMLElement | null;
+			if (
+				t?.closest(
+					"input, textarea, select, [contenteditable=''], [contenteditable=true]",
+				)
+			)
+				return;
+			e.preventDefault();
+			setOpen(true);
+			document.getElementById("chat-search")?.focus();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [setOpen]);
 	return (
 		<Sidebar collapsible="icon" {...props}>
 			<SidebarHeader>
@@ -79,9 +100,17 @@ export function AppSidebar({
 					<SearchIcon className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
 					<SidebarInput
 						id="chat-search"
+						type="search"
 						placeholder="Search chats, agents…"
 						aria-label="Search chats"
-						className="px-8"
+						className="px-8 [&::-webkit-search-cancel-button]:hidden"
+						value={search}
+						onChange={(e) => setSidebarSearch(e.target.value)}
+						onKeyDown={(e) => {
+							if (e.key !== "Escape") return;
+							setSidebarSearch("");
+							e.currentTarget.blur();
+						}}
 					/>
 					<Kbd className="absolute top-1/2 right-1.5 -translate-y-1/2 font-mono">
 						/

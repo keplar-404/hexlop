@@ -1,4 +1,5 @@
 import { wipeChat } from "@repo/shared/chat-wipe";
+import { groupMember } from "@repo/shared/groups";
 import { overLimitInMemory } from "@repo/shared/rate-limit";
 import { chat } from "@repo/shared/schema";
 import { and, eq, inArray } from "drizzle-orm";
@@ -68,7 +69,23 @@ const tool = defineTool({
 			await wipeChat(db(), userId, row.id, {
 				keep: false,
 				// neon-http has no transactions; a batch runs the writes as one.
-				atomic: (writes) => httpDb().batch(writes(httpDb())),
+				// Group rows too, as DELETE /api/chats/:id does.
+				atomic: (writes) => {
+					const h = httpDb();
+					const [first, ...rest] = writes(h);
+					return h.batch([
+						first,
+						...rest,
+						h
+							.delete(groupMember)
+							.where(
+								and(
+									eq(groupMember.userId, userId),
+									eq(groupMember.chatId, row.id),
+								),
+							),
+					]);
+				},
 				end: async () => {},
 			});
 			deleted.push({ id: row.id, name: row.title });

@@ -219,7 +219,7 @@ export function ComputerPanel() {
 		? undefined
 		: (parseRef(avatarRef) ?? parseRef(defaultRef(chatId ?? "")))?.color;
 	return (
-		<div className="flex h-full min-h-0 min-w-0 flex-col gap-3 p-3">
+		<div className="flex h-full min-h-0 min-w-0 flex-col gap-3 scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain p-3 [scrollbar-width:auto]! *:shrink-0">
 			{(group || screens.size > 0) && (
 				// One sideways row, like the model picker's provider row: long member names don't wrap.
 				<div className="relative min-w-0 shrink-0">

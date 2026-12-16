@@ -34,6 +34,8 @@ Last checked against code: 2026-12-12.
 | 26 | Deleting a custom avatar leaves `u:<id>` refs on chats | **Fixed** | The delete also sets `chat.avatar = null` for the user's chats using it, in one transaction; they show their default face. API-tested 2026-12-12. | `apps/backend/src/avatars.ts` |
 | 27 | Sidebar "needs you" count reads only the chat's current `eve_session_id` | By design | Approvals in older, replaced sessions can't be answered any more. As of 2026-12-12 no stored approval belongs to a helper session (checked in Neon), so none are missed. Recheck if helpers start asking for approval in their own session. | `apps/backend/src/chats.ts` |
 | 28 | Avatar SVGs from users or the model | Safe | 2 KB cap before `validateAvatar`, generated replies must pass the same validator, chats may use only gallery shapes or the user's own (`ownsAvatar`), and lists draw them as `<img>` (no script). | `packages/shared/src/avatar.ts`, `apps/backend/src/avatars.ts`, `apps/web/src/components/bot-avatar.tsx` |
+| 29 | No per-user spend limit for paid chat models | **Fixed** | Credit holds (item 31 in PROJECT.md): each turn reserves from the user's one balance, and the model call throws `OutOfCredits` when none is left. The `sessionUsage` limit is only a per-chat approval prompt. | `packages/shared/src/credits.ts`, `apps/ai-agent/agent/agent.ts` |
+| 30 | Admin `delete_agent` left the agent in groups' member lists | Fixed | Its batch now deletes the `user_group_member` rows too, like `DELETE /api/chats/:id`. Reads inner-join `chat`, so the old rows were hidden, not shown. `apps/ai-agent/agent/tools/delete_agent.ts` |
 
 ## Still open (minor)
 

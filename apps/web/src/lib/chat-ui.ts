@@ -14,6 +14,7 @@ const useStore = create<{
 	openFiles: Record<string, ViewFile>;
 	runChat: string | undefined;
 	routine: string | undefined;
+	search: string;
 }>(() => ({
 	open: {},
 	memoryBusy: false,
@@ -27,7 +28,20 @@ const useStore = create<{
 	openFiles: {},
 	runChat: undefined,
 	routine: undefined,
+	search: "",
 }));
+
+// The sidebar's search box: filters the loaded agents and groups in place (no request).
+export const useSidebarSearch = () => useStore((s) => s.search);
+export const setSidebarSearch = (search: string) =>
+	useStore.setState({ search });
+export const matchesSearch = (
+	q: string,
+	...texts: (string | null | undefined)[]
+) => {
+	const t = q.trim().toLowerCase();
+	return !t || texts.some((x) => x?.toLowerCase().includes(t));
+};
 
 // A routine opened in the right panel's Routines tab (undefined: the agent's list).
 export const usePickedRoutine = () => useStore((s) => s.routine);

@@ -11,6 +11,7 @@ import { userProviderKey } from "@repo/shared/schema";
 import { and, eq } from "drizzle-orm";
 import { defineAgent, defineDynamic } from "eve";
 import { adminUser } from "./lib/admin";
+import { callSlot } from "./lib/calls";
 import { turnCredits } from "./lib/credits";
 import { appUserId, db } from "./lib/db";
 import { groupGate, isGroupChat } from "./lib/group";
@@ -142,6 +143,12 @@ export default defineAgent({
 				return capped;
 			}
 		}
+		// Last, so a call denied above never takes a slot.
+		const busy = callSlot(ctx.callId);
+		if (busy) {
+			if (toolName === "agent") helperDone(ctx.callId);
+			return { type: "denied", reason: busy };
+		}
 		if (
 			mode === "ask" &&
 			(toolName.startsWith("computer_") ||
@@ -155,7 +162,7 @@ export default defineAgent({
 	experimental: { workflow: { retention: 0 } },
 	limits: {
 		sessionTimeoutMs: 7 * 24 * 60 * 60_000,
-		// shortcut: per chat, not per user per day; add a per-user spend limit before launch.
+		// Asks the user to approve more tokens mid-chat; spending itself is capped per user by credit holds.
 		sessionUsage: ({ total, window }) => {
 			const used = total.inputTokens - total.cacheReadTokens;
 			const approvedAt = used - (window.inputTokens - window.cacheReadTokens);

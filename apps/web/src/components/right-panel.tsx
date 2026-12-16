@@ -55,29 +55,25 @@ const TOOLS = {
 		label: "Computer",
 		hint: "Watch or drive your desktop",
 		Icon: MonitorIcon,
-		key: "d",
-		shortcut: "Ctrl D",
+		shortcut: "Ctrl Alt D",
 	},
 	files: {
 		label: "Files",
 		hint: "Everything uploaded or made in this chat",
 		Icon: FolderIcon,
-		key: "p",
-		shortcut: "Ctrl P",
+		shortcut: "Ctrl Alt F",
 	},
 	terminal: {
 		label: "Terminal",
 		hint: "Run commands on your computer",
 		Icon: SquareTerminalIcon,
-		key: "`",
-		shortcut: "Ctrl `",
+		shortcut: "Ctrl ~",
 	},
 	routines: {
 		label: "Routines",
 		hint: "This agent's routines, their runs and what needs you",
 		Icon: ClockIcon,
-		key: "",
-		shortcut: "",
+		shortcut: "Ctrl Alt R",
 	},
 } as const;
 type Tool = keyof typeof TOOLS;
@@ -142,16 +138,6 @@ export function RightPanel() {
 		}, 200);
 		return () => clearTimeout(t);
 	}, [active, tabs]);
-	useEffect(() => {
-		const onKey = (e: KeyboardEvent) => {
-			const hit = Object.entries(TOOLS).find(([, t]) => t.key === e.key);
-			if (!hit || !(e.ctrlKey || e.metaKey)) return;
-			e.preventDefault();
-			openPanelTab(hit[0]);
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, []);
 	return (
 		<Tabs
 			value={usePanelTab()}
@@ -256,7 +242,7 @@ export function RightPanel() {
 			</div>
 			<TabsContent
 				value="start"
-				className="flex min-h-0 flex-col overflow-y-auto"
+				className="flex min-h-0 flex-col overflow-y-auto scrollbar-thin scrollbar-gutter-stable overscroll-contain [scrollbar-width:auto]!"
 			>
 				<div className="m-auto flex w-full max-w-md flex-col items-center gap-3 px-4 py-8">
 					<Glide items="[data-glide-item]" className="rounded-xl" />
@@ -293,7 +279,10 @@ export function RightPanel() {
 			<TabsContent value="computer" keepMounted className="min-h-0 min-w-0">
 				<ComputerPanel />
 			</TabsContent>
-			<TabsContent value="files" className="min-h-0 overflow-y-auto p-3">
+			<TabsContent
+				value="files"
+				className="min-h-0 overflow-y-auto p-3 scrollbar-thin scrollbar-gutter-stable overscroll-contain [scrollbar-width:auto]!"
+			>
 				<Files />
 			</TabsContent>
 			{/* Kept while its tab is open, so switching tabs keeps the shell; closing the tab ends it. */}
@@ -309,7 +298,7 @@ export function RightPanel() {
 			<TabsContent
 				value="routines"
 				// overflow-x hidden: the edit view slides in from the right edge without a scrollbar.
-				className="max-h-[calc(100svh-7rem)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto md:max-h-[calc(100svh-4rem)]"
+				className="max-h-[calc(100svh-7rem)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto md:max-h-[calc(100svh-4rem)] scrollbar-thin scrollbar-gutter-stable overscroll-contain [scrollbar-width:auto]!"
 			>
 				<AgentRoutines />
 			</TabsContent>
@@ -319,12 +308,16 @@ export function RightPanel() {
 			<TabsContent
 				value="routine"
 				// Capped to the screen so this tab scrolls itself.
-				className="max-h-[calc(100svh-7rem)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto md:max-h-[calc(100svh-4rem)]"
+				className="max-h-[calc(100svh-7rem)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto md:max-h-[calc(100svh-4rem)] scrollbar-thin scrollbar-gutter-stable overscroll-contain [scrollbar-width:auto]!"
 			>
 				<RoutineEditPanel />
 			</TabsContent>
 			{Object.entries(openFiles).map(([id, file]) => (
-				<TabsContent key={id} value={id} className="flex min-h-0 overflow-auto">
+				<TabsContent
+					key={id}
+					value={id}
+					className="flex min-h-0 overflow-auto scrollbar-thin scrollbar-gutter-stable overscroll-contain [scrollbar-width:auto]!"
+				>
 					<FileViewer file={file} />
 				</TabsContent>
 			))}
