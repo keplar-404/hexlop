@@ -43,6 +43,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 	if (open && !opened) setOpened(true);
 	const isMobile = useIsMobile(1280); // below laptop width there is no room for three columns: use the sheet
 	const [mobileOpen, setMobileOpen] = useState(false);
+	// The open width (% of the group), kept while it closes so the content doesn't squeeze.
+	const [width, setWidth] = useState(40);
 	useEffect(() => {
 		if (isMobile) panel.current?.collapse();
 	}, [isMobile, panel]);
@@ -50,14 +52,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 	useEffect(() => {
 		if (computerBusy) openPanelTab("computer");
 		if (computerBusy && !isMobile && panel.current?.isCollapsed())
-			panel.current.resize("30%");
-	}, [computerBusy, isMobile, panel]);
+			panel.current.resize(`${width}%`);
+	}, [computerBusy, isMobile, panel, width]);
 	const viewFile = useViewFile();
 	const runChat = useRunChat();
 	const pickedRoutine = usePickedRoutine();
 	const reveal = () => {
 		if (isMobile) return setMobileOpen(true);
-		if (panel.current?.isCollapsed()) panel.current.resize("30%");
+		if (panel.current?.isCollapsed()) panel.current.resize(`${width}%`);
 		// onResize can miss a resize made right after load, leaving the panel empty.
 		setOpen(true);
 	};
@@ -75,8 +77,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 		setMobileOpen(false);
 	}, [home, panel]);
 	const shown = isMobile ? mobileOpen : open;
-	// The open width (% of the group), kept while it closes so the content doesn't squeeze.
-	const [width, setWidth] = useState(40);
 	// No width animation while dragging the handle: it would lag behind the pointer.
 	const [dragging, setDragging] = useState(false);
 	// A ref too: the panel library may keep an older onResize that sees stale state.

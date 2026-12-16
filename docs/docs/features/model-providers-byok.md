@@ -137,7 +137,7 @@ Other versions: `ai` ^7.0.181, `eve` ^1.0.0-rc.18 (agent and web 1.0.0-rc.18), `
 Static allowlist of K4-paid OpenRouter models and the default; guards cost/security (the browser picks the model, the server only honours allowlisted ids) and maps reasoning-effort choices to values the model supports.
 
 ### 2. What it does / how it works
-- `models` (`models.ts:29`): 8 entries: `openrouter/free` (128k window, default), `anthropic/claude-sonnet-5.5` (1M, flagship, default effort high), `anthropic/claude-haiku-5.5`, `openai/gpt-6.1-sol`, `openai/gpt-6-luna`, `google/gemini-3.8-flash`, `z-ai/glm-5.3-prime` (`vision:false`), `deepseek/deepseek-v4.1-flash`. Each has `efforts` (empty = no control), `defaultEffort`, `contextWindow`, `via: "OpenRouter"` (the picker tab).
+- `models` (`models.ts:29`): 8 entries: `openrouter/free` (128k window, default; `vision:false` since 2026-12-16, because the router may pick a text-only or rate-limited model, so the vision picker's model reads images), `anthropic/claude-sonnet-5.5` (1M, flagship, default effort high), `anthropic/claude-haiku-5.5`, `openai/gpt-6.1-sol`, `openai/gpt-6-luna`, `google/gemini-3.8-flash`, `z-ai/glm-5.3-prime` (`vision:false`), `deepseek/deepseek-v4.1-flash`. Each has `efforts` (empty = no control), `defaultEffort`, `contextWindow`, `via: "OpenRouter"` (the picker tab).
 - `defaultModelId = models[0].id` = `openrouter/free`.
 - `findModel(id)`: allowlist hit or `models[0]` (unknown/undefined ids silently fall back to the free router).
 - `pickEffort(model, effort)`: returns the requested effort only if in `model.efforts`, else `model.defaultEffort` (may be undefined). E.g. Sonnet cannot be set to `none` or `max`; the free router returns undefined.

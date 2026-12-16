@@ -42,3 +42,7 @@ Opening the dialog: one 171 ms long task (25 thumbnails + live mount). Color cha
 - Groups with no reply yet show their member names (`groups.ts`, own chats only).
 - Right panel: a browser-like tab strip (only Start, opened by +, has no tab), the agent peeks over its computer card with a faint halo in its own avatar color, steps as a timeline. The face behind the card shows only the computer's state, never the chat's: asleep when off, `blocked` on a start error, thinking dots while it boots, `waiting` on an open computer approval, `working` while the agent uses it, a 6s `done` after it starts or the agent stops using it, else `idle`, looks straight out, and gets happy on click. Agent memory is edited from the sidebar (right-click → Edit agent).
 
+## Chat and sidebar (2026-12-16)
+
+- A reply's face in the chat looks straight ahead (it doesn't follow the cursor) and acts out the turn. A turn that ended with an error (eve's `failed` status, or the chat's turn error on its last reply) shows `blocked`, never the happy `done`.
+- The selected sidebar row glows in that agent's avatar color (a soft wash from the face, a faint rim). A group glows in its first face's color. The glow is the row's last child and stays in the collapsed sidebar, where a group shows its first two faces, shrunk to fit.

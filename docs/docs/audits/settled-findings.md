@@ -36,6 +36,8 @@ Last checked against code: 2026-12-12.
 | 28 | Avatar SVGs from users or the model | Safe | 2 KB cap before `validateAvatar`, generated replies must pass the same validator, chats may use only gallery shapes or the user's own (`ownsAvatar`), and lists draw them as `<img>` (no script). | `packages/shared/src/avatar.ts`, `apps/backend/src/avatars.ts`, `apps/web/src/components/bot-avatar.tsx` |
 | 29 | No per-user spend limit for paid chat models | **Fixed** | Credit holds (item 31 in PROJECT.md): each turn reserves from the user's one balance, and the model call throws `OutOfCredits` when none is left. The `sessionUsage` limit is only a per-chat approval prompt. | `packages/shared/src/credits.ts`, `apps/ai-agent/agent/agent.ts` |
 | 30 | Admin `delete_agent` left the agent in groups' member lists | Fixed | Its batch now deletes the `user_group_member` rows too, like `DELETE /api/chats/:id`. Reads inner-join `chat`, so the old rows were hidden, not shown. `apps/ai-agent/agent/tools/delete_agent.ts` |
+| 31 | In-chat media links live 1-2 hours, not 5-10 minutes | By design | Inline media (images, video, audio shown in the chat) is signed in 1-hour windows with `max-age=3600`, so the browser cache keeps it instead of re-reading R2 every 5 minutes. Owner-checked like every link; download links stay 5 minutes; HTML is never served inline. `apps/backend/src/files.ts`, `components/chat/file-card.tsx` |
+| 32 | Panel shortcuts Ctrl+D/P/O clashed with the browser (bookmark, print, open file) and did nothing while the panel was closed | Fixed | Now Ctrl+Alt+B/D/F/R and Ctrl+`, handled in `dashboard-shell.tsx` (always mounted); the left sidebar's Ctrl+B ignores Alt. |
 
 ## Still open (minor)
 

@@ -31,13 +31,13 @@ Transport: browser -> `/eve/v1/*` (same origin; Next proxies to `apps/ai-agent` 
 | `components/chat/chat-skeleton.tsx` | 43 | `MessagesSkeleton`, `ChatSkeleton` |
 | `components/chat/chat-stats.tsx` | 104 | One-line usage stats under the composer |
 | `components/chat/voice.ts` | 99 | `useDictation` (mic -> backend STT), `speak`/`stopSpeaking` (browser TTS) |
-| `components/app-sidebar.tsx` | 110 | Sidebar shell (header, search box, groups, routines, history, user) |
+| `components/app-sidebar.tsx` | 110 | Sidebar shell (header, search box that filters agents and groups in the browser: `/` focuses, Esc clears; groups, history, user) |
 | `components/chat-history.tsx` | 125 | "Recent" chat list, edit/delete action, cached list |
 | `features/agents/new-agent.tsx` | | Sidebar "New chat" button + popup (name, instructions); Ctrl/Cmd K opens it |
 | `features/agents/edit-agent.tsx` | | A chat's edit action: popup with Change (name, instructions) and Delete |
 | `features/agents/agent-form.tsx` | | Shared name + instructions form |
 | `components/nav-groups.tsx` | 160 | **Static placeholder** "Groups" |
-| `components/dashboard-shell.tsx` | 119 | Header + [chat \| right panel] (fixed 30%, slides in/out), mobile sheet |
+| `components/dashboard-shell.tsx` | 119 | Header + [chat \| right panel] (resizable 40-60%, opens at the last dragged width, slides in/out; owns the panel shortcuts Ctrl+Alt+B/D/F/R and Ctrl+`), mobile sheet |
 | `app/dashboard/layout.tsx` | 24 | Session guard, `SidebarProvider`, `ChatCacheOwner`, `AppSidebar`, `DashboardShell` |
 | `app/dashboard/chat/page.tsx`, `app/dashboard/chat/[id]/page.tsx` | | New chat page / saved chat page |
 | `app/layout.tsx`, `app/page.tsx`, `app/globals.css` | | Root layout (fonts, theme, Toaster, Agentation in dev), landing button, theme tokens |
@@ -162,7 +162,7 @@ eve agent (self-hosted, `apps/ai-agent`); Neon Auth (JWT); Cloudflare R2 via pre
 - Settings > Memory: `memoryBusy` lock. Settings > Model providers: `useOwnModels` (lib/providers.ts). Settings > Skills / Custom connectors / Apps: caches `clearSkills()`, `clearMcp()`, `clearApps()` exported from `prompt-menu.tsx` (callers live in the settings dialog).
 - Subagents (#4): `useSubagents(agent)`, `SubagentRow` for `tool.name === "agent"`.
 - Routines (other agent): `features/routines/run-chat.tsx` renders `<SavedChat id={chatId}/>` for a routine run; routine runs are excluded from "Recent" (backend `GET /api/chats` filter `not exists user_routine_run`).
-- Files (#9): `FileCard` for uploads and `share_file` outputs.
+- Files (#9), 2026-12-16: images use `ImageCard` (justified rows, loader, reveal, full-view gallery; already-shown images skip the loader), videos `VideoCard` and audio `AudioCard` (`media-card.tsx`, metadata only until played, loaders while `video`/`media` run), everything else `FileCard` (the whole card opens the side viewer). Same cards for the user's attachments and the agent's outputs.
 
 ### 9 Technologies
 `eve@1.0.0-rc.18`, `hono@4.13.18` (RPC client), `streamdown@^2.7.1`, `zustand@^5.1.0`, `sonner@^2.0.8`, `lucide-react@^1.73.0`, `@shadcn/react@^0.3.1`, `@base-ui/react@^1.9.0`, `next@16.4.6`, `react@19.3.0`, `babel-plugin-react-compiler@1.0.0`, `@neon/auth@^0.8.2`.
