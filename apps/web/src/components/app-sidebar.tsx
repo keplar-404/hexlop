@@ -63,7 +63,7 @@ export function AppSidebar({
 					<SidebarMenuItem>
 						<SidebarMenuButton
 							size="lg"
-							tooltip="K4"
+							tooltip="Hexlop"
 							render={<Link href="/dashboard/chat" />}
 						>
 							{/* The favicon (app/icon.png), served at /icon.png. */}
@@ -75,7 +75,7 @@ export function AppSidebar({
 								className="size-7 shrink-0 rounded-[6px]"
 							/>
 							<span className="flex-1 truncate font-bold text-base tracking-tight">
-								K4
+								Hexlop
 							</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>

@@ -24,7 +24,7 @@ const NOW = Date.now();
 
 const AGENTS = [
 	[
-		"K4",
+		"Hexlop",
 		"witch-hat",
 		"ff7a1a",
 		"fluffy",
@@ -176,13 +176,13 @@ const TURNS: Record<string, Turn[]> = {
 	],
 	seo: [
 		{
-			user: "Audit k4.app for SEO issues and give me the top fixes.",
+			user: "Audit hexlop.com for SEO issues and give me the top fixes.",
 			steps: [
-				step("web_fetch", "Crawled 42 pages of k4.app"),
+				step("web_fetch", "Crawled 42 pages of hexlop.com"),
 				step("web_search", "Checked rankings for 12 keywords"),
 				step(
 					"apps__GOOGLESHEETS_CREATE_SPREADSHEET",
-					"Saved the audit to “k4.app SEO audit”",
+					"Saved the audit to “hexlop.com SEO audit”",
 				),
 			],
 			reply:
@@ -568,7 +568,7 @@ const ROUTINES = [
 	},
 	{
 		agent: 0,
-		name: "When a teammate mentions K4",
+		name: "When a teammate mentions Hexlop",
 		startAt: "",
 		repeat: "once",
 		app: "slack",

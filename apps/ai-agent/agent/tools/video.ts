@@ -1,5 +1,5 @@
 // Paid: Ask mode confirms each call (agent.ts), 3 per user per day.
-import { pickMediaModel } from "@repo/shared/models";
+import { pickMediaModel, videoModelId } from "@repo/shared/models";
 import {
 	defineDynamic,
 	defineWorkflowTool,
@@ -20,7 +20,9 @@ const inputSchema = z.object({
 	seconds: z.number().int().min(2).max(15).default(5),
 	resolution: z.enum(["480p", "720p", "1080p"]).default("480p"),
 	aspectRatio: z.enum(["16:9", "9:16", "1:1"]).default("16:9"),
-	model: z.string().max(200).optional().describe("Omit for the default"),
+	model: videoModelId
+		.optional()
+		.describe("Omit: the user's pick in the prompt bar is used"),
 });
 type Input = z.infer<typeof inputSchema>;
 type Failed = { error: string };
@@ -57,7 +59,11 @@ async function submit(
 		return {
 			error: "You reached today's limit of 3 videos. Try again tomorrow.",
 		};
-	const m = pickMediaModel("video", input.model);
+	// The user's pick (checked again here) wins over the model's choice.
+	const picked = videoModelId.safeParse(
+		ctx.session.auth.current?.attributes.video,
+	);
+	const m = pickMediaModel("video", picked.success ? picked.data : input.model);
 	const usd = input.seconds * m.price[input.resolution];
 	const hold = await holdMedia(userId, usd);
 	if (!hold) return { error: NO_CREDITS };

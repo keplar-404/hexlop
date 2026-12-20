@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 // shortcut: static list, fetch the OpenRouter catalog if it must stay live.
 
 export type Effort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh";
@@ -155,19 +157,23 @@ export const mediaModels = {
 	video: [
 		{
 			id: "alibaba/wan-3.0",
+			name: "Wan 3.0",
 			price: { "480p": 0.05, "720p": 0.1, "1080p": 0.2 },
 		},
 		// Priced per video token: ~10K/20K/50K tokens a second.
 		{
 			id: "bytedance/seedance-2.0-mini",
+			name: "Seedance 2.0 Mini",
 			price: { "480p": 0.035, "720p": 0.08, "1080p": 0.17 },
 		},
 		{
 			id: "google/veo-3.1-lite",
+			name: "Veo 3.1 Lite",
 			price: { "480p": 0.05, "720p": 0.05, "1080p": 0.08 },
 		},
 		{
 			id: "x-ai/grok-imagine-video-1.5-lite",
+			name: "Grok Imagine Video Lite",
 			price: { "480p": 0.02, "720p": 0.03, "1080p": 0.14 },
 		},
 	],
@@ -176,6 +182,11 @@ export const mediaModels = {
 		{ id: "google/lyria-3-pro-preview", price: 0.08 },
 	],
 };
+
+// Only priced models: the price list sets what the user pays, so no other id is accepted.
+export const videoModelId = z.enum(
+	mediaModels.video.map((m) => m.id) as [string, ...string[]],
+);
 
 export const isImageModelId = (v: unknown): v is string =>
 	typeof v === "string" && /^[a-z0-9-]+\/[a-z0-9.:-]{1,100}$/i.test(v);

@@ -7,6 +7,7 @@ import {
 	isImageModelId,
 	mediaModels,
 	models,
+	videoModelId,
 	visionModels,
 } from "@repo/shared/models";
 import { ClientError, type ClientSessionState } from "eve/client";
@@ -44,6 +45,7 @@ import {
 	ImagePicker,
 	ModelPicker,
 	ModePicker,
+	VideoPicker,
 	VisionPicker,
 } from "@/components/chat/pickers";
 import { commandsIn, usePromptMenu } from "@/components/chat/prompt-menu";
@@ -307,6 +309,11 @@ export function Chat({
 		"k4.image",
 		mediaModels.image[0].id,
 		isImageModelId,
+	);
+	const [video, setVideo] = useStored(
+		"k4.video",
+		mediaModels.video[0].id,
+		(v) => videoModelId.safeParse(v).success,
 	);
 	const current = modelIn(own, model);
 	const textOnly = current.vision === false;
@@ -649,6 +656,7 @@ export function Chat({
 					mode,
 					vision,
 					image,
+					video,
 					tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
 					...(mcp.length ? { mcp } : {}),
 					...(chats.length ? { chats } : {}),
@@ -1002,6 +1010,7 @@ export function Chat({
 									<VisionPicker value={vision} onChange={setVision} />
 								)}
 								<ImagePicker value={image} onChange={setImage} />
+								<VideoPicker value={video} onChange={setVideo} />
 								<ModePicker value={mode} onChange={setMode} />
 								<div className="ml-auto flex shrink-0 items-center gap-1">
 									{voice.supported && (

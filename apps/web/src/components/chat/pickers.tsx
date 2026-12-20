@@ -3,6 +3,7 @@
 import {
 	type Effort,
 	type ModelOption,
+	mediaModels,
 	models,
 	visionModels,
 } from "@repo/shared/models";
@@ -18,6 +19,7 @@ import {
 	SparklesIcon,
 	ZapIcon,
 } from "lucide-react";
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
 	DropdownMenu,
@@ -109,7 +111,10 @@ export function ModelPicker({
 	const tabs = [...new Set(all.map(tabOf))];
 	const m = all.find((x) => x.id === model) ?? models[0];
 	const [via, setVia] = useState(tabOf(m));
-	const viaName = via.replace(/^byok:/, "");
+	// Built-in models are ours, billed in credits: their tab says Hexlop, not the gateway.
+	const tabName = (g: string) =>
+		g.startsWith("byok:") ? g.slice(5) : "Hexlop";
+	const viaName = tabName(via);
 	const e = m.efforts.find((x) => x === effort) ?? m.defaultEffort;
 	const q = query.trim().toLowerCase();
 	const shown = !open
@@ -149,7 +154,9 @@ export function ModelPicker({
 				}
 			>
 				<ProviderLogo provider={m.provider} />
-				<span className="min-w-0 truncate @[30rem]:max-w-40">{m.name}</span>
+				<span className="min-w-0 truncate text-left @[30rem]:w-16">
+					{m.name}
+				</span>
 				{e && (
 					<span className="hidden text-muted-foreground @[34rem]:inline">
 						{effortNames[e]}
@@ -179,12 +186,23 @@ export function ModelPicker({
 						}}
 					>
 						{tabs.map((g) => {
-							const name = g.replace(/^byok:/, "");
+							const name = tabName(g);
+							const own = g.startsWith("byok:");
 							return (
 								<TabsTrigger key={g} value={g} className="flex-none text-xs">
-									<ProviderLogo provider={name} />
+									{own ? (
+										<ProviderLogo provider={name} />
+									) : (
+										<Image
+											src="/icon.png"
+											width={14}
+											height={14}
+											alt=""
+											className="size-3.5 rounded-[3px]"
+										/>
+									)}
 									{name}
-									{g !== name && (
+									{own && (
 										<KeyRoundIcon
 											aria-label="your key"
 											className="size-3 text-muted-foreground"
@@ -213,7 +231,11 @@ export function ModelPicker({
 						className="h-9 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
 					/>
 				</label>
-				<div className="max-h-[min(18rem,45vh)] scroll-fade-y scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent overflow-y-auto overscroll-contain p-1">
+				<div
+					// New tab, new list: start at the top, not at the last tab's scroll.
+					key={via}
+					className="max-h-[min(18rem,45vh)] scroll-fade-y scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent overflow-y-auto overscroll-contain p-1"
+				>
 					<Glide items="[data-model]" />
 					{labs.length === 0 && (
 						<p className="px-3 py-6 text-center text-xs text-muted-foreground">
@@ -361,8 +383,10 @@ export function VisionPicker({ value, onChange }: PickerProps) {
 					/>
 				}
 			>
-				<EyeIcon />
-				<span className="hidden truncate @[34rem]:inline">{current.name}</span>
+				<EyeIcon className="size-3.5" />
+				<span className="hidden w-16 truncate text-left @[34rem]:inline-block">
+					{current.name}
+				</span>
 				<ChevronDownIcon />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" side="top" className="w-56">
@@ -373,6 +397,49 @@ export function VisionPicker({ value, onChange }: PickerProps) {
 						{visionModels.map((item) => (
 							<DropdownMenuRadioItem key={item.id} value={item.id} closeOnClick>
 								{item.name}
+							</DropdownMenuRadioItem>
+						))}
+					</DropdownMenuRadioGroup>
+				</DropdownMenuGroup>
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
+
+export function VideoPicker({ value, onChange }: PickerProps) {
+	const list = mediaModels.video;
+	const current = list.find((x) => x.id === value) ?? list[0];
+	return (
+		<DropdownMenu>
+			<DropdownMenuTrigger
+				render={
+					<InputGroupButton
+						size="sm"
+						variant="outline"
+						aria-label={`Video model: ${current.name}`}
+						title="Makes videos for this chat"
+						className="min-w-0"
+					/>
+				}
+			>
+				<ProviderLogo provider={current.id.split("/")[0]} />
+				<span className="hidden w-16 truncate text-left @[30rem]:inline-block">
+					{current.name}
+				</span>
+				<ChevronDownIcon className="hidden @[30rem]:block" />
+			</DropdownMenuTrigger>
+			<DropdownMenuContent align="start" side="top" className="w-72">
+				<Glide items="[role^=menuitem]" />
+				<DropdownMenuGroup>
+					<DropdownMenuLabel>Makes videos for this chat</DropdownMenuLabel>
+					<DropdownMenuRadioGroup value={current.id} onValueChange={onChange}>
+						{list.map((item) => (
+							<DropdownMenuRadioItem key={item.id} value={item.id} closeOnClick>
+								<ProviderLogo provider={item.id.split("/")[0]} />
+								<span className="flex-1">{item.name}</span>
+								<span className="text-xs text-muted-foreground">
+									${item.price["480p"]}/s
+								</span>
 							</DropdownMenuRadioItem>
 						))}
 					</DropdownMenuRadioGroup>
@@ -482,7 +549,7 @@ export function ImagePicker({ value, onChange }: PickerProps) {
 				}
 			>
 				{current ? logo(current.id) : <ImageIcon />}
-				<span className="hidden max-w-32 truncate @[30rem]:inline">
+				<span className="hidden w-16 truncate text-left @[30rem]:inline-block">
 					{current?.name ?? value.split("/").pop()}
 				</span>
 				<ChevronDownIcon className="hidden @[30rem]:block" />

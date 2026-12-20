@@ -44,7 +44,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 	const isMobile = useIsMobile(1280); // below laptop width there is no room for three columns: use the sheet
 	const [mobileOpen, setMobileOpen] = useState(false);
 	// The open width (% of the group), kept while it closes so the content doesn't squeeze.
-	const [width, setWidth] = useState(40);
+	const [width, setWidth] = useState(30);
 	useEffect(() => {
 		if (isMobile) panel.current?.collapse();
 	}, [isMobile, panel]);
@@ -88,6 +88,16 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 		window.addEventListener("pointerup", up);
 		return () => window.removeEventListener("pointerup", up);
 	}, [dragging]);
+	// The handle can miss a drag's pointerdown, leaving `width` stale (content wider than the panel).
+	// Every pointerup reads the panel's settled size, so the kept width always matches it.
+	useEffect(() => {
+		const up = () => {
+			const s = panel.current?.getSize().asPercentage ?? 0;
+			if (s > 0) setWidth(s);
+		};
+		window.addEventListener("pointerup", up);
+		return () => window.removeEventListener("pointerup", up);
+	}, [panel]);
 	const toggle = () => {
 		if (isMobile) return setMobileOpen((o) => !o);
 		// onResize can miss these, so the open state is set here too.
@@ -131,7 +141,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 				orientation="horizontal"
 				// Opening and closing animate the width like the left sidebar (200ms linear); dragging doesn't.
 				className={cn(
-					"@container/panels h-svh max-h-svh min-h-0 flex-1",
+					// The library marks the handle data-separator="active" for every drag, also one started in
+					// its 10px grab zone outside the 1px handle (where onPointerDown never fires): no animation then.
+					"@container/panels h-svh max-h-svh min-h-0 flex-1 has-data-[separator=active]:*:data-panel:transition-none",
 					!dragging &&
 						"*:data-panel:transition-[flex-grow] *:data-panel:duration-200 *:data-panel:ease-linear",
 				)}
@@ -178,8 +190,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 					collapsible
 					collapsedSize="0%"
 					defaultSize="0%"
-					minSize="40%"
-					maxSize="60%"
+					minSize="30%"
+					maxSize="40%"
 					onResize={(size) => {
 						setOpen(size.asPercentage > 0);
 						// Only a drag sets the width: opening and closing pass through every size on the way.

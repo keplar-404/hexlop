@@ -13,8 +13,8 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-	title: "K4",
-	description: "K4, an AI assistant with its own computer.",
+	title: "Hexlop",
+	description: "Hexlop, an AI assistant with its own computer.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

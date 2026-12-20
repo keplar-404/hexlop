@@ -5,6 +5,7 @@ import {
 	findVisionModel,
 	isImageModelId,
 	pickEffort,
+	videoModelId,
 } from "@repo/shared/models";
 import { resolveModel } from "@repo/shared/providers";
 import { overLimit } from "@repo/shared/rate-limit";
@@ -110,6 +111,7 @@ export default eveChannel({
 			reseed,
 			vision,
 			image,
+			video,
 			mcp,
 			tz,
 			chat: chatId,
@@ -122,6 +124,7 @@ export default eveChannel({
 				? await chatHistory(reseed, auth.principalId)
 				: undefined;
 		const model = resolveModel(modelId);
+		const videoPick = videoModelId.safeParse(video);
 		const effort = pickEffort(model, reasoning);
 		const safeMode = MODES.find((m) => m === mode) ?? "ask";
 		const groupChat =
@@ -147,6 +150,7 @@ export default eveChannel({
 					mode: safeMode,
 					vision: findVisionModel(vision).id,
 					...(isImageModelId(image) ? { image } : {}),
+					...(videoPick.success ? { video: videoPick.data } : {}),
 					mcp: pickedMcp(mcp),
 					...(effort ? { reasoning: effort } : {}),
 					...(zone ? { tz: zone } : {}),

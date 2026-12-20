@@ -343,7 +343,8 @@
 }
 .plan-premium {
 	/* Same colour at both ends and one tile per loop, so the sweep never jumps back. */
-	background: linear-gradient(
+	background:
+		linear-gradient(
 			110deg,
 			transparent 35%,
 			rgb(255 247 214 / 0.85) 50%,
