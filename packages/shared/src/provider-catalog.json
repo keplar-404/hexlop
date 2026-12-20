@@ -7,19 +7,6 @@
 		"doc": "https://platform.openai.com/docs/models",
 		"models": [
 			{
-				"id": "gpt-daybreak-blue-latest",
-				"name": "Daybreak Blue",
-				"contextWindow": 922000,
-				"efforts": ["none", "low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "gpt-daybreak-red-latest",
-				"name": "Daybreak Red",
-				"contextWindow": 272000,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high", "xhigh"]
-			},
-			{
 				"id": "gpt-5.2",
 				"name": "GPT-5.2",
 				"contextWindow": 272000,
@@ -108,6 +95,12 @@
 				"efforts": ["none", "low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "gpt-6-luna-healthcare",
+				"name": "GPT-6 Luna Healthcare",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "gpt-6-sol",
 				"name": "GPT-6 Sol",
 				"contextWindow": 922000,
@@ -132,6 +125,12 @@
 				"efforts": ["none", "low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "gpt-6.1-terra-healthcare",
+				"name": "GPT-6.1 Terra Healthcare",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "gpt-6.2-astra",
 				"name": "GPT-6.2 Astra",
 				"contextWindow": 922000,
@@ -152,6 +151,18 @@
 			{
 				"id": "gpt-6.2-sol-healthcare",
 				"name": "GPT-6.2 Sol Healthcare",
+				"contextWindow": 922000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "gpt-6.3-astra",
+				"name": "GPT-6.3 Astra",
+				"contextWindow": 922000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "gpt-6.3-astra-healthcare",
+				"name": "GPT-6.3 Astra Healthcare",
 				"contextWindow": 922000,
 				"efforts": ["low", "medium", "high", "xhigh"]
 			}
@@ -277,6 +288,12 @@
 				"efforts": ["minimal", "low", "medium", "high"]
 			},
 			{
+				"id": "gemini-3.1-flash-lite",
+				"name": "Gemini 3.1 Flash Lite",
+				"contextWindow": 1048576,
+				"efforts": ["minimal", "low", "medium", "high"]
+			},
+			{
 				"id": "gemini-3.1-flash-live-preview",
 				"name": "Gemini 3.1 Flash Live Preview",
 				"contextWindow": 131072,
@@ -314,12 +331,6 @@
 				"efforts": ["low", "medium", "high"]
 			},
 			{
-				"id": "gemini-4-argon",
-				"name": "Gemini 4 Argon",
-				"contextWindow": 1048576,
-				"efforts": ["low", "medium", "high"]
-			},
-			{
 				"id": "gemini-4-carbon",
 				"name": "Gemini 4 Carbon",
 				"contextWindow": 1048576,
@@ -350,6 +361,12 @@
 				"efforts": ["minimal", "low", "medium", "high"]
 			},
 			{
+				"id": "gemini-helium",
+				"name": "Gemini Helium",
+				"contextWindow": 1048576,
+				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "gemini-pro-latest",
 				"name": "Gemini Pro Latest",
 				"contextWindow": 1048576,
@@ -366,18 +383,12 @@
 				"name": "Gemma 4 31B IT",
 				"contextWindow": 262144,
 				"pdf": false
-			},
-			{
-				"id": "gemini-3.1-flash-lite-image",
-				"name": "Nano Banana 2 Lite",
-				"contextWindow": 65536,
-				"efforts": ["minimal", "high"]
 			}
 		]
 	},
 	{
 		"id": "xai",
-		"name": "xAI",
+		"name": "SpaceXSI",
 		"npm": "@ai-sdk/xai",
 		"kind": "key",
 		"doc": "https://docs.x.ai/docs/models",
@@ -426,18 +437,6 @@
 		"doc": "https://docs.mistral.ai/getting-started/models/",
 		"models": [
 			{
-				"id": "codestral-latest",
-				"name": "Codestral (latest)",
-				"contextWindow": 256000,
-				"vision": false
-			},
-			{
-				"id": "codestral-2508",
-				"name": "Codestral 25.08",
-				"contextWindow": 256000,
-				"vision": false
-			},
-			{
 				"id": "deepseek-v4-1-flash-1017",
 				"name": "DeepSeek V4.1 Flash 1017",
 				"contextWindow": 1048576,
@@ -456,6 +455,13 @@
 				"id": "zai-glm-5-3-flash",
 				"name": "GLM-5.3-Flash",
 				"contextWindow": 1048576,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "zai-glm-5-4",
+				"name": "GLM-5.4",
+				"contextWindow": 1048576,
+				"pdf": false,
 				"efforts": ["low", "high"]
 			},
 			{
@@ -487,6 +493,18 @@
 				"id": "ministral-8b-latest",
 				"name": "Ministral 3 8B (latest)",
 				"contextWindow": 262144
+			},
+			{
+				"id": "mistral-5-flash",
+				"name": "Mistral 5 Flash",
+				"contextWindow": 1048576,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "mistral-5-nano",
+				"name": "Mistral 5 Nano",
+				"contextWindow": 1048576,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "mistral-large-latest",
@@ -544,7 +562,7 @@
 			},
 			{
 				"id": "deepseek-flash",
-				"name": "DeepSeek V4.1 Flash 1017",
+				"name": "DeepSeek V4.1 Flash 1214",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
@@ -593,6 +611,13 @@
 				"id": "aion-labs/aion-3.0-mini",
 				"name": "Aion-3.0-Mini",
 				"contextWindow": 131072,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "amazon/ergo-1.0:tee",
+				"name": "Amazon Ergo (TEE)",
+				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false
 			},
@@ -649,11 +674,6 @@
 				"name": "Claude Haiku Latest",
 				"contextWindow": 1000000,
 				"efforts": ["none", "low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "anthropic/claude-opus-4.1",
-				"name": "Claude Opus 4.1 (latest)",
-				"contextWindow": 200000
 			},
 			{
 				"id": "anthropic/claude-opus-4.5",
@@ -726,12 +746,6 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "mistralai/codestral-2508",
-				"name": "Codestral 25.08",
-				"contextWindow": 256000,
-				"vision": false
-			},
-			{
 				"id": "cohere/command-a",
 				"name": "Command A",
 				"contextWindow": 256000,
@@ -767,7 +781,7 @@
 			},
 			{
 				"id": "radixark/daisyrose-27b",
-				"name": "DaisyRose 27B",
+				"name": "DaisyRose-27B",
 				"contextWindow": 262144,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "xhigh"]
@@ -782,6 +796,13 @@
 			{
 				"id": "~deepseek/deepseek-flash-latest",
 				"name": "DeepSeek Flash Latest",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "~deepseek/deepseek-flash-latest:tee",
+				"name": "DeepSeek Flash Latest (TEE)",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "high"]
@@ -816,22 +837,8 @@
 				"pdf": false
 			},
 			{
-				"id": "deepseek/deepseek-v3.1-terminus",
-				"name": "DeepSeek V3.1 Terminus",
-				"contextWindow": 163840,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "deepseek/deepseek-v3.2",
 				"name": "DeepSeek V3.2",
-				"contextWindow": 163840,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "deepseek/deepseek-v3.2-exp",
-				"name": "DeepSeek V3.2 Exp",
 				"contextWindow": 163840,
 				"vision": false,
 				"pdf": false
@@ -898,10 +905,39 @@
 				"efforts": ["none", "low", "high"]
 			},
 			{
-				"id": "mistralai/devstral-2512",
-				"name": "Devstral 2",
-				"contextWindow": 262144,
-				"vision": false
+				"id": "deepseek/deepseek-v4.1-flash-1017:tee",
+				"name": "DeepSeek V4.1 Flash 1017 (TEE)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek/deepseek-v4.1-flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek/deepseek-v4.1-flash-1214:tee",
+				"name": "DeepSeek V4.1 Flash 1214 (TEE)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek/deepseek-v3.1-terminus",
+				"name": "DeepSeek-V3.1-Terminus",
+				"contextWindow": 163840,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "deepseek/deepseek-v3.2-exp",
+				"name": "DeepSeek-V3.2-Exp",
+				"contextWindow": 163840,
+				"vision": false,
+				"pdf": false
 			},
 			{
 				"id": "fireworks/ember-1",
@@ -911,12 +947,19 @@
 				"efforts": ["none", "low", "high"]
 			},
 			{
-				"id": "baidu/ernie-5.5-flash-preview:free",
-				"name": "ERNIE-5.5-Flash-Preview (free)",
+				"id": "amazon/ergo-1.0",
+				"name": "Ergo 1.0",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "baidu/ernie-5.5-flash-preview",
+				"name": "ERNIE-5.5-Flash-Preview",
 				"contextWindow": 1024000,
 				"vision": false,
 				"pdf": false,
-				"efforts": ["high"]
+				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
 				"id": "baidu/ernie-light-dt-1.0-intl",
@@ -927,8 +970,8 @@
 				"efforts": ["none", "low", "high"]
 			},
 			{
-				"id": "recursive/flint-v1.0:free",
-				"name": "Flint (free)",
+				"id": "recursive/flint-v1.1:free",
+				"name": "Flint 1.1 (free)",
 				"contextWindow": 262144,
 				"vision": false,
 				"pdf": false
@@ -959,8 +1002,8 @@
 				"efforts": ["high", "xhigh"]
 			},
 			{
-				"id": "google/gemini-2.5-pro-preview",
-				"name": "Gemini 2.5 Pro Preview 06-05",
+				"id": "google/gemini-2.5-flash-lite",
+				"name": "Gemini 2.5 Flash-Lite",
 				"contextWindow": 1048576
 			},
 			{
@@ -972,12 +1015,6 @@
 			{
 				"id": "google/gemini-3.1-flash-lite",
 				"name": "Gemini 3.1 Flash Lite",
-				"contextWindow": 1048576,
-				"efforts": ["none", "minimal", "low", "medium", "high"]
-			},
-			{
-				"id": "google/gemini-3.1-flash-lite-preview",
-				"name": "Gemini 3.1 Flash Lite Preview",
 				"contextWindow": 1048576,
 				"efforts": ["none", "minimal", "low", "medium", "high"]
 			},
@@ -1004,18 +1041,6 @@
 				"name": "Gemini 3.5 Flash Lite",
 				"contextWindow": 1048576,
 				"efforts": ["minimal", "low", "medium", "high"]
-			},
-			{
-				"id": "google/gemini-3.6-flash",
-				"name": "Gemini 3.6 Flash",
-				"contextWindow": 1048576,
-				"efforts": ["minimal", "low", "medium", "high"]
-			},
-			{
-				"id": "google/gemini-3.7-flash",
-				"name": "Gemini 3.7 Flash",
-				"contextWindow": 1048576,
-				"efforts": ["low", "medium", "high"]
 			},
 			{
 				"id": "google/gemini-3.8-flash",
@@ -1048,8 +1073,32 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "~google/gemini-carbon-latest",
+				"name": "Gemini Carbon Latest",
+				"contextWindow": 1048576,
+				"efforts": ["low", "medium", "high"]
+			},
+			{
 				"id": "~google/gemini-flash-latest",
 				"name": "Gemini Flash Latest",
+				"contextWindow": 1048576,
+				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "google/gemini-helium",
+				"name": "Gemini Helium",
+				"contextWindow": 1048576,
+				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "~google/gemini-helium-latest",
+				"name": "Gemini Helium Latest",
+				"contextWindow": 1048576,
+				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "~google/gemini-neon-latest",
+				"name": "Gemini Neon Latest",
 				"contextWindow": 1048576,
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
@@ -1078,6 +1127,12 @@
 				"pdf": false
 			},
 			{
+				"id": "google/gemma-4-26b-a4b-it:tee",
+				"name": "Gemma 4 26B A4B  (TEE)",
+				"contextWindow": 262144,
+				"pdf": false
+			},
+			{
 				"id": "google/gemma-4-26b-a4b-it",
 				"name": "Gemma 4 26B A4B IT",
 				"contextWindow": 262144,
@@ -1086,6 +1141,12 @@
 			{
 				"id": "google/gemma-4-31b-it:free",
 				"name": "Gemma 4 31B (free)",
+				"contextWindow": 262144,
+				"pdf": false
+			},
+			{
+				"id": "google/gemma-4-31b-it:tee",
+				"name": "Gemma 4 31B (TEE)",
 				"contextWindow": 262144,
 				"pdf": false
 			},
@@ -1102,8 +1163,23 @@
 				"pdf": false
 			},
 			{
-				"id": "z-ai/glm-5.3-flashx",
-				"name": "GLM 5.3 FlashX",
+				"id": "z-ai/glm-5.1:tee",
+				"name": "GLM 5.1 (TEE)",
+				"contextWindow": 202752,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "z-ai/glm-5.3:free",
+				"name": "GLM 5.3 (free)",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "z-ai/glm-5.3-flash:tee",
+				"name": "GLM 5.3 Flash (TEE)",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
@@ -1124,10 +1200,16 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "~z-ai/glm-flash-latest:tee",
+				"name": "GLM Flash Latest (TEE)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "~z-ai/glm-latest",
 				"name": "GLM Latest",
 				"contextWindow": 1048576,
-				"vision": false,
 				"pdf": false,
 				"efforts": ["low", "high"]
 			},
@@ -1139,15 +1221,9 @@
 				"pdf": false
 			},
 			{
-				"id": "z-ai/glm-4.5v",
-				"name": "GLM-4.5V",
-				"contextWindow": 65536,
-				"pdf": false
-			},
-			{
 				"id": "z-ai/glm-4.6",
 				"name": "GLM-4.6",
-				"contextWindow": 204800,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
@@ -1160,7 +1236,7 @@
 			{
 				"id": "z-ai/glm-4.7",
 				"name": "GLM-4.7",
-				"contextWindow": 204800,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
@@ -1175,13 +1251,6 @@
 				"id": "z-ai/glm-5",
 				"name": "GLM-5",
 				"contextWindow": 204800,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "z-ai/glm-5-turbo",
-				"name": "GLM-5-Turbo",
-				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
@@ -1216,8 +1285,22 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "z-ai/glm-5.3-flashx",
+				"name": "GLM-5.3-FlashX",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "z-ai/glm-5.3-flashx-legal",
 				"name": "GLM-5.3-FlashX-Legal",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "z-ai/glm-5.4",
+				"name": "GLM-5.4",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
@@ -1288,34 +1371,8 @@
 				"efforts": ["none", "low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "openai/gpt-3.5-turbo-0613",
-				"name": "GPT-3.5 Turbo (older v0613)",
-				"contextWindow": 4095,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "openai/gpt-3.5-turbo-16k",
-				"name": "GPT-3.5 Turbo 16k",
-				"contextWindow": 16385,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "openai/gpt-4",
-				"name": "GPT-4",
-				"contextWindow": 8191,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "openai/gpt-4.1",
 				"name": "GPT-4.1",
-				"contextWindow": 1047576
-			},
-			{
-				"id": "openai/gpt-4.1-mini",
-				"name": "GPT-4.1 mini",
 				"contextWindow": 1047576
 			},
 			{
@@ -1326,11 +1383,6 @@
 			{
 				"id": "openai/gpt-4o",
 				"name": "GPT-4o",
-				"contextWindow": 128000
-			},
-			{
-				"id": "openai/gpt-4o-2024-05-13",
-				"name": "GPT-4o (2024-05-13)",
 				"contextWindow": 128000
 			},
 			{
@@ -1354,28 +1406,10 @@
 				"contextWindow": 128000
 			},
 			{
-				"id": "openai/gpt-5",
-				"name": "GPT-5",
-				"contextWindow": 272000,
-				"efforts": ["minimal", "low", "medium", "high"]
-			},
-			{
 				"id": "openai/gpt-5-mini",
 				"name": "GPT-5 Mini",
 				"contextWindow": 272000,
 				"efforts": ["minimal", "low", "medium", "high"]
-			},
-			{
-				"id": "openai/gpt-5-nano",
-				"name": "GPT-5 Nano",
-				"contextWindow": 272000,
-				"efforts": ["minimal", "low", "medium", "high"]
-			},
-			{
-				"id": "openai/gpt-5-pro",
-				"name": "GPT-5 Pro",
-				"contextWindow": 272000,
-				"efforts": ["high"]
 			},
 			{
 				"id": "openai/gpt-5.1",
@@ -1586,18 +1620,10 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "openai/gpt-audio",
-				"name": "GPT-Audio",
-				"contextWindow": 128000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "openai/gpt-audio-mini",
-				"name": "GPT-Audio Mini",
-				"contextWindow": 128000,
-				"vision": false,
-				"pdf": false
+				"id": "openai/gpt-6.3-astra",
+				"name": "GPT-6.3 Astra",
+				"contextWindow": 922000,
+				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "ibm-granite/granite-4.2-8b",
@@ -1643,14 +1669,6 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "tencent/hy3",
-				"name": "Hy3",
-				"contextWindow": 192000,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "high"]
-			},
-			{
 				"id": "tencent/hy4",
 				"name": "Hy4",
 				"contextWindow": 983040,
@@ -1662,14 +1680,6 @@
 				"name": "Hy4 flash",
 				"contextWindow": 983040,
 				"pdf": false
-			},
-			{
-				"id": "tencent/hy4-preview",
-				"name": "Hy4 preview",
-				"contextWindow": 983040,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "thinkingmachines/inkling",
@@ -1686,6 +1696,13 @@
 				"efforts": ["none", "minimal", "low", "medium", "high"]
 			},
 			{
+				"id": "thinkingmachines/inkling-2-mini:tee",
+				"name": "Inkling 2 Mini (TEE)",
+				"contextWindow": 262144,
+				"pdf": false,
+				"efforts": ["none", "minimal", "low", "medium", "high"]
+			},
+			{
 				"id": "thinkingmachines/inkling-2-small",
 				"name": "Inkling 2 Small",
 				"contextWindow": 1048576,
@@ -1693,11 +1710,20 @@
 				"efforts": ["minimal", "low", "medium", "high"]
 			},
 			{
-				"id": "thinkingmachines/inkling-small",
-				"name": "Inkling Small",
-				"contextWindow": 524288,
+				"id": "prime-intellect/intellect-4",
+				"name": "INTELLECT-4",
+				"contextWindow": 1048576,
+				"vision": false,
 				"pdf": false,
-				"efforts": ["none", "minimal", "low", "medium", "high"]
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "prime-intellect/intellect-4:free",
+				"name": "INTELLECT-4 (free)",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "moonshotai/kimi-k2.5",
@@ -1725,6 +1751,13 @@
 				"efforts": ["none", "low", "high"]
 			},
 			{
+				"id": "moonshotai/kimi-k3:tee",
+				"name": "Kimi K3 (TEE)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
 				"id": "moonshotai/kimi-k3.1-pro",
 				"name": "Kimi K3.1 Pro",
 				"contextWindow": 1048576,
@@ -1734,6 +1767,20 @@
 			{
 				"id": "~moonshotai/kimi-latest",
 				"name": "Kimi Latest",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "~moonshotai/kimi-latest:tee",
+				"name": "Kimi Latest (TEE)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "~moonshotai/kimi-pro-latest",
+				"name": "Kimi Pro Latest",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "high"]
@@ -1767,19 +1814,6 @@
 				"pdf": false
 			},
 			{
-				"id": "inclusionai/ling-3.0-flash-vl",
-				"name": "Ling 3.0 Flash VL",
-				"contextWindow": 131072,
-				"pdf": false
-			},
-			{
-				"id": "inclusionai/ling-3.0-tiny",
-				"name": "Ling 3.0 Tiny",
-				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "inclusionai/ling-3.1-flash",
 				"name": "Ling 3.1 Flash",
 				"contextWindow": 1048576,
@@ -1787,9 +1821,15 @@
 				"pdf": false
 			},
 			{
-				"id": "inclusionai/ling-3.2-flash:free",
-				"name": "Ling 3.2 Flash (free)",
-				"contextWindow": 1048576,
+				"id": "inclusionai/ling-3.2-air",
+				"name": "Ling 3.2 Air",
+				"contextWindow": 262144,
+				"pdf": false
+			},
+			{
+				"id": "inclusionai/ling-3.2-flash",
+				"name": "Ling 3.2 Flash",
+				"contextWindow": 262144,
 				"pdf": false
 			},
 			{
@@ -1884,6 +1924,13 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "minimax/minimax-m4",
+				"name": "MiniMax-M4",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "mistralai/ministral-14b-2512",
 				"name": "Ministral 3 14B 2512",
 				"contextWindow": 262144,
@@ -1902,16 +1949,18 @@
 				"pdf": false
 			},
 			{
-				"id": "mistralai/mistral-large",
-				"name": "Mistral Large",
-				"contextWindow": 128000,
-				"vision": false
+				"id": "mistralai/mistral-5-flash",
+				"name": "Mistral 5 Flash",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
-				"id": "mistralai/mistral-large-2407",
-				"name": "Mistral Large 2407",
-				"contextWindow": 131072,
-				"vision": false
+				"id": "mistralai/mistral-5-nano",
+				"name": "Mistral 5 Nano",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "mistralai/mistral-large-2512",
@@ -1947,7 +1996,7 @@
 			{
 				"id": "mistralai/mistral-small-3.2-24b-instruct",
 				"name": "Mistral Small 3.2 24B",
-				"contextWindow": 256000,
+				"contextWindow": 131072,
 				"pdf": false
 			},
 			{
@@ -1956,12 +2005,6 @@
 				"contextWindow": 262144,
 				"pdf": false,
 				"efforts": ["none", "high"]
-			},
-			{
-				"id": "mistralai/mixtral-8x22b-instruct",
-				"name": "Mixtral 8x22B Instruct",
-				"contextWindow": 65536,
-				"vision": false
 			},
 			{
 				"id": "motif-technologies/motif-3",
@@ -1975,6 +2018,19 @@
 				"name": "Muse Ember",
 				"contextWindow": 1048576,
 				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "meta/muse-ember-1.1",
+				"name": "Muse Ember 1.1",
+				"contextWindow": 1048576,
+				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "meta/muse-glimmer-1.5",
+				"name": "Muse Glimmer 1.5",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "meta/muse-glimmer-30b",
@@ -1996,20 +2052,8 @@
 				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "meta/muse-spark-1.2-contributor",
-				"name": "Muse Spark 1.2 Contributor",
-				"contextWindow": 1048576,
-				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
-			},
-			{
 				"id": "meta/muse-spark-1.3",
 				"name": "Muse Spark 1.3",
-				"contextWindow": 1048576,
-				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "meta/muse-spark-1.3-contributor",
-				"name": "Muse Spark 1.3 Contributor",
 				"contextWindow": 1048576,
 				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
 			},
@@ -2029,6 +2073,13 @@
 				"id": "google/gemini-nano-banana-2.1",
 				"name": "Nano Banana 2.1",
 				"contextWindow": 65536,
+				"pdf": false,
+				"efforts": ["none", "minimal", "high"]
+			},
+			{
+				"id": "google/gemini-nano-banana-3",
+				"name": "Nano Banana 3",
+				"contextWindow": 131072,
 				"pdf": false,
 				"efforts": ["none", "minimal", "high"]
 			},
@@ -2085,7 +2136,7 @@
 			{
 				"id": "nvidia/nemotron-3.5-lightning",
 				"name": "Nemotron 3.5 Lightning 30B A3B",
-				"contextWindow": 1048576,
+				"contextWindow": 262144,
 				"vision": false,
 				"pdf": false
 			},
@@ -2102,18 +2153,10 @@
 				"pdf": false
 			},
 			{
-				"id": "nex-agi/nex-n2.5-pro",
-				"name": "Nex-N2.5-Pro",
+				"id": "nex-agi/nex-ic",
+				"name": "Nex-IC",
 				"contextWindow": 262144,
-				"pdf": false,
-				"efforts": ["none", "medium", "high"]
-			},
-			{
-				"id": "nex-agi/nex-n2.6",
-				"name": "Nex-N2.6",
-				"contextWindow": 262144,
-				"pdf": false,
-				"efforts": ["medium", "high"]
+				"pdf": false
 			},
 			{
 				"id": "amazon/nova-2-lite-v1",
@@ -2140,49 +2183,8 @@
 				"pdf": false
 			},
 			{
-				"id": "openai/o3",
-				"name": "o3",
-				"contextWindow": 200000
-			},
-			{
-				"id": "openai/o3-pro",
-				"name": "o3-pro",
-				"contextWindow": 200000
-			},
-			{
-				"id": "unbiased/pareto-26.10",
-				"name": "Pareto 26.10",
-				"contextWindow": 1048576,
-				"pdf": false
-			},
-			{
-				"id": "unbiased/pareto-26.10-preview",
-				"name": "Pareto 26.10 Preview",
-				"contextWindow": 1048576,
-				"pdf": false
-			},
-			{
-				"id": "unbiased/pareto-26.9",
-				"name": "Pareto 26.9",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "~unbiased/pareto-latest",
-				"name": "Pareto Latest",
-				"contextWindow": 1048576,
-				"pdf": false
-			},
-			{
 				"id": "particle-ai/particle-1",
 				"name": "Particle-1",
-				"contextWindow": 1048576,
-				"pdf": false,
-				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "particle-ai/particle-1:free",
-				"name": "Particle-1 (free)",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
@@ -2226,13 +2228,6 @@
 				"id": "qwen/qwen3-235b-a22b-2507",
 				"name": "Qwen3 235B A22B Instruct 2507",
 				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "qwen/qwen3-235b-a22b-thinking-2507",
-				"name": "Qwen3 235B-A22B Thinking 2507",
-				"contextWindow": 128000,
 				"vision": false,
 				"pdf": false
 			},
@@ -2335,6 +2330,12 @@
 				"pdf": false
 			},
 			{
+				"id": "qwen/qwen3.5-9b",
+				"name": "Qwen3.5 9B",
+				"contextWindow": 262144,
+				"pdf": false
+			},
+			{
 				"id": "qwen/qwen3.5-plus-02-15",
 				"name": "Qwen3.5 Plus 2026-02-15",
 				"contextWindow": 1000000,
@@ -2347,6 +2348,12 @@
 				"pdf": false
 			},
 			{
+				"id": "qwen/qwen3.5-27b:tee",
+				"name": "Qwen3.5-27B (TEE)",
+				"contextWindow": 262144,
+				"pdf": false
+			},
+			{
 				"id": "qwen/qwen3.5-flash-02-23",
 				"name": "Qwen3.5-Flash",
 				"contextWindow": 1000000,
@@ -2355,6 +2362,12 @@
 			{
 				"id": "qwen/qwen3.6-27b",
 				"name": "Qwen3.6 27B",
+				"contextWindow": 262144,
+				"pdf": false
+			},
+			{
+				"id": "qwen/qwen3.6-27b:tee",
+				"name": "Qwen3.6 27B (TEE)",
 				"contextWindow": 262144,
 				"pdf": false
 			},
@@ -2398,7 +2411,7 @@
 			{
 				"id": "qwen/qwen3.8-2.4t-a95b",
 				"name": "Qwen3.8 2.4T A95B",
-				"contextWindow": 1048576,
+				"contextWindow": 1000000,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["low", "medium", "xhigh"]
@@ -2407,6 +2420,13 @@
 				"id": "qwen/qwen3.8-27b",
 				"name": "Qwen3.8 27B",
 				"contextWindow": 1024000,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "xhigh"]
+			},
+			{
+				"id": "qwen/qwen3.8-27b:tee",
+				"name": "Qwen3.8 27B (TEE)",
+				"contextWindow": 262144,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "xhigh"]
 			},
@@ -2430,6 +2450,20 @@
 				"pdf": false
 			},
 			{
+				"id": "qwen/qwen4-35b-a3b:tee",
+				"name": "Qwen4 35B A3B (TEE)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high", "xhigh"]
+			},
+			{
+				"id": "qwen/qwen4-35b-a3b",
+				"name": "Qwen4 35B-A3B",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high", "xhigh"]
+			},
+			{
 				"id": "qwen/qwen4-max",
 				"name": "Qwen4 Max",
 				"contextWindow": 1000000,
@@ -2450,19 +2484,6 @@
 				"pdf": false
 			},
 			{
-				"id": "ricursiveai/ripple-65b-preview",
-				"name": "Ripple 65B Preview",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "mistralai/mistral-saba",
-				"name": "Saba",
-				"contextWindow": 32768,
-				"vision": false
-			},
-			{
 				"id": "sakana/sakana-namazu",
 				"name": "Sakana Namazu",
 				"contextWindow": 262144,
@@ -2471,14 +2492,14 @@
 			{
 				"id": "bytedance-seed/seed-2.0-lite",
 				"name": "Seed 2.0 Lite",
-				"contextWindow": 262144,
+				"contextWindow": 229376,
 				"pdf": false,
 				"efforts": ["none", "minimal", "low", "medium", "high"]
 			},
 			{
 				"id": "bytedance-seed/seed-2.0-mini",
 				"name": "Seed 2.0 Mini",
-				"contextWindow": 262144,
+				"contextWindow": 229376,
 				"pdf": false,
 				"efforts": ["none", "minimal", "low", "medium", "high"]
 			},
@@ -2489,16 +2510,8 @@
 				"pdf": false
 			},
 			{
-				"id": "upstage/solar-mini4",
-				"name": "Solar Mini 4",
-				"contextWindow": 524288,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
-			},
-			{
 				"id": "upstage/solar-mini-4-5",
-				"name": "Solar Mini 4.5 (Preview)",
+				"name": "Solar Mini 4.5",
 				"contextWindow": 524288,
 				"vision": false,
 				"pdf": false,
@@ -2528,11 +2541,11 @@
 				"efforts": ["low", "medium", "high"]
 			},
 			{
-				"id": "stepfun/step-5-preview",
-				"name": "Step 5 Preview",
+				"id": "stepfun/step-5",
+				"name": "Step 5",
 				"contextWindow": 1000000,
 				"pdf": false,
-				"efforts": ["low", "medium", "high"]
+				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "prism-ml/ternary-bonsai-2-27b",
@@ -2545,6 +2558,20 @@
 				"id": "prism-ml/ternary-bonsai-2-9b",
 				"name": "Ternary Bonsai 2 9B",
 				"contextWindow": 262144,
+				"pdf": false
+			},
+			{
+				"id": "scaledown/toolcall:free",
+				"name": "Toolcall (free)",
+				"contextWindow": 1000000,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "scaledown/toolcall-fast:free",
+				"name": "Toolcall Fast (free)",
+				"contextWindow": 100000,
+				"vision": false,
 				"pdf": false
 			},
 			{
@@ -2611,6 +2638,13 @@
 				"efforts": ["low", "medium", "high"]
 			},
 			{
+				"id": "inkling-2-small",
+				"name": "Inkling 2 Small",
+				"contextWindow": 262144,
+				"pdf": false,
+				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "qwen-3.8-27b",
 				"name": "Qwen3.8 27B",
 				"contextWindow": 131072,
@@ -2626,22 +2660,6 @@
 		"kind": "key",
 		"doc": "https://docs.together.ai/docs/serverless-models",
 		"models": [
-			{
-				"id": "reflection/Beam-1.0-501B-A23B",
-				"name": "Beam 1.0 501B A23B",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "deepseek-ai/DeepSeek-V4-Pro-0813",
-				"name": "DeepSeek V4 Pro 0813",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["high"]
-			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash",
 				"name": "DeepSeek V4.1 Flash",
@@ -2659,6 +2677,34 @@
 			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
 				"name": "DeepSeek V4.1 Flash 1017 Fast",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1017-spot",
+				"name": "DeepSeek V4.1 Flash 1017 Spot",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214-fast",
+				"name": "DeepSeek V4.1 Flash 1214 Fast",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
+				"name": "DeepSeek V4.1 Flash 1214 Spot",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "high"]
@@ -2692,14 +2738,6 @@
 				"contextWindow": 1048575,
 				"pdf": false,
 				"efforts": ["low", "high"]
-			},
-			{
-				"id": "openai/gpt-oss-120b",
-				"name": "GPT OSS 120B",
-				"contextWindow": 131072,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["low", "medium", "high"]
 			},
 			{
 				"id": "tencent/Hy4",
@@ -2763,39 +2801,6 @@
 				"pdf": false
 			},
 			{
-				"id": "Qwen/Qwen3.6-Plus",
-				"name": "Qwen3.6 Plus",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "Qwen/Qwen3.7-Max",
-				"name": "Qwen3.7 Max",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "Qwen/Qwen3.7-Plus",
-				"name": "Qwen3.7 Plus",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "Qwen/Qwen3.8-Flash",
-				"name": "Qwen3.8 Flash",
-				"contextWindow": 1000000,
-				"pdf": false,
-				"efforts": ["low", "medium", "xhigh"]
-			},
-			{
-				"id": "Qwen/Qwen4-Max",
-				"name": "Qwen4 Max",
-				"contextWindow": 1000000
-			},
-			{
 				"id": "ricursive-ai/Ripple-65B-Preview",
 				"name": "Ripple 65B Preview",
 				"contextWindow": 131072,
@@ -2803,10 +2808,11 @@
 				"pdf": false
 			},
 			{
-				"id": "Prism-ML/Ternary-Bonsai-27B",
-				"name": "Ternary Bonsai 27B",
-				"contextWindow": 262144,
-				"pdf": false
+				"id": "stepfun-ai/Step-5",
+				"name": "Step 5",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
 			}
 		]
 	},
@@ -2863,6 +2869,13 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1017-flex-spot",
+				"name": "DeepSeek V4.1 Flash 1017 Flex Spot",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1017-spot",
 				"name": "DeepSeek V4.1 Flash 1017 Spot",
 				"contextWindow": 1000000,
@@ -2870,9 +2883,68 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1017-us-spot",
+				"name": "DeepSeek V4.1 Flash 1017 Spot (US)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"],
+				"api": "https://us.api.fireworks.ai/inference/v1"
+			},
+			{
 				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast",
 				"name": "DeepSeek V4.1 Flash 1017 Ultra-fast",
 				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-us",
+				"name": "DeepSeek V4.1 Flash 1214 (US)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"],
+				"api": "https://us.api.fireworks.ai/inference/v1"
+			},
+			{
+				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex",
+				"name": "DeepSeek V4.1 Flash 1214 Flex",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-flex-spot",
+				"name": "DeepSeek V4.1 Flash 1214 Flex Spot",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-spot",
+				"name": "DeepSeek V4.1 Flash 1214 Spot",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-us-spot",
+				"name": "DeepSeek V4.1 Flash 1214 Spot (US)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"],
+				"api": "https://us.api.fireworks.ai/inference/v1"
+			},
+			{
+				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
+				"name": "DeepSeek V4.1 Flash 1214 Ultra-fast",
+				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
 			},
@@ -2884,8 +2956,23 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "accounts/fireworks/routers/deepseek-v4p1-flash-us-spot",
+				"name": "DeepSeek V4.1 Flash Spot (US)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"],
+				"api": "https://us.api.fireworks.ai/inference/v1"
+			},
+			{
 				"id": "accounts/fireworks/models/ember-1",
 				"name": "Ember-1",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/ember-1-spot",
+				"name": "Ember-1 Spot",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "medium", "high"]
@@ -2931,12 +3018,81 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "accounts/fireworks/routers/glm-5p3-flash-us",
+				"name": "GLM 5.3 Flash (US)",
+				"contextWindow": 1048573,
+				"pdf": false,
+				"efforts": ["low", "high"],
+				"api": "https://us.api.fireworks.ai/inference/v1"
+			},
+			{
+				"id": "accounts/fireworks/routers/glm-5p3-flash-flex",
+				"name": "GLM 5.3 Flash Flex",
+				"contextWindow": 1048573,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/glm-5p3-flash-flex-spot",
+				"name": "GLM 5.3 Flash Flex Spot",
+				"contextWindow": 1048573,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/glm-5p3-flash-spot",
+				"name": "GLM 5.3 Flash Spot",
+				"contextWindow": 1048573,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/glm-5p3-flash-us-spot",
+				"name": "GLM 5.3 Flash Spot (US)",
+				"contextWindow": 1048573,
+				"pdf": false,
+				"efforts": ["low", "high"],
+				"api": "https://us.api.fireworks.ai/inference/v1"
+			},
+			{
+				"id": "accounts/fireworks/routers/glm-5p3-flash-ultrafast",
+				"name": "GLM 5.3 Flash Ultra-fast",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/glm-5p3-flex",
+				"name": "GLM 5.3 Flex",
+				"contextWindow": 1048573,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/glm-5p3-flex-spot",
+				"name": "GLM 5.3 Flex Spot",
+				"contextWindow": 1048573,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "accounts/fireworks/routers/glm-5p3-spot",
 				"name": "GLM 5.3 Spot",
 				"contextWindow": 1048573,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/glm-5p3-us-spot",
+				"name": "GLM 5.3 Spot (US)",
+				"contextWindow": 1048573,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "high"],
+				"api": "https://us.api.fireworks.ai/inference/v1"
 			},
 			{
 				"id": "accounts/fireworks/routers/glm-flash-latest",
@@ -2959,6 +3115,34 @@
 				"contextWindow": 524288,
 				"pdf": false,
 				"efforts": ["none", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/hy4-flash-spot",
+				"name": "Hy4 flash Spot",
+				"contextWindow": 524288,
+				"pdf": false,
+				"efforts": ["none", "high"]
+			},
+			{
+				"id": "accounts/fireworks/models/inkling-2-mini",
+				"name": "Inkling 2 Mini",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "accounts/fireworks/routers/inkling-2-mini-spot",
+				"name": "Inkling 2 Mini Spot",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "accounts/fireworks/models/inkling-2-small",
+				"name": "Inkling 2 Small",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "accounts/fireworks/routers/kimi-fast-latest",
@@ -2990,6 +3174,21 @@
 				"efforts": ["low", "medium", "high"]
 			},
 			{
+				"id": "accounts/fireworks/routers/kimi-k3-spot",
+				"name": "Kimi K3 Spot",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/kimi-k3-us-spot",
+				"name": "Kimi K3 Spot (US)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high"],
+				"api": "https://us.api.fireworks.ai/inference/v1"
+			},
+			{
 				"id": "accounts/fireworks/models/kimi-k3p1-pro",
 				"name": "Kimi K3.1 Pro",
 				"contextWindow": 1048576,
@@ -3003,6 +3202,28 @@
 				"pdf": false,
 				"efforts": ["low", "medium", "high"],
 				"api": "https://us.api.fireworks.ai/inference/v1"
+			},
+			{
+				"id": "accounts/fireworks/routers/kimi-k3p1-pro-spot",
+				"name": "Kimi K3.1 Pro Spot",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/kimi-k3p1-pro-us-spot",
+				"name": "Kimi K3.1 Pro Spot (US)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high"],
+				"api": "https://us.api.fireworks.ai/inference/v1"
+			},
+			{
+				"id": "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+				"name": "Kimi K3.1 Pro Ultra-fast",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high"]
 			},
 			{
 				"id": "accounts/fireworks/routers/kimi-latest",
@@ -3035,11 +3256,62 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "accounts/fireworks/routers/minimax-m3p1-flash-spot",
+				"name": "MiniMax-M3.1-Flash Spot",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "accounts/fireworks/models/minimax-m4",
+				"name": "MiniMax-M4",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "accounts/fireworks/models/muse-spark-open",
 				"name": "Muse Spark Open",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "accounts/fireworks/routers/muse-spark-open-spot",
+				"name": "Muse Spark Open Spot",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "accounts/fireworks/models/nemotron-3-ultra-nvfp4",
+				"name": "Nemotron 3 Ultra 550B A55B",
+				"contextWindow": 262144,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["none", "medium", "high"]
+			},
+			{
+				"id": "accounts/fireworks/routers/nemotron-3-ultra-nvfp4-spot",
+				"name": "Nemotron 3 Ultra 550B A55B Spot",
+				"contextWindow": 262144,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["none", "medium", "high"]
+			},
+			{
+				"id": "accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b",
+				"name": "Nemotron 3.5 Lightning 30B A3B",
+				"contextWindow": 262144,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "accounts/fireworks/routers/nemotron-lightning-3p5-30b-a3b-spot",
+				"name": "Nemotron 3.5 Lightning 30B A3B Spot",
+				"contextWindow": 262144,
+				"vision": false,
+				"pdf": false
 			},
 			{
 				"id": "accounts/fireworks/routers/qwen-max-latest",
@@ -3071,8 +3343,22 @@
 				"efforts": ["none", "low", "high", "xhigh"]
 			},
 			{
-				"id": "accounts/fireworks/models/ultramarine-1-flash-us",
+				"id": "accounts/fireworks/routers/qwen4-max-spot",
+				"name": "Qwen4 Max Spot",
+				"contextWindow": 262144,
+				"pdf": false,
+				"efforts": ["none", "low", "high", "xhigh"]
+			},
+			{
+				"id": "accounts/fireworks/models/ultramarine-1-flash",
 				"name": "Ultramarine 1 Flash",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "accounts/fireworks/models/ultramarine-1-flash-us",
+				"name": "Ultramarine 1 Flash (legacy -us ID)",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
@@ -3091,6 +3377,13 @@
 				"name": "Claude Fable 5",
 				"contextWindow": 1000000,
 				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "RadixArk/DaisyRose-27B",
+				"name": "DaisyRose-27B",
+				"contextWindow": 262144,
+				"pdf": false,
+				"efforts": ["low", "medium", "xhigh"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4-Flash",
@@ -3141,6 +3434,13 @@
 			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
 				"name": "DeepSeek V4.1 Flash 1017",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "high"]
@@ -3198,6 +3498,12 @@
 				"pdf": false
 			},
 			{
+				"id": "google/gemma-4-31B-it-Ultra",
+				"name": "Gemma 4 31B IT",
+				"contextWindow": 131072,
+				"pdf": false
+			},
+			{
 				"id": "google/gemma-4-31B-it",
 				"name": "Gemma 4 31B IT",
 				"contextWindow": 262144,
@@ -3207,12 +3513,6 @@
 				"id": "google/gemma-4-31B-it-turbo",
 				"name": "Gemma 4 31B IT",
 				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "google/gemma-4-31B-it-Ultra",
-				"name": "Gemma 4 31B IT",
-				"contextWindow": 131072,
 				"pdf": false
 			},
 			{
@@ -3276,14 +3576,6 @@
 				"efforts": ["low", "medium", "high"]
 			},
 			{
-				"id": "ibm-granite/granite-4.2-8b",
-				"name": "Granite 4.2 8B",
-				"contextWindow": 131072,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "high"]
-			},
-			{
 				"id": "tencent/Hy4",
 				"name": "Hy4",
 				"contextWindow": 983040,
@@ -3315,7 +3607,8 @@
 				"id": "thinkingmachines/Inkling-Small",
 				"name": "Inkling Small",
 				"contextWindow": 524288,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["none", "minimal", "low", "medium", "high"]
 			},
 			{
 				"id": "moonshotai/Kimi-K2.6",
@@ -3328,25 +3621,24 @@
 				"name": "Kimi K3",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["low", "high"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "moonshotai/Kimi-K3.1-Pro",
 				"name": "Kimi K3.1 Pro",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["low", "high"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
-				"id": "inclusionAI/Ling-3.0-flash",
-				"name": "Ling 3.0 Flash",
-				"contextWindow": 131072,
-				"vision": false,
+				"id": "inclusionAI/Ling-3.2-flash",
+				"name": "Ling 3.2 Flash",
+				"contextWindow": 262144,
 				"pdf": false
 			},
 			{
-				"id": "inclusionAI/Ling-3.0-flash-VL",
-				"name": "Ling 3.0 Flash VL",
+				"id": "inclusionAI/LingSante-3.1-air-VL",
+				"name": "LingSante 3.1 Air VL",
 				"contextWindow": 131072,
 				"pdf": false
 			},
@@ -3402,6 +3694,13 @@
 				"pdf": false
 			},
 			{
+				"id": "meta-models/Muse-Glimmer-1.5-30B",
+				"name": "Muse Glimmer 1.5",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "meta-models/Muse-Glimmer-30B",
 				"name": "Muse Glimmer 30B",
 				"contextWindow": 131072,
@@ -3432,6 +3731,13 @@
 				"pdf": false
 			},
 			{
+				"id": "nvidia/NVIDIA-Nemotron-3.5-Super-VL",
+				"name": "Nemotron 3.5 Super VL 120B A12B",
+				"contextWindow": 262144,
+				"pdf": false,
+				"efforts": ["none", "medium", "high"]
+			},
+			{
 				"id": "Qwen/Qwen3.5-35B-A3B",
 				"name": "Qwen 3.5 35B A3B",
 				"contextWindow": 262144,
@@ -3441,6 +3747,20 @@
 				"id": "Qwen/Qwen3.5-397B-A17B",
 				"name": "Qwen 3.5 397B A17B",
 				"contextWindow": 262144,
+				"pdf": false
+			},
+			{
+				"id": "Qwen/Qwen2.5-72B-Instruct",
+				"name": "Qwen2.5 72B Instruct",
+				"contextWindow": 32768,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "Qwen/Qwen3-14B",
+				"name": "Qwen3 14B",
+				"contextWindow": 40960,
+				"vision": false,
 				"pdf": false
 			},
 			{
@@ -3540,18 +3860,18 @@
 				"contextWindow": 256000
 			},
 			{
+				"id": "Qwen/Qwen4-35B-A3B",
+				"name": "Qwen4 35B-A3B",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high", "xhigh"]
+			},
+			{
 				"id": "Qwen/Qwen4-Max",
 				"name": "Qwen4 Max",
 				"contextWindow": 1000000,
 				"pdf": false,
 				"efforts": ["none", "low", "high", "xhigh"]
-			},
-			{
-				"id": "ByteDance/Seed-1.8",
-				"name": "Seed 1.8",
-				"contextWindow": 256000,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
 				"id": "ByteDance/Seed-2.0-code",
@@ -3561,15 +3881,9 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "ByteDance/Seed-2.0-mini",
-				"name": "Seed 2.0 Mini",
-				"contextWindow": 256000,
-				"pdf": false
-			},
-			{
 				"id": "ByteDance/Seed-2.0-pro",
 				"name": "Seed 2.0 Pro",
-				"contextWindow": 256000,
+				"contextWindow": 229376,
 				"pdf": false
 			}
 		]
@@ -3672,26 +3986,8 @@
 		"npm": "@ai-sdk/openai-compatible",
 		"kind": "key",
 		"api": "https://api.moonshot.ai/v1",
-		"doc": "https://platform.moonshot.ai/docs/api/chat",
+		"doc": "https://platform.kimi.ai/docs/api/chat",
 		"models": [
-			{
-				"id": "kimi-k2.6",
-				"name": "Kimi K2.6",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "kimi-k2.7-code",
-				"name": "Kimi K2.7 Code",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "kimi-k2.7-code-highspeed",
-				"name": "Kimi K2.7 Code HighSpeed",
-				"contextWindow": 262144,
-				"pdf": false
-			},
 			{
 				"id": "kimi-k3",
 				"name": "Kimi K3",
@@ -3732,12 +4028,43 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "deepseek-v4.1-flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "glm-5.2",
 				"name": "GLM-5.2",
 				"contextWindow": 1000000,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["high"]
+			},
+			{
+				"id": "ZHIPU/GLM-5.2",
+				"name": "GLM-5.2",
+				"contextWindow": 1000000,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["high"]
+			},
+			{
+				"id": "glm-5.2-fast-preview",
+				"name": "GLM-5.2 Fast Preview",
+				"contextWindow": 1000000,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["high"]
+			},
+			{
+				"id": "ZHIPU/GLM-5.3",
+				"name": "GLM-5.3",
+				"contextWindow": 1000000,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "glm-5.3-prime",
@@ -3748,11 +4075,24 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "glm-5.4",
+				"name": "GLM-5.4",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "kimi-k3",
 				"name": "Kimi K3",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
+			},
+			{
+				"id": "kimi/kimi-k3",
+				"name": "Kimi K3",
+				"contextWindow": 1048576,
+				"pdf": false
 			},
 			{
 				"id": "kimi-k3.1-pro",
@@ -3769,67 +4109,45 @@
 				"efforts": ["low", "medium", "high"]
 			},
 			{
-				"id": "qwen-flash",
-				"name": "Qwen Flash",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "qwen-max",
-				"name": "Qwen Max",
-				"contextWindow": 32768,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "qwen-plus",
-				"name": "Qwen Plus",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "qwen3-coder-flash",
-				"name": "Qwen3 Coder Flash",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "qwen3-omni-flash",
-				"name": "Qwen3-Omni Flash",
-				"contextWindow": 65536,
-				"pdf": false
-			},
-			{
-				"id": "qwen3-vl-plus",
-				"name": "Qwen3-VL Plus",
+				"id": "mindlab/macaron-v1-tall",
+				"name": "Macaron V1 Tall",
 				"contextWindow": 262144,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "mindlab/macaron-v1.1-coding-venti",
+				"name": "Macaron V1.1 Coding Venti",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "mindlab/macaron-v1.1-venti",
+				"name": "Macaron V1.1 Venti",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "mindlab/macaron-v1.1-venti-pro",
+				"name": "Macaron V1.1 Venti Pro",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "qwen3.5-omni-flash",
+				"name": "Qwen3.5 Omni Flash",
+				"contextWindow": 196608,
 				"pdf": false
 			},
 			{
-				"id": "qwen3.5-122b-a10b",
-				"name": "Qwen3.5 122B-A10B",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "qwen3.5-27b",
-				"name": "Qwen3.5 27B",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "qwen3.5-35b-a3b",
-				"name": "Qwen3.5 35B-A3B",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "qwen3.5-flash",
-				"name": "Qwen3.5 Flash",
-				"contextWindow": 1000000,
+				"id": "qwen3.5-omni-plus",
+				"name": "Qwen3.5 Omni Plus",
+				"contextWindow": 196608,
 				"pdf": false
 			},
 			{
@@ -3896,6 +4214,13 @@
 				"efforts": ["none", "low", "medium", "xhigh"]
 			},
 			{
+				"id": "qwen4-35b-a3b",
+				"name": "Qwen4 35B-A3B",
+				"contextWindow": 991808,
+				"pdf": false,
+				"efforts": ["none", "low", "high", "xhigh"]
+			},
+			{
 				"id": "qwen4-max",
 				"name": "Qwen4 Max",
 				"contextWindow": 1000000,
@@ -3911,6 +4236,13 @@
 		"api": "https://api.z.ai/api/paas/v4",
 		"doc": "https://docs.z.ai/guides/overview/pricing",
 		"models": [
+			{
+				"id": "glm-4-32b-0414-128k",
+				"name": "GLM-4-32B-0414-128K",
+				"contextWindow": 128000,
+				"vision": false,
+				"pdf": false
+			},
 			{
 				"id": "glm-4.5",
 				"name": "GLM-4.5",
@@ -3941,61 +4273,61 @@
 			{
 				"id": "glm-4.6",
 				"name": "GLM-4.6",
-				"contextWindow": 204800,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
 			{
 				"id": "glm-4.6v",
 				"name": "GLM-4.6V",
-				"contextWindow": 128000,
+				"contextWindow": 131072,
 				"pdf": false
 			},
 			{
 				"id": "glm-4.6v-flash",
 				"name": "GLM-4.6V-Flash",
-				"contextWindow": 128000,
+				"contextWindow": 131072,
 				"pdf": false
 			},
 			{
 				"id": "glm-4.7",
 				"name": "GLM-4.7",
-				"contextWindow": 204800,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
 			{
 				"id": "glm-4.7-flash",
 				"name": "GLM-4.7-Flash",
-				"contextWindow": 200000,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
 			{
 				"id": "glm-4.7-flashx",
 				"name": "GLM-4.7-FlashX",
-				"contextWindow": 200000,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
 			{
 				"id": "glm-5",
 				"name": "GLM-5",
-				"contextWindow": 204800,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
 			{
 				"id": "glm-5-turbo",
 				"name": "GLM-5-Turbo",
-				"contextWindow": 200000,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
 			{
 				"id": "glm-5.1",
 				"name": "GLM-5.1",
-				"contextWindow": 200000,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			},
@@ -4034,9 +4366,15 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "glm-5.4",
+				"name": "GLM-5.4",
+				"contextWindow": 1000000,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "glm-5v-turbo",
 				"name": "GLM-5V-Turbo",
-				"contextWindow": 200000
+				"contextWindow": 202752
 			}
 		]
 	},
@@ -4049,6 +4387,13 @@
 		"doc": "https://platform.minimax.io/docs/guides/quickstart",
 		"models": [
 			{
+				"id": "DeepSeek-Flash",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "MiniMax-M3",
 				"name": "MiniMax-M3",
 				"contextWindow": 1000000,
@@ -4057,6 +4402,20 @@
 			{
 				"id": "MiniMax-M3.1-Flash",
 				"name": "MiniMax-M3.1-Flash",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "MiniMax-M4",
+				"name": "MiniMax-M4",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "MiniMax-M4-Highspeed",
+				"name": "MiniMax-M4-Highspeed",
 				"contextWindow": 1000000,
 				"pdf": false,
 				"efforts": ["low", "medium", "high", "xhigh"]
@@ -4080,24 +4439,53 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "CohereLabs/c4ai-command-a-03-2025",
+				"name": "Command A",
+				"contextWindow": 256000,
+				"vision": false,
+				"pdf": false
+			},
+			{
 				"id": "CohereLabs/command-a-plus-05-2026-bf16",
 				"name": "Command A Plus",
 				"contextWindow": 192000,
 				"pdf": false
 			},
 			{
-				"id": "deepseek-ai/DeepSeek-V3-0324",
-				"name": "DeepSeek V3 0324",
-				"contextWindow": 131072,
+				"id": "CohereLabs/c4ai-command-r-08-2024",
+				"name": "Command R",
+				"contextWindow": 128000,
 				"vision": false,
 				"pdf": false
+			},
+			{
+				"id": "CohereLabs/c4ai-command-r-plus-08-2024",
+				"name": "Command R+",
+				"contextWindow": 128000,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "CohereLabs/c4ai-command-r7b-12-2024",
+				"name": "Command R7B",
+				"contextWindow": 128000,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "RadixArk/DaisyRose-27B",
+				"name": "DaisyRose-27B",
+				"contextWindow": 262144,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "xhigh"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4-Flash",
 				"name": "DeepSeek V4 Flash",
 				"contextWindow": 1048576,
 				"vision": false,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["none", "high", "xhigh"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4-Flash-0731",
@@ -4105,14 +4493,14 @@
 				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
-				"efforts": ["high"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4-Flash-Vision-Exp",
 				"name": "DeepSeek V4 Flash Vision Exp",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["low", "high"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4-Pro",
@@ -4120,7 +4508,7 @@
 				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
-				"efforts": ["high"]
+				"efforts": ["none", "high", "xhigh"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4-Pro-0813",
@@ -4128,35 +4516,28 @@
 				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
-				"efforts": ["low", "high"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash",
 				"name": "DeepSeek V4.1 Flash",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["none", "low", "high", "xhigh"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
 				"name": "DeepSeek V4.1 Flash 1017",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["low", "high"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
-				"id": "deepseek-ai/DeepSeek-R1",
-				"name": "DeepSeek-R1",
-				"contextWindow": 64000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "deepseek-ai/DeepSeek-R1-0528",
-				"name": "DeepSeek-R1-0528",
-				"contextWindow": 163840,
-				"vision": false,
-				"pdf": false
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V3",
@@ -4180,6 +4561,14 @@
 				"pdf": false
 			},
 			{
+				"id": "Amazon-FMR/Ergo",
+				"name": "Ergo 1.0",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "google/gemma-3-12b-it",
 				"name": "Gemma 3 12B IT",
 				"contextWindow": 131072,
@@ -4188,12 +4577,6 @@
 			{
 				"id": "google/gemma-3-27b-it",
 				"name": "Gemma 3 27B IT",
-				"contextWindow": 131072,
-				"pdf": false
-			},
-			{
-				"id": "google/gemma-3-4b-it",
-				"name": "Gemma 3 4B IT",
 				"contextWindow": 131072,
 				"pdf": false
 			},
@@ -4210,42 +4593,10 @@
 				"pdf": false
 			},
 			{
-				"id": "zai-org/GLM-4.5",
-				"name": "GLM-4.5",
-				"contextWindow": 131072,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "zai-org/GLM-4.5-Air",
-				"name": "GLM-4.5-Air",
-				"contextWindow": 131072,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "zai-org/GLM-4.5V",
-				"name": "GLM-4.5V",
-				"contextWindow": 65536,
-				"pdf": false
-			},
-			{
 				"id": "zai-org/GLM-4.6",
 				"name": "GLM-4.6",
 				"contextWindow": 202752,
 				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "zai-org/GLM-4.6V",
-				"name": "GLM-4.6V",
-				"contextWindow": 131072,
-				"pdf": false
-			},
-			{
-				"id": "zai-org/GLM-4.6V-Flash",
-				"name": "GLM-4.6V-Flash",
-				"contextWindow": 131072,
 				"pdf": false
 			},
 			{
@@ -4270,18 +4621,12 @@
 				"pdf": false
 			},
 			{
-				"id": "zai-org/GLM-5.1",
-				"name": "GLM-5.1",
-				"contextWindow": 202752,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "zai-org/GLM-5.2",
 				"name": "GLM-5.2",
 				"contextWindow": 1048576,
 				"vision": false,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["none", "high", "xhigh"]
 			},
 			{
 				"id": "zai-org/GLM-5.3",
@@ -4331,21 +4676,6 @@
 				"efforts": ["none", "low", "high"]
 			},
 			{
-				"id": "NousResearch/Hermes-3-Llama-3.1-70B",
-				"name": "Hermes 3 70B Instruct",
-				"contextWindow": 131072,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "tencent/Hy3",
-				"name": "Hy3",
-				"contextWindow": 192000,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "high"]
-			},
-			{
 				"id": "tencent/Hy4",
 				"name": "Hy4",
 				"contextWindow": 983040,
@@ -4360,19 +4690,11 @@
 				"efforts": ["none", "high"]
 			},
 			{
-				"id": "tencent/Hy4-preview",
-				"name": "Hy4 preview",
-				"contextWindow": 983040,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "high"]
-			},
-			{
 				"id": "thinkingmachines/Inkling",
 				"name": "Inkling",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["low", "medium", "high"]
+				"efforts": ["none", "minimal", "low", "medium", "high"]
 			},
 			{
 				"id": "thinkingmachines/Inkling-2-Mini",
@@ -4386,13 +4708,14 @@
 				"name": "Inkling 2 Small",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["none", "minimal", "low", "medium", "high"]
+				"efforts": ["minimal", "low", "medium", "high"]
 			},
 			{
 				"id": "thinkingmachines/Inkling-Small",
 				"name": "Inkling Small",
 				"contextWindow": 524288,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["none", "minimal", "low", "medium", "high"]
 			},
 			{
 				"id": "moonshotai/Kimi-K2.7-Code",
@@ -4415,27 +4738,6 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "moonshotai/Kimi-K2-Instruct",
-				"name": "Kimi-K2-Instruct",
-				"contextWindow": 131072,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "moonshotai/Kimi-K2-Instruct-0905",
-				"name": "Kimi-K2-Instruct-0905",
-				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "moonshotai/Kimi-K2-Thinking",
-				"name": "Kimi-K2-Thinking",
-				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "moonshotai/Kimi-K2.5",
 				"name": "Kimi-K2.5",
 				"contextWindow": 262144,
@@ -4448,56 +4750,29 @@
 				"pdf": false
 			},
 			{
-				"id": "inclusionAI/Ling-3.0-flash",
-				"name": "Ling 3.0 Flash",
-				"contextWindow": 131072,
+				"id": "LiquidAI/LFM2.5-24B-A2B",
+				"name": "LFM2.5-24B-A2B",
+				"contextWindow": 128000,
 				"vision": false,
 				"pdf": false
 			},
 			{
-				"id": "inclusionAI/Ling-3.0-flash-Fin",
-				"name": "Ling 3.0 Flash Fin",
+				"id": "LiquidAI/LFM3-1.7B",
+				"name": "LFM3-1.7B",
 				"contextWindow": 262144,
 				"vision": false,
 				"pdf": false
 			},
 			{
-				"id": "inclusionAI/Ling-3.0-flash-VL",
-				"name": "Ling 3.0 Flash VL",
+				"id": "inclusionAI/LingSante-3.1-air-VL",
+				"name": "LingSante 3.1 Air VL",
 				"contextWindow": 131072,
-				"pdf": false
-			},
-			{
-				"id": "inclusionAI/Ling-3.1-flash",
-				"name": "Ling 3.1 Flash",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "meta-llama/Llama-3.2-1B-Instruct",
-				"name": "Llama 3.2 1B Instruct",
-				"contextWindow": 60000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "meta-llama/Llama-3.2-3B-Instruct",
-				"name": "Llama 3.2 3B Instruct",
-				"contextWindow": 131072,
-				"vision": false,
 				"pdf": false
 			},
 			{
 				"id": "meta-llama/Llama-4-Maverick-17B-128E-Instruct",
 				"name": "Llama 4 Maverick 17B Instruct",
 				"contextWindow": 524288,
-				"pdf": false
-			},
-			{
-				"id": "meta-llama/Llama-4-Scout-17B-16E-Instruct",
-				"name": "Llama 4 Scout 17B Instruct",
-				"contextWindow": 327680,
 				"pdf": false
 			},
 			{
@@ -4522,34 +4797,26 @@
 				"pdf": false
 			},
 			{
-				"id": "XiaomiMiMo/MiMo-V2.5",
-				"name": "MiMo-V2.5",
-				"contextWindow": 262144,
-				"vision": false,
+				"id": "XiaomiMiMo/MiMo-V2.6-Flash-RL",
+				"name": "MiMo-V2.6-Flash",
+				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "XiaomiMiMo/MiMo-V2.5-Pro",
-				"name": "MiMo-V2.5-Pro",
+				"id": "XiaomiMiMo/MiMo-V2.6-Flash-MOPD",
+				"name": "MiMo-V2.6-Flash-MOPD",
 				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "MiniMaxAI/MiniMax-M2",
-				"name": "MiniMax-M2",
-				"contextWindow": 204800,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "MiniMaxAI/MiniMax-M2.1",
-				"name": "MiniMax-M2.1",
-				"contextWindow": 204800,
-				"vision": false,
-				"pdf": false
+				"id": "XiaomiMiMo/MiMo-V2.6-Pro-RL",
+				"name": "MiMo-V2.6-Pro",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "MiniMaxAI/MiniMax-M2.5",
@@ -4579,11 +4846,32 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "mistralai/NemoChonk-Flash-422B-A24B-Preview",
+				"name": "Mistral 5 Flash",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+				"name": "Mistral 5 Nano",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "mistralai/Mistral-Large-4-1T-A52B",
 				"name": "Mistral Large 4",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "medium", "high"]
+			},
+			{
+				"id": "meta-models/Muse-Glimmer-1.5-30B",
+				"name": "Muse Glimmer 1.5",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "meta-models/Muse-Glimmer-30B",
@@ -4625,14 +4913,8 @@
 			{
 				"id": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
 				"name": "Nemotron 3.5 Lightning 30B A3B",
-				"contextWindow": 1048576,
+				"contextWindow": 262144,
 				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-NVFP4",
-				"name": "Nemotron 3.5 Super VL 120B A12B",
-				"contextWindow": 1048576,
 				"pdf": false
 			},
 			{
@@ -4642,9 +4924,16 @@
 				"pdf": false
 			},
 			{
-				"id": "Qwen/Qwen2.5-Coder-32B-Instruct",
-				"name": "Qwen2.5-Coder-32B-Instruct",
+				"id": "Qwen/Qwen2.5-72B-Instruct",
+				"name": "Qwen2.5 72B Instruct",
 				"contextWindow": 32768,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "Qwen/Qwen3-14B",
+				"name": "Qwen3 14B",
+				"contextWindow": 40960,
 				"vision": false,
 				"pdf": false
 			},
@@ -4677,14 +4966,6 @@
 				"pdf": false
 			},
 			{
-				"id": "Qwen/Qwen3-8B",
-				"name": "Qwen3 8B",
-				"contextWindow": 40960,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
 				"id": "Qwen/Qwen3-VL-235B-A22B-Instruct",
 				"name": "Qwen3 VL 235B A22B Instruct",
 				"contextWindow": 262144,
@@ -4697,10 +4978,9 @@
 				"pdf": false
 			},
 			{
-				"id": "Qwen/Qwen3-235B-A22B-Thinking-2507",
-				"name": "Qwen3-235B-A22B-Thinking-2507",
-				"contextWindow": 128000,
-				"vision": false,
+				"id": "Qwen/Qwen3-VL-8B-Instruct",
+				"name": "Qwen3 VL 8B Instruct",
+				"contextWindow": 262144,
 				"pdf": false
 			},
 			{
@@ -4712,7 +4992,7 @@
 			},
 			{
 				"id": "Qwen/Qwen3-Coder-480B-A35B-Instruct",
-				"name": "Qwen3-Coder-480B-A35B-Instruct",
+				"name": "Qwen3-Coder 480B-A35B Instruct",
 				"contextWindow": 262144,
 				"vision": false,
 				"pdf": false
@@ -4729,12 +5009,6 @@
 				"name": "Qwen3-Next-80B-A3B-Instruct",
 				"contextWindow": 262144,
 				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "Qwen/Qwen3.5-122B-A10B",
-				"name": "Qwen3.5 122B-A10B",
-				"contextWindow": 262144,
 				"pdf": false
 			},
 			{
@@ -4787,35 +5061,20 @@
 				"name": "Qwen3.8 27B",
 				"contextWindow": 1000000,
 				"pdf": false,
-				"efforts": ["low", "medium", "xhigh"]
+				"efforts": ["none", "low", "medium", "xhigh"]
 			},
 			{
-				"id": "Qwen/Qwen3.8-Flash-Next",
-				"name": "Qwen3.8 Flash Next",
-				"contextWindow": 262144,
-				"pdf": false,
-				"efforts": ["low", "medium", "xhigh"]
-			},
-			{
-				"id": "Qwen/Qwen3.8-Flash-Next-FP8",
-				"name": "Qwen3.8 Flash Next",
+				"id": "Qwen/Qwen4-35B-A3B",
+				"name": "Qwen4 35B-A3B",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["low", "medium", "xhigh"]
+				"efforts": ["none", "low", "high", "xhigh"]
 			},
 			{
-				"id": "stepfun-ai/Step-3.5-Flash",
-				"name": "Step 3.5 Flash",
-				"contextWindow": 262144,
-				"vision": false,
+				"id": "RekaAI/reka-edge-2603",
+				"name": "Reka Edge",
+				"contextWindow": 16384,
 				"pdf": false
-			},
-			{
-				"id": "stepfun-ai/Step-3.7-Flash",
-				"name": "Step 3.7 Flash",
-				"contextWindow": 262144,
-				"pdf": false,
-				"efforts": ["low", "medium", "high"]
 			}
 		]
 	},
@@ -4828,26 +5087,6 @@
 		"doc": "https://docs.api.nvidia.com/nim/",
 		"models": [
 			{
-				"id": "deepseek-ai/deepseek-v4.1-flash",
-				"name": "DeepSeek V4.1 Flash",
-				"contextWindow": 1000000,
-				"pdf": false,
-				"efforts": ["none", "low", "high"]
-			},
-			{
-				"id": "google/diffusiongemma-26b-a4b-it",
-				"name": "DiffusionGemma 26B A4B IT",
-				"contextWindow": 250000,
-				"pdf": false,
-				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "google/gemma-4-31b-it",
-				"name": "Gemma-4-31B-IT",
-				"contextWindow": 256000,
-				"pdf": false
-			},
-			{
 				"id": "z-ai/glm-5.3-flash",
 				"name": "GLM-5.3-Flash",
 				"contextWindow": 1000000,
@@ -4855,12 +5094,26 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "openai/gpt-oss-20b",
-				"name": "GPT OSS 20B",
-				"contextWindow": 131072,
+				"id": "thinkingmachines/inkling-2-mini",
+				"name": "Inkling 2 Mini",
+				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
-				"efforts": ["low", "medium", "high"]
+				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "thinkingmachines/inkling-2-small",
+				"name": "Inkling 2 Small",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "moonshotai/kimi-k3.1-pro",
+				"name": "Kimi K3.1 Pro",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "poolside/laguna-xs-2.1",
@@ -4870,30 +5123,11 @@
 				"pdf": false
 			},
 			{
-				"id": "meta/llama-3.2-11b-vision-instruct",
-				"name": "Llama 3.2 11b Vision Instruct",
-				"contextWindow": 128000,
-				"pdf": false
-			},
-			{
-				"id": "meta/llama-3.2-90b-vision-instruct",
-				"name": "Llama-3.2-90B-Vision-Instruct",
-				"contextWindow": 128000,
-				"pdf": false
-			},
-			{
 				"id": "minimaxai/minimax-m3.1-flash",
 				"name": "MiniMax-M3.1-Flash",
 				"contextWindow": 262144,
 				"pdf": false,
 				"efforts": ["low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "meta/muse-glimmer-30b",
-				"name": "Muse Glimmer 30B",
-				"contextWindow": 131072,
-				"pdf": false,
-				"efforts": ["none", "minimal", "low", "medium", "high"]
 			},
 			{
 				"id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
@@ -4910,9 +5144,16 @@
 				"efforts": ["none", "medium", "high"]
 			},
 			{
+				"id": "nvidia/nemotron-3.5-bolt-e4b",
+				"name": "Nemotron 3.5 Bolt E4B",
+				"contextWindow": 65536,
+				"vision": false,
+				"pdf": false
+			},
+			{
 				"id": "nvidia/nemotron-3.5-lightning-30b-a3b",
 				"name": "Nemotron 3.5 Lightning 30B A3B",
-				"contextWindow": 262144,
+				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false
 			},
@@ -4920,13 +5161,13 @@
 				"id": "nvidia/nemotron-3.5-super-vl-120b-a12b",
 				"name": "Nemotron 3.5 Super VL 120B A12B",
 				"contextWindow": 1048576,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
 			},
 			{
-				"id": "nvidia/nemotron-voicechat",
-				"name": "nemotron-voicechat",
-				"contextWindow": 128000,
-				"vision": false,
+				"id": "qwen/qwen4-35b-a3b",
+				"name": "Qwen4 35B-A3B",
+				"contextWindow": 1048576,
 				"pdf": false
 			},
 			{
@@ -4996,7 +5237,7 @@
 			{
 				"id": "deepseek-ai/DeepSeek-V4-Pro-0813",
 				"name": "DeepSeek V4 Pro 0813",
-				"contextWindow": 979000,
+				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "low", "high"]
@@ -5032,7 +5273,7 @@
 			{
 				"id": "zai-org/GLM-5.3",
 				"name": "GLM-5.3",
-				"contextWindow": 1024000,
+				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["low", "high"]
@@ -5041,6 +5282,14 @@
 				"id": "zai-org/GLM-5.3-Flash",
 				"name": "GLM-5.3-Flash",
 				"contextWindow": 1024000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "zai-org/GLM-5.4",
+				"name": "GLM-5.4",
+				"contextWindow": 1048576,
+				"vision": false,
 				"pdf": false,
 				"efforts": ["low", "high"]
 			},
@@ -5139,13 +5388,6 @@
 				"pdf": false
 			},
 			{
-				"id": "Qwen/Qwen3-235B-A22B-Instruct-2507",
-				"name": "Qwen3 235B A22B Instruct 2507",
-				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "Qwen/Qwen3-30B-A3B-Instruct-2507",
 				"name": "Qwen3-30B-A3B-Instruct-2507",
 				"contextWindow": 262144,
@@ -5155,7 +5397,7 @@
 			{
 				"id": "Qwen/Qwen3.8-27B",
 				"name": "Qwen3.8 27B",
-				"contextWindow": 262144,
+				"contextWindow": 1000000,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "xhigh"]
 			}
@@ -5297,14 +5539,6 @@
 				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "deepseek-ai/DeepSeek-V4-Flash-0731",
-				"name": "DeepSeek V4 Flash 0731",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "high"]
-			},
-			{
 				"id": "deepseek-ai/DeepSeek-V4-Pro-0813",
 				"name": "DeepSeek V4 Pro 0813",
 				"contextWindow": 1048576,
@@ -5313,46 +5547,39 @@
 				"efforts": ["none", "low", "high"]
 			},
 			{
-				"id": "deepseek-ai/DeepSeek-V4.1-Flash",
-				"name": "DeepSeek V4.1 Flash",
-				"contextWindow": 1048576,
-				"pdf": false,
-				"efforts": ["none", "high"]
-			},
-			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
 				"name": "DeepSeek V4.1 Flash 1017",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["none", "low", "high", "xhigh"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1017-Fast",
 				"name": "DeepSeek V4.1 Flash 1017 Fast",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["none", "low", "high", "xhigh"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
-				"id": "deepseek-ai/DeepSeek-V4.1-Flash-Fast",
-				"name": "DeepSeek V4.1 Flash Fast",
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["none", "high"]
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214-Fast",
+				"name": "DeepSeek V4.1 Flash 1214 Fast",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "zai-org/GLM-5.2",
 				"name": "GLM 5.2",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["none", "low", "high"]
-			},
-			{
-				"id": "zai-org/GLM-5.2-Fast",
-				"name": "GLM 5.2 Fast",
-				"contextWindow": 1048576,
-				"pdf": false,
-				"efforts": ["none", "low", "high"]
+				"efforts": ["none", "high"]
 			},
 			{
 				"id": "zai-org/GLM-5.3",
@@ -5371,6 +5598,13 @@
 			{
 				"id": "zai-org/GLM-5.3-Flash",
 				"name": "GLM 5.3 Flash",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "zai-org/GLM-5.4",
+				"name": "GLM 5.4",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
@@ -5397,14 +5631,6 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
-				"name": "Nemotron 3 Ultra",
-				"contextWindow": 202800,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "high"]
-			},
-			{
 				"id": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B",
 				"name": "Nemotron 3.5 Super VL",
 				"contextWindow": 1048576,
@@ -5413,7 +5639,7 @@
 			{
 				"id": "openai/gpt-oss-120b",
 				"name": "OpenAI GPT 120B",
-				"contextWindow": 128072,
+				"contextWindow": 131072,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
@@ -5456,6 +5682,13 @@
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
+			},
+			{
+				"id": "zai-org/GLM-5.4",
+				"name": "GLM-5.4",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			}
 		]
 	},
@@ -5465,13 +5698,42 @@
 		"npm": "@ai-sdk/openai-compatible",
 		"kind": "key",
 		"api": "https://api.inference.crusoecloud.com/v1",
-		"doc": "https://docs.crusoecloud.com/managed-inference/overview",
+		"doc": "https://docs.crusoe.ai/serverless-inference/overview/index.html",
 		"models": [
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash",
+				"name": "DeepSeek V4.1 Flash 1017",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
 			{
 				"id": "google/gemma-4-31b-it",
 				"name": "Gemma 4 31B IT",
 				"contextWindow": 262144,
 				"pdf": false
+			},
+			{
+				"id": "zai-org/GLM-5.3",
+				"name": "GLM-5.3",
+				"contextWindow": 1000000,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "zai-org/GLM-5.3-Flash",
+				"name": "GLM-5.3-Flash",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "openai/gpt-oss-120b",
@@ -5482,24 +5744,30 @@
 				"efforts": ["low", "medium", "high"]
 			},
 			{
-				"id": "nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B",
-				"name": "Nemotron 3 Nano 30B A3B",
-				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "nvidia/Nemotron-3-Nano-Omni-Reasoning-30B-A3B",
 				"name": "Nemotron 3 Nano Omni 30B A3B Reasoning",
 				"contextWindow": 256000,
 				"pdf": false
 			},
 			{
-				"id": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B",
-				"name": "Nemotron 3 Super 120B A12B",
+				"id": "nvidia/Nemotron-3.5-Lightning-30B-A3B",
+				"name": "Nemotron 3.5 Lightning 30B A3B",
 				"contextWindow": 262144,
 				"vision": false,
 				"pdf": false
+			},
+			{
+				"id": "nvidia/NVIDIA-Nemotron-3.5-Super-VL",
+				"name": "Nemotron 3.5 Super VL 120B A12B",
+				"contextWindow": 1048576,
+				"pdf": false
+			},
+			{
+				"id": "Qwen/Qwen3.8-27B",
+				"name": "Qwen3.8 27B",
+				"contextWindow": 262144,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "xhigh"]
 			}
 		]
 	},
@@ -5539,12 +5807,25 @@
 	},
 	{
 		"id": "liquid",
-		"name": "Liquid Inference",
+		"name": "Architect Inference",
 		"npm": "@ai-sdk/openai-compatible",
 		"kind": "key",
 		"api": "https://router.inference.ai.exchange/v1",
-		"doc": "https://inference.ai.exchange/docs",
+		"doc": "https://liquidinference.ai/docs",
 		"models": [
+			{
+				"id": "architect.auto",
+				"name": "Architect Auto",
+				"contextWindow": 1048576
+			},
+			{
+				"id": "deepseek-v4-flash-0731",
+				"name": "DeepSeek V4 Flash 0731",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
 			{
 				"id": "deepseek-v4.1-flash",
 				"name": "DeepSeek V4.1 Flash",
@@ -5558,6 +5839,14 @@
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "glm-5.2",
+				"name": "GLM-5.2",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["high"]
 			},
 			{
 				"id": "glm-5.3",
@@ -5574,6 +5863,14 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "gpt-oss-120b",
+				"name": "GPT OSS 120B",
+				"contextWindow": 131072,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "medium", "high"]
+			},
+			{
 				"id": "kimi-k3",
 				"name": "Kimi K3",
 				"contextWindow": 1048576,
@@ -5588,9 +5885,10 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "liquid.auto",
-				"name": "Liquid Auto",
-				"contextWindow": 10000000
+				"id": "mimo-v2.6-flash",
+				"name": "MiMo-V2.6-Flash",
+				"contextWindow": 1048576,
+				"pdf": false
 			},
 			{
 				"id": "qwen3.8-27b",
@@ -5642,35 +5940,20 @@
 				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "solar-pro4",
-				"name": "Solar Pro 4",
+				"id": "solar-mini-4-5",
+				"name": "Solar Mini 4.5",
 				"contextWindow": 524288,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "solar-mini",
-				"name": "solar-mini",
-				"contextWindow": 32768,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "solar-pro2",
-				"name": "solar-pro2",
-				"contextWindow": 65536,
+				"id": "solar-pro4",
+				"name": "Solar Pro 4",
+				"contextWindow": 524288,
 				"vision": false,
 				"pdf": false,
-				"efforts": ["minimal", "high"]
-			},
-			{
-				"id": "solar-pro3",
-				"name": "solar-pro3",
-				"contextWindow": 131072,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["low", "medium", "high"]
+				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
 			}
 		]
 	},
@@ -5697,6 +5980,13 @@
 				"efforts": ["none", "low", "high"]
 			},
 			{
+				"id": "deepseekv4.1-flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
 				"id": "gemma4",
 				"name": "Gemma 4 31B IT",
 				"contextWindow": 262144,
@@ -5717,6 +6007,12 @@
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
+			},
+			{
+				"id": "qwen38-27b",
+				"name": "Qwen3.8 27B",
+				"contextWindow": 262144,
+				"pdf": false
 			},
 			{
 				"id": "sarvam-105b",
@@ -5765,6 +6061,13 @@
 				"contextWindow": 256000,
 				"pdf": false,
 				"efforts": ["low", "medium", "high"]
+			},
+			{
+				"id": "step-5",
+				"name": "Step 5",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "step-5-preview",
@@ -6124,7 +6427,7 @@
 			{
 				"id": "zai-org/GLM-5V-Turbo",
 				"name": "zai-org/GLM-5V-Turbo",
-				"contextWindow": 200000,
+				"contextWindow": 202752,
 				"pdf": false
 			}
 		]
@@ -6137,13 +6440,6 @@
 		"api": "https://api.novita.ai/openai",
 		"doc": "https://novita.ai/docs/guides/introduction",
 		"models": [
-			{
-				"id": "apodex/apodex-1.1-mini",
-				"name": "Apodex 1.1 Mini",
-				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false
-			},
 			{
 				"id": "baidu/cobuddy",
 				"name": "CoBuddy",
@@ -6204,30 +6500,11 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "deepseek/deepseek_v3",
-				"name": "DeepSeek-V3",
-				"contextWindow": 64000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "baidu/ernie-4.5-21B-a3b",
-				"name": "ERNIE 4.5 21B A3B",
-				"contextWindow": 120000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "google/gemma-4-26b-a4b-it",
-				"name": "Gemma 4 26B A4B IT",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "google/gemma-4-31b-it",
-				"name": "Gemma 4 31B IT",
-				"contextWindow": 262144,
-				"pdf": false
+				"id": "deepseek/deepseek-v4.1-flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "zai-org/glm-5.3-flashX",
@@ -6244,12 +6521,6 @@
 				"pdf": false
 			},
 			{
-				"id": "zai-org/glm-4.5v",
-				"name": "GLM-4.5V",
-				"contextWindow": 65536,
-				"pdf": false
-			},
-			{
 				"id": "zai-org/glm-4.6",
 				"name": "GLM-4.6",
 				"contextWindow": 204800,
@@ -6257,22 +6528,9 @@
 				"pdf": false
 			},
 			{
-				"id": "zai-org/glm-4.6v",
-				"name": "GLM-4.6V",
-				"contextWindow": 131072,
-				"pdf": false
-			},
-			{
 				"id": "zai-org/glm-4.7",
 				"name": "GLM-4.7",
 				"contextWindow": 204800,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "zai-org/glm-4.7-flash",
-				"name": "GLM-4.7-Flash",
-				"contextWindow": 200000,
 				"vision": false,
 				"pdf": false
 			},
@@ -6314,12 +6572,11 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "openai/gpt-oss-120b",
-				"name": "GPT OSS 120B",
-				"contextWindow": 131072,
-				"vision": false,
+				"id": "zai-org/glm-5.4",
+				"name": "GLM-5.4",
+				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["low", "medium", "high"]
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "openai/gpt-6.1-terra",
@@ -6391,12 +6648,6 @@
 				"pdf": false
 			},
 			{
-				"id": "moonshotai/kimi-k2.5",
-				"name": "Kimi K2.5",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
 				"id": "moonshotai/kimi-k2.6",
 				"name": "Kimi K2.6",
 				"contextWindow": 262144,
@@ -6458,15 +6709,8 @@
 			},
 			{
 				"id": "inclusionai/ling-3.1-flash",
-				"name": "Ling 3.1 Flash",
+				"name": "Ling 3.1 Flash 1019",
 				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "meta-llama/llama-3.3-70b-instruct",
-				"name": "Llama-3.3-70B-Instruct",
-				"contextWindow": 12288,
 				"vision": false,
 				"pdf": false
 			},
@@ -6487,19 +6731,6 @@
 				"efforts": ["none", "high"]
 			},
 			{
-				"id": "xiaomimimo/mimo-v2.5",
-				"name": "MiMo-V2.5",
-				"contextWindow": 1048576,
-				"pdf": false
-			},
-			{
-				"id": "xiaomimimo/mimo-v2.5-pro",
-				"name": "MiMo-V2.5-Pro",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "xiaomimimo/mimo-v2.6-flash",
 				"name": "MiMo-V2.6-Flash",
 				"contextWindow": 1048576,
@@ -6509,13 +6740,6 @@
 				"id": "xiaomimimo/mimo-v2.6-pro",
 				"name": "MiMo-V2.6-Pro",
 				"contextWindow": 1048576,
-				"pdf": false
-			},
-			{
-				"id": "minimaxai/minimax-m1-80k",
-				"name": "MiniMax M1 80K",
-				"contextWindow": 1000000,
-				"vision": false,
 				"pdf": false
 			},
 			{
@@ -6553,19 +6777,6 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "nvidia/nemotron-3-nano-30b-a3b",
-				"name": "Nemotron 3 Nano 30B A3B",
-				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "qwen/qwen3-omni-30b-a3b-thinking",
-				"name": "Qwen3 Omni 30B A3B Thinking",
-				"contextWindow": 65536,
-				"pdf": false
-			},
-			{
 				"id": "qwen/qwen3-vl-30b-a3b-instruct",
 				"name": "Qwen3 VL 30B A3B Instruct",
 				"contextWindow": 131072,
@@ -6598,12 +6809,6 @@
 			{
 				"id": "qwen/qwen3.5-397b-a17b",
 				"name": "Qwen3.5 397B-A17B",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "qwen/qwen3.6-27b",
-				"name": "Qwen3.6 27B",
 				"contextWindow": 262144,
 				"pdf": false
 			},
@@ -6650,6 +6855,13 @@
 				"efforts": ["low", "medium", "xhigh"]
 			},
 			{
+				"id": "qwen/qwen4-35b-a3b",
+				"name": "Qwen4 35B-A3B",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["none", "low", "high", "xhigh"]
+			},
+			{
 				"id": "qwen/qwen4-max",
 				"name": "Qwen4 Max",
 				"contextWindow": 1000000,
@@ -6662,6 +6874,13 @@
 				"contextWindow": 256000,
 				"pdf": false,
 				"efforts": ["low", "medium", "high"]
+			},
+			{
+				"id": "stepfun/step-5",
+				"name": "Step 5",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "stepfun/step-5-preview",
@@ -6681,30 +6900,51 @@
 		"doc": "https://llm.chutes.ai/v1/models",
 		"models": [
 			{
-				"id": "deepseek-ai/DeepSeek-V3.2-TEE",
-				"name": "DeepSeek V3.2 TEE",
-				"contextWindow": 131072,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "deepseek-ai/DeepSeek-V4-Flash-0731-TEE",
-				"name": "DeepSeek V4 Flash 0731 TEE",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "deepseek-ai/DeepSeek-V4-Pro-0813",
 				"name": "DeepSeek V4 Pro 0813",
 				"contextWindow": 1000000,
 				"vision": false,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
 				"name": "DeepSeek V4.1 Flash 1017",
 				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214-TEE",
+				"name": "DeepSeek V4.1 Flash 1214 TEE",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED-TEE",
+				"name": "DeepSeek V4.1 Flash 1214 UNCENSORED TEE",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "Amazon-FMR/Ergo-TEE",
+				"name": "Ergo TEE",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "google/gemma-4-26B-A4B-it-TEE",
+				"name": "Gemma 4 26B A4B IT TEE",
+				"contextWindow": 262144,
+				"pdf": false
+			},
+			{
+				"id": "coder3101/gemma-4-31B-it-heretic-TEE",
+				"name": "Gemma 4 31B IT Heretic TEE",
+				"contextWindow": 131072,
 				"pdf": false
 			},
 			{
@@ -6742,10 +6982,19 @@
 				"pdf": false
 			},
 			{
-				"id": "moonshotai/Kimi-K2.6-TEE",
-				"name": "Kimi K2.6 TEE",
+				"id": "dealignai/GLM-5.3-Flash-UNCENSORED-TEE",
+				"name": "GLM 5.3 Flash UNCENSORED TEE",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "thinkingmachines/Inkling-2-Mini-TEE",
+				"name": "Inkling 2 Mini TEE",
 				"contextWindow": 262144,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "moonshotai/Kimi-K2.7-Code",
@@ -6762,12 +7011,6 @@
 			{
 				"id": "Qwen/Qwen3.5-27B-TEE",
 				"name": "Qwen3.5 27B TEE",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
-				"id": "Qwen/Qwen3.5-397B-A17B-TEE",
-				"name": "Qwen3.5 397B A17B TEE",
 				"contextWindow": 262144,
 				"pdf": false
 			},
@@ -6791,15 +7034,35 @@
 				"pdf": false
 			},
 			{
+				"id": "orcarouter/Qwen3.8-27B-Uncensored-TEE",
+				"name": "Qwen3.8 27B Uncensored TEE",
+				"contextWindow": 262144,
+				"pdf": false,
+				"efforts": ["low", "medium", "xhigh"]
+			},
+			{
 				"id": "Qwen/Qwen3.8-Max-0902",
 				"name": "Qwen3.8 Max 0902",
 				"contextWindow": 1000000,
 				"pdf": false
 			},
 			{
+				"id": "Qwen/Qwen4-35B-A3B-TEE",
+				"name": "Qwen4 35B A3B TEE",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high", "xhigh"]
+			},
+			{
 				"id": "Qwen/Qwen4-Max",
 				"name": "Qwen4 Max",
 				"contextWindow": 1000000,
+				"pdf": false
+			},
+			{
+				"id": "sn120/SN120-I-9B-TEE",
+				"name": "SN120 I 9B TEE",
+				"contextWindow": 262144,
 				"pdf": false
 			}
 		]
@@ -6924,21 +7187,6 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "glm-5.x-menthol",
-				"name": "GLM-5",
-				"contextWindow": 202752,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "glm-5.2",
-				"name": "GLM-5.2",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "high"]
-			},
-			{
 				"id": "glm-5.3",
 				"name": "GLM-5.3",
 				"contextWindow": 1048576,
@@ -6964,19 +7212,6 @@
 				"name": "MiMo-V2.6-Pro",
 				"contextWindow": 1048576,
 				"pdf": false
-			},
-			{
-				"id": "minimax-m3",
-				"name": "MiniMax-M3",
-				"contextWindow": 524288,
-				"pdf": false
-			},
-			{
-				"id": "muse-glimmer-30b",
-				"name": "Muse Glimmer 30B",
-				"contextWindow": 131072,
-				"pdf": false,
-				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "nemotron-3-nano-omni-30b-a3b-reasoning",
@@ -7143,7 +7378,7 @@
 				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
-				"efforts": ["low", "medium", "high"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-v4-pro",
@@ -7166,14 +7401,14 @@
 				"name": "DeepSeek V4.1 Flash",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["none", "low", "high", "xhigh"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-v4.1-flash-1017",
 				"name": "DeepSeek V4.1 Flash 1017",
 				"contextWindow": 1048576,
 				"pdf": false,
-				"efforts": ["low", "high", "xhigh"]
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "gemma-4-31B-it",
@@ -7203,7 +7438,14 @@
 				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
-				"efforts": ["low", "medium", "high", "xhigh"]
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "inkling-2-small",
+				"name": "Inkling 2 Small",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "kimi-k2.6",
@@ -7223,7 +7465,8 @@
 				"id": "kimi-k3.1-pro",
 				"name": "Kimi K3.1 Pro",
 				"contextWindow": 1048576,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "llama-4-maverick",
@@ -7286,7 +7529,8 @@
 				"id": "nemotron-3.5-super-vl",
 				"name": "NVIDIA Nemotron 3.5 Super VL",
 				"contextWindow": 1048576,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "openai-gpt-4.1",
@@ -7455,6 +7699,13 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "openai-gpt-6.3-astra",
+				"name": "OpenAI GPT-6.3 Astra",
+				"contextWindow": 922000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "openai-gpt-oss-120b",
 				"name": "OpenAI GPT-oss-120b",
 				"contextWindow": 128000,
@@ -7503,7 +7754,7 @@
 				"name": "Qwen3.8-Max",
 				"contextWindow": 1000000,
 				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
+				"efforts": ["low", "medium", "xhigh"]
 			}
 		]
 	},
@@ -7760,12 +8011,6 @@
 				"pdf": false
 			},
 			{
-				"id": "gpt-4.1-mini-2025-04-14",
-				"name": "OpenAI GPT-4.1 Mini",
-				"contextWindow": 1047576,
-				"pdf": false
-			},
-			{
 				"id": "gpt-4.1-nano",
 				"name": "OpenAI GPT-4.1 Nano",
 				"contextWindow": 1047576,
@@ -7994,7 +8239,7 @@
 			{
 				"id": "glm-4.6",
 				"name": "Zai GLM-4.6",
-				"contextWindow": 204800,
+				"contextWindow": 202752,
 				"vision": false,
 				"pdf": false
 			}
@@ -8033,6 +8278,12 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-fable-5.2",
+				"name": "Claude Fable 5.2",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-haiku-4-5",
 				"name": "Claude Haiku 4.5 (latest)",
 				"contextWindow": 200000,
@@ -8045,14 +8296,32 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-haiku-4-5@us",
+				"name": "Claude Haiku 4.5 (latest) (US)",
+				"contextWindow": 200000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-haiku-5-5",
 				"name": "Claude Haiku 5.5",
 				"contextWindow": 1000000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-haiku-5-5@apac",
+				"name": "Claude Haiku 5.5 (APAC)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-haiku-5-5@eu",
 				"name": "Claude Haiku 5.5 (EU)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "claude-haiku-5-5@us",
+				"name": "Claude Haiku 5.5 (US)",
 				"contextWindow": 1000000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8065,6 +8334,12 @@
 			{
 				"id": "claude-opus-4-5@eu",
 				"name": "Claude Opus 4.5 (latest) (EU)",
+				"contextWindow": 200000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "claude-opus-4-5@us",
+				"name": "Claude Opus 4.5 (latest) (US)",
 				"contextWindow": 200000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8099,6 +8374,12 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-opus-4-8@apac",
+				"name": "Claude Opus 4.8 (APAC)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-opus-4-8@eu",
 				"name": "Claude Opus 4.8 (EU)",
 				"contextWindow": 1000000,
@@ -8111,8 +8392,20 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-opus-5@apac",
+				"name": "Claude Opus 5 (APAC)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-opus-5@eu",
 				"name": "Claude Opus 5 (EU)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "claude-opus-5@us",
+				"name": "Claude Opus 5 (US)",
 				"contextWindow": 1000000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8123,8 +8416,20 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-opus-5-5@apac",
+				"name": "Claude Opus 5.5 (APAC)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-opus-5-5@eu",
 				"name": "Claude Opus 5.5 (EU)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "claude-opus-5-5@us",
+				"name": "Claude Opus 5.5 (US)",
 				"contextWindow": 1000000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8141,6 +8446,12 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-sonnet-4-5@us",
+				"name": "Claude Sonnet 4.5 (latest) (US)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-sonnet-4-6",
 				"name": "Claude Sonnet 4.6",
 				"contextWindow": 1000000,
@@ -8153,8 +8464,20 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-sonnet-4-6@us",
+				"name": "Claude Sonnet 4.6 (US)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-sonnet-5",
 				"name": "Claude Sonnet 5",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "claude-sonnet-5@apac",
+				"name": "Claude Sonnet 5 (APAC)",
 				"contextWindow": 1000000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8165,14 +8488,32 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-sonnet-5@us",
+				"name": "Claude Sonnet 5 (US)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-sonnet-5-5",
 				"name": "Claude Sonnet 5.5",
 				"contextWindow": 1000000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "claude-sonnet-5-5@apac",
+				"name": "Claude Sonnet 5.5 (APAC)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "claude-sonnet-5-5@eu",
 				"name": "Claude Sonnet 5.5 (EU)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "claude-sonnet-5-5@us",
+				"name": "Claude Sonnet 5.5 (US)",
 				"contextWindow": 1000000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8209,25 +8550,9 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "deepseek-v4-pro@eu",
-				"name": "DeepSeek V4 Pro (EU)",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
 				"id": "deepseek-v4-pro-0813",
 				"name": "DeepSeek V4 Pro 0813",
 				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
-				"id": "deepseek-v4-pro-0813@eu",
-				"name": "DeepSeek V4 Pro 0813 (EU)",
-				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
@@ -8261,6 +8586,20 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "deepseek-v4.1-flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "deepseek-v4.1-flash-1214@eu",
+				"name": "DeepSeek V4.1 Flash 1214 (EU)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "devstral-latest",
 				"name": "devstral-latest",
 				"contextWindow": 256000,
@@ -8275,29 +8614,41 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "fugu-ultra",
-				"name": "Fugu Ultra",
-				"contextWindow": 1048576,
+				"id": "ergo-1.0",
+				"name": "Ergo 1.0",
+				"contextWindow": 1048568,
+				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "ergo-1.0@us",
+				"name": "Ergo 1.0 (US)",
+				"contextWindow": 1048568,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "fugu-ultra",
+				"name": "Fugu Ultra",
+				"contextWindow": 1048576,
+				"pdf": false
+			},
+			{
 				"id": "gemini-2.5-flash@eu",
 				"name": "Gemini 2.5 Flash (EU)",
-				"contextWindow": 1048576,
-				"efforts": ["none", "low", "medium", "high"]
+				"contextWindow": 1048576
 			},
 			{
 				"id": "gemini-2.5-flash-lite@eu",
 				"name": "Gemini 2.5 Flash-Lite (EU)",
-				"contextWindow": 1048576,
-				"efforts": ["none", "low", "medium", "high"]
+				"contextWindow": 1048576
 			},
 			{
 				"id": "gemini-2.5-pro@eu",
 				"name": "Gemini 2.5 Pro (EU)",
-				"contextWindow": 1048576,
-				"efforts": ["none", "low", "medium", "high"]
+				"contextWindow": 1048576
 			},
 			{
 				"id": "gemini-3.1-flash-lite",
@@ -8470,8 +8821,24 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "glm-5.3@apac",
+				"name": "GLM-5.3 (APAC)",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "glm-5.3@eu",
 				"name": "GLM-5.3 (EU)",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "glm-5.3@us",
+				"name": "GLM-5.3 (US)",
 				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
@@ -8484,8 +8851,26 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "glm-5.3-flash@apac",
+				"name": "GLM-5.3-Flash (APAC)",
+				"contextWindow": 1048576,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "glm-5.3-flash@eu",
 				"name": "GLM-5.3-Flash (EU)",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "glm-5.4",
+				"name": "GLM-5.4",
+				"contextWindow": 1000000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "glm-5.4@eu",
+				"name": "GLM-5.4 (EU)",
 				"contextWindow": 1000000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8557,6 +8942,12 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "gpt-5.4@us",
+				"name": "GPT-5.4 (US)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "gpt-5.4-mini",
 				"name": "GPT-5.4 mini",
 				"contextWindow": 272000,
@@ -8590,6 +8981,12 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "gpt-5.5@us",
+				"name": "GPT-5.5 (US)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "gpt-5.5-pro",
 				"name": "GPT-5.5 Pro",
 				"contextWindow": 922000,
@@ -8608,14 +9005,32 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "gpt-5.6-luna@us",
+				"name": "GPT-5.6 Luna (US)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "gpt-5.6-sol",
 				"name": "GPT-5.6 Sol",
 				"contextWindow": 922000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "gpt-5.6-sol@apac",
+				"name": "GPT-5.6 Sol (APAC)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "gpt-5.6-sol@eu",
 				"name": "GPT-5.6 Sol (EU)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "gpt-5.6-sol@us",
+				"name": "GPT-5.6 Sol (US)",
 				"contextWindow": 922000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8632,8 +9047,20 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "gpt-5.6-terra@us",
+				"name": "GPT-5.6 Terra (US)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "gpt-6-astra",
 				"name": "GPT-6 Astra",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "gpt-6-astra@us",
+				"name": "GPT-6 Astra (US)",
 				"contextWindow": 922000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8650,6 +9077,12 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "gpt-6-luna@us",
+				"name": "GPT-6 Luna (US)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "gpt-6-sol",
 				"name": "GPT-6 Sol",
 				"contextWindow": 922000,
@@ -8658,6 +9091,12 @@
 			{
 				"id": "gpt-6-sol@eu",
 				"name": "GPT-6 Sol (EU)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "gpt-6-sol@us",
+				"name": "GPT-6 Sol (US)",
 				"contextWindow": 922000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8674,6 +9113,12 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "gpt-6.1-sol@us",
+				"name": "GPT-6.1 Sol (US)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "gpt-6.1-terra",
 				"name": "GPT-6.1 Terra",
 				"contextWindow": 922000,
@@ -8682,6 +9127,12 @@
 			{
 				"id": "gpt-6.1-terra@eu",
 				"name": "GPT-6.1 Terra (EU)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "gpt-6.1-terra@us",
+				"name": "GPT-6.1 Terra (US)",
 				"contextWindow": 922000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8698,6 +9149,12 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "gpt-6.2-astra@us",
+				"name": "GPT-6.2 Astra (US)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "gpt-6.2-sol",
 				"name": "GPT-6.2 Sol",
 				"contextWindow": 922000,
@@ -8706,6 +9163,24 @@
 			{
 				"id": "gpt-6.2-sol@eu",
 				"name": "GPT-6.2 Sol (EU)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "gpt-6.2-sol@us",
+				"name": "GPT-6.2 Sol (US)",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "gpt-6.3-astra",
+				"name": "GPT-6.3 Astra",
+				"contextWindow": 922000,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "gpt-6.3-astra@eu",
+				"name": "GPT-6.3 Astra (EU)",
 				"contextWindow": 922000,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8738,27 +9213,20 @@
 				"id": "grok-4.7",
 				"name": "Grok 4.7",
 				"contextWindow": 500000,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
-				"id": "hy3",
-				"name": "Hy3",
-				"contextWindow": 262144,
-				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "inkling",
-				"name": "Inkling",
-				"contextWindow": 65536,
+				"id": "hy4",
+				"name": "Hy4",
+				"contextWindow": 983040,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "inkling-256k",
-				"name": "Inkling 256K",
-				"contextWindow": 262144,
+				"id": "hy4-flash",
+				"name": "Hy4 flash",
+				"contextWindow": 983040,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -8772,6 +9240,13 @@
 			{
 				"id": "kimi-k2.6",
 				"name": "Kimi K2.6",
+				"contextWindow": 262144,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "kimi-k2.6@eu",
+				"name": "Kimi K2.6 (EU)",
 				"contextWindow": 262144,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
@@ -8798,8 +9273,22 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
+				"id": "kimi-k3@apac",
+				"name": "Kimi K3 (APAC)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
 				"id": "kimi-k3@eu",
 				"name": "Kimi K3 (EU)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "kimi-k3@us",
+				"name": "Kimi K3 (US)",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
@@ -8821,6 +9310,13 @@
 			{
 				"id": "kimi-k3.1-pro-highspeed",
 				"name": "Kimi K3.1 Pro Highspeed",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "kimi-k3.1-pro-highspeed@us",
+				"name": "Kimi K3.1 Pro Highspeed (US)",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
@@ -8876,13 +9372,6 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "minimax-m3.1-flash@eu",
-				"name": "MiniMax-M3.1-Flash (EU)",
-				"contextWindow": 1048576,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
 				"id": "mistral-large-4",
 				"name": "Mistral Large 4",
 				"contextWindow": 524288,
@@ -8909,18 +9398,6 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "mistral-medium-3-5",
-				"name": "Mistral Medium 3.5",
-				"contextWindow": 262144,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
-				"id": "mistral-medium-3-5@eu",
-				"name": "Mistral Medium 3.5 (EU)",
-				"contextWindow": 262144,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
 				"id": "mistral-small-2603",
 				"name": "Mistral Small 4",
 				"contextWindow": 256000,
@@ -8931,13 +9408,6 @@
 				"id": "mistral-small-2603@eu",
 				"name": "Mistral Small 4 (EU)",
 				"contextWindow": 256000,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
-				"id": "muse-glimmer-30b",
-				"name": "Muse Glimmer 30B",
-				"contextWindow": 131072,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -9021,13 +9491,6 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "o4-mini@eu",
-				"name": "o4-mini (EU)",
-				"contextWindow": 200000,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
 				"id": "qwen3.5-27b",
 				"name": "Qwen3.5 27B",
 				"contextWindow": 262144,
@@ -9079,14 +9542,6 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "qwen3.8-2.4T-A95B@eu",
-				"name": "Qwen3.8 2.4T A95B (EU)",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
 				"id": "qwen3.8-flash",
 				"name": "Qwen3.8 Flash",
 				"contextWindow": 1048576,
@@ -9114,10 +9569,9 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "seed-1.8",
-				"name": "Seed 1.8",
-				"contextWindow": 256000,
-				"pdf": false,
+				"id": "qwen4-max",
+				"name": "Qwen4 Max",
+				"contextWindow": 262144,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
@@ -9128,23 +9582,9 @@
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
-				"id": "seed-2.0-mini",
-				"name": "Seed 2.0 Mini",
-				"contextWindow": 256000,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
 				"id": "seed-2.0-pro",
 				"name": "Seed 2.0 Pro",
 				"contextWindow": 256000,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
-				"id": "step-3.7-flash",
-				"name": "Step 3.7 Flash",
-				"contextWindow": 262144,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
 			},
@@ -9284,22 +9724,6 @@
 				"pdf": false
 			},
 			{
-				"id": "deepseek/deepseek-v4-flash",
-				"name": "DeepSeek V4 Flash",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "high"]
-			},
-			{
-				"id": "deepseek/deepseek-chat",
-				"name": "DeepSeek V4 Flash",
-				"contextWindow": 1000000,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["none", "low", "high"]
-			},
-			{
 				"id": "deepseek/deepseek-v4-flash-vision-exp",
 				"name": "DeepSeek V4 Flash Vision Exp",
 				"contextWindow": 1048576,
@@ -9330,11 +9754,20 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "mistralai/devstral-2512",
-				"name": "Devstral 2 2512",
-				"contextWindow": 262144,
+				"id": "deepseek/deepseek-chat",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1000000,
 				"vision": false,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek/deepseek-v4-flash",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1000000,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "sakana/fugu-max",
@@ -9518,15 +9951,15 @@
 				"pdf": false
 			},
 			{
+				"id": "openai/gpt-4o",
+				"name": "GPT-4o",
+				"contextWindow": 128000
+			},
+			{
 				"id": "openai/gpt-4o-2024-08-06",
 				"name": "GPT-4o",
 				"contextWindow": 128000,
 				"pdf": false
-			},
-			{
-				"id": "openai/gpt-4o",
-				"name": "GPT-4o",
-				"contextWindow": 128000
 			},
 			{
 				"id": "openai/gpt-4o-2024-05-13",
@@ -9538,34 +9971,6 @@
 				"id": "openai/gpt-4o-mini",
 				"name": "GPT-4o Mini",
 				"contextWindow": 128000
-			},
-			{
-				"id": "openai/gpt-5",
-				"name": "GPT-5",
-				"contextWindow": 272000,
-				"pdf": false,
-				"efforts": ["minimal", "low", "medium", "high"]
-			},
-			{
-				"id": "openai/gpt-5-mini",
-				"name": "GPT-5 Mini",
-				"contextWindow": 272000,
-				"pdf": false,
-				"efforts": ["minimal", "low", "medium", "high"]
-			},
-			{
-				"id": "openai/gpt-5-nano",
-				"name": "GPT-5 Nano",
-				"contextWindow": 272000,
-				"pdf": false,
-				"efforts": ["minimal", "low", "medium", "high"]
-			},
-			{
-				"id": "openai/gpt-5-pro",
-				"name": "GPT-5 Pro",
-				"contextWindow": 272000,
-				"pdf": false,
-				"efforts": ["high"]
 			},
 			{
 				"id": "openai/gpt-5-1",
@@ -9726,22 +10131,6 @@
 				"contextWindow": 2000000
 			},
 			{
-				"id": "tencent/hy3",
-				"name": "Hy3",
-				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["low", "high"]
-			},
-			{
-				"id": "tencent/hy4-preview",
-				"name": "Hy4 preview",
-				"contextWindow": 983040,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["low", "high"]
-			},
-			{
 				"id": "thinkingmachines/inkling",
 				"name": "Inkling",
 				"contextWindow": 1048576,
@@ -9763,25 +10152,6 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "mistralai/mistral-large",
-				"name": "Large",
-				"contextWindow": 128000,
-				"vision": false
-			},
-			{
-				"id": "mistralai/mistral-large-2407",
-				"name": "Large 2407",
-				"contextWindow": 131072,
-				"vision": false
-			},
-			{
-				"id": "sao10k/l3.1-euryale-70b",
-				"name": "Llama 3.1 Euryale 70B v2.2",
-				"contextWindow": 131072,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
 				"name": "Llama 3.3 70B Instruct Turbo",
 				"contextWindow": 128000,
@@ -9789,21 +10159,10 @@
 				"pdf": false
 			},
 			{
-				"id": "mistralai/mistral-medium-3",
-				"name": "Medium 3",
-				"contextWindow": 131072
-			},
-			{
 				"id": "mistralai/mistral-medium-3-5",
 				"name": "Medium 3.5",
 				"contextWindow": 262144,
 				"efforts": ["high"]
-			},
-			{
-				"id": "xiaomi/mimo-v2.5",
-				"name": "MiMo V2.5",
-				"contextWindow": 1000000,
-				"pdf": false
 			},
 			{
 				"id": "mistralai/ministral-14b-2512",
@@ -9829,12 +10188,6 @@
 				"contextWindow": 128000,
 				"vision": false,
 				"pdf": false
-			},
-			{
-				"id": "mistralai/mixtral-8x22b-instruct",
-				"name": "Mixtral 8x22B Instruct",
-				"contextWindow": 65536,
-				"vision": false
 			},
 			{
 				"id": "perceptron/perceptron-mk1.5",
@@ -9888,19 +10241,6 @@
 				"pdf": false
 			},
 			{
-				"id": "openai/o3-pro",
-				"name": "o3 Pro",
-				"contextWindow": 200000,
-				"pdf": false,
-				"efforts": ["low", "medium", "high"]
-			},
-			{
-				"id": "unbiased/pareto",
-				"name": "Pareto",
-				"contextWindow": 262144,
-				"pdf": false
-			},
-			{
 				"id": "alibaba/qwen-max",
 				"name": "Qwen Max",
 				"contextWindow": 32000,
@@ -9911,13 +10251,6 @@
 				"id": "alibaba/qwen-plus",
 				"name": "Qwen Plus",
 				"contextWindow": 131000,
-				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "alibaba/qwen3-coder-480b-a35b-instruct",
-				"name": "Qwen3 Coder",
-				"contextWindow": 262000,
 				"vision": false,
 				"pdf": false
 			},
@@ -9970,12 +10303,6 @@
 				"pdf": false
 			},
 			{
-				"id": "mistralai/mistral-saba",
-				"name": "Saba",
-				"contextWindow": 32768,
-				"vision": false
-			},
-			{
 				"id": "relace/relace-search",
 				"name": "Search",
 				"contextWindow": 256000,
@@ -9992,7 +10319,7 @@
 			{
 				"id": "bytedance-seed/seed-2.0-mini",
 				"name": "Seed-2.0-Mini",
-				"contextWindow": 262144,
+				"contextWindow": 229376,
 				"pdf": false,
 				"efforts": ["low", "medium", "high"]
 			},
@@ -10016,13 +10343,6 @@
 				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high"]
-			},
-			{
-				"id": "stepfun/step-5-preview",
-				"name": "Step 5 Preview",
-				"contextWindow": 1000000,
-				"pdf": false,
-				"efforts": ["low", "medium", "high"]
 			},
 			{
 				"id": "mistralai/voxtral-small-24b-2507",
@@ -10194,12 +10514,27 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "deepseek-v4.1-flash:1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "deepseek-v4-pro",
 				"name": "deepseek-v4-pro",
 				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["low", "high"]
+			},
+			{
+				"id": "ergo",
+				"name": "Ergo 1.0",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "medium", "high"]
 			},
 			{
 				"id": "gemma4:31b",
@@ -10227,6 +10562,13 @@
 				"id": "glm-5.3-flash",
 				"name": "GLM-5.3-Flash",
 				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "glm-5.4",
+				"name": "GLM-5.4",
+				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["low", "high"]
 			},
@@ -10371,22 +10713,6 @@
 		"doc": "https://docs.arcee.ai",
 		"models": [
 			{
-				"id": "deepseek/deepseek-v4-flash-latest",
-				"name": "DeepSeek V4 Flash Latest",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["high"]
-			},
-			{
-				"id": "deepseek/deepseek-v4-pro-0813",
-				"name": "DeepSeek V4 Pro 0813",
-				"contextWindow": 1048576,
-				"vision": false,
-				"pdf": false,
-				"efforts": ["high"]
-			},
-			{
 				"id": "deepseek/deepseek-v4.1-flash",
 				"name": "DeepSeek V4.1 Flash",
 				"contextWindow": 1000000,
@@ -10397,14 +10723,6 @@
 				"id": "deepseek/deepseek-v4.1-flash-1017",
 				"name": "DeepSeek V4.1 Flash 1017",
 				"contextWindow": 1000000,
-				"pdf": false,
-				"efforts": ["high"]
-			},
-			{
-				"id": "zai-org/glm-5.2",
-				"name": "GLM-5.2",
-				"contextWindow": 262144,
-				"vision": false,
 				"pdf": false,
 				"efforts": ["high"]
 			},
@@ -10431,11 +10749,12 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "trinity-large-thinking",
-				"name": "Trinity Large Thinking",
-				"contextWindow": 262144,
+				"id": "moonshotai/kimi-k3.1-pro",
+				"name": "Kimi K3.1 Pro",
+				"contextWindow": 1048576,
 				"vision": false,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["low", "high"]
 			}
 		]
 	},
@@ -10448,9 +10767,15 @@
 		"doc": "https://www.volcengine.com/docs/82379/1330310",
 		"models": [
 			{
+				"id": "coze-2-2-turbo-261215",
+				"name": "Coze 2.2 Turbo",
+				"contextWindow": 1048576,
+				"efforts": ["none", "low", "high"]
+			},
+			{
 				"id": "deepseek-v4-flash-ga-260731",
 				"name": "DeepSeek V4 Flash 0731",
-				"contextWindow": 1000000,
+				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "low", "high"]
@@ -10458,7 +10783,7 @@
 			{
 				"id": "deepseek-v4-pro-ga-260813",
 				"name": "DeepSeek V4 Pro 0813",
-				"contextWindow": 1000000,
+				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "low", "high"]
@@ -10466,28 +10791,37 @@
 			{
 				"id": "deepseek-v4-1-flash-260910",
 				"name": "DeepSeek V4.1 Flash",
-				"contextWindow": 1000000,
-				"pdf": false,
+				"contextWindow": 1048576,
 				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-v4-1-flash-261017",
 				"name": "DeepSeek V4.1 Flash 1017",
-				"contextWindow": 1000000,
-				"pdf": false,
+				"contextWindow": 1048576,
 				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "deepseek-v4-1-flash-economy-261017",
 				"name": "DeepSeek V4.1 Flash 1017 Economy",
-				"contextWindow": 1000000,
-				"pdf": false,
+				"contextWindow": 1048576,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek-v4-1-flash-261214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "deepseek-v4-1-flash-economy-261214",
+				"name": "DeepSeek V4.1 Flash 1214 Economy",
+				"contextWindow": 1048576,
 				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "glm-5-2-260617",
 				"name": "GLM-5.2",
-				"contextWindow": 1000000,
+				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false,
 				"efforts": ["none", "high"]
@@ -10495,71 +10829,81 @@
 			{
 				"id": "glm-5-3-flash-260828",
 				"name": "GLM-5.3-Flash",
-				"contextWindow": 1000000,
+				"contextWindow": 1048576,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "glm-5-4-261123",
+				"name": "GLM-5.4",
+				"contextWindow": 1048576,
 				"efforts": ["low", "high"]
 			},
 			{
 				"id": "kimi-k3-1-pro-261024",
 				"name": "Kimi K3.1 Pro",
 				"contextWindow": 1048576,
-				"pdf": false,
 				"efforts": ["low", "high"]
 			},
 			{
 				"id": "doubao-seed-2-0-lite-260428",
 				"name": "Seed 2.0 Lite",
-				"contextWindow": 256000,
-				"pdf": false,
+				"contextWindow": 229376,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
 				"id": "doubao-seed-2-0-mini-260428",
 				"name": "Seed 2.0 Mini",
-				"contextWindow": 256000,
-				"pdf": false,
+				"contextWindow": 229376,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
 				"id": "doubao-seed-2-1-lite-260915",
 				"name": "Seed 2.1 Lite",
-				"contextWindow": 1024000,
-				"pdf": false,
+				"contextWindow": 1048576,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
 				"id": "doubao-seed-2-1-pro-260628",
 				"name": "Seed 2.1 Pro",
-				"contextWindow": 256000,
-				"pdf": false,
+				"contextWindow": 262144,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
 				"id": "doubao-seed-2-1-pro-260915",
 				"name": "Seed 2.1 Pro",
-				"contextWindow": 1024000,
-				"pdf": false,
+				"contextWindow": 1048576,
 				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
 				"id": "doubao-seed-2-1-turbo-260628",
 				"name": "Seed 2.1 Turbo",
-				"contextWindow": 256000,
-				"pdf": false,
+				"contextWindow": 262144,
 				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "doubao-seed-2-2-turbo-261215",
+				"name": "Seed 2.2 Turbo",
+				"contextWindow": 1048576,
+				"efforts": ["none", "low", "high"]
 			},
 			{
 				"id": "doubao-seed-character-260628",
 				"name": "Seed Character",
-				"contextWindow": 128000,
-				"pdf": false,
+				"contextWindow": 131072,
 				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "doubao-seed-character-251128",
+				"name": "Seed Character 251128",
+				"contextWindow": 98304,
+				"vision": false,
+				"pdf": false
 			},
 			{
 				"id": "doubao-seed-evolving",
 				"name": "Seed Evolving",
-				"contextWindow": 1024000,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "high"]
+				"contextWindow": 1048576,
+				"efforts": ["none", "low", "high"]
 			}
 		]
 	},
@@ -10648,28 +10992,28 @@
 			{
 				"id": "seed-2-0-lite-260428",
 				"name": "Seed 2.0 Lite",
-				"contextWindow": 256000,
+				"contextWindow": 229376,
 				"pdf": false,
 				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "seed-2-0-mini-260428",
 				"name": "Seed 2.0 Mini",
-				"contextWindow": 256000,
+				"contextWindow": 229376,
 				"pdf": false,
 				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "seed-2-0-pro-260328",
 				"name": "Seed 2.0 Pro",
-				"contextWindow": 256000,
+				"contextWindow": 229376,
 				"pdf": false,
 				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "dola-seed-2-1-turbo-260628",
 				"name": "Seed 2.1 Turbo",
-				"contextWindow": 256000,
+				"contextWindow": 262144,
 				"pdf": false,
 				"efforts": ["none", "minimal", "low", "medium", "high", "xhigh"]
 			}
@@ -10750,8 +11094,22 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "deepseek-v4.1-flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "deepseek/deepseek-flash",
-				"name": "DeepSeek V4.1 Flash 1017",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "deepseek-v4.1-flash-economy",
+				"name": "DeepSeek V4.1 Flash Economy",
 				"contextWindow": 1000000,
 				"pdf": false,
 				"efforts": ["low", "high"]
@@ -10776,6 +11134,21 @@
 				"id": "glm-5.3-flash",
 				"name": "GLM-5.3-Flash",
 				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "glm-5.3-flashx",
+				"name": "GLM-5.3-FlashX",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "glm-5.4",
+				"name": "GLM-5.4",
+				"contextWindow": 1000000,
+				"pdf": false,
 				"efforts": ["low", "high"]
 			},
 			{
@@ -10840,6 +11213,13 @@
 				"efforts": ["low", "high"]
 			},
 			{
+				"id": "kimi-k3.1-pro-highspeed",
+				"name": "Kimi K3.1 Pro Highspeed",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "mimo-v2.6-flash",
 				"name": "MiMo-V2.6-Flash",
 				"contextWindow": 1048576,
@@ -10865,6 +11245,27 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "minimax-m4",
+				"name": "MiniMax-M4",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "minimax-m4-highspeed",
+				"name": "MiniMax-M4-Highspeed",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "step-5",
+				"name": "Step 5",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "step-5-preview",
 				"name": "Step 5 Preview",
 				"contextWindow": 1000000,
@@ -10879,7 +11280,7 @@
 		"npm": "@ai-sdk/openai-compatible",
 		"kind": "key",
 		"api": "https://api.inference.wandb.ai/v1",
-		"doc": "https://docs.wandb.ai/inference",
+		"doc": "https://docs.coreweave.com/products/inference/serverless",
 		"models": [
 			{
 				"id": "reflection/Beam-1.0-501B-A23B",
@@ -10890,37 +11291,41 @@
 				"efforts": ["minimal", "low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "deepseek-ai/DeepSeek-V3.1",
-				"name": "DeepSeek V3.1",
-				"contextWindow": 161000,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "deepseek-ai/DeepSeek-V4-Flash-0731",
 				"name": "DeepSeek V4 Flash 0731",
 				"contextWindow": 262144,
 				"vision": false,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4-Pro-0813",
 				"name": "DeepSeek V4 Pro 0813",
 				"contextWindow": 1048576,
 				"vision": false,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash",
 				"name": "DeepSeek V4.1 Flash",
 				"contextWindow": 1048576,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
 				"name": "DeepSeek V4.1 Flash 1017",
 				"contextWindow": 1048576,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
 				"id": "google/gemma-4-26B-A4B-it",
@@ -11009,13 +11414,6 @@
 				"pdf": false
 			},
 			{
-				"id": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
-				"name": "Nemotron 3 Ultra",
-				"contextWindow": 262144,
-				"vision": false,
-				"pdf": false
-			},
-			{
 				"id": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B",
 				"name": "Nemotron 3.5 Lightning",
 				"contextWindow": 262144,
@@ -11039,6 +11437,12 @@
 				"name": "Qwen3.8 27B",
 				"contextWindow": 262144,
 				"pdf": false
+			},
+			{
+				"id": "Qwen/Qwen4-35B-A3B",
+				"name": "Qwen4 35B A3B",
+				"contextWindow": 1048576,
+				"pdf": false
 			}
 		]
 	},
@@ -11048,19 +11452,37 @@
 		"npm": "@ai-sdk/openai-compatible",
 		"kind": "key",
 		"api": "https://inference.hetzner.com/v1",
-		"doc": "https://experiments.hetzner.com/docs/inference",
+		"doc": "https://docs.hetzner.com/ai/inference-api/overview",
 		"models": [
 			{
-				"id": "Qwen/Qwen3.6-35B-A3B-FP8",
-				"name": "Qwen3.6 35B A3B FP8",
-				"contextWindow": 262144,
-				"pdf": false
+				"id": "zai-org/GLM-5.3",
+				"name": "GLM-5.3",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false,
+				"efforts": ["low", "high"]
 			},
 			{
-				"id": "Qwen3.8-27B",
-				"name": "Qwen3.8-27B",
+				"id": "zai-org/GLM-5.3-Flash",
+				"name": "GLM-5.3-Flash",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "Aleph-Alpha/Kolibri-1",
+				"name": "Kolibri 1",
 				"contextWindow": 262144,
-				"pdf": false
+				"vision": false,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
+			},
+			{
+				"id": "Qwen/Qwen4-35B-A3B",
+				"name": "Qwen4 35B-A3B",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high", "xhigh"]
 			}
 		]
 	},
@@ -11075,7 +11497,7 @@
 			{
 				"id": "google/gemma-4-31B-it",
 				"name": "Gemma 4 31B Instruct",
-				"contextWindow": 128000,
+				"contextWindow": 262144,
 				"pdf": false
 			},
 			{
@@ -11086,8 +11508,8 @@
 				"efforts": ["low", "high"]
 			},
 			{
-				"id": "moonshotai/Kimi-K3",
-				"name": "Kimi K3",
+				"id": "moonshotai/Kimi-K3.1-Pro",
+				"name": "Kimi K3.1 Pro",
 				"contextWindow": 327680,
 				"pdf": false,
 				"efforts": ["low", "high"]
@@ -11095,16 +11517,9 @@
 			{
 				"id": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
 				"name": "Mistral Small 3.2 24B Instruct 2506",
-				"contextWindow": 32000,
+				"contextWindow": 32768,
 				"vision": false,
 				"pdf": false
-			},
-			{
-				"id": "Qwen/Qwen3.8-27B-FP8",
-				"name": "Qwen3.8 27B",
-				"contextWindow": 262144,
-				"pdf": false,
-				"efforts": ["none", "low", "medium", "xhigh"]
 			}
 		]
 	},
@@ -11155,6 +11570,12 @@
 			{
 				"id": "anthropic/claude-opus-4-7",
 				"name": "Claude Opus 4.7",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "anthropic/claude-opus-4-8",
+				"name": "Claude Opus 4.8",
 				"contextWindow": 1000000,
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
@@ -11215,6 +11636,12 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "google/gemini-3.5-flash-lite",
+				"name": "Gemini 3.5 Flash Lite",
+				"contextWindow": 1048576,
+				"efforts": ["minimal", "low", "medium", "high"]
+			},
+			{
 				"id": "google/gemini-3.6-flash",
 				"name": "Gemini 3.6 Flash",
 				"contextWindow": 1048576,
@@ -11237,6 +11664,24 @@
 				"name": "Gemini 4 Argon",
 				"contextWindow": 1048576,
 				"efforts": ["low", "medium", "high"]
+			},
+			{
+				"id": "google/gemini-4-carbon",
+				"name": "Gemini 4 Carbon",
+				"contextWindow": 1048576,
+				"efforts": ["low", "medium", "high"]
+			},
+			{
+				"id": "google/gemini-4-hydrogen",
+				"name": "Gemini 4 Hydrogen",
+				"contextWindow": 1048576,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "google/gemini-4-neon",
+				"name": "Gemini 4 Neon",
+				"contextWindow": 1048576,
+				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "perplexity/glm-5.3",
@@ -11298,6 +11743,40 @@
 				"id": "openai/gpt-6.1-sol",
 				"name": "GPT-6.1 Sol",
 				"contextWindow": 922000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "openai/gpt-6.1-terra",
+				"name": "GPT-6.1 Terra",
+				"contextWindow": 922000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "openai/gpt-6.2-astra",
+				"name": "GPT-6.2 Astra",
+				"contextWindow": 922000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "openai/gpt-6.2-sol",
+				"name": "GPT-6.2 Sol",
+				"contextWindow": 922000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "xai/grok-4.20-non-reasoning",
+				"name": "Grok 4.20 (Non-Reasoning)",
+				"contextWindow": 1000000
+			},
+			{
+				"id": "xai/grok-4.20-reasoning",
+				"name": "Grok 4.20 (Reasoning)",
+				"contextWindow": 1000000
+			},
+			{
+				"id": "xai/grok-4.3",
+				"name": "Grok 4.3",
+				"contextWindow": 1000000,
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
@@ -11366,12 +11845,6 @@
 			{
 				"id": "anthropic.claude-fable-5",
 				"name": "Claude Fable 5",
-				"contextWindow": 1000000,
-				"efforts": ["low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "eu.anthropic.claude-fable-5",
-				"name": "Claude Fable 5 (EU)",
 				"contextWindow": 1000000,
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
@@ -11471,6 +11944,12 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "ca.anthropic.claude-haiku-5-5",
+				"name": "Claude Haiku 5.5 (Canada)",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "eu.anthropic.claude-haiku-5-5",
 				"name": "Claude Haiku 5.5 (EU)",
 				"contextWindow": 1000000,
@@ -11479,6 +11958,12 @@
 			{
 				"id": "global.anthropic.claude-haiku-5-5",
 				"name": "Claude Haiku 5.5 (Global)",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "in.anthropic.claude-haiku-5-5",
+				"name": "Claude Haiku 5.5 (India)",
 				"contextWindow": 1000000,
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
@@ -11493,30 +11978,6 @@
 				"name": "Claude Haiku 5.5 (US)",
 				"contextWindow": 1000000,
 				"efforts": ["low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "anthropic.claude-opus-4-5-20251101-v1:0",
-				"name": "Claude Opus 4.5",
-				"contextWindow": 200000,
-				"efforts": ["low", "medium", "high"]
-			},
-			{
-				"id": "eu.anthropic.claude-opus-4-5-20251101-v1:0",
-				"name": "Claude Opus 4.5 (EU)",
-				"contextWindow": 200000,
-				"efforts": ["low", "medium", "high"]
-			},
-			{
-				"id": "global.anthropic.claude-opus-4-5-20251101-v1:0",
-				"name": "Claude Opus 4.5 (Global)",
-				"contextWindow": 200000,
-				"efforts": ["low", "medium", "high"]
-			},
-			{
-				"id": "us.anthropic.claude-opus-4-5-20251101-v1:0",
-				"name": "Claude Opus 4.5 (US)",
-				"contextWindow": 200000,
-				"efforts": ["low", "medium", "high"]
 			},
 			{
 				"id": "anthropic.claude-opus-4-6-v1",
@@ -11645,12 +12106,6 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "jp.anthropic.claude-opus-5",
-				"name": "Claude Opus 5 (JP)",
-				"contextWindow": 1000000,
-				"efforts": ["low", "medium", "high", "xhigh"]
-			},
-			{
 				"id": "us.anthropic.claude-opus-5",
 				"name": "Claude Opus 5 (US)",
 				"contextWindow": 1000000,
@@ -11753,12 +12208,6 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
-				"id": "jp.anthropic.claude-sonnet-5",
-				"name": "Claude Sonnet 5 (JP)",
-				"contextWindow": 1000000,
-				"efforts": ["low", "medium", "high", "xhigh"]
-			},
-			{
 				"id": "us.anthropic.claude-sonnet-5",
 				"name": "Claude Sonnet 5 (US)",
 				"contextWindow": 1000000,
@@ -11777,6 +12226,12 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "ca.anthropic.claude-sonnet-5-5",
+				"name": "Claude Sonnet 5.5 (Canada)",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "eu.anthropic.claude-sonnet-5-5",
 				"name": "Claude Sonnet 5.5 (EU)",
 				"contextWindow": 1000000,
@@ -11785,6 +12240,12 @@
 			{
 				"id": "global.anthropic.claude-sonnet-5-5",
 				"name": "Claude Sonnet 5.5 (Global)",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "jp.anthropic.claude-sonnet-5-5",
+				"name": "Claude Sonnet 5.5 (JP)",
 				"contextWindow": 1000000,
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
@@ -11802,9 +12263,16 @@
 				"pdf": false
 			},
 			{
-				"id": "zai.glm-5",
-				"name": "GLM-5",
-				"contextWindow": 202752,
+				"id": "global.amazon.ergo-1.0",
+				"name": "Ergo 1.0 (Global)",
+				"contextWindow": 1048576,
+				"vision": false,
+				"pdf": false
+			},
+			{
+				"id": "us.amazon.ergo-1.0",
+				"name": "Ergo 1.0 (US)",
+				"contextWindow": 1048576,
 				"vision": false,
 				"pdf": false
 			},
@@ -11825,6 +12293,20 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "global.zai.glm-5.4",
+				"name": "GLM-5.4 (Global)",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
+				"id": "us.zai.glm-5.4",
+				"name": "GLM-5.4 (US)",
+				"contextWindow": 1000000,
+				"pdf": false,
+				"efforts": ["low", "high"]
+			},
+			{
 				"id": "openai.gpt-oss-safeguard-120b",
 				"name": "GPT OSS Safeguard 120B",
 				"contextWindow": 128000,
@@ -11839,6 +12321,20 @@
 				"vision": false,
 				"pdf": false,
 				"efforts": ["low", "medium", "high"]
+			},
+			{
+				"id": "us.openai.gpt-5.4",
+				"name": "GPT-5.4 (US)",
+				"contextWindow": 1050000,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "us.openai.gpt-5.5",
+				"name": "GPT-5.5 (US)",
+				"contextWindow": 1050000,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "global.openai.gpt-5.6-luna",
@@ -11995,6 +12491,20 @@
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
+				"id": "global.openai.gpt-6.3-astra",
+				"name": "GPT-6.3 Astra (Global)",
+				"contextWindow": 922000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "us.openai.gpt-6.3-astra",
+				"name": "GPT-6.3 Astra (US)",
+				"contextWindow": 922000,
+				"pdf": false,
+				"efforts": ["low", "medium", "high", "xhigh"]
+			},
+			{
 				"id": "openai.gpt-oss-120b-1:0",
 				"name": "gpt-oss-120b",
 				"contextWindow": 131072,
@@ -12043,24 +12553,26 @@
 			{
 				"id": "global.xai.grok-4.7",
 				"name": "Grok 4.7 (Global)",
-				"contextWindow": 500000,
+				"contextWindow": 524288,
+				"pdf": false,
 				"efforts": ["low", "medium", "high", "xhigh"]
 			},
 			{
 				"id": "us.xai.grok-4.7",
 				"name": "Grok 4.7 (US)",
-				"contextWindow": 500000,
+				"contextWindow": 524288,
+				"pdf": false,
 				"efforts": ["low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "moonshotai.kimi-k2.5",
-				"name": "Kimi K2.5",
-				"contextWindow": 262144,
-				"pdf": false
 			},
 			{
 				"id": "global.moonshotai.kimi-k3",
 				"name": "Kimi K3 (Global)",
+				"contextWindow": 1048576,
+				"pdf": false
+			},
+			{
+				"id": "in.moonshotai.kimi-k3",
+				"name": "Kimi K3 (India)",
 				"contextWindow": 1048576,
 				"pdf": false
 			},
@@ -12073,6 +12585,13 @@
 			{
 				"id": "global.moonshotai.kimi-k3.1",
 				"name": "Kimi K3.1 Pro Highspeed (Global)",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high", "xhigh"]
+			},
+			{
+				"id": "in.moonshotai.kimi-k3.1",
+				"name": "Kimi K3.1 Pro Highspeed (India)",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "medium", "high", "xhigh"]
@@ -12095,24 +12614,6 @@
 				"name": "MiniMax-M2.5",
 				"contextWindow": 196608,
 				"vision": false,
-				"pdf": false
-			},
-			{
-				"id": "mistral.ministral-3-14b-instruct",
-				"name": "Ministral 14B 3.0",
-				"contextWindow": 128000,
-				"pdf": false
-			},
-			{
-				"id": "mistral.ministral-3-3b-instruct",
-				"name": "Ministral 3 3B",
-				"contextWindow": 256000,
-				"pdf": false
-			},
-			{
-				"id": "mistral.ministral-3-8b-instruct",
-				"name": "Ministral 3 8B",
-				"contextWindow": 128000,
 				"pdf": false
 			},
 			{
@@ -12229,14 +12730,16 @@
 				"name": "NVIDIA Nemotron 3 Super 120B A12B",
 				"contextWindow": 262144,
 				"vision": false,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
 				"id": "nvidia.nemotron-nano-3-30b",
 				"name": "NVIDIA Nemotron Nano 3 30B",
 				"contextWindow": 262144,
 				"vision": false,
-				"pdf": false
+				"pdf": false,
+				"efforts": ["none", "low", "medium", "high"]
 			},
 			{
 				"id": "mistral.pixtral-large-2502-v1:0",
@@ -12299,6 +12802,96 @@
 		"kind": "vertex",
 		"doc": "https://cloud.google.com/vertex-ai/generative-ai/docs/models",
 		"models": [
+			{
+				"id": "claude-fable-5@default",
+				"name": "Claude Fable 5",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-fable-5-1@default",
+				"name": "Claude Fable 5.1",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-fable-5-2@default",
+				"name": "Claude Fable 5.2",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-haiku-4-5@20251001",
+				"name": "Claude Haiku 4.5",
+				"contextWindow": 200000,
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-haiku-5-5@default",
+				"name": "Claude Haiku 5.5",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-opus-4-6@default",
+				"name": "Claude Opus 4.6",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-opus-4-7@default",
+				"name": "Claude Opus 4.7",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-opus-4-8@default",
+				"name": "Claude Opus 4.8",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-opus-5@default",
+				"name": "Claude Opus 5",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-opus-5-5@default",
+				"name": "Claude Opus 5.5",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-sonnet-4-6@default",
+				"name": "Claude Sonnet 4.6",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-sonnet-5@default",
+				"name": "Claude Sonnet 5",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
+			{
+				"id": "claude-sonnet-5-5@default",
+				"name": "Claude Sonnet 5.5",
+				"contextWindow": 1000000,
+				"efforts": ["low", "medium", "high", "xhigh"],
+				"npm": "@ai-sdk/google-vertex/anthropic"
+			},
 			{
 				"id": "gemini-3-flash-preview",
 				"name": "Gemini 3 Flash Preview",
@@ -12370,12 +12963,6 @@
 				"name": "Gemini 4 Neon",
 				"contextWindow": 1048576,
 				"efforts": ["low", "medium", "high", "xhigh"]
-			},
-			{
-				"id": "gemini-3.1-flash-lite-image",
-				"name": "Nano Banana 2 Lite",
-				"contextWindow": 65536,
-				"efforts": ["minimal", "high"]
 			}
 		]
 	},
@@ -12399,6 +12986,13 @@
 			{
 				"id": "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
 				"name": "DeepSeek V4.1 Flash 1017",
+				"contextWindow": 1048576,
+				"pdf": false,
+				"efforts": ["none", "low", "high"]
+			},
+			{
+				"id": "@cf/deepseek-ai/deepseek-v4.1-flash-1214",
+				"name": "DeepSeek V4.1 Flash 1214",
 				"contextWindow": 1048576,
 				"pdf": false,
 				"efforts": ["none", "low", "high"]
@@ -12471,6 +13065,13 @@
 				"id": "@cf/mistralai/mistral-small-3.1-24b-instruct",
 				"name": "Mistral Small 3.1 24B Instruct",
 				"contextWindow": 128000,
+				"pdf": false
+			},
+			{
+				"id": "@cf/daily-co/phonellm-mini-alpha-2",
+				"name": "PhoneLLM Mini Alpha 2",
+				"contextWindow": 262140,
+				"vision": false,
 				"pdf": false
 			},
 			{

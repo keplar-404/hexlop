@@ -95,7 +95,22 @@ function need<T>(v: T | undefined, what: string): T {
 	return v;
 }
 
+// Claude on Vertex: Vertex's own credentials, Anthropic's API.
+const vertexAnthropic: Make = async (_p, m, c) =>
+	(await import("@ai-sdk/google-vertex/anthropic")).createVertexAnthropic({
+		project: need(String(c.config.project ?? ""), "project"),
+		location: need(String(c.config.location ?? ""), "location"),
+		googleAuthOptions: {
+			credentials: {
+				client_email: need(c.secret.client_email, "service account"),
+				private_key: need(c.secret.private_key, "service account"),
+			},
+		},
+	})(m.id);
+
 export function userModel(p: CatalogProvider, m: CatalogModel, creds: Creds) {
+	if (m.npm === "@ai-sdk/google-vertex/anthropic")
+		return vertexAnthropic(p, m, creds);
 	return ADAPTERS[p.npm](p, m, creds);
 }
 

@@ -38,8 +38,8 @@ const tool = defineWorkflowTool({
 		if ("error" in job) return job;
 		for (let i = 0; i < POLLS; i++) {
 			await sleep("15s");
-			const state = await poll(job.id);
-			if (state.status === "completed") return await save(ctx, job.id);
+			const state = await poll(ctx, job.id, job.own);
+			if (state.status === "completed") return await save(ctx, job.id, job.own);
 			if (state.status === "failed")
 				return { error: `The video failed: ${state.error ?? "unknown error"}` };
 		}
@@ -51,7 +51,7 @@ const tool = defineWorkflowTool({
 async function submit(
 	ctx: WorkflowStepToolContext,
 	input: Input,
-): Promise<{ id: string } | Failed> {
+): Promise<{ id: string; own: boolean } | Failed> {
 	"use step";
 	const userId = appUserId(ctx.session.auth.current);
 	if (!userId) return { error: "Sign in to make videos." };
@@ -59,6 +59,41 @@ async function submit(
 		return {
 			error: "You reached today's limit of 3 videos. Try again tomorrow.",
 		};
+	// A model of the user's own OpenRouter key: they pay OpenRouter, so no credits.
+	// Loaded inside the step: the workflow bundle can't import node:crypto.
+	const { parseMediaRef } = await import("@repo/shared/providers");
+	const own = parseMediaRef(
+		"video",
+		ctx.session.auth.current?.attributes.video,
+	);
+	if (own) {
+		const key = await ownKey(userId);
+		if (typeof key !== "string") return key;
+		try {
+			const res = await openrouter(
+				"videos",
+				{
+					model: own.model,
+					prompt: input.prompt,
+					duration: input.seconds,
+					resolution: input.resolution,
+					aspect_ratio: input.aspectRatio,
+				},
+				60_000,
+				key,
+			);
+			if (!res.ok)
+				return {
+					error: `Video request failed (${res.status}): ${await res.text()}`,
+				};
+			const { id } = (await res.json()) as { id?: string };
+			return id
+				? { id, own: true }
+				: { error: "The video service returned no job id." };
+		} catch (error) {
+			return { error: `Video request failed: ${String(error)}` };
+		}
+	}
 	// The user's pick (checked again here) wins over the model's choice.
 	const picked = videoModelId.safeParse(
 		ctx.session.auth.current?.attributes.video,
@@ -87,7 +122,7 @@ async function submit(
 			`Video · ${m.id} · ${input.seconds}s ${input.resolution}`,
 			`media:video:${id}`,
 		);
-		return { id };
+		return { id, own: false };
 	} catch (error) {
 		return { error: `Video request failed: ${String(error)}` };
 	} finally {
@@ -96,19 +131,43 @@ async function submit(
 }
 
 // Read-only, so a retry is safe.
-async function poll(id: string) {
+// The job's own key comes back from the database in each step, never through step state.
+async function ownKey(userId: string): Promise<string | Failed> {
+	const { catalog } = await import("@repo/shared/providers");
+	const { ownCreds } = await import("../lib/own");
+	const p = catalog.find((x) => x.id === "openrouter");
+	if (!p) return { error: "OpenRouter isn't available." };
+	const creds = await ownCreds(userId, p);
+	if ("error" in creds) return creds;
+	return creds.secret.apiKey ?? { error: "Your OpenRouter key is missing." };
+}
+async function keyFor(ctx: WorkflowStepToolContext, own: boolean) {
+	if (!own) return undefined;
+	const userId = appUserId(ctx.session.auth.current);
+	const key = userId ? await ownKey(userId) : null;
+	if (typeof key !== "string") throw new Error("Your OpenRouter key is gone.");
+	return key;
+}
+
+async function poll(ctx: WorkflowStepToolContext, id: string, own: boolean) {
 	"use step";
-	const res = await openrouter(`videos/${encodeURIComponent(id)}`);
+	const res = await openrouter(
+		`videos/${encodeURIComponent(id)}`,
+		undefined,
+		60_000,
+		await keyFor(ctx, own),
+	);
 	if (!res.ok) throw new Error(`Video status check failed (${res.status})`);
 	return (await res.json()) as { status: string; error?: string };
 }
 
-async function save(ctx: WorkflowStepToolContext, id: string) {
+async function save(ctx: WorkflowStepToolContext, id: string, own: boolean) {
 	"use step";
 	const res = await openrouter(
 		`videos/${encodeURIComponent(id)}/content?index=0`,
 		undefined,
 		300_000,
+		await keyFor(ctx, own),
 	);
 	if (!res.ok)
 		return { error: `Downloading the video failed (${res.status}).` };

@@ -1,4 +1,5 @@
 import { mediaCredits, reserve, settle } from "@repo/shared/credits";
+import { mediaModels } from "@repo/shared/models";
 import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
 import { db } from "./db";
 
@@ -6,12 +7,14 @@ export async function openrouter(
 	path: string,
 	body?: unknown,
 	timeoutMs = 60_000,
+	// The user's own OpenRouter key; else ours.
+	apiKey = process.env.OPENROUTER_API_KEY,
 ) {
 	for (let attempt = 1; ; attempt++) {
 		const res = await fetch(`https://openrouter.ai/api/v1/${path}`, {
 			method: body === undefined ? "GET" : "POST",
 			headers: {
-				authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+				authorization: `Bearer ${apiKey}`,
 				"content-type": "application/json",
 			},
 			body: body === undefined ? undefined : JSON.stringify(body),
@@ -76,12 +79,13 @@ export const usageCost = (body: unknown) =>
 	Number((body as { usage?: { cost?: number } }).usage?.cost) || 0;
 
 // shortcut: per instance, like the web picker's daily copy.
-let editors: { at: number; ids: Promise<Set<string> | null> } | undefined;
-async function imageEditors() {
-	if (!editors || Date.now() - editors.at > DAY_MS)
-		editors = {
+type ImageList = { all: Set<string>; editors: Set<string> };
+let images: { at: number; list: Promise<ImageList | null> } | undefined;
+function imageList() {
+	if (!images || Date.now() - images.at > DAY_MS)
+		images = {
 			at: Date.now(),
-			ids: openrouter("images/models", undefined, 20_000)
+			list: openrouter("images/models", undefined, 20_000)
 				.then(async (res) => {
 					if (!res.ok) throw new Error(String(res.status));
 					const { data } = (await res.json()) as {
@@ -90,24 +94,36 @@ async function imageEditors() {
 							architecture?: { input_modalities?: string[] };
 						}[];
 					};
-					return new Set(
-						data
-							.filter((m) =>
-								m.architecture?.input_modalities?.includes("image"),
-							)
-							.map((m) => m.id),
-					);
+					return {
+						all: new Set(data.map((m) => m.id)),
+						editors: new Set(
+							data
+								.filter((m) =>
+									m.architecture?.input_modalities?.includes("image"),
+								)
+								.map((m) => m.id),
+						),
+					};
 				})
 				.catch(() => {
-					editors = undefined;
+					images = undefined;
 					return null;
 				}),
 		};
-	return editors.ids;
+	return images.list;
+}
+
+// Only OpenRouter's image models make images: a text model id never reaches the image API.
+// List unavailable: only our priced defaults.
+export async function isImageModel(model: string) {
+	const list = await imageList();
+	return list
+		? list.all.has(model)
+		: mediaModels.image.some((m) => m.id === model);
 }
 
 export async function canEditImages(model: string) {
-	const ids = await imageEditors();
+	const list = await imageList();
 	// List unavailable: let OpenRouter decide.
-	return !ids || ids.has(model);
+	return !list || list.editors.has(model);
 }

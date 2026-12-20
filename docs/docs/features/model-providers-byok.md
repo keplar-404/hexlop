@@ -571,3 +571,39 @@ User flow: attach image/PDF with a text-only model; the agent calls `view_file`;
 ## Credits
 
 Models on the user's own keys (`byok:` refs) cost 0 credits for tokens (`tokenCredits`); built-in models need a `price` in `models.ts`. The computer and media are still charged. See [credits-billing.md](./credits-billing.md).
+
+## Your key for media (2026-12-20)
+
+The vision, image and video pickers list the user's own-key models next to Hexlop's, each under a `<Provider> (your key)` rail item. Picks use the chat model's ref shape, `byok:<provider>/<model>`.
+
+- **Which models**: `parseMediaRef(kind, ref)` in `packages/shared/src/providers.ts` is the one check; the eve channel (`channels/eve.ts`) keeps a pick only if it passes, and each tool checks again.
+  - vision: a catalog chat model of a saved provider that reads images (`vision !== false`).
+  - image: `OWN_IMAGE` (OpenAI `gpt-image-2`, xAI `grok-imagine-image`; a hand list, a shortcut until a third provider needs syncing), or any OpenRouter image model id on an OpenRouter key.
+  - video: our four priced ids (`videoModelId`), on an OpenRouter key only.
+- **Running them** (`apps/ai-agent/agent/lib/own.ts`): `ownCreds` reads the sealed key and decrypts it on the server; `ownImageModel` builds the AI SDK image model (OpenAI, xAI, OpenRouter). `media` (image/edit), `view_file` (vision, via `userModel` + `generateText`) and `video` (OpenRouter `videos` API with the user's key; poll and save re-read the key from the database in each step, so no secret sits in workflow state) take the own-key branch first.
+- **Billing**: no credit hold or charge (the provider bills the user); the daily quotas (images 20, videos 3) still apply.
+- **Web**: `/api/me/providers` returns `media: { image, liveImage, video }` (`ownMedia`); `useOwnMedia()` feeds `model-studio.tsx`. The stored picks (`k4.vision`, `k4.image`, `k4.video`) accept `byok:` refs; the server re-checks them.
+- Tested by `packages/shared/src/providers.test.ts` ("your-key media refs…").
+- **Image ids are checked against OpenRouter's live list** (`isImageModel` in `agent/lib/media.ts`, cached a day per instance): a picked OpenRouter image id, Hexlop or own key, must be one of OpenRouter's image models, so a text model id never reaches the image API. If the list can't be fetched, only our priced defaults pass.
+- **Rail order**: Hexlop's makers, then a line with a gap, then the user's own-key providers.
+- Audit (2026-12-20, all 57 providers): every model the vision picker allows takes image input, every text-only one is refused, no chat model passes as video; image picks exist only for OpenAI, xAI and OpenRouter; video only for OpenRouter.
+
+## Catalog refresh (2026-12-20)
+
+`bun scripts/sync-providers.ts` (packages/shared) re-run against models.dev: 57 providers, 1,910 models (300 added, 216 gone upstream, mostly deprecated). What the sync still leaves out, on purpose:
+
+- **No native tool calling** (211 on models.dev for these providers): eve agents call tools on most turns, and eve's docs (`agent-config.md`, "Tool calling") say to pick a model with native tool-calling support.
+- **Deprecated** (173): providers are shutting them down.
+- **No text output** (29): image or audio models; the image ones belong in the Images picker.
+- **Another API or package** (99): only Claude on Vertex is adapted (`MODEL_NPM` in the sync, `CatalogModel.npm`, `vertexAnthropic` in `agent/lib/providers.ts`, same Vertex credentials). Vertex's Grok/Mistral endpoints, Bedrock "mantle" (responses API) and Azure Foundry models need their own auth or API shape: not adapted yet.
+- A provider that disappears from models.dev keeps its last catalog copy (the sync warns), so saved keys keep working: AI21 on this run.
+- A saved chat pick whose model left the catalog falls back to the default model (`parseRef` → null → `findModel`).
+
+## Live model lists (2026-12-20)
+
+models.dev lags the providers (DeepSeek, for one, had only 2 models there), so saving a key also reads the provider's own list: `liveModels` in `packages/shared/src/live-models.ts`, called by `PUT /api/me/providers/:id` while the plaintext key is in hand (the backend still never decrypts). The ids go in `config.live` (max 500); `providerModels` adds those not in the catalog as text-only models with a 128K window, and `parseRef` accepts a well-formed id outside the catalog; the agent runs it only if it's in that user's saved list.
+
+- Endpoints: `GET {api}/models` with Bearer for OpenAI-style providers (catalog `api`, filled for templates, or the SDK's base URL); Anthropic `/v1/models` with `x-api-key`; Google `v1beta/models` (generateContent only); Cohere `/v1/models?endpoint=chat`. OpenRouter's list says which models take tools; others don't, so obvious non-chat ids (embeddings, TTS, image, video, `:batch`) are dropped by name (a ponytail heuristic). Bedrock, Vertex, Azure and custom endpoints: catalog only.
+- A failed or wrong-key read just adds nothing (8 s timeout, no redirects).
+- Saving the key again refreshes the list. Keys saved before this change get their live list on their next save.
+- Tested: `providers.test.ts` ("a provider's live list…"); against the real OpenRouter endpoint it added 110 models to the 308 in the catalog.

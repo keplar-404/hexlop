@@ -67,6 +67,9 @@ const ALLOW = [
 	"infomaniak",
 ];
 
+// Per-model packages the agent has adapters for (lib/providers.ts).
+const MODEL_NPM = ["@ai-sdk/google-vertex/anthropic"];
+
 const KINDS: Record<string, Kind> = {
 	"@ai-sdk/amazon-bedrock": "bedrock",
 	"@ai-sdk/google-vertex": "vertex",
@@ -103,9 +106,19 @@ if (!res.ok) throw new Error(`models.dev: ${res.status}`);
 const src = (await res.json()) as Source;
 
 const catalog: Catalog = [];
+const previous: Catalog = await Bun.file(
+	new URL("../src/provider-catalog.json", import.meta.url),
+).json();
 for (const id of ALLOW) {
 	const p = src[id];
-	if (!p) throw new Error(`models.dev has no provider "${id}"`);
+	// Gone from models.dev: keep our last copy, so saved keys keep working.
+	if (!p) {
+		const kept = previous.find((x) => x.id === id);
+		if (!kept) throw new Error(`models.dev has no provider "${id}"`);
+		console.warn(`${id}: not on models.dev any more, kept the last copy`);
+		catalog.push(kept);
+		continue;
+	}
 	if (!p.npm || !ADAPTED_NPM.includes(p.npm))
 		throw new Error(`${id}: no adapter for ${p.npm}`);
 	const vars = [...(p.api ?? "").matchAll(/\$\{(\w+)\}/g)].map((m) => m[1]);
@@ -125,8 +138,10 @@ for (const id of ALLOW) {
 				m.status !== "deprecated" &&
 				(m.modalities?.output ?? ["text"]).includes("text") &&
 				(m.limit?.context ?? 0) > 0 &&
-				// Models on another package or API shape need their own adapter.
-				(!m.provider ||
+				// Models on another package or API shape need their own adapter;
+				// MODEL_NPM lists the ones we have (Claude on Vertex).
+				(MODEL_NPM.includes(m.provider?.npm ?? "") ||
+					!m.provider ||
 					(!m.provider.npm &&
 						!m.provider.shape &&
 						/^https:\/\/[^$]+$/.test(m.provider.api ?? ""))),
@@ -150,6 +165,7 @@ for (const id of ALLOW) {
 				...(input.includes("pdf") ? {} : { pdf: false }),
 				...(efforts.length ? { efforts } : {}),
 				...(m.provider?.api ? { api: m.provider.api } : {}),
+				...(m.provider?.npm ? { npm: m.provider.npm } : {}),
 			};
 		})
 		.sort((a, b) => a.name.localeCompare(b.name));

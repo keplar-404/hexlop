@@ -8,6 +8,7 @@
 	},
 	"exports": {
 		"./models": "./src/models.ts",
+		"./live-models": "./src/live-models.ts",
 		"./auth": "./src/auth.ts",
 		"./schema": "./src/schema.ts",
 		"./db": "./src/db.ts",

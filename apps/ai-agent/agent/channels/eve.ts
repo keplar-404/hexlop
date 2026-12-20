@@ -7,7 +7,7 @@ import {
 	pickEffort,
 	videoModelId,
 } from "@repo/shared/models";
-import { resolveModel } from "@repo/shared/providers";
+import { parseMediaRef, resolveModel } from "@repo/shared/providers";
 import { overLimit } from "@repo/shared/rate-limit";
 import { agentEvent } from "@repo/shared/schema";
 import { localTime, validTimezone } from "@repo/shared/time";
@@ -148,9 +148,18 @@ export default eveChannel({
 					...auth.attributes,
 					model: model.id,
 					mode: safeMode,
-					vision: findVisionModel(vision).id,
-					...(isImageModelId(image) ? { image } : {}),
-					...(videoPick.success ? { video: videoPick.data } : {}),
+					// A Hexlop model, or a model of the user's own key (parseMediaRef).
+					vision: parseMediaRef("vision", vision)
+						? (vision as string)
+						: findVisionModel(vision).id,
+					...(isImageModelId(image) || parseMediaRef("image", image)
+						? { image: image as string }
+						: {}),
+					...(videoPick.success
+						? { video: videoPick.data }
+						: parseMediaRef("video", video)
+							? { video: video as string }
+							: {}),
 					mcp: pickedMcp(mcp),
 					...(effort ? { reasoning: effort } : {}),
 					...(zone ? { tz: zone } : {}),

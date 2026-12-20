@@ -7,13 +7,11 @@ import {
 	providerModels,
 	resolveModel,
 } from "@repo/shared/providers";
-import { userProviderKey } from "@repo/shared/schema";
-import { and, eq } from "drizzle-orm";
 import { defineAgent, defineDynamic } from "eve";
 import { adminUser } from "./lib/admin";
 import { callSlot } from "./lib/calls";
 import { turnCredits } from "./lib/credits";
-import { appUserId, db } from "./lib/db";
+import { appUserId } from "./lib/db";
 import { groupGate, isGroupChat } from "./lib/group";
 import {
 	helperDone,
@@ -22,21 +20,9 @@ import {
 	MAX_HELPERS,
 } from "./lib/helpers";
 import { modeOf } from "./lib/mode";
+import { savedCreds } from "./lib/own";
 import { userModel } from "./lib/providers";
 import { routineGate } from "./lib/routine";
-
-async function savedCreds(userId: string, provider: string) {
-	const [row] = await db()
-		.select({ sealed: userProviderKey.sealed, config: userProviderKey.config })
-		.from(userProviderKey)
-		.where(
-			and(
-				eq(userProviderKey.userId, userId),
-				eq(userProviderKey.provider, provider),
-			),
-		);
-	return row ?? null;
-}
 
 const openrouter = createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY });
 

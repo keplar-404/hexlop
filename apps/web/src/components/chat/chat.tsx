@@ -39,15 +39,9 @@ import {
 	UserMessage,
 	withCommands,
 } from "@/components/chat/messages";
+import { ModelStudio } from "@/components/chat/model-studio";
 import { OpenRequests } from "@/components/chat/open-requests";
-import {
-	defaultMode,
-	ImagePicker,
-	ModelPicker,
-	ModePicker,
-	VideoPicker,
-	VisionPicker,
-} from "@/components/chat/pickers";
+import { defaultMode, ModePicker } from "@/components/chat/pickers";
 import { commandsIn, usePromptMenu } from "@/components/chat/prompt-menu";
 import { startOrder } from "@/components/chat/split-turn";
 import { useSubagents } from "@/components/chat/subagents";
@@ -302,18 +296,21 @@ export function Chat({
 	);
 	const own = useOwnModels();
 	const [effort, setEffort] = useState<Effort>();
-	const [vision, setVision] = useStored("k4.vision", visionModels[0].id, (v) =>
-		visionModels.some((m) => m.id === v),
+	const [vision, setVision] = useStored(
+		"k4.vision",
+		visionModels[0].id,
+		(v) => visionModels.some((m) => m.id === v) || v.startsWith("byok:"),
 	);
 	const [image, setImage] = useStored(
 		"k4.image",
 		mediaModels.image[0].id,
-		isImageModelId,
+		// The server checks a your-key pick again (parseMediaRef).
+		(v) => v.startsWith("byok:") || isImageModelId(v),
 	);
 	const [video, setVideo] = useStored(
 		"k4.video",
 		mediaModels.video[0].id,
-		(v) => videoModelId.safeParse(v).success,
+		(v) => videoModelId.safeParse(v).success || v.startsWith("byok:"),
 	);
 	const current = modelIn(own, model);
 	const textOnly = current.vision === false;
@@ -995,7 +992,7 @@ export function Chat({
 										}
 									/>
 								</InputGroupButton>
-								<ModelPicker
+								<ModelStudio
 									model={model}
 									effort={effort}
 									onModel={(m) => {
@@ -1005,12 +1002,13 @@ export function Chat({
 										setEffort(undefined);
 									}}
 									onEffort={setEffort}
+									vision={vision}
+									onVision={setVision}
+									image={image}
+									onImage={setImage}
+									video={video}
+									onVideo={setVideo}
 								/>
-								{textOnly && (
-									<VisionPicker value={vision} onChange={setVision} />
-								)}
-								<ImagePicker value={image} onChange={setImage} />
-								<VideoPicker value={video} onChange={setVideo} />
 								<ModePicker value={mode} onChange={setMode} />
 								<div className="ml-auto flex shrink-0 items-center gap-1">
 									{voice.supported && (

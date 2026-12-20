@@ -1,5 +1,6 @@
 // Secrets go in once and never come back out: only the agent decrypts them.
 import { zValidator } from "@hono/zod-validator";
+import { liveModels } from "@repo/shared/live-models";
 import {
 	asOption,
 	CUSTOM,
@@ -8,6 +9,7 @@ import {
 	encryptKey,
 	fieldsOf,
 	findProvider,
+	ownMedia,
 	PROVIDER_ID,
 	providerModels,
 } from "@repo/shared/providers";
@@ -74,6 +76,8 @@ export const providers = new Hono<Env>()
 						p.kind === "custom" ? { ...p, name: String(s.config.name) } : p;
 					return providerModels(p, s.config).map((m) => asOption(named, m));
 				}),
+				// Image and video models the user's own keys can run.
+				media: ownMedia(rows.map((r) => r.provider)),
 			},
 			200,
 		);
@@ -114,6 +118,12 @@ export const providers = new Hono<Env>()
 				.where(eq(userProviderKey.userId, userId));
 			if (!existing && n >= MAX_PER_USER)
 				return c.json({ error: `At most ${MAX_PER_USER} providers.` }, 409);
+			// The provider's own current list, read now while the key is in hand
+			// (it's never decrypted here); saving again refreshes it.
+			const live = await liveModels(p, checked.secret, checked.config).catch(
+				() => [],
+			);
+			if (live.length) checked.config.live = live;
 			const row = {
 				sealed: encryptKey(userId, id, JSON.stringify(checked.secret)),
 				hint: checked.hint,

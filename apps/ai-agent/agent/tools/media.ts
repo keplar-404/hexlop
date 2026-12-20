@@ -4,6 +4,7 @@ import {
 	mediaModels,
 	pickMediaModel,
 } from "@repo/shared/models";
+import { parseMediaRef } from "@repo/shared/providers";
 import { deleteFile } from "@repo/shared/r2";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
@@ -12,11 +13,13 @@ import { saveBytes, viewLink } from "../lib/files";
 import {
 	canEditImages,
 	holdMedia,
+	isImageModel,
 	NO_CREDITS,
 	openrouter,
 	overQuota,
 } from "../lib/media";
 import { notInPlan } from "../lib/mode";
+import { ownCreds, ownImageModel } from "../lib/own";
 import { savedForModel } from "../lib/saved";
 
 const provider = createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY });
@@ -116,9 +119,45 @@ const tool = defineTool({
 			if (!prompt) return { error: `${kind} needs prompt` };
 			// The user's pick in the prompt bar wins over the model's own choice.
 			const picked = ctx.session.auth.current?.attributes.image;
-			const imageModel = isImageModelId(picked)
-				? picked
-				: pickMediaModel("image", model).id;
+			// A model of the user's own key: their provider bills it, so no credits.
+			const own = parseMediaRef("image", picked);
+			if (own?.provider.id === "openrouter" && !(await isImageModel(own.model)))
+				return { error: `${own.model} isn't an OpenRouter image model.` };
+			if (own) {
+				const from =
+					kind === "edit"
+						? await source(ctx, { path, fileId }, 10 * 1024 * 1024)
+						: null;
+				if (from && "error" in from) return from;
+				if (await overQuota(userId, "image", 1)) return { error: DAILY };
+				const creds = await ownCreds(userId, own.provider);
+				if ("error" in creds) return creds;
+				try {
+					const { generateImage } = await import("ai");
+					const text = aspect ? `${prompt}\n\nAspect ratio ${aspect}.` : prompt;
+					const { image } = await generateImage({
+						model: await ownImageModel(own.provider, own.model, creds),
+						prompt: from ? { images: [from.bytes], text } : text,
+						aspectRatio: aspect,
+						abortSignal: ctx.abortSignal,
+					});
+					const ext = image.mediaType.split("/")[1] ?? "png";
+					return saveBytes(
+						ctx,
+						`image.${ext}`,
+						image.mediaType,
+						image.uint8Array,
+					);
+				} catch (error) {
+					return {
+						error: `${own.provider.name} couldn't make the image: ${String(error)}`,
+					};
+				}
+			}
+			const imageModel =
+				isImageModelId(picked) && (await isImageModel(picked))
+					? picked
+					: pickMediaModel("image", model).id;
 			// Check before reading the file or counting the quota.
 			if (kind === "edit" && !(await canEditImages(imageModel)))
 				return {

@@ -1,26 +1,13 @@
 "use client";
 
+import type { Effort } from "@repo/shared/models";
 import {
-	type Effort,
-	type ModelOption,
-	mediaModels,
-	models,
-	visionModels,
-} from "@repo/shared/models";
-import {
-	CheckIcon,
 	ChevronDownIcon,
-	EyeIcon,
-	ImageIcon,
-	KeyRoundIcon,
 	ListChecksIcon,
 	MessageCircleQuestionIcon,
-	SearchIcon,
-	SparklesIcon,
 	ZapIcon,
 } from "lucide-react";
-import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -32,17 +19,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Glide } from "@/components/ui/glide";
 import { InputGroupButton } from "@/components/ui/input-group";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import { ScrollEdges } from "@/components/ui/scroll-edges";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useOwnModels } from "@/lib/providers";
 
-const effortNames: Record<Effort, string> = {
+export const effortNames: Record<Effort, string> = {
 	none: "Off",
 	minimal: "Minimal",
 	low: "Low",
@@ -61,6 +39,7 @@ export const defaultMode = "ask";
 
 type PickerProps = { value: string; onChange: (v: string) => void };
 
+// models.dev logo slug per provider/lab name (its ids, not display names).
 const logoSlug: Record<string, string> = {
 	"Z.ai": "zai",
 	"Z.AI": "zai",
@@ -71,266 +50,80 @@ const logoSlug: Record<string, string> = {
 	"Hugging Face": "huggingface",
 	"Novita AI": "novita-ai",
 	"Ollama Cloud": "ollama-cloud",
-	"GMI Cloud": "gmicloud",
 	"Perplexity Agent": "perplexity",
+	"MiniMax (minimax.io)": "minimax",
+	"Nebius Token Factory": "nebius",
+	"OVHcloud AI Endpoints": "ovhcloud",
+	"Liquid Inference": "liquid",
+	"Sarvam AI": "sarvam",
+	"StepFun (China)": "stepfun",
+	"AI/ML API": "aimlapi",
+	"Volcengine Ark": "volcengine",
+	"BytePlus ModelArk": "byteplus",
+	"Tencent TokenHub": "tencent-tokenhub",
+	CoreWeave: "wandb",
+	"Berget.AI": "berget",
+	"Amazon Bedrock": "amazon-bedrock",
+	Vertex: "google-vertex",
+	"Cloudflare Workers AI": "cloudflare-workers-ai",
+	"Snowflake Cortex": "snowflake-cortex",
+	"x-ai": "xai",
 };
-function ProviderLogo({ provider }: { provider: string }) {
+// Brands models.dev lacks: LobeHub's open icon set (pinned).
+const lobeSlug: Record<string, string> = {
+	"AI21 Labs": "ai21",
+	Upstage: "upstage",
+	Chutes: "chutes",
+	"GMI Cloud": "gmicloud",
+	Recraft: "recraft",
+	recraft: "recraft",
+	"Black Forest Labs": "bfl",
+	"black-forest-labs": "bfl",
+	"Microsoft AI": "microsoft",
+	microsoft: "microsoft",
+	Tencent: "tencent",
+	tencent: "tencent",
+	"ByteDance Seed": "bytedance",
+	"bytedance-seed": "bytedance",
+	bytedance: "bytedance",
+	Qwen: "qwen",
+	qwen: "qwen",
+	Krea: "krea",
+	krea: "krea",
+};
+const LOBE = "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons";
+
+export function ProviderLogo({ provider }: { provider: string }) {
+	const [broken, setBroken] = useState(false);
+	const lobe = lobeSlug[provider];
+	// No logo anywhere (Requesty, Sourceful…) or a failed load: the name's first letter.
+	if (broken || NO_LOGO.has(provider))
+		return (
+			<span
+				aria-hidden
+				className="grid size-3.5 shrink-0 place-items-center rounded-[3px] bg-foreground/15 text-[8px] leading-none font-semibold"
+			>
+				{provider.charAt(0).toUpperCase()}
+			</span>
+		);
 	return (
 		// biome-ignore lint/performance/noImgElement: tiny remote provider mark
 		<img
-			src={`https://models.dev/logos/${logoSlug[provider] ?? provider.toLowerCase()}.svg`}
+			src={
+				lobe
+					? `${LOBE}/${lobe}.svg`
+					: `https://models.dev/logos/${logoSlug[provider] ?? provider.toLowerCase()}.svg`
+			}
 			alt=""
 			className="size-3.5 shrink-0 dark:invert"
-			onError={(e) => {
-				e.currentTarget.style.visibility = "hidden";
-			}}
+			onError={() => setBroken(true)}
 		/>
 	);
 }
+const NO_LOGO = new Set(["Requesty", "requesty", "Sourceful", "sourceful"]);
 
-const tokens = (n: number) =>
+export const tokens = (n: number) =>
 	n >= 1e6 ? `${Math.round(n / 1e6)}M` : `${Math.round(n / 1e3)}K`;
-
-export function ModelPicker({
-	model,
-	effort,
-	onModel,
-	onEffort,
-}: {
-	model: string;
-	effort: string | undefined;
-	onModel: (v: string) => void;
-	onEffort: (v: Effort) => void;
-}) {
-	const [open, setOpen] = useState(false);
-	const [query, setQuery] = useState("");
-	const own = useOwnModels();
-	const all = [...models, ...own];
-	const tabOf = (x: ModelOption) =>
-		x.id.startsWith("byok:") ? `byok:${x.via}` : x.via;
-	const tabs = [...new Set(all.map(tabOf))];
-	const m = all.find((x) => x.id === model) ?? models[0];
-	const [via, setVia] = useState(tabOf(m));
-	// Built-in models are ours, billed in credits: their tab says Hexlop, not the gateway.
-	const tabName = (g: string) =>
-		g.startsWith("byok:") ? g.slice(5) : "Hexlop";
-	const viaName = tabName(via);
-	const e = m.efforts.find((x) => x === effort) ?? m.defaultEffort;
-	const q = query.trim().toLowerCase();
-	const shown = !open
-		? []
-		: all.filter(
-				(x) =>
-					tabOf(x) === via &&
-					`${x.name} ${x.provider} ${x.description}`.toLowerCase().includes(q),
-			);
-	const labs = [...new Set(shown.map((x) => x.provider))];
-	const close = () => {
-		setOpen(false);
-		setQuery("");
-	};
-	const choose = (id: string) => {
-		onModel(id);
-		if (!all.find((x) => x.id === id)?.efforts.length) close();
-	};
-	const providerRow = useRef<HTMLDivElement>(null);
-	return (
-		<Popover
-			open={open}
-			onOpenChange={(o) => {
-				if (!o) return close();
-				setVia(tabOf(m));
-				setOpen(true);
-			}}
-		>
-			<PopoverTrigger
-				render={
-					<InputGroupButton
-						size="sm"
-						variant="outline"
-						aria-label={`Model: ${m.name}${e ? `, reasoning: ${effortNames[e]}` : ""}`}
-						className="min-w-0 shrink"
-					/>
-				}
-			>
-				<ProviderLogo provider={m.provider} />
-				<span className="min-w-0 truncate text-left @[30rem]:w-16">
-					{m.name}
-				</span>
-				{e && (
-					<span className="hidden text-muted-foreground @[34rem]:inline">
-						{effortNames[e]}
-					</span>
-				)}
-				<ChevronDownIcon />
-			</PopoverTrigger>
-			<PopoverContent
-				align="start"
-				side="top"
-				className="w-[min(22rem,calc(100vw-1.5rem))] gap-0 overflow-hidden p-0"
-			>
-				<Tabs
-					value={via}
-					onValueChange={(v) => setVia(String(v))}
-					className="relative"
-				>
-					<ScrollEdges target={providerRow} fade="from-popover" />
-					<TabsList
-						ref={providerRow}
-						variant="line"
-						// One sideways row: no scrollbar (it drew arrows), and a plain mouse wheel scrolls it.
-						className="w-full justify-start overflow-x-auto overflow-y-hidden px-2 pt-1 [scrollbar-width:none]"
-						onWheel={(ev) => {
-							if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX))
-								ev.currentTarget.scrollLeft += ev.deltaY;
-						}}
-					>
-						{tabs.map((g) => {
-							const name = tabName(g);
-							const own = g.startsWith("byok:");
-							return (
-								<TabsTrigger key={g} value={g} className="flex-none text-xs">
-									{own ? (
-										<ProviderLogo provider={name} />
-									) : (
-										<Image
-											src="/icon.png"
-											width={14}
-											height={14}
-											alt=""
-											className="size-3.5 rounded-[3px]"
-										/>
-									)}
-									{name}
-									{own && (
-										<KeyRoundIcon
-											aria-label="your key"
-											className="size-3 text-muted-foreground"
-										/>
-									)}
-								</TabsTrigger>
-							);
-						})}
-					</TabsList>
-				</Tabs>
-				<label className="flex items-center gap-2 border-y px-3 text-muted-foreground">
-					<SearchIcon className="size-3.5 shrink-0" />
-					<input
-						// biome-ignore lint/a11y/noAutofocus: the panel opens to search
-						autoFocus
-						value={query}
-						onChange={(ev) => setQuery(ev.target.value)}
-						onKeyDown={(ev) => {
-							if (ev.key === "Enter" && shown[0]) {
-								ev.preventDefault();
-								choose(shown[0].id);
-							}
-						}}
-						placeholder={`Search ${viaName} models`}
-						aria-label="Search models"
-						className="h-9 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-					/>
-				</label>
-				<div
-					// New tab, new list: start at the top, not at the last tab's scroll.
-					key={via}
-					className="max-h-[min(18rem,45vh)] scroll-fade-y scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent overflow-y-auto overscroll-contain p-1"
-				>
-					<Glide items="[data-model]" />
-					{labs.length === 0 && (
-						<p className="px-3 py-6 text-center text-xs text-muted-foreground">
-							No models match “{query}”.
-						</p>
-					)}
-					{labs.map((lab) => (
-						<div key={lab}>
-							<p className="px-2 pt-2 pb-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-								{lab}
-							</p>
-							{shown
-								.filter((x) => x.provider === lab)
-								.map((item) => {
-									const on = item.id === m.id;
-									return (
-										<button
-											key={item.id}
-											type="button"
-											data-model
-											aria-pressed={on}
-											title={item.description}
-											onClick={() => choose(item.id)}
-											className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-										>
-											<ProviderLogo provider={item.provider} />
-											<span
-												className={`truncate ${on ? "font-medium" : "text-foreground/80"}`}
-											>
-												{item.name}
-											</span>
-											{item.flagship && (
-												<SparklesIcon
-													aria-label="Top model"
-													className="size-3 shrink-0 text-primary"
-												/>
-											)}
-											<span className="ml-auto font-mono text-[10px] text-muted-foreground">
-												{tokens(item.contextWindow)}
-											</span>
-											<CheckIcon
-												className={`size-3.5 shrink-0 ${on ? "" : "invisible"}`}
-											/>
-										</button>
-									);
-								})}
-						</div>
-					))}
-				</div>
-				<div className="flex flex-col gap-2 border-t bg-muted/40 px-3 py-2.5">
-					<p className="text-xs text-muted-foreground">
-						<span className="font-medium text-foreground">{m.name}</span>
-						{" · "}
-						{m.description}
-						{m.vision === false && " · Text only"}
-					</p>
-					{m.efforts.length > 0 && (
-						<ToggleGroup
-							aria-label={`Reasoning for ${m.name}`}
-							size="sm"
-							variant="outline"
-							spacing={0}
-							value={e ? [e] : []}
-							onValueChange={(v) => {
-								if (v[0]) onEffort(v[0] as Effort);
-								close();
-							}}
-							className="w-full"
-						>
-							{m.efforts.map((x) => (
-								<ToggleGroupItem
-									key={x}
-									value={x}
-									title={x === m.defaultEffort ? "Default" : undefined}
-									className="h-7 flex-1 px-1.5 text-xs"
-								>
-									{effortNames[x]}
-									{x === m.defaultEffort && (
-										<>
-											<span
-												aria-hidden
-												className="size-1 rounded-full bg-primary"
-											/>
-											<span className="sr-only">(default)</span>
-										</>
-									)}
-								</ToggleGroupItem>
-							))}
-						</ToggleGroup>
-					)}
-				</div>
-			</PopoverContent>
-		</Popover>
-	);
-}
 
 export function ModePicker({ value, onChange }: PickerProps) {
 	const current = modes.find((x) => x.id === value) ?? modes[0];
@@ -368,93 +161,17 @@ export function ModePicker({ value, onChange }: PickerProps) {
 	);
 }
 
-export function VisionPicker({ value, onChange }: PickerProps) {
-	const current = visionModels.find((x) => x.id === value) ?? visionModels[0];
-	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={
-					<InputGroupButton
-						size="sm"
-						variant="outline"
-						aria-label={`Vision model: ${current.name}`}
-						title="This model reads text only; this one reads images for it"
-						className="min-w-0"
-					/>
-				}
-			>
-				<EyeIcon className="size-3.5" />
-				<span className="hidden w-16 truncate text-left @[34rem]:inline-block">
-					{current.name}
-				</span>
-				<ChevronDownIcon />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" side="top" className="w-56">
-				<Glide items="[role^=menuitem]" />
-				<DropdownMenuGroup>
-					<DropdownMenuLabel>Reads images for this model</DropdownMenuLabel>
-					<DropdownMenuRadioGroup value={current.id} onValueChange={onChange}>
-						{visionModels.map((item) => (
-							<DropdownMenuRadioItem key={item.id} value={item.id} closeOnClick>
-								{item.name}
-							</DropdownMenuRadioItem>
-						))}
-					</DropdownMenuRadioGroup>
-				</DropdownMenuGroup>
-			</DropdownMenuContent>
-		</DropdownMenu>
-	);
-}
-
-export function VideoPicker({ value, onChange }: PickerProps) {
-	const list = mediaModels.video;
-	const current = list.find((x) => x.id === value) ?? list[0];
-	return (
-		<DropdownMenu>
-			<DropdownMenuTrigger
-				render={
-					<InputGroupButton
-						size="sm"
-						variant="outline"
-						aria-label={`Video model: ${current.name}`}
-						title="Makes videos for this chat"
-						className="min-w-0"
-					/>
-				}
-			>
-				<ProviderLogo provider={current.id.split("/")[0]} />
-				<span className="hidden w-16 truncate text-left @[30rem]:inline-block">
-					{current.name}
-				</span>
-				<ChevronDownIcon className="hidden @[30rem]:block" />
-			</DropdownMenuTrigger>
-			<DropdownMenuContent align="start" side="top" className="w-72">
-				<Glide items="[role^=menuitem]" />
-				<DropdownMenuGroup>
-					<DropdownMenuLabel>Makes videos for this chat</DropdownMenuLabel>
-					<DropdownMenuRadioGroup value={current.id} onValueChange={onChange}>
-						{list.map((item) => (
-							<DropdownMenuRadioItem key={item.id} value={item.id} closeOnClick>
-								<ProviderLogo provider={item.id.split("/")[0]} />
-								<span className="flex-1">{item.name}</span>
-								<span className="text-xs text-muted-foreground">
-									${item.price["480p"]}/s
-								</span>
-							</DropdownMenuRadioItem>
-						))}
-					</DropdownMenuRadioGroup>
-				</DropdownMenuGroup>
-			</DropdownMenuContent>
-		</DropdownMenu>
-	);
-}
-
-type ImageModel = { id: string; name: string; lab: string; edit: boolean };
+export type ImageModel = {
+	id: string;
+	name: string;
+	lab: string;
+	edit: boolean;
+};
 // -2: older cached copies lack `edit`, so they are refetched.
 const IMAGE_KEY = "k4-image-models-2";
 const IMAGE_TTL = 24 * 60 * 60_000;
 let imageList: Promise<ImageModel[]> | undefined;
-const getImageModels = () => {
+export const getImageModels = () => {
 	try {
 		localStorage.removeItem("k4-image-models");
 		const saved = JSON.parse(localStorage.getItem(IMAGE_KEY) ?? "null") as {
@@ -504,129 +221,3 @@ const getImageModels = () => {
 		});
 	return imageList;
 };
-
-export function ImagePicker({ value, onChange }: PickerProps) {
-	const [open, setOpen] = useState(false);
-	const [query, setQuery] = useState("");
-	const [all, setAll] = useState<ImageModel[]>([]);
-	useEffect(() => {
-		void getImageModels().then(setAll);
-	}, []);
-	const current = all.find((x) => x.id === value);
-	const q = query.trim().toLowerCase();
-	const shown = !open
-		? []
-		: all.filter((x) => `${x.name} ${x.lab} ${x.id}`.toLowerCase().includes(q));
-	const labs = [...new Set(shown.map((x) => x.lab))];
-	// The id's prefix is the models.dev logo name ("Black Forest Labs" isn't; black-forest-labs is).
-	const logo = (id: string) => <ProviderLogo provider={id.split("/")[0]} />;
-	const close = () => {
-		setOpen(false);
-		setQuery("");
-	};
-	const choose = (id: string) => {
-		onChange(id);
-		close();
-	};
-	return (
-		<Popover
-			open={open}
-			onOpenChange={(o) => {
-				if (!o) return close();
-				void getImageModels().then(setAll);
-				setOpen(true);
-			}}
-		>
-			<PopoverTrigger
-				render={
-					<InputGroupButton
-						size="sm"
-						variant="outline"
-						aria-label={`Image model: ${current?.name ?? value}`}
-						title="Makes images for this chat"
-						className="min-w-0"
-					/>
-				}
-			>
-				{current ? logo(current.id) : <ImageIcon />}
-				<span className="hidden w-16 truncate text-left @[30rem]:inline-block">
-					{current?.name ?? value.split("/").pop()}
-				</span>
-				<ChevronDownIcon className="hidden @[30rem]:block" />
-			</PopoverTrigger>
-			<PopoverContent
-				align="start"
-				side="top"
-				className="w-[min(24rem,calc(100vw-1.5rem))] gap-0 overflow-hidden p-0"
-			>
-				<label className="flex items-center gap-2 border-b px-3 text-muted-foreground">
-					<SearchIcon className="size-3.5 shrink-0" />
-					<input
-						// biome-ignore lint/a11y/noAutofocus: the panel opens to search
-						autoFocus
-						value={query}
-						onChange={(ev) => setQuery(ev.target.value)}
-						onKeyDown={(ev) => {
-							if (ev.key === "Enter" && shown[0]) {
-								ev.preventDefault();
-								choose(shown[0].id);
-							}
-						}}
-						placeholder="Search image models"
-						aria-label="Search image models"
-						className="h-9 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-					/>
-				</label>
-				<div className="max-h-[min(18rem,45vh)] scroll-fade-y scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent overflow-y-auto overscroll-contain p-1">
-					<Glide items="[data-model]" />
-					{labs.length === 0 && (
-						<p className="px-3 py-6 text-center text-xs text-muted-foreground">
-							{all.length ? `No models match “${query}”.` : "Loading models…"}
-						</p>
-					)}
-					{labs.map((lab) => (
-						<div key={lab}>
-							<p className="px-2 pt-2 pb-1 text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
-								{lab}
-							</p>
-							{shown
-								.filter((x) => x.lab === lab)
-								.map((item) => {
-									const on = item.id === value;
-									return (
-										<button
-											key={item.id}
-											type="button"
-											data-model
-											aria-pressed={on}
-											title={item.id}
-											onClick={() => choose(item.id)}
-											className="flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-										>
-											{logo(item.id)}
-											<span
-												className={`truncate ${on ? "font-medium" : "text-foreground/80"}`}
-											>
-												{item.name}
-											</span>
-											{item.edit && (
-												<span
-													title="Takes an image too: attach one and use /image to edit it"
-													className="ml-auto shrink-0 rounded border px-1.5 text-[10px] text-muted-foreground"
-												>
-													Edits
-												</span>
-											)}
-											<CheckIcon
-												className={`size-3.5 shrink-0 ${item.edit ? "" : "ml-auto"} ${on ? "" : "invisible"}`}
-											/>
-										</button>
-									);
-								})}
-						</div>
-					))}
-				</div>
-			</PopoverContent>
-		</Popover>
-	);
-}

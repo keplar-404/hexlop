@@ -24,7 +24,17 @@ export type Provider = {
 		config: Record<string, string | number | string[]>;
 	} | null;
 };
-type State = { providers: Provider[]; models: ModelOption[] };
+type OwnMedia = { id: string; name: string; provider: string };
+type State = {
+	providers: Provider[];
+	models: ModelOption[];
+	media: { image: OwnMedia[]; liveImage: string | null; video: OwnMedia[] };
+};
+const EMPTY: State = {
+	providers: [],
+	models: [],
+	media: { image: [], liveImage: null, video: [] },
+};
 
 const EVENT = "k4:providers-changed";
 let loaded: Promise<State> | undefined;
@@ -32,9 +42,9 @@ export const getProviders = () => {
 	loaded ??= api.api.me.providers
 		.$get()
 		.then(async (r) =>
-			r.ok ? ((await r.json()) as State) : { providers: [], models: [] },
+			r.ok ? { ...EMPTY, ...((await r.json()) as State) } : EMPTY,
 		)
-		.catch(() => ({ providers: [], models: [] }));
+		.catch(() => EMPTY);
 	return loaded;
 };
 export const changeProviders = () => {
@@ -51,6 +61,18 @@ export function useOwnModels() {
 		return () => window.removeEventListener(EVENT, load);
 	}, []);
 	return models;
+}
+
+// Image and video models of the user's own keys, for the media pickers.
+export function useOwnMedia() {
+	const [media, setMedia] = useState(EMPTY.media);
+	useEffect(() => {
+		const load = () => void getProviders().then((s) => setMedia(s.media));
+		load();
+		window.addEventListener(EVENT, load);
+		return () => window.removeEventListener(EVENT, load);
+	}, []);
+	return media;
 }
 
 export const modelIn = (own: ModelOption[], id: string) =>

@@ -10,7 +10,10 @@ import {
 	fillUrl,
 	findProvider,
 	modelRef,
+	ownMedia,
+	parseMediaRef,
 	parseRef,
+	providerModels,
 	resolveModel,
 } from "./providers";
 
@@ -27,12 +30,13 @@ test("a key decrypts only for the same user and provider", () => {
 	);
 });
 
-test("refs resolve only to catalog models", () => {
+test("refs resolve to catalog models, or text-only live ones", () => {
 	const p = catalog[0];
 	const m = p.models[0];
 	const hit = parseRef(modelRef(p.id, m.id));
 	expect(hit?.model.id).toBe(m.id);
-	expect(parseRef(modelRef(p.id, "not-a-model"))).toBeNull();
+	// Not in the catalog: a live-list id, text only; the agent still checks the user's list.
+	expect(parseRef(modelRef(p.id, "not-a-model"))?.model.vision).toBe(false);
 	expect(parseRef("byok:nope/x")).toBeNull();
 	expect(parseRef("anthropic/claude-sonnet-5.5")).toBeNull();
 	expect(resolveModel("byok:nope/x").id).toBe(defaultModelId);
@@ -156,4 +160,47 @@ test("after a rotation the previous master key still opens old rows", () => {
 	expect(decryptKey("u1", "openai", sealed)).toBe("sk-old");
 	process.env.PROVIDER_KEY_SECRET = old;
 	delete process.env.PROVIDER_KEY_SECRET_PREVIOUS;
+});
+
+test("your-key media refs pass only for allowed providers and models", () => {
+	// Image: OpenAI/xAI from the fixed list; OpenRouter any image model id.
+	expect(parseMediaRef("image", "byok:openai/gpt-image-2")?.model).toBe(
+		"gpt-image-2",
+	);
+	expect(parseMediaRef("image", "byok:openai/gpt-4o")).toBeNull();
+	expect(
+		parseMediaRef("image", "byok:openrouter/google/gemini-3.1-flash-image"),
+	).not.toBeNull();
+	expect(parseMediaRef("image", "byok:openrouter/x; rm -rf")).toBeNull();
+	expect(parseMediaRef("image", "byok:anthropic/claude-sonnet-5")).toBeNull();
+	expect(parseMediaRef("image", "openai/gpt-image-2")).toBeNull();
+	// Video: only our priced ids, only on an OpenRouter key.
+	expect(
+		parseMediaRef("video", "byok:openrouter/google/veo-3.1-lite"),
+	).not.toBeNull();
+	expect(parseMediaRef("video", "byok:openrouter/evil/model")).toBeNull();
+	expect(parseMediaRef("video", "byok:openai/google/veo-3.1-lite")).toBeNull();
+	// Vision: a catalog model that reads images; a text-only one fails.
+	const openai = ownMedia(["openai"]).image[0].id;
+	expect(openai).toBe("byok:openai/gpt-image-2");
+	expect(parseMediaRef("vision", "byok:custom-x/llama")).toBeNull();
+	expect(parseMediaRef("vision", 42)).toBeNull();
+	expect(ownMedia(["openrouter"]).video).toHaveLength(4);
+	expect(ownMedia([]).liveImage).toBeNull();
+});
+
+test("a provider's live list adds newer models; only listed ids run", () => {
+	const ds = catalog.find((p) => p.id === "deepseek");
+	if (!ds) throw new Error("no deepseek");
+	const merged = providerModels(ds, { live: ["deepseek-v5-chat", "bad id!"] });
+	expect(merged.map((m) => m.id)).toContain("deepseek-v5-chat");
+	expect(merged.map((m) => m.id)).not.toContain("bad id!");
+	// Unknown metadata: text only, so the vision picker never offers it.
+	expect(merged.find((m) => m.id === "deepseek-v5-chat")?.vision).toBe(false);
+	expect(providerModels(ds, {}).length).toBe(ds.models.length);
+	expect(parseRef("byok:deepseek/deepseek-v5-chat")?.model.id).toBe(
+		"deepseek-v5-chat",
+	);
+	expect(parseRef("byok:deepseek/x y")).toBeNull();
+	expect(parseMediaRef("vision", "byok:deepseek/deepseek-v5-chat")).toBeNull();
 });

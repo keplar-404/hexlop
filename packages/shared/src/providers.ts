@@ -1,6 +1,13 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
-import { type Effort, findModel, type ModelOption } from "./models";
+import {
+	type Effort,
+	findModel,
+	isImageModelId,
+	type ModelOption,
+	mediaModels,
+	videoModelId,
+} from "./models";
 import catalogJson from "./provider-catalog.json";
 
 export const ADAPTED_NPM = [
@@ -45,6 +52,8 @@ export type CatalogModel = {
 	pdf?: false;
 	efforts?: Effort[];
 	api?: string;
+	// A model on another package than its provider's (Claude on Vertex).
+	npm?: string;
 };
 export type CatalogProvider = {
 	id: string;
@@ -92,9 +101,15 @@ export function parseRef(ref: unknown) {
 	if (userNamed(provider))
 		return MODEL_NAME.test(id) ? { provider, model: userModel(id, 0) } : null;
 	const model = provider.models.find((m) => m.id === id);
-	return model ? { provider, model } : null;
+	if (model) return { provider, model };
+	// A model from the provider's live list (live-models.ts): the agent runs it only
+	// if it's in this user's saved list (providerModels).
+	return MODEL_NAME.test(id)
+		? { provider, model: userModel(id, LIVE_WINDOW) }
+		: null;
 }
 
+const LIVE_WINDOW = 128_000;
 const userModel = (id: string, contextWindow: number): CatalogModel => ({
 	id,
 	name: id,
@@ -122,8 +137,78 @@ export function resolveModel(id: unknown): ModelOption {
 	return hit ? asOption(hit.provider, hit.model) : findModel(id);
 }
 
+// ---- The user's own key for media (vision, images, video)
+// shortcut: image models by hand for the two providers with an AI SDK image API;
+// sync them from models.dev when a third provider needs it.
+export const OWN_IMAGE: Record<string, { id: string; name: string }[]> = {
+	openai: [{ id: "gpt-image-2", name: "GPT Image 2" }],
+	xai: [{ id: "grok-imagine-image", name: "Grok Imagine Image" }],
+};
+// An OpenRouter key runs any OpenRouter image model, and our priced video models.
+const ANY_IMAGE = "openrouter";
+const VIDEO = "openrouter";
+export type MediaKind = "vision" | "image" | "video";
+
+// `byok:<provider>/<model>` for a media kind, or null. The one check the channel and
+// the tools share; whether the user saved that provider is checked when it runs.
+export function parseMediaRef(kind: MediaKind, ref: unknown) {
+	if (typeof ref !== "string" || !ref.startsWith(PREFIX) || ref.length > 300)
+		return null;
+	if (kind === "vision") {
+		const hit = parseRef(ref);
+		return hit && hit.model.vision !== false
+			? { provider: hit.provider, model: hit.model.id }
+			: null;
+	}
+	const rest = ref.slice(PREFIX.length);
+	const slash = rest.indexOf("/");
+	const provider = catalog.find((p) => p.id === rest.slice(0, slash));
+	const model = rest.slice(slash + 1);
+	if (!provider || slash < 0) return null;
+	const ok =
+		kind === "image"
+			? provider.id === ANY_IMAGE
+				? isImageModelId(model)
+				: (OWN_IMAGE[provider.id] ?? []).some((m) => m.id === model)
+			: provider.id === VIDEO && videoModelId.safeParse(model).success;
+	return ok ? { provider, model } : null;
+}
+
+// What a user's saved providers add to the image and video pickers.
+export function ownMedia(saved: string[]) {
+	const name = (id: string) => catalog.find((p) => p.id === id)?.name ?? id;
+	return {
+		image: saved.flatMap((id) =>
+			(OWN_IMAGE[id] ?? []).map((m) => ({
+				id: modelRef(id, m.id),
+				name: m.name,
+				provider: name(id),
+			})),
+		),
+		// The web lists OpenRouter's live image models under this provider's key.
+		liveImage: saved.includes(ANY_IMAGE) ? name(ANY_IMAGE) : null,
+		video: saved.includes(VIDEO)
+			? mediaModels.video.map((m) => ({
+					id: modelRef(VIDEO, m.id),
+					name: m.name,
+					provider: name(VIDEO),
+				}))
+			: [],
+	};
+}
+
 export function providerModels(p: CatalogProvider, config: Config) {
-	if (!userNamed(p)) return p.models;
+	if (!userNamed(p)) {
+		const known = new Set(p.models.map((m) => m.id));
+		const live = Array.isArray(config.live) ? config.live : [];
+		return [
+			...p.models,
+			// Newer than models.dev: no metadata, so text only and a safe window.
+			...live
+				.filter((id) => !known.has(id) && MODEL_NAME.test(id))
+				.map((id) => userModel(id, LIVE_WINDOW)),
+		];
+	}
 	const window = Number(config.contextWindow) || 128_000;
 	return (Array.isArray(config.models) ? config.models : []).map((m) =>
 		userModel(m, window),
