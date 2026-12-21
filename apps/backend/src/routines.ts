@@ -32,22 +32,11 @@ import { type Env, requireUser } from "./auth";
 import { endSession, inTx, statusSql } from "./chats";
 import { db } from "./db";
 import { composio } from "./me";
+import { fields } from "./routine-fields";
 import { dropRoutineTrigger, fillTriggerApps } from "./routine-triggers"; // trigger module
 
 const id = zValidator("param", z.object({ id: z.uuid() }), (r, c) => {
 	if (!r.success) return c.json({ error: "Not found" }, 404);
-});
-const timing = {
-	startAt: z.string().refine(validStart, "YYYY-MM-DDTHH:mm"),
-	repeat: z.enum(REPEATS),
-	timezone: z.string().max(64).refine(validTimezone, "IANA timezone"),
-};
-export const fields = z.object({
-	name: z.string().trim().min(1).max(60),
-	instructions: z.string().trim().min(1).max(4000),
-	...timing,
-	// The agent it belongs to; checked against the user's own chats (ownAgent).
-	agentId: z.uuid(),
 });
 const mine = (userId: string, routineId: string) =>
 	and(eq(routine.id, routineId), eq(routine.userId, userId));

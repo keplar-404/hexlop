@@ -14,7 +14,7 @@ import { z } from "zod";
 import { type Env, requireUser } from "./auth";
 import { db } from "./db";
 import { cached, composio, DAY, store } from "./me";
-import { fields } from "./routines";
+import { fields } from "./routine-fields";
 
 type Types = { slug: string; name: string; config: unknown }[];
 
