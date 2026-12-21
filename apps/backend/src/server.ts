@@ -6,5 +6,10 @@ Bun.serve({
 	...entry,
 	// Hono's Bun WebSocket helper reads `env.server` when env has that key, and Vercel's server object
 	// has one of its own (not the Bun server): hand it the real server, so upgrade() is found.
-	fetch: (request, server) => entry.fetch(request, { server }),
+	fetch: (request, server) => {
+		// temporary: which server object Vercel passes (removed after the check)
+		if (new URL(request.url).pathname === "/api/terminal")
+			console.log("ws-debug", typeof server, typeof server?.upgrade, Object.keys(server ?? {}).join(","));
+		return entry.fetch(request, { server });
+	},
 });
