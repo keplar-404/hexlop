@@ -5,7 +5,7 @@ import { CheckIcon } from "lucide-react";
 import { useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Buy } from "@/features/payments/buy"; // test payments module
+import { PackAction, PlanAction, PlanNote } from "@/features/billing/billing"; // billing module
 import { Blocks, Dots } from "./dots";
 import { Extra } from "./extra";
 import { day, KINDS } from "./glance";
@@ -17,6 +17,7 @@ import {
 	usedOf,
 	useUsage,
 } from "./usage";
+import { UsageWindowInfo } from "./window-info";
 
 const PERKS: Record<Usage["plan"], string> = {
 	basic: "Try every feature",
@@ -30,18 +31,6 @@ const Label = ({ children, title }: { children: string; title?: string }) => (
 		</p>
 		{title && <p className="mt-0.5 font-semibold">{title}</p>}
 	</div>
-);
-// biome-ignore lint/correctness/noUnusedVariables: used again once the test payments module is deleted
-const Soon = ({ quiet }: { quiet?: boolean }) => (
-	<Button
-		size="sm"
-		variant={quiet ? "outline" : "secondary"}
-		disabled
-		title="Payments are coming soon"
-		className="w-full disabled:pointer-events-auto disabled:cursor-not-allowed"
-	>
-		Coming soon
-	</Button>
 );
 const when = (iso: string) =>
 	new Date(iso).toLocaleString(undefined, {
@@ -119,6 +108,7 @@ export function PlanSettings({
 								<span className="size-2 rounded-[2px] bg-foreground/85" /> Last
 								24 hours
 							</span>
+							<UsageWindowInfo periodEnd={usage.periodEnd} />
 						</p>
 						<Extra usage={usage} />
 						{usage.left <= 0 && (
@@ -161,25 +151,20 @@ export function PlanSettings({
 											{PERKS[id]}
 										</p>
 										<div className="mt-auto">
-											{current ? (
-												<Button
-													size="sm"
-													variant="outline"
-													className="w-full cursor-pointer"
-												>
-													<CheckIcon /> Current plan
-												</Button>
-											) : (
-												// test payments module: was <Soon />
-												<Buy
-													item={id}
-													label={
-														p.price > usage.plans[usage.plan].price
-															? "Upgrade"
-															: "Switch"
-													}
-												/>
+											{current && (
+												<>
+													<PlanNote />
+													<Button
+														size="sm"
+														variant="outline"
+														className="mb-2 w-full"
+														disabled
+													>
+														<CheckIcon /> Current plan
+													</Button>
+												</>
 											)}
+											<PlanAction target={id} usage={usage} />
 										</div>
 									</div>
 								);
@@ -196,8 +181,7 @@ export function PlanSettings({
 								</p>
 							</div>
 							<div className="w-32 shrink-0">
-								{/* test payments module: was <Soon quiet /> */}
-								<Buy item="pack" label="Buy" quiet />
+								<PackAction />
 							</div>
 						</div>
 					</section>

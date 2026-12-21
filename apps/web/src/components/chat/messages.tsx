@@ -323,6 +323,7 @@ function AssistantMessageView({
 							steps={steps}
 							running={running}
 							failed={failed || message.metadata?.status === "failed"}
+							answered={!!copy}
 						/>
 						{/* Under the steps, lined up with them (avatar 44px + 4px gap). */}
 						<div className="-mt-3 flex min-w-0 flex-col gap-3 pl-12">
@@ -432,6 +433,7 @@ function faceState(
 	waiting: boolean,
 	justDone: boolean,
 	failed: boolean,
+	answered: boolean,
 ) {
 	if (waiting) return "waiting";
 	// The turn itself errored (e.g. the model was rate-limited): never the happy face.
@@ -445,7 +447,8 @@ function faceState(
 			? "working"
 			: "thinking";
 	}
-	if (tools.some((p) => p.error)) return "blocked";
+	// A failed step the agent recovered from isn't a failed turn.
+	if (!answered && tools.some((p) => p.error)) return "blocked";
 	return justDone ? "done" : "idle";
 }
 
@@ -454,11 +457,13 @@ function Steps({
 	steps,
 	running,
 	failed = false,
+	answered = false,
 }: {
 	id: string;
 	steps: Step[];
 	running: boolean;
 	failed?: boolean;
+	answered?: boolean;
 }) {
 	const [manual, setManual] = useManualOpen(`steps:${id}`);
 	const waiting = steps.some(
@@ -487,7 +492,14 @@ function Steps({
 				{/* The face is outside: only "Steps", the count and the chevron open the rows. */}
 				<div className="flex w-fit max-w-full min-w-0 items-center gap-1">
 					<StepFace
-						state={faceState(steps, running, waiting, justDone, failed)}
+						state={faceState(
+							steps,
+							running,
+							waiting,
+							justDone,
+							failed,
+							answered,
+						)}
 					/>
 					<TraceCollapsibleTrigger className="h-7 rounded-full border bg-muted/40 pr-1.5 pl-3 hover:bg-muted">
 						<TraceLine

@@ -12,6 +12,7 @@ export default defineConfig({
 		"../../packages/shared/src/routine-triggers.ts",
 		"../../packages/shared/src/groups.ts",
 		"../../packages/shared/src/credits.ts",
+		"../../packages/shared/src/billing.ts",
 	],
 	// push only touches these tables
 	tablesFilter: [
@@ -33,6 +34,8 @@ export default defineConfig({
 		"user_credit",
 		"credit_ledger",
 		"credit_hold",
+		"billing_payment",
+		"billing_subscription",
 	],
 	out: "./drizzle",
 	dialect: "postgresql",

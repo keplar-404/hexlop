@@ -14,7 +14,10 @@ export function cleanReplay(raw: string) {
 
 // Our tags come first, so nothing in the page can precede or hide them, and a
 // CSP the page adds can only tighten this one (verified in Chrome and Edge).
-export function replayDocument(html: string, scripts: boolean) {
+// `nonce`: the host page's CSP nonce. A srcdoc frame inherits the host's policy, so with scripts on
+// every <script> carries it (the frame stays sandboxed without allow-same-origin: no reach into the app).
+export function replayDocument(html: string, scripts: boolean, nonce?: string) {
+	const tag = scripts && nonce ? `<script nonce="${nonce}"` : "<script";
 	const csp = [
 		"default-src 'none'",
 		"style-src 'unsafe-inline'",
@@ -26,7 +29,8 @@ export function replayDocument(html: string, scripts: boolean) {
 	].join("; ");
 	// Heartbeat for the host's watchdog.
 	const beat = scripts
-		? `<script>setInterval(function(){parent.postMessage({k4replay:"alive"},"*")},1000)</script>`
+		? `${tag}>setInterval(function(){parent.postMessage({k4replay:"alive"},"*")},1000)</script>`
 		: "";
-	return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">${beat}${cleanReplay(html)}`;
+	const body = cleanReplay(html);
+	return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">${beat}${scripts && nonce ? body.replace(/<script\b/gi, tag) : body}`;
 }

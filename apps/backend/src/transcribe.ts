@@ -1,4 +1,4 @@
-// Paid per second: 1 MB body, 1 call/2s/user, 30 min/user/day, 60/min total.
+// Paid per second: 1 MB body, 1 call/2s/user, 30 min/user/day, 300/min total.
 import { charge, mediaCredits, VOICE_MARKUP } from "@repo/shared/credits";
 import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
@@ -25,7 +25,8 @@ export const transcribe = new Hono<Env>().use(requireUser).post(
 		const userId = c.get("user").id;
 		if (
 			overLimitInMemory(`stt:${userId}`, 1, 2000) ||
-			overLimitInMemory("stt:all", 60, 60_000)
+			// Cost guard for all users together; high enough that a few busy users can't lock everyone out.
+			overLimitInMemory("stt:all", 300, 60_000)
 		)
 			return c.json({ error: "Too many requests. Try again shortly." }, 429);
 		const format = FORMATS[c.req.header("content-type")?.split(";")[0] ?? ""];

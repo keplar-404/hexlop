@@ -27,6 +27,7 @@ const chatId = zValidator("param", z.object({ id: z.uuid() }), (result, c) => {
 });
 
 const instructions = z.string().trim().max(4000).optional();
+const MAX_CHATS = 500;
 const avatar = z.string().regex(AVATAR_REF).nullable().optional();
 
 const eveUrl = process.env.EVE_URL ?? webUrl;
@@ -109,6 +110,24 @@ export const chats = new Hono<Env>()
 			const userId = c.get("user").id;
 			if (!(await ownsAvatar(userId, c.req.valid("json").avatar ?? null)))
 				return c.json({ error: "Unknown avatar" }, 400);
+			// A cap on agents and chats (routine-run chats don't count): no unbounded rows per user.
+			// shortcut: check then insert, a burst can pass by a few; the write limit bounds the burst.
+			const [{ n }] = await db
+				.select({ n: sql<number>`count(*)::int` })
+				.from(chat)
+				.where(
+					and(
+						eq(chat.userId, userId),
+						sql`not exists (select 1 from user_routine_run r where r.chat_id = ${chat.id})`,
+					),
+				);
+			if (n >= MAX_CHATS)
+				return c.json(
+					{
+						error: `You can have at most ${MAX_CHATS} chats. Delete some to make new ones.`,
+					},
+					409,
+				);
 			const [row] = await db
 				.insert(chat)
 				.values({
@@ -205,6 +224,32 @@ export const chats = new Hono<Env>()
 			const userId = c.get("user").id;
 			if (rest.avatar && !(await ownsAvatar(userId, rest.avatar)))
 				return c.json({ error: "Unknown avatar" }, 400);
+			// A session already used by another user can't be attached (reads filter by owner anyway;
+			// this keeps it a plain 404 instead of a constraint error that says the id exists).
+			if (rest.eveSessionId) {
+				const [theirs] = await db
+					.select({ userId: agentEvent.userId })
+					.from(agentEvent)
+					.where(
+						and(
+							eq(agentEvent.sessionId, rest.eveSessionId),
+							// Rows without an owner yet (a new session) never block its own user.
+							sql`${agentEvent.userId} is not null and ${agentEvent.userId} <> ${userId}`,
+						),
+					)
+					.limit(1);
+				const [taken] = await db
+					.select({ id: chat.id })
+					.from(chat)
+					.where(
+						and(
+							eq(chat.eveSessionId, rest.eveSessionId),
+							sql`${chat.userId} <> ${userId}`,
+						),
+					)
+					.limit(1);
+				if (theirs || taken) return c.json({ error: "Not found" }, 404);
+			}
 			const [row] = await db
 				.update(chat)
 				.set({

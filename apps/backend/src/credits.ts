@@ -1,6 +1,6 @@
 // Credits module: the user's plan, balance and recent spend, in one read.
 import { creditLedger, credits, PACK, PLANS } from "@repo/shared/credits";
-import { and, desc, eq, gt, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { type Env, requireUser } from "./auth";
 import { db } from "./db";
@@ -24,6 +24,8 @@ export const usage = new Hono<Env>().use(requireUser).get("/", async (c) => {
 					mine,
 					gte(creditLedger.createdAt, since),
 					sql`${creditLedger.delta} < 0`,
+					// Billing module: a refund taking credits back isn't usage.
+					sql`${creditLedger.reason} <> 'refund'`,
 				),
 			)
 			.groupBy(creditLedger.reason),
@@ -35,8 +37,13 @@ export const usage = new Hono<Env>().use(requireUser).get("/", async (c) => {
 				at: creditLedger.createdAt,
 			})
 			.from(creditLedger)
-			// Purchases only (plans, packs): every one, newest first. Spending is in `spent`.
-			.where(and(mine, gt(creditLedger.delta, 0)))
+			// Purchases (plans, packs) and refunds: every one, newest first. Spending is in `spent`.
+			.where(
+				and(
+					mine,
+					sql`(${creditLedger.delta} > 0 or ${creditLedger.reason} = 'refund')`,
+				),
+			)
 			.orderBy(desc(creditLedger.createdAt)),
 	]);
 	return c.json(

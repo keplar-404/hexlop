@@ -474,6 +474,8 @@ export function Chat({
 			if (p.type !== "tool") continue;
 			const computer =
 				p.name.startsWith("computer_") ||
+				// power_on/off_computer: the panel drops its stream on power-off, or it wakes the computer.
+				p.name.endsWith("_computer") ||
 				p.name === "browser" ||
 				p.name === "app";
 			if (computer) {

@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { prepayComputer } from "./credits";
 import type { Db } from "./db";
+import { overLimit } from "./rate-limit";
 import { userComputer } from "./schema";
 
 export const COMPUTER_TEMPLATE = "k4-desktop";
@@ -153,6 +154,13 @@ export async function streamToken(streamKey: string, vncPort: number) {
 }
 
 async function create(db: Db, userId: string) {
+	// One boot per user at a time: a burst of first connects would each boot a computer before the
+	// row's conflict kills the extras (E2B cost, and the account's concurrent-computer limit).
+	// The others wait and re-read the row. The lock is a 30 s window in the shared counter.
+	if (await overLimit(db, `computer-create:${userId}`, 1, 30_000)) {
+		await new Promise((r) => setTimeout(r, 3_000));
+		return null;
+	}
 	const { Sandbox } = await import("@e2b/desktop");
 	const sbx = await Sandbox.create(COMPUTER_TEMPLATE, {
 		resolution: [1280, 800],
@@ -188,7 +196,8 @@ export async function userDesktop(db: Db, userId: string, via: string) {
 		NotFoundError: e.NotFoundError,
 		GuestUnresponsiveError: e.GuestUnresponsiveError,
 	}));
-	for (let attempt = 0; attempt < 3; attempt++) {
+	// Up to ~30 s for a boot another request started (create() waits 3 s per try).
+	for (let attempt = 0; attempt < 12; attempt++) {
 		const [row] = await db
 			.select()
 			.from(userComputer)

@@ -397,7 +397,8 @@ export function ComputerPanel() {
 				) : (
 					// Fixed-height card: only the list scrolls, with a thin bar.
 					<div className="-mr-2 min-h-0 overflow-x-hidden overflow-y-auto pr-2">
-						<div className="ml-1 flex min-w-0 flex-col gap-2.5 border-border border-l border-dashed pl-4 [&>*]:relative [&>*]:before:absolute [&>*]:before:top-2 [&>*]:before:-left-[19.5px] [&>*]:before:size-1.5 [&>*]:before:rounded-full [&>*]:before:bg-muted-foreground [&>[data-result=ok]]:before:bg-emerald-500 [&>[data-result=failed]]:before:bg-destructive">
+						{/* pb-1: a spinning icon's rotated box pokes past the end and toggled the scrollbar. */}
+						<div className="ml-1 flex min-w-0 flex-col gap-2.5 border-border border-l border-dashed pb-1 pl-4 [&>*]:relative [&>*]:before:absolute [&>*]:before:top-2 [&>*]:before:-left-[19.5px] [&>*]:before:size-1.5 [&>*]:before:rounded-full [&>*]:before:bg-muted-foreground [&>[data-result=ok]]:before:bg-emerald-500 [&>[data-result=failed]]:before:bg-destructive">
 							{steps.map((p) => (
 								<div
 									key={p.callId}

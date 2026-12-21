@@ -15,7 +15,7 @@ import {
 	presignDownload,
 	presignUpload,
 } from "@repo/shared/r2";
-import { overLimitInMemory } from "@repo/shared/rate-limit";
+import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
 import { isReplay } from "@repo/shared/replay";
 import { chat } from "@repo/shared/schema";
 import { and, eq } from "drizzle-orm";
@@ -25,6 +25,8 @@ import { type Env, requireUser } from "./auth";
 import { db } from "./db";
 
 const SESSION_SECONDS = 7 * 24 * 60 * 60;
+// Counted in MB: the rate-limit counter is a 32-bit integer.
+const UPLOAD_MB_PER_DAY = 2048;
 
 const last = (key: string) => decodeURIComponent(key.split("/").pop() ?? "");
 const nameOf = (key: string) => cleanFileName(last(key)) ?? "file";
@@ -55,6 +57,24 @@ export const files = new Hono<Env>()
 						.from(chat)
 						.where(and(eq(chat.id, chatId), eq(chat.userId, userId)));
 			if (!own) return c.json({ error: "Not found" }, 404);
+			// Storage cap: at most UPLOAD_MB_PER_DAY signed per user per day (counted by declared size,
+			// which the signed upload enforces), so one account can't fill the bucket.
+			if (
+				await overLimit(
+					db,
+					`upload-mb:${userId}`,
+					UPLOAD_MB_PER_DAY,
+					DAY_MS,
+					Math.ceil(size / 1024 ** 2),
+				)
+			)
+				return c.json(
+					{
+						error:
+							"Today's upload allowance (2 GB) is used up. Try again tomorrow.",
+					},
+					429,
+				);
 			const name = cleanFileName(c.req.valid("json").name) ?? "file";
 			const key = fileKey(userId, chatId, name);
 			const [put, read] = await Promise.all([
@@ -127,7 +147,8 @@ export const files = new Hono<Env>()
 			if (own?.session)
 				// Not awaited: waking a paused computer takes seconds; the R2 delete is done.
 				void runOnComputer(db, c.get("user").id, own.session, REMOVE, {
-					stdin: last(key),
+					// The cleaned name only: a decoded `%2F` or `..` in the key can't reach another path.
+					stdin: nameOf(key),
 					via: "File delete",
 				}).catch((error) => console.error("computer delete failed", error));
 			return c.json({ ok: true }, 200);

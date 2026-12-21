@@ -32,21 +32,13 @@ export function AvatarStudio({
 	name: string;
 }) {
 	const [ref, setRef] = useState(initial ?? defaultRef(seed));
-	const [happy, setHappy] = useState(false);
 	const look = useAvatar(ref, seed);
 	const r = parseRef(ref) ?? parseRef(defaultRef(seed));
 
 	const set = (patch: Partial<NonNullable<typeof r>>) => {
 		if (!r) return;
 		setRef(makeRef({ ...r, ...patch }));
-		// A short happy blink on every change: the bot reacts to being dressed.
-		setHappy(true);
 	};
-	useEffect(() => {
-		if (!happy) return;
-		const t = setTimeout(() => setHappy(false), 900);
-		return () => clearTimeout(t);
-	}, [happy]);
 
 	// The wheel: the shape that stops in the middle is the pick (clicks too).
 	const wheel = useRef<HTMLFieldSetElement>(null);
@@ -112,7 +104,6 @@ export function AvatarStudio({
 						look={look}
 						live
 						size={112}
-						mood={happy ? "happy" : undefined}
 						state="idle"
 						label={name || "Your agent"}
 					/>

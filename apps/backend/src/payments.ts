@@ -1,7 +1,9 @@
 // Test payments module: "buy" a plan or a credit pack with one click, no money moves.
 // Off unless K4_TEST_PAYMENTS=1. Delete this file and its route in index.ts to remove it.
+// Goes through the same billing rules as a real payment (provider "test").
 import { zValidator } from "@hono/zod-validator";
-import { credits, PACK, PLANS, type Plan } from "@repo/shared/credits";
+import { applyEvent } from "@repo/shared/billing";
+import { credits, PACK, PLANS } from "@repo/shared/credits";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -22,31 +24,21 @@ export const payments = new Hono<Env>()
 				return c.json({ error: "Test payments are off." }, 404);
 			const userId = c.get("user").id;
 			const { item } = c.req.valid("json");
-			await credits(db, userId); // makes the row on first use
-			const key = `test:${userId}:${crypto.randomUUID()}`;
-			if (item === "pack") {
-				// Bought credits go to `extra`, as a real pack will; the ledger row is the purchase history.
-				await db.execute(sql`
-				with l as (
-					insert into credit_ledger (id, user_id, delta, reason, note)
-					values (${key}, ${userId}, ${PACK.credits}, 'pack', 'Credit pack (test)')
-					returning 1
-				)
-				update user_credit set extra = extra + ${PACK.credits}
-				where user_id = ${userId} and exists (select 1 from l)`);
-			} else {
-				// A plan switch starts a fresh period with that plan's full grant.
-				const p = PLANS[item as Plan];
-				await db.execute(sql`
-				with l as (
-					insert into credit_ledger (id, user_id, delta, reason, note)
-					values (${key}, ${userId}, ${p.credits}, 'plan', ${`${p.name} plan (test)`})
-					returning 1
-				)
-				update user_credit set plan = ${item}, monthly = ${p.credits},
-					period_end = now() + interval '1 month'
-				where user_id = ${userId} and exists (select 1 from l)`);
+			if (item === "basic") {
+				await credits(db, userId);
+				await db.execute(
+					sql`update user_credit set plan = 'basic' where user_id = ${userId}`,
+				);
+				return c.json({ ok: true }, 200);
 			}
+			await applyEvent(db, "test", {
+				type: "paid",
+				paymentId: crypto.randomUUID(),
+				userId,
+				item,
+				reason: item === "pack" ? "pack" : "new",
+				cents: (item === "pack" ? PACK.price : PLANS[item].price) * 100,
+			});
 			return c.json({ ok: true }, 200);
 		},
 	);

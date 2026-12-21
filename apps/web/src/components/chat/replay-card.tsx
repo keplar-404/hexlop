@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { openFile } from "@/lib/chat-ui";
 import { idb, owner } from "@/lib/idb";
+import { useNonce } from "@/lib/nonce";
 
 export type Replay = { key: string; name: string; title?: string };
 
@@ -59,6 +60,7 @@ const STALL_MS = 8000;
 
 function ReplayFrame({ html }: { html: string }) {
 	const [scripts] = useState(scriptsAllowed);
+	const nonce = useNonce();
 	const ref = useRef<HTMLIFrameElement>(null);
 	const [stuck, setStuck] = useState(false);
 	const [run, setRun] = useState(0);
@@ -106,7 +108,7 @@ function ReplayFrame({ html }: { html: string }) {
 			title="Visual replay"
 			// No allow-same-origin: the page can't reach K4's cookies, storage or DOM.
 			sandbox={scripts ? "allow-scripts" : ""}
-			srcDoc={replayDocument(html, scripts)}
+			srcDoc={replayDocument(html, scripts, nonce)}
 			referrerPolicy="no-referrer"
 			className="h-full w-full rounded-lg border bg-white"
 		/>

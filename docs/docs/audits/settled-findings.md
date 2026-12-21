@@ -38,13 +38,23 @@ Last checked against code: 2026-12-12.
 | 30 | Admin `delete_agent` left the agent in groups' member lists | Fixed | Its batch now deletes the `user_group_member` rows too, like `DELETE /api/chats/:id`. Reads inner-join `chat`, so the old rows were hidden, not shown. `apps/ai-agent/agent/tools/delete_agent.ts` |
 | 31 | In-chat media links live 1-2 hours, not 5-10 minutes | By design | Inline media (images, video, audio shown in the chat) is signed in 1-hour windows with `max-age=3600`, so the browser cache keeps it instead of re-reading R2 every 5 minutes. Owner-checked like every link; download links stay 5 minutes; HTML is never served inline. `apps/backend/src/files.ts`, `components/chat/file-card.tsx` |
 | 32 | Panel shortcuts Ctrl+D/P/O clashed with the browser (bookmark, print, open file) and did nothing while the panel was closed | Fixed | Now Ctrl+Alt+B/D/F/R and Ctrl+`, handled in `dashboard-shell.tsx` (always mounted); the left sidebar's Ctrl+B ignores Alt. |
+| 33 | Billing: a webhook could be forged, replayed or tampered with | Safe | Whop's `unwrapWebhook` checks the signature and a 5-minute timestamp window; changed bodies, wrong secrets and replays are refused. Attack-tested 2026-12-21 (`apps/backend/scripts/billing-attack.ts`, 31 cases). | `apps/backend/src/billing/providers/whop.ts` |
+| 34 | Billing: the same payment, refund or chargeback delivered many times | Safe | Every change is keyed by the provider's id (`billing_payment`, ledger ids); 20 parallel deliveries add credits once. | `packages/shared/src/billing.ts` |
+| 35 | Billing: a cheaper payment (promo code) for a pack or plan | **Fixed** | Payments under 95% of the price are recorded as `underpaid` and grant nothing (5% slack for currency conversion). Change this if you run promo codes. | `packages/shared/src/billing.ts` |
+| 36 | Billing: a chargeback on a pack kept pack credits by draining plan credits first | **Fixed** | Clawbacks come out of the bucket the payment filled: packs from bought credits (may go negative), plans from plan credits. | `packages/shared/src/billing.ts` |
+| 37 | Billing: immediate prorated upgrades | By design, limited | Whop answers `variant_change_disabled` for prorated charges on this account; the upgrade is then scheduled for the renewal, never switched for free. | `apps/backend/src/billing/routes.ts` |
+| 38 | Billing: two checkouts paid at once make two subscriptions | **Fixed** | A second active subscription ends the other one at the provider; its payment stays for a manual refund. | `packages/shared/src/billing.ts` |
+| 39 | Full mode lets a prompt-injected agent send, delete or leak data | **Fixed** | Risky app verbs and long `web_fetch` URLs always ask the user, in every mode. Tested in `test/exfil.test.ts`. | `apps/ai-agent/agent/agent.ts`, `lib/exfil.ts` |
+| 40 | No storage, chat or computer-boot limits per user | **Fixed** | 2 GB uploads/day, 500 chats, one boot at a time. Live-tested 2026-12-21 except the boot lock. | `apps/backend/src/files.ts`, `chats.ts`, `packages/shared/src/computer.ts` |
+| 41 | Backend SSRF through a BYOK base URL; NUL bytes → 500; another user's session id → 500 | **Fixed** | Shared `publicFetch`; NUL refused with 400; foreign sessions 404. | `packages/shared/src/public-fetch.ts`, `apps/backend/src/index.ts`, `chats.ts` |
+| 42 | Remaining `bun audit` advisories (`tar`, `minimatch`, `esbuild`) | Accepted | E2B SDK paths for untrusted archives/patterns are not used; `esbuild` is dev-only. `undici` is forced to a fixed version. | root `package.json` |
+| 43 | Every page renders per request (no static pages) | By design | The root layout reads the CSP nonce, so Next.js can stamp it on its scripts; a static page would carry no nonce and be blocked. | `apps/web/src/app/layout.tsx`, `src/proxy.ts` |
 
 ## Still open (minor)
 
 - `decodeURIComponent` on a malformed file id can throw (agent `viewLink`, backend `last()` in `apps/backend/src/files.ts`).
 - `viewLink` with a missing `fileId` object: `headFile` throws instead of returning "No such file.".
 - `r2ToComputer` / `fromComputer`: a thrown `onComputer` skips the temp-object cleanup.
-- Backend `DELETE /api/files`: `ownsKey` blocks literal `..`/`//` but not `%2F`/`%2E%2E`; `last(key)` decodes them, so `REMOVE` can `rm` any path in that chat agent's own account. Own computer only (user already has root there). Fix: pass `nameOf(key)` as stdin (`apps/backend/src/files.ts`).
 
 ## Adding to this file
 

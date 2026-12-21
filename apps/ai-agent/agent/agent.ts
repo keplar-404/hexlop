@@ -7,11 +7,13 @@ import {
 	providerModels,
 	resolveModel,
 } from "@repo/shared/providers";
+import { needsUser, slugsIn } from "@repo/shared/routines";
 import { defineAgent, defineDynamic } from "eve";
 import { adminUser } from "./lib/admin";
 import { callSlot } from "./lib/calls";
 import { turnCredits } from "./lib/credits";
 import { appUserId } from "./lib/db";
+import { exfilShaped } from "./lib/exfil";
 import { groupGate, isGroupChat } from "./lib/group";
 import {
 	helperDone,
@@ -135,6 +137,20 @@ export default defineAgent({
 			if (toolName === "agent") helperDone(ctx.callId);
 			return { type: "denied", reason: busy };
 		}
+		// Every mode, Full included: a page or email the agent read could be steering it.
+		// A long web_fetch URL can carry the user's data out (the "?d=<inbox>" trick): the user decides.
+		if (toolName === "web_fetch" && exfilShaped(ctx.toolInput))
+			return "user-approval";
+		// Risky app verbs (send, delete, pay…, the routines' list) always wait for the user.
+		if (
+			(toolName.endsWith("COMPOSIO_MULTI_EXECUTE_TOOL") &&
+				slugsIn(ctx.toolInput).some(needsUser)) ||
+			(toolName === "use_connector" &&
+				needsUser(
+					String((ctx.toolInput as { tool?: unknown } | undefined)?.tool ?? ""),
+				))
+		)
+			return "user-approval";
 		if (
 			mode === "ask" &&
 			(toolName.startsWith("computer_") ||

@@ -73,10 +73,11 @@ export class OutOfCredits extends Error {
 	}
 }
 
-const grant = sql`case ${userCredit.plan} ${sql.join(
-	Object.entries(PLANS).map(([k, p]) => sql`when ${k} then ${p.credits}`),
-	sql` `,
-)} else ${PLANS.basic.credits} end`;
+// A period ended: Basic refills by the clock. Paid plans are renewed only by a payment (billing.ts);
+// with none 2 days after the end (renewal failed or cancelled), the user is back on Basic.
+const ended = (t = sql`user_credit`) =>
+	sql`${t}.period_end <= now() - case ${t}.plan when 'basic' then interval '0 s' else interval '2 days' end`;
+const BASIC = PLANS.basic.credits;
 
 // The user's row: made on first use, refilled when the period ended. One round trip.
 // ponytail: a long gap restarts the period from now; Whop's renewal will set periodEnd later.
@@ -99,8 +100,8 @@ export async function credits(db: Db, userId: string) {
 			insert into user_credit (user_id, monthly, period_end)
 			values (${userId}, ${PLANS.basic.credits}, now() + interval '1 month')
 			on conflict (user_id) do update set
-				monthly = (${grant})::int, period_end = now() + interval '1 month'
-			where user_credit.period_end <= now()
+				plan = 'basic', monthly = ${BASIC}, period_end = now() + interval '1 month'
+			where ${ended()}
 			returning plan, monthly, extra, period_end, computer_paid_until, held
 		)
 		select * from up
@@ -173,10 +174,11 @@ export async function reserve(
 				returning amount
 			), up as (
 				update user_credit set
-					monthly = case when period_end <= now() then (${grant})::int else monthly end,
-					period_end = case when period_end <= now() then now() + interval '1 month' else period_end end,
+					plan = case when ${ended()} then 'basic' else plan end,
+					monthly = case when ${ended()} then ${BASIC} else monthly end,
+					period_end = case when ${ended()} then now() + interval '1 month' else period_end end,
 					held = held - (select coalesce(sum(amount), 0) from gone) + greatest(0, least(${want}::int,
-						(case when period_end <= now() then (${grant})::int else monthly end) + extra
+						(case when ${ended()} then ${BASIC} else monthly end) + extra
 						- (held - (select coalesce(sum(amount), 0) from gone))))
 				where user_id = ${userId} and not exists (select 1 from credit_hold where id = ${id})
 				returning new.held - old.held + (select coalesce(sum(amount), 0) from gone) as granted

@@ -4,8 +4,8 @@ import {
 	isPublicHost,
 	publicFetch,
 	publicLookup,
-	userModel,
-} from "../agent/lib/providers";
+} from "@repo/shared/public-fetch";
+import { userModel } from "../agent/lib/providers";
 
 const creds = {
 	secret: {

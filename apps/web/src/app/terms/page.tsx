@@ -67,6 +67,29 @@ export default function TermsPage() {
 					When you run out, agents stop until your credits refill or you add
 					more.
 				</li>
+				<li>
+					Payments are processed by Whop. Paid plans renew automatically every
+					30 days until you cancel.
+				</li>
+				<li>
+					Upgrades apply at once: you pay the prorated difference for the rest
+					of the billing period and get the matching share of credits.
+				</li>
+				<li>
+					Downgrades and cancellations apply at the end of the billing period.
+					You keep your plan until then. Payments already made are not refunded.
+				</li>
+				<li>
+					Credit packs and plan payments are not refundable once their credits
+					have been used. If a payment is refunded or charged back, its credits
+					are taken back, and credits you already used become a negative balance
+					that must be paid before agents run again. Accounts with a chargeback
+					can't make new purchases.
+				</li>
+				<li>
+					If a renewal payment fails, you move to Basic until a payment goes
+					through.
+				</li>
 			</ul>
 
 			<h2>7. Fair use</h2>

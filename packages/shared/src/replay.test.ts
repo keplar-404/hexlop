@@ -33,3 +33,17 @@ test("isReplay", () => {
 	expect(isReplay("a.txt", "text/html")).toBe(true);
 	expect(isReplay("a.txt", "text/plain")).toBe(false);
 });
+
+// Expectations written before the first run (2026-12-21, nonce CSP): with scripts on, every script
+// (ours and the page's) carries the host's nonce; with scripts off, none does.
+test("replay scripts carry the host page's CSP nonce", () => {
+	const on = replayDocument(
+		"<p>x</p><SCRIPT>a()</SCRIPT><script src=x></script>",
+		true,
+		"abc",
+	);
+	expect(on.match(/<script/gi)?.length).toBe(3);
+	expect(on.match(/<script nonce="abc"/gi)?.length).toBe(3);
+	const off = replayDocument("<script>a()</script>", false, "abc");
+	expect(off).not.toContain('nonce="abc"');
+});

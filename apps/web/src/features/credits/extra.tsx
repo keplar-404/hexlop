@@ -3,9 +3,14 @@ import type { Usage } from "./usage";
 
 // Bought credits, kept apart from the plan's: shown only once the user has bought some.
 export function Extra({ usage, compact }: { usage: Usage; compact?: boolean }) {
-	// Packs only: a plan's credits are in `monthly`, not `extra`.
+	// Packs only: a plan's credits are in `monthly`, not `extra`. Refunds and chargebacks of packs
+	// (billing module, "(credit pack)" in the note) change what was bought, not what was used.
 	const bought = usage.purchases
-		.filter((p) => p.reason === "pack")
+		.filter(
+			(p) =>
+				p.reason === "pack" ||
+				(p.reason === "refund" && !!p.note?.includes("(credit pack)")),
+		)
 		.reduce((n, p) => n + p.delta, 0);
 	if (bought <= 0) return null;
 	const left = Math.max(0, usage.extra);

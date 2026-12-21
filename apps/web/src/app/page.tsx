@@ -1125,8 +1125,8 @@ export default async function Home() {
 									<div className="faq-a-inner">
 										<p className="faq-a">
 											App sign-ins and keys are held by the connector and never
-											stored by Hexlop. Your files and agent memories are strictly
-											scoped to your account.
+											stored by Hexlop. Your files and agent memories are
+											strictly scoped to your account.
 										</p>
 									</div>
 								</div>

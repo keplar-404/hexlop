@@ -1,6 +1,7 @@
 // A provider's own, current model list, read with the user's key when they save it
 // (models.dev lags the providers). Merged into the catalog by providerModels().
 import { type CatalogProvider, type Config, fillUrl } from "./providers";
+import { publicFetch } from "./public-fetch";
 
 // Base URLs of the SDK providers that have no `api` in the catalog.
 const BASE: Record<string, string> = {
@@ -42,9 +43,9 @@ export async function liveModels(
 			headers = { "x-api-key": key, "anthropic-version": "2023-06-01" };
 		if (p.npm === "@ai-sdk/cohere") url += "?endpoint=chat&page_size=1000";
 	}
-	const res = await fetch(url, {
+	// The base URL is the user's: only public addresses, pinned at connect time (no SSRF).
+	const res = await publicFetch(url, {
 		headers,
-		redirect: "error",
 		signal: AbortSignal.timeout(8_000),
 	});
 	if (!res.ok) return [];
