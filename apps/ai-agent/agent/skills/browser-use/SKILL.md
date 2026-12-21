@@ -21,7 +21,7 @@ metadata:
   }
 ---
 
-> **In K4:** run these Python scripts with the `computer_browser` tool (put the code in `script`; helpers are pre-imported). It already points the harness at Chrome on the user's own computer, where their logins persist and they watch live. Each chat gets its own harness daemon and tab. Skip the macOS, `mac-approve`, cloud-browser and install sections: none apply here.
+> **In Hexlop:** run these Python scripts with the `computer_browser` tool (put the code in `script`; helpers are pre-imported). It already points the harness at Chrome on the user's own computer, where their logins persist and they watch live. Each chat gets its own harness daemon and tab. Skip the macOS, `mac-approve`, cloud-browser and install sections: none apply here.
 
 # Browser Use
 

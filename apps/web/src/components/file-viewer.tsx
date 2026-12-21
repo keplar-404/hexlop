@@ -1,15 +1,23 @@
 "use client";
 
-// Right panel > File. Images: the browser's <img> (HEIC converted by heic-to).
-// Everything else: react-doc-viewer's Quick Start, header off
-// (docs: npmjs.com/package/@iamjariwala/react-doc-viewer). PDF uses its react-pdf renderer.
 import DocViewer, { DocViewerRenderers } from "@iamjariwala/react-doc-viewer";
 import "@iamjariwala/react-doc-viewer/dist/index.css";
+import { isReplay } from "@repo/shared/replay";
 import { useEffect, useState } from "react";
+import { ReplayFile } from "@/components/chat/replay-card";
 import { api } from "@/lib/api";
 import type { ViewFile } from "@/lib/chat-ui";
 
+// HTML runs only in the replay sandbox, never in the document viewer.
 export default function FileViewer({ file }: { file: ViewFile }) {
+	return isReplay(file.name, file.type) ? (
+		<ReplayFile fileKey={file.key} />
+	) : (
+		<DocFile file={file} />
+	);
+}
+
+function DocFile({ file }: { file: ViewFile }) {
 	// undefined: loading; null: the link could not be made.
 	const [url, setUrl] = useState<string | null>();
 	useEffect(() => {
@@ -52,7 +60,6 @@ export default function FileViewer({ file }: { file: ViewFile }) {
 			pluginRenderers={DocViewerRenderers}
 			prefetchMethod="GET"
 			config={{ header: { disableHeader: true } }}
-			// docs (Styling): .rdv-pdf-controls is the zoom/page bar; preview only.
 			className="[&_.rdv-pdf-controls]:hidden!"
 			style={{ height: "100%", width: "100%" }}
 		/>

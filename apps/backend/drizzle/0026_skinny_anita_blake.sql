@@ -1,0 +1,1 @@
+ALTER TABLE "user_routine_trigger" ADD COLUMN "app" text;

@@ -2,12 +2,13 @@
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs) ![Bun](https://img.shields.io/badge/Bun-1.4-000?logo=bun) ![Hono](https://img.shields.io/badge/Hono-API-E36002?logo=hono) ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 
-K4 is a personal AI assistant. You sign in and chat with an agent that searches the web and remembers you. Your chats and the agent's memory of you are saved to your account.
+K4 is a personal team of AI agents. You sign in to an Admin agent, create named agents (each a chat with its own instructions and memory), and group them into teams the Admin runs. Agents search the web, remember you and work on your cloud computer. Your chats and the agents' memory are saved to your account.
 
 ## Features
 
 - **Chat with saved history.** Conversations stream live, resume after a reload, and appear in the sidebar. You can delete them from the sidebar.
 - **Model and reasoning picker.** Models come through OpenRouter, and the reasoning effort is set per model.
+- **Your own model providers.** In **Settings → Model providers**, add your own credentials for 57 providers (OpenAI, Anthropic, Google, xAI, Perplexity, Bedrock, Vertex, Azure, Groq, …) or any OpenAI-compatible https endpoint; their models join the picker, billed to you. Secrets are stored encrypted (`PROVIDER_KEY_SECRET`, the same in `apps/backend` and `apps/ai-agent`) and never sent back to the browser; to rotate it, move the old value to `PROVIDER_KEY_SECRET_PREVIOUS`, set a new one, then run `bun run providers:reseal` in `apps/backend`. The provider and model list is a [models.dev](https://models.dev) snapshot: `bun run providers:sync` in `packages/shared` refreshes it.
 - **Three modes:**
   - **Ask:** the agent answers and explains; nothing it can do changes anything, so there is nothing to approve.
   - **Plan:** the agent only plans and can only search the web.
@@ -19,7 +20,11 @@ K4 is a personal AI assistant. You sign in and chat with an agent that searches 
 - **Cloud computer.** Each user gets an E2B desktop with a live view, browser, shell and terminal.
 - **Files.** Attachments and agent outputs stored in Cloudflare R2, with previews.
 - **Media.** Image, speech, music and video generation; voice typing.
+- **Helpers.** An agent can hand a task to a helper (a copy of itself): 1 at a time in a normal chat, up to 10 at once in the Admin chat and in groups.
+- **Agent groups.** Make a group chat of up to 10 of your chat agents, hosted by your Admin agent (**Groups** in the sidebar). It looks and works like a normal chat. Write `@name` or `@everyone` to talk to members, or just ask the Admin, who hands tasks out and passes messages between members. Every reply shows who said it, and each member keeps its memory of the group. Limits per message: 15 hand-offs in all, 10 to any one member. Edit a group to rename it or add and remove agents; `/clear` wipes its history; deleting it removes its sessions, events and files. See [docs/docs/features/agent-groups.md](docs/docs/features/agent-groups.md).
 - **Transparent steps.** The agent's reasoning and every tool call, with its input and output, can be expanded in the chat.
+- **Routines.** Each agent can run jobs on a schedule (once, daily, weekdays, weekly, monthly) or when something happens in a connected app (a new email, a GitHub issue, a Stripe payment…). Runs show in the agent's chat and in the right panel's **Routines** tab: a list with status and a 14-day sparkline, a detail view with stats, a runs chart (day, week, month, year or a date range) and a run timeline, and an edit view. Anything that sends, posts or deletes waits as a draft for your approval. See [docs/docs/features/routines-scheduling.md](docs/docs/features/routines-scheduling.md).
+- **Right panel.** A fixed-width side panel next to the chat with browser-style tabs (Computer, Files, Terminal, Routines, Run, opened files): scroll, drag to reorder, middle-click or × to close; **+** opens the start page.
 
 ## Architecture
 
@@ -55,5 +60,7 @@ Open http://localhost:3000. The web app runs on port 3000, the backend on 8787, 
 bun run test               # unit tests (shared, backend, agent)
 bunx biome check --write . # lint and format
 ```
+
+**Demo data (development only).** A **Demo data** button at the bottom right of the dashboard fills the app with a made-up workspace (agents, groups, chats with steps, routines and a year of runs) so you can see how it looks with lots of data. It is read only and writes nothing to the database. It lives in `apps/web/src/demo/` and is loaded by `apps/web/src/instrumentation-client.ts`; delete both to remove it.
 
 See [PROJECT.md](PROJECT.md) for the detailed layout, current status and known limitations.

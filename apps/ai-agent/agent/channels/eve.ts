@@ -1,28 +1,32 @@
 import { userFromBearer } from "@repo/shared/auth";
+import { soleMention } from "@repo/shared/groups-input";
 import { pickedMcp } from "@repo/shared/mcp";
-import { findModel, findVisionModel, pickEffort } from "@repo/shared/models";
+import {
+	findVisionModel,
+	isImageModelId,
+	pickEffort,
+	videoModelId,
+} from "@repo/shared/models";
+import { parseMediaRef, resolveModel } from "@repo/shared/providers";
 import { overLimit } from "@repo/shared/rate-limit";
-import { agentEvent, chat } from "@repo/shared/schema";
-import { and, eq, inArray, isNotNull } from "drizzle-orm";
+import { agentEvent } from "@repo/shared/schema";
+import { localTime, validTimezone } from "@repo/shared/time";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { type AuthFn, ForbiddenError, localDev } from "eve/channels/auth";
 import { defaultEveAuth, eveChannel } from "eve/channels/eve";
-import { type SessionStreamEvent, transcriptOf } from "eve/client";
 import { sessions } from "eve/server";
+import { chatHistory } from "../lib/chat-history";
 import { db } from "../lib/db";
+import { membersOf } from "../lib/group";
 import { assertSessionOwner } from "../lib/owner";
 
 const MODES = ["ask", "plan", "full"] as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// A session's owner never changes, so one answer per session is enough. Capped:
-// when full, the oldest entry goes (insertion order), as in rate-limit.ts.
 const owners = new Map<string, string>();
 const MAX_OWNERS = 10_000;
 
-// The user who started a session. Only this agent writes agent_event (hooks/
-// persist.ts), with the session starter as user_id, and its primary key starts
-// with session_id, so one row answers it. Not `chat`: a browser could save another
-// user's session id there. Reading the session stream instead loads every stored
-// chunk: seconds on long chats.
+// Not `chat`: a browser could save another user's session id there.
 async function sessionOwner(sessionId: string): Promise<string | null> {
 	const cached = owners.get(sessionId);
 	if (cached) return cached;
@@ -42,9 +46,6 @@ async function sessionOwner(sessionId: string): Promise<string | null> {
 	return owner;
 }
 
-// Fallback while a new session has no agent_event row yet: the principal on
-// the session's first admitted delivery.
-// eve docs: route auth doesn't check who may use a session, so we do.
 async function ownerFromStream(sessionId: string): Promise<string | null> {
 	const controller = new AbortController();
 	try {
@@ -64,51 +65,7 @@ async function ownerFromStream(sessionId: string): Promise<string | null> {
 	}
 }
 
-// The text of a chat's current session, from our agent_event copy: only the
-// caller's own chat, and only the event types that hold text (not tool output).
-// ponytail: last 50 messages; summarize older ones if long chats lose context.
-async function chatHistory(chatId: string, userId: string) {
-	if (chatId.length > 100) return undefined;
-	const rows = await db()
-		.select({
-			type: agentEvent.type,
-			scope: agentEvent.scope,
-			data: agentEvent.data,
-			line: agentEvent.line,
-			index: agentEvent.index,
-		})
-		.from(agentEvent)
-		.innerJoin(chat, eq(chat.eveSessionId, agentEvent.sessionId))
-		.where(
-			and(
-				eq(chat.id, chatId),
-				eq(chat.userId, userId),
-				inArray(agentEvent.type, TEXT_EVENTS),
-			),
-		)
-		.orderBy(agentEvent.line, agentEvent.index);
-	const events = rows.map((r) => ({
-		type: r.type,
-		scope: r.scope ?? {},
-		data: r.data,
-		meta: { position: { line: r.line, index: r.index }, at: "" },
-	})) as unknown as SessionStreamEvent[];
-	return transcriptOf(events, { maxMessages: 50 }).messages.map((m) => ({
-		role: m.role,
-		text: m.text,
-	}));
-}
-const TEXT_EVENTS = [
-	"delivery.consumed",
-	"content.completed",
-	"turn.started",
-	"turn.settled",
-	"context.settled",
-	"session.ended",
-];
-
-// Browser requests carry the signed-in user's Neon Auth token (Authorization: Bearer).
-// It is checked locally against Neon's public keys, then the session must be theirs.
+// eve route auth doesn't check session ownership, so we do.
 const appSession: AuthFn<Request> = async (request) => {
 	const user = await userFromBearer(request.headers.get("authorization"));
 	if (!user) return null;
@@ -116,8 +73,6 @@ const appSession: AuthFn<Request> = async (request) => {
 	const sessionId = /\/session\/([^/?]+)/.exec(
 		new URL(request.url).pathname,
 	)?.[1];
-	// Each user has their own counter. Only POSTs (messages, approvals) count;
-	// reads and stream reconnects are free. Runs alongside the owner check.
 	const [, limited] = await Promise.all([
 		sessionId && assertSessionOwner(() => sessionOwner(sessionId), user.id),
 		request.method === "POST" &&
@@ -138,19 +93,12 @@ const appSession: AuthFn<Request> = async (request) => {
 };
 
 export default eveChannel({
-	// No vercelOidc(): the agent is self-hosted (eve docs: omit it on non-Vercel hosts).
-	// localDev() only when asked for (the terminal UI, `bun run dev:tui`). The web app
-	// always sends a token, and in `bun run dev` Next.js listens on every network
-	// address and forwards /eve from this machine, so localDev() let any device on
-	// the network read sessions with no token (eve docs: a local proxy forwards its
-	// callers as local-dev). It never runs in production either way.
+	// localDev() only on request: it let LAN devices read sessions tokenless.
 	auth: [
 		appSession,
 		...(process.env.K4_LOCAL_DEV_AUTH === "1" ? [localDev()] : []),
 	],
-	// The web app sends { model, reasoning, mode, mcp } as clientContext. Validate it and
-	// hand it to agent.ts (model, approval policy) through the turn's auth.
-	async onMessage(ctx) {
+	async onMessage(ctx, message) {
 		const auth = defaultEveAuth(ctx);
 		const sent = ctx.eve.clientContext;
 		if (!auth || !sent || typeof sent !== "object" || Array.isArray(sent)) {
@@ -162,18 +110,37 @@ export default eveChannel({
 			mode,
 			reseed,
 			vision,
+			image,
+			video,
 			mcp,
+			tz,
+			chat: chatId,
+			chats,
 			...rest
 		} = sent as Record<string, unknown>;
-		// A new session for a chat whose old session ended or is gone: the model
-		// gets the old conversation back (eve docs: Start from prior history).
+		const zone = typeof tz === "string" && validTimezone(tz) ? tz : undefined;
 		const history =
 			!ctx.eve.sessionId && typeof reseed === "string" && auth.principalId
 				? await chatHistory(reseed, auth.principalId)
 				: undefined;
-		const model = findModel(modelId);
+		const model = resolveModel(modelId);
+		const videoPick = videoModelId.safeParse(video);
 		const effort = pickEffort(model, reasoning);
 		const safeMode = MODES.find((m) => m === mode) ?? "ask";
+		const groupChat =
+			typeof chatId === "string" && UUID.test(chatId) ? chatId : undefined;
+		// Group chat, one member named with @: that member answers this turn itself.
+		// Members come from the verified user's own group, never from the client.
+		const text =
+			typeof message === "string"
+				? message
+				: message.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ");
+		// No "@", no lookup: ordinary chats pay nothing.
+		const members =
+			groupChat && auth.principalId && text.includes("@")
+				? await membersOf(groupChat, auth.principalId)
+				: null;
+		const speaker = members && soleMention(text, members)?.chatId;
 		return {
 			auth: {
 				...auth,
@@ -181,14 +148,40 @@ export default eveChannel({
 					...auth.attributes,
 					model: model.id,
 					mode: safeMode,
-					vision: findVisionModel(vision).id,
-					// Servers picked with @ (names only; instructions/mcp.ts checks they're the user's).
+					// A Hexlop model, or a model of the user's own key (parseMediaRef).
+					vision: parseMediaRef("vision", vision)
+						? (vision as string)
+						: findVisionModel(vision).id,
+					...(isImageModelId(image) || parseMediaRef("image", image)
+						? { image: image as string }
+						: {}),
+					...(videoPick.success
+						? { video: videoPick.data }
+						: parseMediaRef("video", video)
+							? { video: video as string }
+							: {}),
 					mcp: pickedMcp(mcp),
 					...(effort ? { reasoning: effort } : {}),
+					...(zone ? { tz: zone } : {}),
+					...(groupChat ? { chat: groupChat } : {}),
+					...(speaker ? { speaker } : {}),
+					...(Array.isArray(chats)
+						? {
+								chats: [...new Set(chats)]
+									.filter(
+										(c): c is string =>
+											typeof c === "string" && UUID.test(c) && c !== chatId,
+									)
+									.slice(0, 3),
+							}
+						: {}),
 				},
 			},
-			// Mode stays out of the model's context: it is enforced by tools and approval.
-			clientContext: JSON.stringify(rest),
+			// Local time rides with the message so the cached prompt prefix stays stable.
+			clientContext: JSON.stringify({
+				...rest,
+				...(zone ? { userLocalTime: localTime(new Date(), zone) } : {}),
+			}),
 			...(history?.length ? { history } : {}),
 		};
 	},

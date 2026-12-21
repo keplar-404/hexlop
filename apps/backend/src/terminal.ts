@@ -1,10 +1,9 @@
-// A root shell on the user's own computer (right panel > Terminal): xterm.js in the
-// browser ⇄ this WebSocket ⇄ an E2B PTY (docs: sandbox/pty). Browsers can't set
-// headers on a WebSocket, so the first message carries the token (never the URL, so
-// it stays out of logs); nothing reaches the computer before it checks out.
+// Token comes in the first message, never the URL (keeps it out of logs).
 import { userFromBearer } from "@repo/shared/auth";
-import { IDLE_MS, userDesktop } from "@repo/shared/computer";
+import { IDLE_MS } from "@repo/shared/computer";
+import { OutOfCredits, prepayComputer } from "@repo/shared/credits";
 import { overLimit } from "@repo/shared/rate-limit";
+import { terminalComputer } from "@repo/shared/terminal";
 import { Hono } from "hono";
 import { upgradeWebSocket } from "hono/bun";
 import type { WSContext } from "hono/ws";
@@ -18,8 +17,11 @@ const Hello = z.object({
 	rows: z.number().int().min(5).max(200),
 });
 
-// The longest one shell lives; the user opens a new one after.
 const MAX_MS = 60 * 60_000;
+
+// A line in the terminal itself, so the user sees why it stopped.
+const say = (ws: WSContext, text: string) =>
+	ws.send(new TextEncoder().encode(`\r\n\x1b[33m${text}\x1b[0m\r\n`));
 
 async function open(hello: string, ws: WSContext) {
 	let parsed: z.infer<typeof Hello>;
@@ -31,7 +33,8 @@ async function open(hello: string, ws: WSContext) {
 	const user = await userFromBearer(`Bearer ${parsed.token}`);
 	if (!user || (await overLimit(db, `terminal:${user.id}`, 10, 60_000)))
 		return null;
-	const { sbx } = await userDesktop(db, user.id);
+	// Also reboots a computer shut down from inside (`poweroff`).
+	const sbx = await terminalComputer(db, user.id, "Terminal");
 	const pty = await sbx.pty.create({
 		cols: parsed.cols,
 		rows: parsed.rows,
@@ -51,7 +54,14 @@ async function open(hello: string, ws: WSContext) {
 		send: (d: Uint8Array) => {
 			if (Date.now() - awake > 60_000) {
 				awake = Date.now();
-				sbx.setTimeout(IDLE_MS).catch(() => {});
+				// Credits module: keeping it on is paid like any connect.
+				prepayComputer(db, user.id, IDLE_MS, "Terminal typing")
+					.then(() => sbx.setTimeout(IDLE_MS))
+					.catch((e) => {
+						if (!(e instanceof OutOfCredits)) return;
+						say(ws, e.message);
+						sbx.pty.kill(pty.pid).catch(() => {});
+					});
 			}
 			return sbx.pty.sendInput(pty.pid, d);
 		},
@@ -77,7 +87,11 @@ export const terminal = new Hono().get(
 						? e.data
 						: new TextDecoder().decode(e.data as ArrayBuffer);
 				if (!pty) {
-					pty = open(text, ws).catch(() => null);
+					pty = open(text, ws).catch((error) => {
+						if (error instanceof OutOfCredits) say(ws, error.message);
+						else console.error("terminal open failed", error);
+						return null;
+					});
 					pty.then((p) => p ?? ws.close(1008, "Unauthorized"));
 					return;
 				}

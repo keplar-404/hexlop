@@ -1,10 +1,5 @@
-// POST /api/transcribe: the prompt bar's mic. The browser records (MediaRecorder) and
-// sends the audio; OpenRouter turns it into text (docs: multimodal/stt). Whisper
-// detects the language itself, 99+ languages. The audio is not stored.
-// Paid per second, so four limits stack:
-//   1 MB body (a few minutes of speech) · 1 call per 2 s per user ·
-//   30 min of audio per user per day (Neon, shared by every instance) ·
-//   60 calls a minute across all users, so many accounts can't multiply the cost.
+// Paid per second: 1 MB body, 1 call/2s/user, 30 min/user/day, 300/min total.
+import { charge, mediaCredits, VOICE_MARKUP } from "@repo/shared/credits";
 import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -12,6 +7,7 @@ import { type Env, requireUser } from "./auth";
 import { db } from "./db";
 
 const MODEL = "openai/whisper-large-v3-turbo";
+const USD_PER_SECOND = 0.00000333;
 export const MAX_AUDIO_BYTES = 1024 * 1024;
 const FORMATS: Record<string, string> = {
 	"audio/webm": "webm",
@@ -29,7 +25,8 @@ export const transcribe = new Hono<Env>().use(requireUser).post(
 		const userId = c.get("user").id;
 		if (
 			overLimitInMemory(`stt:${userId}`, 1, 2000) ||
-			overLimitInMemory("stt:all", 60, 60_000)
+			// Cost guard for all users together; high enough that a few busy users can't lock everyone out.
+			overLimitInMemory("stt:all", 300, 60_000)
 		)
 			return c.json({ error: "Too many requests. Try again shortly." }, 429);
 		const format = FORMATS[c.req.header("content-type")?.split(";")[0] ?? ""];
@@ -60,6 +57,15 @@ export const transcribe = new Hono<Env>().use(requireUser).post(
 			return c.json({ error: "Transcription failed." }, 502);
 		}
 		const { text } = (await res.json()) as { text?: string };
+		// Voice typing: cost price, 1 credit per ~5 min of speech.
+		await charge(
+			db,
+			userId,
+			`media:${crypto.randomUUID()}`,
+			mediaCredits(seconds * USD_PER_SECOND, VOICE_MARKUP),
+			"media",
+			"Voice typing",
+		);
 		return c.json({ text: text?.trim() ?? "" }, 200);
 	},
 );

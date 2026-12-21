@@ -6,101 +6,94 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.145 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.505 0.213 27.518);
-	--primary-foreground: oklch(0.971 0.013 17.38);
-	--secondary: oklch(0.967 0.001 286.375);
-	--secondary-foreground: oklch(0.21 0.006 285.885);
-	--muted: oklch(0.97 0 0);
-	--muted-foreground: oklch(0.556 0 0);
-	--accent: oklch(0.97 0 0);
-	--accent-foreground: oklch(0.205 0 0);
-	--destructive: oklch(0.577 0.245 27.325);
-	--destructive-foreground: oklch(1 0 0);
-	--border: oklch(0.922 0 0);
-	--input: oklch(0.922 0 0);
-	--ring: oklch(0.708 0 0);
-	--chart-1: oklch(0.87 0 0);
-	--chart-2: oklch(0.556 0 0);
-	--chart-3: oklch(0.439 0 0);
-	--chart-4: oklch(0.371 0 0);
-	--chart-5: oklch(0.269 0 0);
-	--sidebar: oklch(0.985 0 0);
-	--sidebar-foreground: oklch(0.145 0 0);
-	--sidebar-primary: oklch(0.577 0.245 27.325);
-	--sidebar-primary-foreground: oklch(0.971 0.013 17.38);
-	--sidebar-accent: oklch(0.97 0 0);
-	--sidebar-accent-foreground: oklch(0.205 0 0);
-	--sidebar-border: oklch(0.922 0 0);
-	--sidebar-ring: oklch(0.708 0 0);
-	--radius: 0.45rem;
-	--shadow-2xs: 0px 4px 10px -2px hsl(0 0% 0% / 0.05);
-	--shadow-xs: 0px 4px 10px -2px hsl(0 0% 0% / 0.05);
-	--shadow-sm:
-		0px 4px 10px -2px hsl(0 0% 0% / 0.1), 0px 1px 2px -3px hsl(0 0% 0% / 0.1);
-	--shadow:
-		0px 4px 10px -2px hsl(0 0% 0% / 0.1), 0px 1px 2px -3px hsl(0 0% 0% / 0.1);
-	--shadow-md:
-		0px 4px 10px -2px hsl(0 0% 0% / 0.1), 0px 2px 4px -3px hsl(0 0% 0% / 0.1);
-	--shadow-lg:
-		0px 4px 10px -2px hsl(0 0% 0% / 0.1), 0px 4px 6px -3px hsl(0 0% 0% / 0.1);
-	--shadow-xl:
-		0px 4px 10px -2px hsl(0 0% 0% / 0.1), 0px 8px 10px -3px hsl(0 0% 0% / 0.1);
-	--shadow-2xl: 0px 4px 10px -2px hsl(0 0% 0% / 0.25);
-	--tracking-normal: -0.02em;
-	--background: oklch(1 0 0);
-	--foreground: oklch(0.145 0 0);
+	/* Light: warm off-white, ink text, deep orange actions (AA on white, both as fill and as text). */
+	--background: #f7f7f5;
+	--foreground: #161616;
+	--card: #ffffff;
+	--card-foreground: #161616;
+	--popover: #ffffff;
+	--popover-foreground: #161616;
+	--primary: #c2410c;
+	--primary-foreground: #ffffff;
+	--secondary: #efefec;
+	--secondary-foreground: #161616;
+	--muted: #efefec;
+	--muted-foreground: #5e5e5a;
+	--accent: #ebebe7;
+	--accent-foreground: #161616;
+	--destructive: #dc2626;
+	--destructive-foreground: #ffffff;
+	--border: #e3e3df;
+	--input: #dcdcd7;
+	--ring: #c2410c;
+	--chart-1: #c2410c;
+	--chart-2: #ffa45c;
+	--chart-3: #c2560f;
+	--chart-4: #8a8a85;
+	--chart-5: #3a3a38;
+	--sidebar: #f1f1ee;
+	--sidebar-foreground: #161616;
+	--sidebar-primary: #c2410c;
+	--sidebar-primary-foreground: #ffffff;
+	--sidebar-accent: #e7e7e3;
+	--sidebar-accent-foreground: #161616;
+	--sidebar-border: #e3e3df;
+	--sidebar-ring: #c2410c;
+	--radius: 0.75rem;
+	--shadow-2xs: 0 1px 2px hsl(0 0% 0% / 0.04);
+	--shadow-xs: 0 1px 3px hsl(0 0% 0% / 0.06);
+	--shadow-sm: 0 2px 8px -2px hsl(0 0% 0% / 0.08);
+	--shadow: 0 4px 14px -4px hsl(0 0% 0% / 0.1);
+	--shadow-md: 0 8px 24px -8px hsl(0 0% 0% / 0.12);
+	--shadow-lg: 0 16px 40px -12px hsl(0 0% 0% / 0.14);
+	--shadow-xl: 0 24px 56px -16px hsl(0 0% 0% / 0.18);
+	--shadow-2xl: 0 32px 72px -20px hsl(0 0% 0% / 0.24);
+	--tracking-normal: -0.01em;
 }
 
 .dark {
-	--background: oklch(0.145 0 0);
-	--foreground: oklch(0.985 0 0);
-	--card: oklch(0.205 0 0);
-	--card-foreground: oklch(0.985 0 0);
-	--popover: oklch(0.205 0 0);
-	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.444 0.177 26.899);
-	--primary-foreground: oklch(0.971 0.013 17.38);
-	--secondary: oklch(0.274 0.006 286.033);
-	--secondary-foreground: oklch(0.985 0 0);
-	--muted: oklch(0.269 0 0);
-	--muted-foreground: oklch(0.708 0 0);
-	--accent: oklch(0.269 0 0);
-	--accent-foreground: oklch(0.985 0 0);
-	--destructive: oklch(0.704 0.191 22.216);
-	--destructive-foreground: oklch(1 0 0);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.556 0 0);
-	--chart-1: oklch(0.87 0 0);
-	--chart-2: oklch(0.556 0 0);
-	--chart-3: oklch(0.439 0 0);
-	--chart-4: oklch(0.371 0 0);
-	--chart-5: oklch(0.269 0 0);
-	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
-	--sidebar-primary: oklch(0.637 0.237 25.331);
-	--sidebar-primary-foreground: oklch(0.971 0.013 17.38);
-	--sidebar-accent: oklch(0.269 0 0);
-	--sidebar-accent-foreground: oklch(0.985 0 0);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.556 0 0);
-	--shadow-2xs: 0px 8px 15px -3px hsl(0 0% 0% / 0.2);
-	--shadow-xs: 0px 8px 15px -3px hsl(0 0% 0% / 0.2);
-	--shadow-sm:
-		0px 8px 15px -3px hsl(0 0% 0% / 0.4), 0px 1px 2px -4px hsl(0 0% 0% / 0.4);
-	--shadow:
-		0px 8px 15px -3px hsl(0 0% 0% / 0.4), 0px 1px 2px -4px hsl(0 0% 0% / 0.4);
-	--shadow-md:
-		0px 8px 15px -3px hsl(0 0% 0% / 0.4), 0px 2px 4px -4px hsl(0 0% 0% / 0.4);
-	--shadow-lg:
-		0px 8px 15px -3px hsl(0 0% 0% / 0.4), 0px 4px 6px -4px hsl(0 0% 0% / 0.4);
-	--shadow-xl:
-		0px 8px 15px -3px hsl(0 0% 0% / 0.4), 0px 8px 10px -4px hsl(0 0% 0% / 0.4);
-	--shadow-2xl: 0px 8px 15px -3px hsl(0 0% 0% / 1);
+	/* Dark: true black base, neutral gray layers (bg < sidebar < card < hover), deep orange.
+	   Previous charcoal + bright orange theme: docs/design/theme-backup-2026-12-14.css (copy it over this file to revert). */
+	--background: #0a0a0a;
+	--foreground: #f5f5f5;
+	--card: #161616;
+	--card-foreground: #f5f5f5;
+	--popover: #181818;
+	--popover-foreground: #f5f5f5;
+	--primary: #ea580c;
+	--primary-foreground: #fafafa;
+	--secondary: #1f1f1f;
+	--secondary-foreground: #f5f5f5;
+	--muted: #1c1c1c;
+	--muted-foreground: #9a9a9a;
+	--accent: #232323;
+	--accent-foreground: #f5f5f5;
+	--destructive: #ef4444;
+	--destructive-foreground: #fafafa;
+	--border: rgb(255 255 255 / 0.08);
+	--input: rgb(255 255 255 / 0.1);
+	--ring: #ea580c;
+	--chart-1: #ea580c;
+	--chart-2: #f97316;
+	--chart-3: #fdba74;
+	--chart-4: #a3a3a3;
+	--chart-5: #525252;
+	--sidebar: #0f0f0f;
+	--sidebar-foreground: #f5f5f5;
+	--sidebar-primary: #ea580c;
+	--sidebar-primary-foreground: #fafafa;
+	--sidebar-accent: #1c1c1c;
+	--sidebar-accent-foreground: #f5f5f5;
+	--sidebar-border: rgb(255 255 255 / 0.07);
+	--sidebar-ring: #ea580c;
+	--shadow-2xs: 0 1px 2px hsl(0 0% 0% / 0.3);
+	--shadow-xs: 0 2px 4px hsl(0 0% 0% / 0.3);
+	--shadow-sm: 0 4px 12px -4px hsl(0 0% 0% / 0.4);
+	--shadow: 0 8px 20px -6px hsl(0 0% 0% / 0.45);
+	--shadow-md: 0 12px 28px -8px hsl(0 0% 0% / 0.5);
+	--shadow-lg: 0 20px 44px -12px hsl(0 0% 0% / 0.55);
+	--shadow-xl: 0 28px 60px -16px hsl(0 0% 0% / 0.6);
+	--shadow-2xl: 0 36px 80px -20px hsl(0 0% 0% / 0.7);
 }
 
 @theme inline {
@@ -137,7 +130,6 @@
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-ring: var(--sidebar-ring);
 
-	/* Inter and JetBrains Mono come from next/font (layout.tsx); Georgia is a system font. */
 	--font-sans: var(--font-inter), sans-serif;
 	--font-mono: var(--font-jetbrains-mono), monospace;
 	--font-serif: Georgia, serif;
@@ -147,10 +139,9 @@
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
 	--radius-xl: calc(var(--radius) + 4px);
-	/* Capped at xl so cards, inputs and bubbles never get bubbly corners. */
-	--radius-2xl: var(--radius-xl);
-	--radius-3xl: var(--radius-xl);
-	--radius-4xl: var(--radius-xl);
+	--radius-2xl: calc(var(--radius) + 8px);
+	--radius-3xl: calc(var(--radius) + 12px);
+	--radius-4xl: calc(var(--radius) + 16px);
 
 	--shadow-2xs: var(--shadow-2xs);
 	--shadow-xs: var(--shadow-xs);
@@ -169,8 +160,7 @@
 	--tracking-widest: calc(var(--tracking-normal) + 0.1em);
 }
 
-/* Prompt bar: menus pop up from the bar, the mic shows an equalizer, and a new model
-   sends one rainbow sweep across the bar. */
+/* Prompt bar animations */
 @keyframes pop-in {
 	from {
 		opacity: 0;
@@ -189,7 +179,7 @@
 @keyframes sweep {
 	from {
 		transform: translateX(-100%);
-		opacity: 0.9;
+		opacity: 1;
 	}
 	to {
 		transform: translateX(100%);
@@ -202,9 +192,7 @@
 	}
 }
 
-/* Glide (components/ui/glide.tsx): one gliding highlight stands in for each item's own
-   hover background. Unlayered, so it beats the items' hover utilities. Active items
-   keep theirs. */
+/* Glide: unlayered so it beats the items' hover utilities */
 [data-glide]
 	:is(
 		[data-sidebar="menu-button"],
@@ -215,7 +203,7 @@
 	background-color: transparent;
 }
 
-/* The agent's working loader (chat/messages.tsx): a cell lights up and fades. */
+/* Agent working loader (chat/messages.tsx) */
 @keyframes pixel-on {
 	0%,
 	100% {
@@ -233,13 +221,14 @@
 	body {
 		@apply bg-background text-foreground;
 		letter-spacing: var(--tracking-normal);
+		/* Long words, URLs and ids wrap instead of spilling out of their box, everywhere. */
+		overflow-wrap: break-word;
 	}
 	html {
 		@apply font-sans;
 	}
 
-	/* === Clickables: one place for cursor + hover on every button, no component edits ===
-	   :where() keeps specificity at 0, so a component's own classes always win. */
+	/* Clickables: :where() keeps specificity 0 so components win */
 	:where(
 		button,
 		[role="button"],
@@ -250,12 +239,186 @@
 	):not(:disabled, [aria-disabled="true"]) {
 		cursor: pointer;
 	}
-	/* Buttons with no styling of their own (shadcn ones set data-slot and their hover):
-	   Streamdown's link/copy buttons, plain <button>s. */
 	:where(button:not([data-slot])):not(:disabled):hover {
 		opacity: 0.75;
 	}
 	:where(button, [role="button"]):is(:disabled, [aria-disabled="true"]) {
 		cursor: not-allowed;
+	}
+}
+
+/* Agent shape wheel: side shapes shrink and fade as they leave the middle (scroll-driven, no JS). */
+@supports (animation-timeline: view()) {
+	.avatar-wheel > * {
+		animation: avatar-wheel linear both;
+		animation-timeline: view(inline);
+	}
+}
+@keyframes avatar-wheel {
+	0%,
+	100% {
+		scale: 0.55;
+		opacity: 0.3;
+	}
+	50% {
+		scale: 1;
+		opacity: 1;
+	}
+}
+
+/* Thin custom scrollbars everywhere (chat, panels): a rounded thumb you can drag, no arrows.
+   Only the WebKit pseudo-elements: setting scrollbar-width/color would make Chrome ignore them. */
+::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+::-webkit-scrollbar-track {
+	background: transparent;
+}
+::-webkit-scrollbar-thumb {
+	border-radius: 9999px;
+	border: 2px solid transparent;
+	background: color-mix(in oklab, var(--foreground) 18%, transparent)
+		padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+	background-color: color-mix(in oklab, var(--foreground) 32%, transparent);
+}
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-corner {
+	display: none;
+	background: transparent;
+}
+
+/* Premium plan card: a comet of light runs around the border. */
+@property --orbit {
+	syntax: "<angle>";
+	inherits: false;
+	initial-value: 0deg;
+}
+.orbit-border {
+	position: relative;
+	isolation: isolate;
+}
+.orbit-border::before {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	padding: 2px;
+	border-radius: inherit;
+	background: conic-gradient(
+		from var(--orbit),
+		transparent 0deg 250deg,
+		color-mix(in oklab, var(--primary) 40%, transparent) 300deg,
+		var(--primary) 345deg,
+		white 358deg,
+		transparent 360deg
+	);
+	mask:
+		linear-gradient(#000 0 0) content-box,
+		linear-gradient(#000 0 0);
+	mask-composite: exclude;
+	animation: orbit 20s linear infinite;
+	filter: drop-shadow(0 0 3px var(--primary))
+		drop-shadow(0 0 6px var(--primary));
+	pointer-events: none;
+}
+@keyframes orbit {
+	to {
+		--orbit: 360deg;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.orbit-border::before {
+		animation: none;
+	}
+}
+
+/* Premium plan badge: deep orange to gold with a light sweeping across. */
+/* Plan badges: Standard is silver, Premium is gold-orange with a light sweep. */
+.plan-standard {
+	background: linear-gradient(110deg, #9ca3af, #f3f4f6 50%, #9ca3af);
+	color: #111827;
+	box-shadow: 0 0 8px -3px rgb(255 255 255 / 0.5);
+}
+.plan-premium {
+	/* Same colour at both ends and one tile per loop, so the sweep never jumps back. */
+	background:
+		linear-gradient(
+			110deg,
+			transparent 35%,
+			rgb(255 247 214 / 0.85) 50%,
+			transparent 65%
+		)
+		0 0 / 200% 100% repeat-x,
+		linear-gradient(110deg, #c2410c, var(--primary) 55%, #f59e0b);
+	box-shadow: 0 0 10px -2px color-mix(in oklab, var(--primary) 70%, transparent);
+	text-shadow: 0 1px 1px rgb(0 0 0 / 0.35);
+	animation: plan-sheen 3s linear infinite;
+}
+@keyframes plan-sheen {
+	to {
+		background-position:
+			-200% 0,
+			0 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.plan-premium {
+		animation: none;
+	}
+}
+
+/* Image ready: a glowing diagonal line sweeps across and leaves the picture behind it. */
+@property --reveal {
+	syntax: "<percentage>";
+	inherits: true;
+	initial-value: 0%;
+}
+.image-reveal {
+	position: relative;
+	animation: image-reveal 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.image-reveal img {
+	clip-path: polygon(
+		0 0,
+		calc(var(--reveal) + 20%) 0,
+		var(--reveal) 100%,
+		0 100%
+	);
+}
+/* The line rides the exact cut edge; the glow comes from the parent's drop-shadow. */
+.image-reveal::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: white;
+	clip-path: polygon(
+		calc(var(--reveal) + 20%) 0,
+		calc(var(--reveal) + 21.2%) 0,
+		calc(var(--reveal) + 1.2%) 100%,
+		var(--reveal) 100%
+	);
+	pointer-events: none;
+}
+.image-reveal {
+	filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.9))
+		drop-shadow(0 0 14px color-mix(in oklab, var(--primary) 80%, transparent));
+}
+@keyframes image-reveal {
+	from {
+		--reveal: -20%;
+	}
+	to {
+		--reveal: 120%;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.image-reveal {
+		animation: none;
+	}
+	.image-reveal {
+		--reveal: 120%;
+		filter: none;
 	}
 }

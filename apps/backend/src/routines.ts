@@ -1,0 +1,453 @@
+import { zValidator } from "@hono/zod-validator";
+import { wipeRuns } from "@repo/shared/chat-wipe";
+import { overLimit } from "@repo/shared/rate-limit";
+import {
+	APPROVAL_TTL_MS,
+	capRefusal,
+	createRun,
+	nextRun,
+	ownAgent,
+	REPEATS,
+	routine,
+	routineApproval,
+	routineCapError,
+	routineRun,
+	validStart,
+	validTimezone,
+} from "@repo/shared/routines";
+import { chat } from "@repo/shared/schema";
+import {
+	and,
+	count,
+	desc,
+	eq,
+	getTableColumns,
+	gt,
+	isNull,
+	sql,
+} from "drizzle-orm";
+import { Hono } from "hono";
+import { z } from "zod";
+import { type Env, requireUser } from "./auth";
+import { endSession, inTx, statusSql } from "./chats";
+import { db } from "./db";
+import { composio } from "./me";
+import { dropRoutineTrigger, fillTriggerApps } from "./routine-triggers"; // trigger module
+
+const id = zValidator("param", z.object({ id: z.uuid() }), (r, c) => {
+	if (!r.success) return c.json({ error: "Not found" }, 404);
+});
+const timing = {
+	startAt: z.string().refine(validStart, "YYYY-MM-DDTHH:mm"),
+	repeat: z.enum(REPEATS),
+	timezone: z.string().max(64).refine(validTimezone, "IANA timezone"),
+};
+export const fields = z.object({
+	name: z.string().trim().min(1).max(60),
+	instructions: z.string().trim().min(1).max(4000),
+	...timing,
+	// The agent it belongs to; checked against the user's own chats (ownAgent).
+	agentId: z.uuid(),
+});
+const mine = (userId: string, routineId: string) =>
+	and(eq(routine.id, routineId), eq(routine.userId, userId));
+
+export const routines = new Hono<Env>()
+	.use(requireUser)
+	.get("/", async (c) => {
+		const userId = c.get("user").id;
+		const list = () =>
+			db
+				.select({
+					id: routine.id,
+					name: routine.name,
+					enabled: routine.enabled,
+					// For the sidebar's "Daily · 9:00 AM" line; "" startAt = started by an event.
+					startAt: routine.startAt,
+					repeat: routine.repeat,
+					agentId: routine.agentId,
+					// Table-qualified on purpose: a bare "id" here would mean the subquery's own a.id.
+					needs: sql<number>`(select count(*)::int from user_routine_approval a where a.routine_id = "user_routine"."id" and a.status = 'pending')`,
+					lastRun: sql<
+						string | null
+					>`(select max(r.started_at) from user_routine_run r where r.routine_id = "user_routine"."id")`,
+					// Event routines: the watched app, for its logo (trigger module).
+					app: sql<
+						string | null
+					>`(select t.app from user_routine_trigger t where t.routine_id = "user_routine"."id")`,
+				})
+				.from(routine)
+				.where(eq(routine.userId, userId))
+				.orderBy(desc(routine.createdAt));
+		let rows = await list();
+		// Older event routines lack the app: fill it once, then list again.
+		if (
+			rows.some((r) => !r.startAt && !r.app) &&
+			(await fillTriggerApps(userId))
+		)
+			rows = await list();
+		return c.json({ routines: rows }, 200);
+	})
+	// One agent's latest runs: shown in its chat and its Routines tab.
+	.get("/agent/:id/runs", id, async (c) => {
+		const userId = c.get("user").id;
+		const agentId = c.req.valid("param").id;
+		const runs = await db
+			.select({
+				id: routineRun.id,
+				routineId: routineRun.routineId,
+				routine: routine.name,
+				chatId: routineRun.chatId,
+				trigger: routineRun.trigger,
+				status: routineRun.status,
+				startedAt: routineRun.startedAt,
+				endedAt: routineRun.endedAt,
+				// The run's last reply, as shown in the agent's chat.
+				reply: statusSql(chat.eveSessionId, 1500),
+				// What the run was sent (instructions, plus the event's data), and its steps' labels.
+				input: sql<
+					string | null
+				>`(select left(e.data->'parts'->0->>'text', 2000) from agent_event e where e.session_id = "chat"."eve_session_id" and e.type = 'delivery.consumed' order by e.line, e.index limit 1)`,
+				steps: sql<
+					string[] | null
+				>`(select array_agg(x.l) from (select e.data->>'label' l from agent_event e where e.session_id = "chat"."eve_session_id" and e.type = 'call.settled' and e.data->>'label' is not null order by e.line, e.index limit 30) x)`,
+				needs: sql<number>`(select count(*)::int from user_routine_approval a where a.run_id = "user_routine_run"."id" and a.status = 'pending')`,
+			})
+			.from(routineRun)
+			.innerJoin(routine, eq(routine.id, routineRun.routineId))
+			.leftJoin(chat, eq(chat.id, routineRun.chatId))
+			.where(and(eq(routine.agentId, agentId), eq(routineRun.userId, userId)))
+			.orderBy(desc(routineRun.startedAt))
+			.limit(50);
+		return c.json({ runs }, 200);
+	})
+	.post("/", zValidator("json", fields), async (c) => {
+		const userId = c.get("user").id;
+		const body = c.req.valid("json");
+		if (!(await ownAgent(db, userId, body.agentId)))
+			return c.json({ error: "Not found" }, 404);
+		if (await overLimit(db, `routine-create:${userId}`, 20, 3_600_000))
+			return c.json({ error: "Too many new routines. Try again later." }, 429);
+		const full = await routineCapError(db, userId, body.agentId);
+		if (full) return c.json({ error: full }, 409);
+		const row = await db
+			.insert(routine)
+			.values({
+				id: crypto.randomUUID(),
+				userId,
+				...body,
+				nextRunAt: nextRun(body, new Date()),
+			})
+			.returning({ id: routine.id })
+			.then(
+				([r]) => r,
+				(e: unknown) => capRefusal(e) ?? Promise.reject(e),
+			);
+		if (typeof row === "string") return c.json({ error: row }, 409);
+		return c.json({ id: row.id }, 201);
+	})
+	// Runs counted per day/week/month/year in the routine's timezone, for its chart.
+	.get(
+		"/:id/chart",
+		id,
+		zValidator(
+			"query",
+			z.object({
+				unit: z.enum(["day", "week", "month", "year"]),
+				from: z.iso.date(),
+				to: z.iso.date(),
+			}),
+		),
+		async (c) => {
+			const userId = c.get("user").id;
+			const rid = c.req.valid("param").id;
+			const { unit, from, to } = c.req.valid("query");
+			const days = (Date.parse(to) - Date.parse(from)) / 86_400_000;
+			// Caps the bars: a year of days, 20 years of anything else.
+			if (days < 0)
+				return c.json({ error: "End date is before start date" }, 400);
+			if (days > (unit === "day" ? 366 : 7305))
+				return c.json({ error: "Range too long" }, 400);
+			const [r] = await db
+				.select({ tz: routine.timezone })
+				.from(routine)
+				.where(mine(userId, rid));
+			if (!r) return c.json({ error: "Not found" }, 404);
+			const { rows } = await db.execute<{
+				at: string;
+				ok: number;
+				failed: number;
+			}>(sql`
+				select to_char(g, 'YYYY-MM-DD') at,
+					count(*) filter (where r.status = 'ok')::int ok,
+					count(*) filter (where r.status = 'failed')::int failed
+				from generate_series(date_trunc(${unit}, ${from}::timestamp), date_trunc(${unit}, ${to}::timestamp), ('1 ' || ${unit})::interval) g
+				left join user_routine_run r on r.routine_id = ${rid} and r.user_id = ${userId}
+					and date_trunc(${unit}, r.started_at at time zone 'UTC' at time zone ${r.tz}) = g
+				group by g order by g`);
+			return c.json({ bars: rows }, 200);
+		},
+	)
+	.get("/:id", id, async (c) => {
+		const userId = c.get("user").id;
+		const rid = c.req.valid("param").id;
+		const [r] = await db
+			.select({
+				...getTableColumns(routine),
+				// Event routines: the watched app, for its logo and trigger line (trigger module).
+				app: sql<
+					string | null
+				>`(select t.app from user_routine_trigger t where t.routine_id = "user_routine"."id")`,
+			})
+			.from(routine)
+			.where(mine(userId, rid));
+		if (!r) return c.json({ error: "Not found" }, 404);
+		const [stats, runs, approvals] = await Promise.all([
+			db
+				.select({ status: routineRun.status, n: count() })
+				.from(routineRun)
+				.where(
+					and(eq(routineRun.routineId, rid), eq(routineRun.userId, userId)),
+				)
+				.groupBy(routineRun.status),
+			db
+				.select({
+					id: routineRun.id,
+					chatId: routineRun.chatId,
+					trigger: routineRun.trigger,
+					status: routineRun.status,
+					error: routineRun.error,
+					startedAt: routineRun.startedAt,
+					endedAt: routineRun.endedAt,
+					// The run's last reply, one line in the runs timeline.
+					summary: statusSql(chat.eveSessionId, 160),
+				})
+				.from(routineRun)
+				.leftJoin(chat, eq(chat.id, routineRun.chatId))
+				.where(
+					and(eq(routineRun.routineId, rid), eq(routineRun.userId, userId)),
+				)
+				.orderBy(desc(routineRun.startedAt))
+				.limit(50),
+			db
+				.select({
+					id: routineApproval.id,
+					runId: routineApproval.runId,
+					chatId: routineApproval.chatId,
+					title: routineApproval.title,
+					summary: routineApproval.summary,
+					preview: routineApproval.preview,
+					kind: sql<
+						"app" | "chat"
+					>`case when ${routineApproval.action} is null then 'chat' else 'app' end`,
+					createdAt: routineApproval.createdAt,
+				})
+				.from(routineApproval)
+				.where(
+					and(
+						eq(routineApproval.routineId, rid),
+						eq(routineApproval.userId, userId),
+						eq(routineApproval.status, "pending"),
+						gt(
+							routineApproval.createdAt,
+							new Date(Date.now() - APPROVAL_TTL_MS),
+						),
+					),
+				)
+				.orderBy(desc(routineApproval.createdAt)),
+		]);
+		const by = Object.fromEntries(stats.map((s) => [s.status, s.n]));
+		return c.json(
+			{
+				routine: { ...r, userId: undefined },
+				stats: {
+					runs: stats.reduce((t, s) => t + s.n, 0),
+					ok: by.ok ?? 0,
+					failed: by.failed ?? 0,
+					needsYou: approvals.length,
+				},
+				runs,
+				approvals,
+			},
+			200,
+		);
+	})
+	// Steps and the no-approval list are written only by the agent.
+	.patch(
+		"/:id",
+		id,
+		zValidator(
+			"json",
+			fields
+				.extend({
+					enabled: z.boolean(),
+					// The user can only clear the agent's notes ("Reset"), never write them.
+					steps: z.literal(""),
+					autoOk: z.literal(""),
+				})
+				.partial(),
+		),
+		async (c) => {
+			const userId = c.get("user").id;
+			const rid = c.req.valid("param").id;
+			const patch = c.req.valid("json");
+			const [r] = await db.select().from(routine).where(mine(userId, rid));
+			if (!r) return c.json({ error: "Not found" }, 404);
+			if (patch.agentId && patch.agentId !== r.agentId) {
+				if (!(await ownAgent(db, userId, patch.agentId)))
+					return c.json({ error: "Not found" }, 404);
+				const full = await routineCapError(db, userId, patch.agentId);
+				if (full) return c.json({ error: full }, 409);
+			}
+			const next = { ...r, ...patch };
+			const row = await db
+				.update(routine)
+				.set({
+					...patch,
+					nextRunAt: next.enabled ? nextRun(next, new Date()) : null,
+				})
+				.where(mine(userId, rid))
+				.returning({ id: routine.id, nextRunAt: routine.nextRunAt })
+				.then(
+					([r]) => r,
+					(e: unknown) => capRefusal(e) ?? Promise.reject(e),
+				);
+			if (typeof row === "string") return c.json({ error: row }, 409);
+			return c.json(row, 200);
+		},
+	)
+	// Paused first, so the schedule can't start a run meanwhile.
+	.delete("/:id", id, async (c) => {
+		const userId = c.get("user").id;
+		const rid = c.req.valid("param").id;
+		const [r] = await db
+			.update(routine)
+			.set({ enabled: false, nextRunAt: null })
+			.where(mine(userId, rid))
+			.returning({ id: routine.id });
+		if (!r) return c.json({ error: "Not found" }, 404);
+		await dropRoutineTrigger(rid); // trigger module
+		const chatIds = await wipeRuns(db, userId, eq(routineRun.routineId, rid), {
+			end: endSession(c, "Routine deleted by user"),
+			atomic: inTx,
+		});
+		await db.delete(routine).where(mine(userId, rid));
+		return c.json({ ok: true, chatIds }, 200);
+	})
+	// The browser then starts the session and PATCHes its id.
+	.post("/:id/runs", id, async (c) => {
+		const userId = c.get("user").id;
+		if (await overLimit(db, `routine-test:${userId}`, 10, 60 * 60_000))
+			return c.json({ error: "Too many test runs. Try again later." }, 429);
+		const [r] = await db
+			.select()
+			.from(routine)
+			.where(mine(userId, c.req.valid("param").id));
+		if (!r) return c.json({ error: "Not found" }, 404);
+		return c.json(await createRun(db, r, "test"), 201);
+	})
+	.patch(
+		"/runs/:id",
+		id,
+		zValidator("json", z.object({ sessionId: z.string().min(1).max(200) })),
+		async (c) => {
+			const userId = c.get("user").id;
+			const { sessionId } = c.req.valid("json");
+			// Only a run that has no session yet: a session id is set once.
+			const [run] = await db
+				.update(routineRun)
+				.set({ sessionId })
+				.where(
+					and(
+						eq(routineRun.id, c.req.valid("param").id),
+						eq(routineRun.userId, userId),
+						isNull(routineRun.sessionId),
+					),
+				)
+				.returning({ chatId: routineRun.chatId });
+			if (!run) return c.json({ error: "Not found" }, 404);
+			await db
+				.update(chat)
+				.set({ eveSessionId: sessionId })
+				.where(and(eq(chat.id, run.chatId), eq(chat.userId, userId)));
+			return c.json({ ok: true }, 200);
+		},
+	)
+	// Claimed in one update, so a double click acts once.
+	.post(
+		"/approvals/:id",
+		id,
+		zValidator("json", z.object({ decision: z.enum(["approve", "cancel"]) })),
+		async (c) => {
+			const userId = c.get("user").id;
+			const { decision } = c.req.valid("json");
+			const [a] = await db
+				.update(routineApproval)
+				.set({
+					status: decision === "approve" ? "approved" : "cancelled",
+					decidedAt: new Date(),
+				})
+				.where(
+					and(
+						eq(routineApproval.id, c.req.valid("param").id),
+						eq(routineApproval.userId, userId),
+						eq(routineApproval.status, "pending"),
+						gt(
+							routineApproval.createdAt,
+							new Date(Date.now() - APPROVAL_TTL_MS),
+						),
+					),
+				)
+				.returning();
+			if (!a)
+				return c.json(
+					{ error: "This draft was already handled or expired." },
+					409,
+				);
+			// The run waited only on drafts: with none left, it counts as done.
+			const settle = () =>
+				db.execute(sql`
+				update user_routine_run set status = 'ok'
+				where id = ${a.runId} and user_id = ${userId} and status = 'needs_you'
+				and not exists (select 1 from user_routine_approval where run_id = ${a.runId} and status = 'pending')`);
+			if (decision === "cancel" || !a.action) {
+				await settle();
+				return c.json({ status: a.status, chatId: a.chatId }, 200);
+			}
+			const r = await composio()
+				.tools.execute(a.action.tool, {
+					userId,
+					arguments: a.action.arguments,
+					dangerouslySkipVersionCheck: true,
+				})
+				.catch((e: Error) => ({
+					successful: false,
+					error: e.message,
+					data: null,
+				}));
+			const ok = r.successful === true;
+			const result = ok
+				? JSON.stringify(r.data ?? {}).slice(0, 2000)
+				: String(r.error ?? "The action failed.").slice(0, 2000);
+			await db
+				.update(routineApproval)
+				.set({ status: ok ? "done" : "failed", result })
+				.where(eq(routineApproval.id, a.id));
+			// Done only after the action worked; a failed action fails the run, so it shows.
+			if (ok) await settle();
+			else
+				await db
+					.update(routineRun)
+					.set({
+						status: "failed",
+						error: `Approved action failed: ${result}`.slice(0, 500),
+					})
+					.where(
+						and(eq(routineRun.id, a.runId), eq(routineRun.userId, userId)),
+					);
+			return c.json(
+				{ status: ok ? "done" : "failed", result, chatId: a.chatId },
+				ok ? 200 : 502,
+			);
+		},
+	);

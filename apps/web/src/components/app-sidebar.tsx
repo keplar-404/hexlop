@@ -1,10 +1,11 @@
 "use client";
 
-import { BotIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { SearchIcon } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type * as React from "react";
+import { useEffect } from "react";
 import { ChatHistory } from "@/components/chat-history";
-import { NavGroups } from "@/components/nav-groups";
 import { NavUser } from "@/components/nav-user";
 import { Glide } from "@/components/ui/glide";
 import { Kbd } from "@/components/ui/kbd";
@@ -21,8 +22,10 @@ import {
 	SidebarSeparator,
 	useSidebar,
 } from "@/components/ui/sidebar";
+import { NewAgentButton } from "@/features/agents/new-agent";
+import { GroupsNav } from "@/features/groups/groups-nav";
+import { setSidebarSearch, useSidebarSearch } from "@/lib/chat-ui";
 
-// One highlight glides between the sidebar's items on hover.
 const MENU_ITEMS =
 	"[data-sidebar=menu-button],[data-slot=sidebar-menu-sub-button]";
 
@@ -33,6 +36,25 @@ export function AppSidebar({
 	user: { name: string; email: string; image?: string | null };
 }) {
 	const { setOpen } = useSidebar();
+	const search = useSidebarSearch();
+	// "/" jumps to the search box, unless the user is typing somewhere.
+	useEffect(() => {
+		const onKey = (e: KeyboardEvent) => {
+			if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+			const t = e.target as HTMLElement | null;
+			if (
+				t?.closest(
+					"input, textarea, select, [contenteditable=''], [contenteditable=true]",
+				)
+			)
+				return;
+			e.preventDefault();
+			setOpen(true);
+			document.getElementById("chat-search")?.focus();
+		};
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, [setOpen]);
 	return (
 		<Sidebar collapsible="icon" {...props}>
 			<SidebarHeader>
@@ -41,27 +63,23 @@ export function AppSidebar({
 					<SidebarMenuItem>
 						<SidebarMenuButton
 							size="lg"
-							tooltip="K4"
+							tooltip="Hexlop"
 							render={<Link href="/dashboard/chat" />}
 						>
-							<div className="flex aspect-square size-6 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
-								<BotIcon className="size-3.5" />
-							</div>
-							<span className="truncate font-mono font-semibold">K4</span>
+							{/* The favicon (app/icon.png), served at /icon.png. */}
+							<Image
+								src="/icon.png"
+								width={28}
+								height={28}
+								alt=""
+								className="size-7 shrink-0 rounded-[6px]"
+							/>
+							<span className="flex-1 truncate font-bold text-base tracking-tight">
+								Hexlop
+							</span>
 						</SidebarMenuButton>
 					</SidebarMenuItem>
-					<SidebarMenuItem>
-						<SidebarMenuButton
-							variant="outline"
-							tooltip="New chat"
-							render={<Link href="/dashboard/chat" />}
-						>
-							<PlusIcon />
-							<span className="font-medium">New chat</span>
-							<Kbd className="ml-auto font-mono">Ctrl K</Kbd>
-						</SidebarMenuButton>
-					</SidebarMenuItem>
-					{/* Collapsed: the search box becomes an icon that opens the sidebar on it. */}
+					<NewAgentButton />
 					<SidebarMenuItem className="hidden group-data-[collapsible=icon]:block">
 						<SidebarMenuButton
 							tooltip="Search"
@@ -78,14 +96,21 @@ export function AppSidebar({
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				</SidebarMenu>
-				{/* ponytail: static for now; filter the cached chat list when search ships. */}
 				<div className="relative group-data-[collapsible=icon]:hidden">
 					<SearchIcon className="pointer-events-none absolute top-1/2 left-2 size-4 -translate-y-1/2 text-muted-foreground" />
 					<SidebarInput
 						id="chat-search"
-						placeholder="Search"
+						type="search"
+						placeholder="Search chats, agents…"
 						aria-label="Search chats"
-						className="px-8"
+						className="px-8 [&::-webkit-search-cancel-button]:hidden"
+						value={search}
+						onChange={(e) => setSidebarSearch(e.target.value)}
+						onKeyDown={(e) => {
+							if (e.key !== "Escape") return;
+							setSidebarSearch("");
+							e.currentTarget.blur();
+						}}
 					/>
 					<Kbd className="absolute top-1/2 right-1.5 -translate-y-1/2 font-mono">
 						/
@@ -93,9 +118,9 @@ export function AppSidebar({
 				</div>
 			</SidebarHeader>
 			<SidebarSeparator className="hidden group-data-[collapsible=icon]:block" />
-			<SidebarContent>
+			<SidebarContent className="px-1">
 				<Glide items={MENU_ITEMS} className="bg-sidebar-accent" />
-				<NavGroups />
+				<GroupsNav />
 				<SidebarSeparator className="hidden group-data-[collapsible=icon]:block" />
 				<ChatHistory />
 			</SidebarContent>

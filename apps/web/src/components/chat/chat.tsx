@@ -1,15 +1,19 @@
 "use client";
 
+import { soleMention } from "@repo/shared/groups-input";
 import {
 	defaultModelId,
 	type Effort,
-	findModel,
+	isImageModelId,
+	mediaModels,
 	models,
+	videoModelId,
 	visionModels,
 } from "@repo/shared/models";
 import { ClientError, type ClientSessionState } from "eve/client";
 import { activeTurn, openInteractions } from "eve/events";
 import {
+	type EveMessage,
 	type EveToolPart,
 	type UseEveAgentOptions,
 	useEveAgent,
@@ -17,15 +21,15 @@ import {
 import {
 	ArrowUpIcon,
 	LoaderCircleIcon,
-	MessageCircleDashedIcon,
 	MicIcon,
 	PaperclipIcon,
 	PlusIcon,
 	SquareIcon,
 	XIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { BotAvatar, GroupStack } from "@/components/bot-avatar";
 import { MessagesSkeleton } from "@/components/chat/chat-skeleton";
 import { ChatStats } from "@/components/chat/chat-stats";
 import {
@@ -33,16 +37,14 @@ import {
 	PendingAssistant,
 	RUNNING,
 	UserMessage,
+	withCommands,
 } from "@/components/chat/messages";
+import { ModelStudio } from "@/components/chat/model-studio";
 import { OpenRequests } from "@/components/chat/open-requests";
-import {
-	defaultMode,
-	ModelPicker,
-	ModePicker,
-	VisionPicker,
-} from "@/components/chat/pickers";
-import { usePromptMenu } from "@/components/chat/prompt-menu";
+import { defaultMode, ModePicker } from "@/components/chat/pickers";
+import { commandsIn, usePromptMenu } from "@/components/chat/prompt-menu";
 import { startOrder } from "@/components/chat/split-turn";
+import { useSubagents } from "@/components/chat/subagents";
 import { useDictation } from "@/components/chat/voice";
 import {
 	Attachment,
@@ -54,6 +56,7 @@ import {
 	AttachmentTitle,
 } from "@/components/ui/attachment";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import {
 	Empty,
 	EmptyDescription,
@@ -76,29 +79,57 @@ import {
 	MessageScrollerViewport,
 	useMessageScrollerScrollable,
 } from "@/components/ui/message-scroller";
-import { api, notifyChatsChanged } from "@/lib/api";
+import { refreshUsage } from "@/features/credits/usage";
+import { useGroups } from "@/features/groups/data";
+import { RunCard } from "@/features/routines/agent-routines";
+import {
+	refreshAgentRuns,
+	refreshRoutines,
+	useAgentRuns,
+} from "@/features/routines/data";
+import {
+	api,
+	notifyAttention,
+	notifyChatsChanged,
+	notifyStatus,
+} from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
-import { putCachedChat, recorded } from "@/lib/chat-cache";
+import { ChatFace, useChatAvatarRef } from "@/lib/avatar";
+import {
+	dropCachedChat,
+	forgetChatCheck,
+	getCachedList,
+	putCachedChat,
+	recorded,
+} from "@/lib/chat-cache";
 import {
 	setComputerBusy,
 	setComputerSession,
 	setComputerSteps,
 	setMemoryBusy,
 } from "@/lib/chat-ui";
+import { modelIn, useOwnModels } from "@/lib/providers";
+import { cn } from "@/lib/utils";
 
 const SUGGESTIONS = [
 	"Search the web for this week's top AI news.",
 	"What can you do?",
+	"Set up a routine that sends me a morning briefing.",
 ];
 
-// Talks to the eve agent in apps/ai-agent through /eve/v1/* (see next.config.ts).
-// Every request carries the user's Neon Auth token, which the agent checks.
-// Saved chats follow eve's Next.js guide: create the chat record before the
-// first message, save the session id from onSessionChange, reopen with
-// initialSession + resume, and switch the URL with History.replaceState.
-// The chat only reopens if its session id is saved, so retry a few times.
-// Change the address bar only. The native method, because Next patches
-// window.history.replaceState to sync its router, and this must not navigate.
+// The user's own clock (their time zone) picks the greeting.
+const greeting = () => {
+	const h = new Date().getHours();
+	return h < 5
+		? "Good evening"
+		: h < 12
+			? "Good morning"
+			: h < 17
+				? "Good afternoon"
+				: "Good evening";
+};
+
+// Native method: Next patches history.replaceState and would navigate.
 const setUrl = (path: string) =>
 	History.prototype.replaceState.call(
 		window.history,
@@ -109,8 +140,6 @@ const setUrl = (path: string) =>
 
 const MODES = ["ask", "plan", "full"];
 
-// The last model/mode this browser picked. Read after mount (the server render has
-// no localStorage); a stored value that is no longer allowed falls back to the default.
 function useStored(key: string, initial: string, ok: (v: string) => boolean) {
 	const [value, setValue] = useState(initial);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: read once per key on mount (`ok` is new each render)
@@ -129,10 +158,6 @@ function useStored(key: string, initial: string, ok: (v: string) => boolean) {
 	return [value, set] as const;
 }
 
-// The session can't continue: missing from this World (404), deleted after it
-// ended (410 session_expired), its deployment is gone (409 session_stranded), or
-// a send found it ended or missing (409 session_not_active).
-// The next message starts a new session instead of showing an error.
 const DEAD = new Set([
 	"session_expired",
 	"session_stranded",
@@ -140,6 +165,13 @@ const DEAD = new Set([
 ]);
 function isDeadSession(error: unknown) {
 	if (ClientError.is(error) && error.status === 404) return true;
+	// eve dev leaves runs from its previous start dormant; sends to them fail with 500.
+	if (
+		process.env.NODE_ENV === "development" &&
+		ClientError.is(error) &&
+		error.status === 500
+	)
+		return true;
 	const code = (error as { code?: unknown } | undefined)?.code;
 	return typeof code === "string" && DEAD.has(code);
 }
@@ -158,10 +190,27 @@ async function saveSession(id: string, eveSessionId: string) {
 	return false;
 }
 
-// Long chats draw only their newest messages; reaching the top (or the button, for
-// keyboard users) adds older ones. eve still holds every event: this only limits
-// rendering. The scroller keeps the reading position when older items are added.
-const PAGE = 50;
+// Loading a finished chat replays every helper's stream (hundreds of renders in a group):
+// follow only helpers opened after load, unless a turn was still running.
+// shortcut: an old helper continued later (same task) shows no live steps until its reply lands.
+export function followNew(events?: unknown[]) {
+	const list = (events ?? []) as {
+		type: string;
+		data?: { sessionId?: string };
+	}[];
+	const count = (t: string) => list.filter((e) => e.type === t).length;
+	if (count("turn.started") > count("turn.settled")) return true;
+	const old = new Set(
+		list.flatMap((e) =>
+			e.type === "child.opened" && e.data?.sessionId ? [e.data.sessionId] : [],
+		),
+	);
+	return old.size
+		? ({ sessionId }: { sessionId: string }) => !old.has(sessionId)
+		: true;
+}
+
+const PAGE = 20;
 function OlderMessages({
 	hidden,
 	onMore,
@@ -192,28 +241,36 @@ export function Chat({
 	sessionId,
 	session,
 	events,
+	embedded,
 }: {
 	chatId?: string;
 	sessionId?: string | null;
-	/** eve's own cursor, as cached in this browser (eve docs: store `session` as given). */
 	session?: ClientSessionState;
-	/** Saved events of this session (backend GET /api/chats/:id), shown before catch-up. */
 	events?: unknown[];
+	// Read only in the right panel (a routine run): no composer, doesn't take over the panel.
+	embedded?: boolean;
 }) {
 	const chatIdRef = useRef(savedChatId);
+	const avatarRef = useChatAvatarRef(savedChatId);
+	// The agent's name for the empty-chat greeting, from the sidebar's cached list.
+	const [agentName, setAgentName] = useState("");
+	useEffect(() => {
+		if (savedChatId)
+			void getCachedList().then((l) =>
+				setAgentName(l?.find((c) => c.id === savedChatId)?.title ?? ""),
+			);
+	}, [savedChatId]);
 	const savedSessionRef = useRef(sessionId ?? undefined);
+	const [followAgents] = useState(() => followNew(events));
 	const agent = useEveAgent({
-		// The agent checks this token on every request; it is re-read each time.
 		auth: { bearer: async () => (await getToken()) ?? "" },
+		followAgents,
 		...(sessionId
 			? {
 					initialSession: session ?? { sessionId, streamIndex: 0 },
 					initialEvents: events as UseEveAgentOptions["initialEvents"],
 				}
 			: {}),
-		// Follow the stream only while there is something to see: a turn running or
-		// waiting on the user. An idle chat closes it (on Vercel an open stream is a
-		// running function); eve reopens it on the next send, answer or resume.
 		followWhile: (view) =>
 			activeTurn(view) !== undefined || openInteractions(view).length > 0,
 		onSessionChange: (session) => {
@@ -223,30 +280,63 @@ export function Chat({
 			savedSessionRef.current = sid;
 			void saveSession(id, sid).then((ok) => {
 				if (ok) return;
-				savedSessionRef.current = undefined; // let the next change try again
+				savedSessionRef.current = undefined;
 				toast.error(
 					"Could not save this chat. It may be missing from history.",
 				);
 			});
 		},
 	});
+	useSubagents(agent);
 	const [input, setInput] = useState("");
-	const [model, setModel] = useStored("k4.model", defaultModelId, (v) =>
-		models.some((m) => m.id === v),
+	const [model, setModel] = useStored(
+		"k4.model",
+		defaultModelId,
+		(v) => v.startsWith("byok:") || models.some((m) => m.id === v),
 	);
+	const own = useOwnModels();
 	const [effort, setEffort] = useState<Effort>();
-	const [vision, setVision] = useStored("k4.vision", visionModels[0].id, (v) =>
-		visionModels.some((m) => m.id === v),
+	const [vision, setVision] = useStored(
+		"k4.vision",
+		visionModels[0].id,
+		(v) => visionModels.some((m) => m.id === v) || v.startsWith("byok:"),
 	);
-	const textOnly = findModel(model).vision === false;
+	const [image, setImage] = useStored(
+		"k4.image",
+		mediaModels.image[0].id,
+		// The server checks a your-key pick again (parseMediaRef).
+		(v) => v.startsWith("byok:") || isImageModelId(v),
+	);
+	const [video, setVideo] = useStored(
+		"k4.video",
+		mediaModels.video[0].id,
+		(v) => videoModelId.safeParse(v).success || v.startsWith("byok:"),
+	);
+	const current = modelIn(own, model);
+	const textOnly = current.vision === false;
 	const [mode, setMode] = useStored("k4.mode", defaultMode, (v) =>
 		MODES.includes(v),
 	);
 	const formRef = useRef<HTMLFormElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
+	const madeAgents = useRef(new Set<string>());
 	const inputRef = useRef<HTMLTextAreaElement>(null);
-	// Bumped on each model change: replays the bar's rainbow sweep.
+	const marksRef = useRef<HTMLDivElement>(null);
 	const [sweep, setSweep] = useState(0);
+	const group = useGroups()?.find((g) => g.id === chatIdRef.current);
+	// Group chat: who answered a turn, by the same rule the agent routes by (channels/eve.ts).
+	const speakerAfter = (user: EveMessage | undefined) => {
+		if (!group) return undefined;
+		const text = (user?.parts ?? [])
+			.flatMap((p) => (p.type === "text" ? [p.text] : []))
+			.join(" ");
+		return (
+			soleMention(
+				text,
+				group.members.map((id, i) => ({ id, name: group.names[i] ?? "" })),
+			) ?? { id: group.admin ?? chatIdRef.current ?? "new", name: "Admin" }
+		);
+	};
 	const [upload, setUpload] = useState<{
 		name: string;
 		type?: string;
@@ -255,9 +345,6 @@ export function Chat({
 		state: "uploading" | "done" | "error";
 	}>();
 
-	// A file goes from this browser straight to R2 (backend POST /api/files/upload signs
-	// a 60 s link for its exact size and type). The message carries the file itself, so
-	// the model reads it, and its id, so the agent can copy it to its computer.
 	async function attach(file: File) {
 		const chatId = chatIdRef.current;
 		if (!chatId) return;
@@ -282,25 +369,19 @@ export function Chat({
 	}
 
 	const dead = isDeadSession(agent.error);
-	// A dead session's resume can retry for a long time; the next send replaces
-	// the session, so the composer stays usable.
 	const resuming = agent.status === "resuming" && !dead;
 
-	// The saved events already show the whole chat, so an idle chat makes no
-	// request to eve when it opens (no stream, no retries on a dead session).
-	// Only a turn still running or waiting on the user is resumed.
+	// Resume only a running turn; a paused question shows at once from saved events.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on open
 	useEffect(() => {
 		if (
 			sessionId &&
-			(activeTurn(agent.view) || openInteractions(agent.view).length > 0)
+			(!events?.length ||
+				(activeTurn(agent.view) && openInteractions(agent.view).length === 0))
 		)
 			void agent.resume().catch(() => {});
 	}, []);
-	// Real start order of every part, so parallel steps render as produced.
 	const order = startOrder(agent.events);
-	// Turns of earlier sessions of this chat, shown above the live one. The new
-	// session repeats them as imported history; those copies are hidden.
 	const [past, setPast] = useState<{
 		messages: typeof agent.messages;
 		order: typeof order;
@@ -308,18 +389,69 @@ export function Chat({
 	const live = past.messages.length
 		? agent.messages.filter((m) => !m.metadata?.imported)
 		: agent.messages;
-	const empty = past.messages.length === 0 && live.length === 0;
+	let empty = past.messages.length === 0 && live.length === 0;
 	const [shown, setShown] = useState(PAGE);
+	// Earlier sessions are over: their rows never stream.
 	const rows = [
-		// Each session numbers its turns from 0, so earlier sessions'
-		// ids repeat: prefix them with their position.
-		...past.messages.map((m, i) => [m, past.order, `p${i}:${m.id}`] as const),
-		...live.map((m) => [m, order, m.id] as const),
+		...past.messages.map(
+			(m, i) => [m, past.order, `p${i}:${m.id}`, true] as const,
+		),
+		...live.map((m) => [m, order, m.id, false] as const),
 	];
 	const hidden = Math.max(0, rows.length - shown);
-	const running = activeTurn(agent.view) !== undefined;
+	// A turn paused on a question isn't running: no timer, normal Send.
+	const open = openInteractions(agent.view).length;
+	const waiting = open > 0;
+	// This agent's routine runs: shown in its chat, and their approvals in its badge.
+	const runs = useAgentRuns(embedded ? undefined : chatIdRef.current).data
+		?.runs;
+	const runNeeds = runs?.reduce((n, r) => n + r.needs, 0) ?? 0;
+	if (runs?.length) empty = false;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: embedded never changes
+	useEffect(() => {
+		if (chatIdRef.current && !embedded)
+			notifyAttention(chatIdRef.current, open + runNeeds);
+	}, [open, runNeeds]);
+	// Each run sits before the first message that came after it (turn times from the events).
+	const turnAt = new Map<string, number>();
+	for (const e of agent.events) {
+		const t = (e.data as { turnId?: unknown } | undefined)?.turnId;
+		if (typeof t === "string" && !turnAt.has(t))
+			turnAt.set(t, Date.parse(e.meta.at));
+	}
+	// A message without a turn time (user messages, earlier sessions) takes the one before it.
+	let last = Number.NEGATIVE_INFINITY;
+	const rowAt = rows.slice(hidden).map(([m]) => {
+		const t = m.metadata?.turnId ? turnAt.get(m.metadata.turnId) : undefined;
+		if (t !== undefined) last = t;
+		return last;
+	});
+	const runsBefore = new Map<number, typeof runs>();
+	for (const run of [...(runs ?? [])].reverse()) {
+		const at = Date.parse(run.startedAt);
+		let i = rowAt.findIndex((t) => t > at);
+		if (i < 0) i = rowAt.length;
+		runsBefore.set(i, [...(runsBefore.get(i) ?? []), run]);
+	}
+	const running = activeTurn(agent.view) !== undefined && !waiting;
 	const busy = agent.status === "busy" || running;
-	// The mic types into the prompt bar, after what is already there.
+	// When a turn ends, its last reply becomes the sidebar's second line.
+	const wasBusy = useRef(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: only on busy -> idle
+	useEffect(() => {
+		const ended = wasBusy.current && !busy;
+		wasBusy.current = busy;
+		if (ended) refreshUsage();
+		if (!ended || embedded || !chatIdRef.current) return;
+		const last = agent.events.findLast(
+			(e) =>
+				e.type === "content.completed" &&
+				(e.data as { kind?: unknown }).kind === "text",
+		);
+		const text = (last?.data as { value?: unknown } | undefined)?.value;
+		if (typeof text === "string" && text.trim())
+			notifyStatus(chatIdRef.current, text.slice(0, 200));
+	}, [busy]);
 	const voice = useDictation((text) =>
 		setInput((v) => (v.trim() ? `${v.trimEnd()} ${text}` : text)),
 	);
@@ -327,14 +459,11 @@ export function Chat({
 		draft: input,
 		setDraft: setInput,
 		focus: () => inputRef.current?.focus(),
-		// Files go to this chat's agent, so the chat needs its session first.
-		attach: agent.session ? () => fileRef.current?.click() : undefined,
+		// Upload needs only the chat row, not a live eve session.
+		attach:
+			savedChatId || agent.session ? () => fileRef.current?.click() : undefined,
 		setMode,
 	});
-	// Tools running right now, in one pass: memory edits lock Settings > Memory,
-	// computer tools open the Computer panel.
-	// A question the agent asks after using the computer (a captcha or sign-in to do
-	// by hand) opens the panel too.
 	let savingMemory = false;
 	let usingComputer = false;
 	let usedComputer = false;
@@ -345,15 +474,43 @@ export function Chat({
 			if (p.type !== "tool") continue;
 			const computer =
 				p.name.startsWith("computer_") ||
+				// power_on/off_computer: the panel drops its stream on power-off, or it wakes the computer.
+				p.name.endsWith("_computer") ||
 				p.name === "browser" ||
 				p.name === "app";
 			if (computer) {
 				usedComputer = true;
 				computerSteps.push(p);
 			}
+			if (p.name === "create_agent" || p.name === "edit_agent") {
+				const out = p.output as { id?: string; name?: string } | undefined;
+				if (RUNNING.has(p.state)) madeAgents.current.add(p.callId);
+				else if (out?.id && out.name && madeAgents.current.delete(p.callId))
+					queueMicrotask(() =>
+						notifyChatsChanged({
+							id: out.id as string,
+							title: out.name as string,
+						}),
+					);
+			}
+			if (p.name === "delete_agent") {
+				const out = p.output as { deleted?: { id: string }[] } | undefined;
+				if (RUNNING.has(p.state)) madeAgents.current.add(p.callId);
+				else if (out?.deleted?.length && madeAgents.current.delete(p.callId)) {
+					const gone = out.deleted.map((d) => d.id);
+					queueMicrotask(() => {
+						for (const id of gone) {
+							void dropCachedChat(id);
+							forgetChatCheck(id);
+						}
+						notifyChatsChanged();
+					});
+				}
+			}
 			if (!RUNNING.has(p.state)) continue;
 			if (p.name.startsWith("profile__")) savingMemory = true;
-			if (computer) usingComputer = true;
+			// Turning it off isn't using it: busy would wake the computer.
+			if (computer && p.name !== "power_off_computer") usingComputer = true;
 			if (p.name === "ask_question") asking = true;
 		}
 	if (asking && usedComputer) usingComputer = true;
@@ -365,21 +522,21 @@ export function Chat({
 		setComputerBusy(usingComputer);
 		return () => setComputerBusy(false);
 	}, [usingComputer]);
-	// One key per step and state, so the store only changes when a step does.
 	const stepsKey = computerSteps.map((p) => p.callId + p.state).join();
 	// biome-ignore lint/correctness/useExhaustiveDependencies: stepsKey stands for computerSteps
 	useEffect(() => {
+		if (embedded) return;
 		setComputerSteps(computerSteps);
 		return () => setComputerSteps([]);
 	}, [stepsKey]);
 	const eveSession = agent.session?.sessionId;
+	// biome-ignore lint/correctness/useExhaustiveDependencies: embedded never changes
 	useEffect(() => {
+		if (embedded) return;
 		setComputerSession(eveSession, chatIdRef.current);
 		return () => setComputerSession(undefined);
 	}, [eveSession]);
 
-	// Cache the chat in this browser whenever it settles (a turn done, or waiting on
-	// the user), so reopening it reads nothing from Neon. Not while streaming.
 	useEffect(() => {
 		const id = chatIdRef.current;
 		if (!id || !agent.session || agent.status !== "idle") return;
@@ -389,15 +546,71 @@ export function Chat({
 		});
 	}, [agent.status, agent.session, agent.events]);
 
-	async function send(text: string, dead_ = dead, picked?: string[]) {
-		if (!text.trim() || resuming) return;
-		// Chips (apps, commands) go back to the text they stand for.
+	// One send at a time: a ref, since state lags a fast double Enter.
+	const sending = useRef(false);
+	const [pending, setPending] = useState<string>();
+	async function send(text: string) {
+		if (!text.trim() || resuming || sending.current) return;
+		const names = commandsIn(text).map((c) => c.name);
+		sending.current = true;
+		setPending(
+			names.includes("/clear")
+				? "Clearing this chat…"
+				: names.includes("/compact")
+					? "Compacting this chat…"
+					: "Sending…",
+		);
+		try {
+			await sendNow(text);
+		} finally {
+			sending.current = false;
+			setPending(undefined);
+		}
+	}
+
+	async function sendNow(
+		text: string,
+		dead_ = dead,
+		picked?: string[],
+		pickedChats?: string[],
+	) {
+		if (commandsIn(text).some((c) => c.name === "/compact")) {
+			setInput("");
+			if (!agent.session || dead_)
+				return void toast.info("Nothing to compact yet.");
+			return void (await agent.compact().then(
+				() => toast.success("Compacting this chat to free its context."),
+				() => toast.error("Could not compact this chat."),
+			));
+		}
+		if (commandsIn(text).some((c) => c.name === "/clear")) {
+			const id = chatIdRef.current;
+			setInput("");
+			if (!id || empty) return void toast.info("Nothing to clear yet.");
+			const res = await api.api.chats[":id"].clear
+				.$post({ param: { id } })
+				.catch(() => undefined);
+			if (!res?.ok) return void toast.error("Could not clear this chat.");
+			// Its routines' runs went too: drop their cached chats and refetch the runs once.
+			const { chatIds } = await res.json();
+			for (const c of [id, ...chatIds]) {
+				void dropCachedChat(c);
+				forgetChatCheck(c);
+			}
+			if (chatIds.length) {
+				refreshAgentRuns(id);
+				refreshRoutines();
+			}
+			savedSessionRef.current = undefined;
+			setPast({ messages: [], order: new Map() });
+			agent.newSession();
+			return void toast.success("Chat cleared.");
+		}
 		const t = menu.compose(text.trim());
 		const mcp = picked ?? menu.pickedMcp();
+		const chats = pickedChats ?? menu.pickedChats();
 		menu.clearChips();
 		setInput("");
-		// The old session is gone: keep its turns on screen, start a new session, and
-		// let the agent load the conversation from Neon for it.
 		const reseed = dead_ && chatIdRef.current;
 		if (reseed) {
 			setPast({ messages: [...past.messages, ...live], order });
@@ -407,20 +620,19 @@ export function Chat({
 			const res = await api.api.chats
 				.$post({ json: { title: t.slice(0, 80) } })
 				.catch(() => undefined);
-			if (!res?.ok) return setInput(t); // offline too: keep what they typed
+			if (!res?.ok) return setInput(t);
 			const { id } = await res.json();
 			chatIdRef.current = id;
 			setUrl(`/dashboard/chat/${encodeURIComponent(id)}`);
-			notifyChatsChanged();
+			notifyChatsChanged({ id, title: t.slice(0, 80).trim() });
 		}
-		// Sent while running, the message steers the current turn.
 		try {
-			// The agent finds an uploaded file on its computer by this path.
 			const file = upload?.state === "done" ? upload : undefined;
-			// A text-only model can't take the file itself: it gets the id and calls
-			// view_file, where a vision model reads images for it.
+			const inline =
+				!textOnly &&
+				!(file?.type === "application/pdf" && current.pdf === false);
 			const message =
-				file?.read && file.type && !textOnly
+				file?.read && file.type && inline
 					? [
 							{
 								type: "text" as const,
@@ -433,7 +645,7 @@ export function Chat({
 								filename: file.name,
 							},
 						]
-					: file && textOnly
+					: file && !inline
 						? `${t}\n\n(Attached ${file.name}, file id \`${file.key}\`.)`
 						: t;
 			await agent.send(message, {
@@ -442,311 +654,462 @@ export function Chat({
 					reasoning: effort ?? null,
 					mode,
 					vision,
+					image,
+					video,
+					tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
 					...(mcp.length ? { mcp } : {}),
+					...(chats.length ? { chats } : {}),
 					...(reseed ? { reseed } : {}),
+					chat: chatIdRef.current,
 				},
 			});
 			if (file) setUpload(undefined);
 		} catch (error) {
-			// Found out only now that the session is gone: send again on a new one.
-			if (!reseed && isDeadSession(error)) return send(t, true, mcp);
+			// Session gone (other PC or restart): retry once in a new seeded session.
+			if (!reseed && isDeadSession(error)) return sendNow(t, true, mcp, chats);
 			setInput(t);
 		}
 	}
 
 	return (
-		<MessageScrollerProvider autoScroll>
-			<div className="flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col gap-2 px-3 pb-1.5 *:mx-auto *:w-full *:max-w-4xl sm:px-6">
-				{/* full width so the empty side space scrolls the chat too */}
-				<div className="min-h-0 flex-1 max-w-none!">
-					{resuming && empty ? (
-						<MessagesSkeleton />
-					) : empty ? (
-						<Empty className="h-full">
-							<EmptyHeader>
-								<EmptyMedia variant="icon">
-									<MessageCircleDashedIcon />
-								</EmptyMedia>
-								<EmptyTitle>What should we do?</EmptyTitle>
-								<EmptyDescription>
-									Pick a suggestion below or type your own message.
-								</EmptyDescription>
-							</EmptyHeader>
-						</Empty>
-					) : (
-						<MessageScroller>
-							<MessageScrollerViewport className="scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-								<MessageScrollerContent
-									aria-busy={busy}
-									className="mx-auto max-w-4xl gap-6 pb-8"
+		<ChatFace value={chatIdRef.current}>
+			<MessageScrollerProvider autoScroll>
+				<div
+					className={cn(
+						"flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col gap-2 px-3 pb-1.5 *:mx-auto *:w-full *:max-w-4xl sm:px-6",
+						// A run in the right panel: a gap under the tab bar, inside the same height.
+						embedded && "pt-4",
+					)}
+				>
+					<div className="min-h-0 flex-1 max-w-none!">
+						{resuming && empty ? (
+							<MessagesSkeleton />
+						) : empty ? (
+							<Empty className="h-full">
+								<EmptyHeader>
+									<EmptyMedia className="[--stack-bg:var(--background)]">
+										{group ? (
+											<GroupStack
+												members={
+													group.admin
+														? [group.admin, ...group.members]
+														: group.members
+												}
+												size={72}
+											/>
+										) : (
+											<BotAvatar
+												chatId={chatIdRef.current ?? "new"}
+												avatar={avatarRef}
+												size={88}
+												live
+												label="Your agent"
+											/>
+										)}
+									</EmptyMedia>
+									<EmptyTitle>{greeting()}</EmptyTitle>
+									<EmptyDescription>
+										{agentName
+											? `I'm ${agentName}, your teammate. How can I help you today?`
+											: "I'm your teammate. How can I help you today?"}
+									</EmptyDescription>
+								</EmptyHeader>
+							</Empty>
+						) : (
+							<MessageScroller>
+								<MessageScrollerViewport className="[scrollbar-width:auto]!">
+									<MessageScrollerContent
+										aria-busy={busy}
+										className="mx-auto max-w-4xl gap-6 pb-8"
+									>
+										{rows.slice(hidden).map(([m, o, key, ended], i) => (
+											<Fragment key={key}>
+												{runsBefore.get(i)?.map((run) => (
+													<MessageScrollerItem key={run.id} messageId={run.id}>
+														<ChatFace value={chatIdRef.current}>
+															<RunCard run={run} />
+														</ChatFace>
+													</MessageScrollerItem>
+												))}
+												<MessageScrollerItem messageId={key}>
+													{m.role === "user" ? (
+														<UserMessage message={m} />
+													) : (
+														<ChatFace
+															value={
+																speakerAfter(rows[hidden + i - 1]?.[0])?.id ??
+																chatIdRef.current
+															}
+														>
+															<AssistantMessage
+																speaker={
+																	speakerAfter(rows[hidden + i - 1]?.[0])?.name
+																}
+																message={m}
+																streaming={
+																	!ended &&
+																	!waiting &&
+																	m.metadata?.status === "streaming"
+																}
+																order={o}
+																// The red error under the chat belongs to the last turn: its face shows it.
+																failed={
+																	hidden + i === rows.length - 1 &&
+																	!!agent.error &&
+																	!busy &&
+																	!dead
+																}
+															/>
+														</ChatFace>
+													)}
+												</MessageScrollerItem>
+											</Fragment>
+										))}
+										{runsBefore.get(rows.length - hidden)?.map((run) => (
+											<MessageScrollerItem key={run.id} messageId={run.id}>
+												<ChatFace value={chatIdRef.current}>
+													<RunCard run={run} />
+												</ChatFace>
+											</MessageScrollerItem>
+										))}
+										{busy && live.at(-1)?.role === "user" && (
+											<MessageScrollerItem messageId="pending">
+												<ChatFace
+													value={
+														speakerAfter(live.at(-1))?.id ?? chatIdRef.current
+													}
+												>
+													<PendingAssistant />
+												</ChatFace>
+											</MessageScrollerItem>
+										)}
+									</MessageScrollerContent>
+								</MessageScrollerViewport>
+								<OlderMessages
+									hidden={hidden}
+									onMore={() => setShown((n) => n + PAGE)}
+								/>
+								<MessageScrollerButton />
+							</MessageScroller>
+						)}
+					</div>
+
+					{!busy && !resuming && empty && (
+						<div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+							{SUGGESTIONS.map((s) => (
+								<Button
+									key={s}
+									variant="outline"
+									size="sm"
+									className="shrink-0"
+									onClick={() => void send(s)}
 								>
-									{rows.slice(hidden).map(([m, o, key]) => (
-										<MessageScrollerItem key={key} messageId={key}>
-											{m.role === "user" ? (
-												<UserMessage message={m} />
+									{s}
+								</Button>
+							))}
+						</div>
+					)}
+
+					{agent.error && !busy && !dead && (
+						<p role="alert" className="text-sm text-destructive">
+							{agent.error.message}
+						</p>
+					)}
+
+					{!resuming && !dead && (
+						<OpenRequests
+							view={agent.view}
+							onAnswer={(answers) =>
+								agent.respond(answers).catch((error: unknown) => {
+									if (isDeadSession(error))
+										return void toast.info(
+											"This session is no longer running (it was on another computer, or the agent restarted). Send a message to continue the chat.",
+										);
+									if (!/resuming/.test(String((error as Error)?.message)))
+										toast.error("Could not send your answer. Try again.");
+									throw error;
+								})
+							}
+						/>
+					)}
+
+					<form
+						ref={formRef}
+						className={embedded ? "hidden" : "relative"}
+						onSubmit={(e) => {
+							e.preventDefault();
+							void send(input);
+						}}
+					>
+						{menu.menu}
+						<InputGroup className="isolate overflow-hidden rounded-xl bg-card shadow-md transition-[border-color,box-shadow] has-[[data-slot=input-group-control]:focus-visible]:ring-2 dark:bg-card">
+							{sweep > 0 && (
+								<span
+									key={sweep}
+									data-sweep
+									aria-hidden
+									className="pointer-events-none absolute inset-0 -z-10 animate-[sweep_1500ms_cubic-bezier(0.16,1,0.3,1)_both] bg-[linear-gradient(90deg,transparent,var(--primary),var(--chart-2),var(--chart-3),var(--chart-2),var(--primary),transparent)]"
+								/>
+							)}
+							{(upload || menu.chipList) && (
+								<InputGroupAddon
+									align="block-start"
+									className="flex-wrap gap-1.5"
+								>
+									{menu.chipList}
+									{upload && (
+										<Attachment
+											size="xs"
+											state={upload.state}
+											className="max-w-56 animate-[pop-in_200ms_cubic-bezier(0.23,1,0.32,1)_both]"
+										>
+											{upload.read && upload.type?.startsWith("image/") ? (
+												<AttachmentMedia variant="image">
+													<Dialog>
+														<DialogTrigger
+															aria-label={`Preview ${upload.name}`}
+															className="size-full cursor-zoom-in"
+														>
+															<img
+																src={upload.read}
+																alt=""
+																className="size-full object-cover"
+															/>
+														</DialogTrigger>
+														<DialogContent
+															showCloseButton={false}
+															className="w-auto max-w-[90vw] bg-transparent p-0 ring-0 sm:max-w-[90vw]"
+														>
+															<img
+																src={upload.read}
+																alt={upload.name}
+																className="max-h-[90vh] max-w-[90vw] rounded-xl object-contain"
+															/>
+														</DialogContent>
+													</Dialog>
+												</AttachmentMedia>
 											) : (
-												<AssistantMessage
-													message={m}
-													streaming={m.metadata?.status === "streaming"}
-													order={o}
-												/>
+												<AttachmentMedia>
+													<PaperclipIcon />
+												</AttachmentMedia>
 											)}
-										</MessageScrollerItem>
-									))}
-									{busy && live.at(-1)?.role === "user" && (
-										<MessageScrollerItem messageId="pending">
-											<PendingAssistant />
-										</MessageScrollerItem>
+											<AttachmentContent>
+												<AttachmentTitle>{upload.name}</AttachmentTitle>
+												{upload.state === "error" && (
+													<AttachmentDescription>
+														Upload failed
+													</AttachmentDescription>
+												)}
+											</AttachmentContent>
+											<AttachmentActions>
+												<AttachmentAction
+													aria-label="Remove file"
+													onClick={() => setUpload(undefined)}
+												>
+													<XIcon />
+												</AttachmentAction>
+											</AttachmentActions>
+										</Attachment>
 									)}
-								</MessageScrollerContent>
-							</MessageScrollerViewport>
-							<OlderMessages
-								hidden={hidden}
-								onMore={() => setShown((n) => n + PAGE)}
-							/>
-							<MessageScrollerButton />
-						</MessageScroller>
+								</InputGroupAddon>
+							)}
+							<div className="relative w-full">
+								<div
+									ref={marksRef}
+									aria-hidden
+									className="pointer-events-none absolute inset-0 overflow-hidden px-3 pt-3 pb-2 text-base break-words whitespace-pre-wrap text-transparent md:text-sm"
+								>
+									{withCommands(
+										`${input}
+`,
+										// -mx cancels px so the box widens without moving the text under it.
+										"-mx-1 rounded-md bg-primary/20 px-1 py-0.5 text-transparent ring-1 ring-primary/50",
+									)}
+								</div>
+								<InputGroupTextarea
+									ref={inputRef}
+									value={input}
+									onChange={(e) => {
+										setInput(e.target.value);
+										menu.onType();
+									}}
+									placeholder={
+										voice.state === "recording"
+											? "Listening…"
+											: running
+												? "Steer the assistant…"
+												: "Ask anything. @ for files and apps, / for commands"
+									}
+									aria-label="Message"
+									aria-expanded={menu.open}
+									disabled={resuming}
+									className="relative max-h-40 min-h-14 px-3 pt-3 placeholder:overflow-hidden placeholder:text-ellipsis placeholder:whitespace-nowrap text-base md:text-sm"
+									onScroll={(e) => {
+										if (marksRef.current)
+											marksRef.current.scrollTop = e.currentTarget.scrollTop;
+									}}
+									onKeyDown={(e) => {
+										if (menu.onKeyDown(e)) return e.preventDefault();
+										if (
+											e.key === "Enter" &&
+											!e.shiftKey &&
+											!e.nativeEvent.isComposing
+										) {
+											e.preventDefault();
+											formRef.current?.requestSubmit();
+										}
+									}}
+								/>
+							</div>
+							<InputGroupAddon
+								align="block-end"
+								// Labels follow the bar's own width (pickers.tsx @[..rem]), not the screen's.
+								className="@container w-full min-w-0 flex-nowrap px-3 pt-1 pb-3"
+							>
+								<input
+									ref={fileRef}
+									type="file"
+									hidden
+									onChange={(e) => {
+										const f = e.target.files?.[0];
+										e.target.value = "";
+										if (f) void attach(f);
+									}}
+								/>
+								<InputGroupButton
+									type="button"
+									size="icon-sm"
+									variant={menu.plus ? "secondary" : "ghost"}
+									aria-label="Add files, web search and apps"
+									aria-expanded={menu.plus}
+									disabled={upload?.state === "uploading"}
+									className="-ml-2 rounded-lg transition-transform active:scale-95"
+									onClick={menu.togglePlus}
+								>
+									<PlusIcon
+										className={
+											menu.plus
+												? "rotate-45 transition-transform"
+												: "transition-transform"
+										}
+									/>
+								</InputGroupButton>
+								<ModelStudio
+									model={model}
+									effort={effort}
+									onModel={(m) => {
+										if (m !== model && modelIn(own, m).flagship)
+											setSweep((s) => s + 1);
+										setModel(m);
+										setEffort(undefined);
+									}}
+									onEffort={setEffort}
+									vision={vision}
+									onVision={setVision}
+									image={image}
+									onImage={setImage}
+									video={video}
+									onVideo={setVideo}
+								/>
+								<ModePicker value={mode} onChange={setMode} />
+								<div className="ml-auto flex shrink-0 items-center gap-1">
+									{voice.supported && (
+										<InputGroupButton
+											type="button"
+											size="icon-sm"
+											variant={
+												voice.state === "recording" ? "default" : "ghost"
+											}
+											className="size-7 rounded-lg"
+											aria-pressed={voice.state === "recording"}
+											disabled={voice.state === "working"}
+											aria-label={
+												voice.state === "recording"
+													? "Stop and type what I said"
+													: "Voice typing"
+											}
+											title={
+												voice.state === "recording"
+													? "Stop and type what I said"
+													: "Voice typing"
+											}
+											onClick={voice.toggle}
+										>
+											{voice.state === "working" ? (
+												<LoaderCircleIcon className="animate-spin" />
+											) : voice.state === "recording" ? (
+												<span
+													aria-hidden
+													className="flex h-3.5 items-center gap-0.5"
+												>
+													{[0, 150, 300].map((d) => (
+														<span
+															key={d}
+															className="h-full w-0.5 animate-[eq-bounce_900ms_ease-in-out_infinite] rounded-full bg-current"
+															style={{ animationDelay: `${d}ms` }}
+														/>
+													))}
+												</span>
+											) : (
+												<MicIcon />
+											)}
+										</InputGroupButton>
+									)}
+									{running && !input.trim() ? (
+										<InputGroupButton
+											type="button"
+											size="icon-sm"
+											variant="default"
+											className="size-7 rounded-lg transition-transform active:scale-95"
+											onClick={() => void agent.cancel()}
+										>
+											<SquareIcon />
+											<span className="sr-only">Stop</span>
+										</InputGroupButton>
+									) : (
+										<InputGroupButton
+											type="submit"
+											size="icon-sm"
+											variant="default"
+											className="size-7 rounded-lg transition-transform enabled:active:scale-95 has-[>svg]:pr-px"
+											disabled={!input.trim() || resuming || !!pending}
+										>
+											{pending ? (
+												<LoaderCircleIcon className="animate-spin" />
+											) : (
+												<ArrowUpIcon />
+											)}
+											<span className="sr-only">{pending ?? "Send"}</span>
+										</InputGroupButton>
+									)}
+								</div>
+							</InputGroupAddon>
+						</InputGroup>
+					</form>
+					{/* A run in the right panel has no stats line. */}
+					{!embedded && (
+						<div
+							aria-live="polite"
+							className="flex min-h-5 shrink-0 items-center justify-center empty:hidden"
+						>
+							{pending ? (
+								<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+									<LoaderCircleIcon
+										aria-hidden
+										className="size-3 animate-spin"
+									/>
+									{pending}
+								</p>
+							) : (
+								<ChatStats
+									view={agent.view}
+									contextWindow={current.contextWindow}
+								/>
+							)}
+						</div>
 					)}
 				</div>
-
-				{!busy && !resuming && empty && (
-					<div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
-						{SUGGESTIONS.map((s) => (
-							<Button
-								key={s}
-								variant="outline"
-								size="sm"
-								className="shrink-0"
-								onClick={() => void send(s)}
-							>
-								{s}
-							</Button>
-						))}
-					</div>
-				)}
-
-				{/* Next to the input, under the turn that failed, so it reads as that turn's result. */}
-				{agent.error && !busy && !dead && (
-					<p role="alert" className="text-sm text-destructive">
-						{agent.error.message}
-					</p>
-				)}
-
-				{/* What the agent is waiting on (eve human-in-the-loop), above the prompt bar. */}
-				{/* Only once the stream has caught up: eve refuses answers while it resumes. */}
-				{!resuming && (
-					<OpenRequests
-						view={agent.view}
-						onAnswer={(answers) =>
-							agent.respond(answers).catch((error: unknown) => {
-								// Reopening a chat (back from connecting an app) resumes its stream
-								// first, and eve refuses answers until then. The Connect card retries
-								// by itself, so that one isn't a failure to show.
-								if (!/resuming/.test(String((error as Error)?.message)))
-									toast.error("Could not send your answer. Try again.");
-								throw error; // the card re-enables its Send button
-							})
-						}
-					/>
-				)}
-
-				<form
-					ref={formRef}
-					className="relative"
-					onSubmit={(e) => {
-						e.preventDefault();
-						void send(input);
-					}}
-				>
-					{menu.menu}
-					<InputGroup className="isolate overflow-hidden rounded-xl bg-card shadow-md transition-[border-color,box-shadow] has-[[data-slot=input-group-control]:focus-visible]:ring-2 dark:bg-card">
-						{sweep > 0 && (
-							<span
-								key={sweep}
-								data-sweep
-								aria-hidden
-								className="pointer-events-none absolute inset-0 -z-10 animate-[sweep_900ms_cubic-bezier(0.16,1,0.3,1)_both] bg-[linear-gradient(90deg,transparent,oklch(0.72_0.19_25/0.6),oklch(0.8_0.17_85/0.6),oklch(0.75_0.18_150/0.6),oklch(0.7_0.15_240/0.6),oklch(0.65_0.2_300/0.6),transparent)]"
-							/>
-						)}
-						{(upload || menu.chipList) && (
-							<InputGroupAddon
-								align="block-start"
-								className="flex-wrap gap-1.5"
-							>
-								{menu.chipList}
-								{upload && (
-									<Attachment
-										size="xs"
-										state={upload.state}
-										className="animate-[pop-in_200ms_cubic-bezier(0.23,1,0.32,1)_both]"
-									>
-										<AttachmentMedia>
-											<PaperclipIcon />
-										</AttachmentMedia>
-										<AttachmentContent>
-											<AttachmentTitle>{upload.name}</AttachmentTitle>
-											{upload.state === "error" && (
-												<AttachmentDescription>
-													Upload failed
-												</AttachmentDescription>
-											)}
-										</AttachmentContent>
-										<AttachmentActions>
-											<AttachmentAction
-												aria-label="Remove file"
-												onClick={() => setUpload(undefined)}
-											>
-												<XIcon />
-											</AttachmentAction>
-										</AttachmentActions>
-									</Attachment>
-								)}
-							</InputGroupAddon>
-						)}
-						<InputGroupTextarea
-							ref={inputRef}
-							value={input}
-							onChange={(e) => {
-								setInput(e.target.value);
-								menu.onType();
-							}}
-							placeholder={
-								voice.state === "recording"
-									? "Listening…"
-									: running
-										? "Steer the assistant…"
-										: "Ask anything. @ for files and apps, / for commands"
-							}
-							aria-label="Message"
-							aria-expanded={menu.open}
-							disabled={resuming}
-							className="max-h-40 min-h-14 text-base md:text-sm"
-							onKeyDown={(e) => {
-								if (menu.onKeyDown(e)) return e.preventDefault();
-								if (
-									e.key === "Enter" &&
-									!e.shiftKey &&
-									!e.nativeEvent.isComposing
-								) {
-									e.preventDefault();
-									formRef.current?.requestSubmit();
-								}
-							}}
-						/>
-						<InputGroupAddon align="block-end" className="pt-1">
-							<input
-								ref={fileRef}
-								type="file"
-								hidden
-								onChange={(e) => {
-									const f = e.target.files?.[0];
-									e.target.value = "";
-									if (f) void attach(f);
-								}}
-							/>
-							{/* Files, web search and apps: the same menu as typing @. */}
-							<InputGroupButton
-								type="button"
-								size="icon-sm"
-								variant={menu.plus ? "secondary" : "ghost"}
-								aria-label="Add files, web search and apps"
-								aria-expanded={menu.plus}
-								disabled={upload?.state === "uploading"}
-								className="rounded-lg transition-transform active:scale-95"
-								onClick={menu.togglePlus}
-							>
-								<PlusIcon
-									className={
-										menu.plus
-											? "rotate-45 transition-transform"
-											: "transition-transform"
-									}
-								/>
-							</InputGroupButton>
-							{voice.supported && (
-								<InputGroupButton
-									type="button"
-									size="icon-sm"
-									variant={voice.state === "recording" ? "default" : "ghost"}
-									aria-pressed={voice.state === "recording"}
-									disabled={voice.state === "working"}
-									aria-label={
-										voice.state === "recording"
-											? "Stop and type what I said"
-											: "Voice typing"
-									}
-									title={
-										voice.state === "recording"
-											? "Stop and type what I said"
-											: "Voice typing"
-									}
-									onClick={voice.toggle}
-								>
-									{voice.state === "working" ? (
-										<LoaderCircleIcon className="animate-spin" />
-									) : voice.state === "recording" ? (
-										<span
-											aria-hidden
-											className="flex h-3.5 items-center gap-0.5"
-										>
-											{[0, 150, 300].map((d) => (
-												<span
-													key={d}
-													className="h-full w-0.5 animate-[eq-bounce_900ms_ease-in-out_infinite] rounded-full bg-current"
-													style={{ animationDelay: `${d}ms` }}
-												/>
-											))}
-										</span>
-									) : (
-										<MicIcon />
-									)}
-								</InputGroupButton>
-							)}
-							<ModelPicker
-								model={model}
-								effort={effort}
-								onModel={(m) => {
-									// The sparkle is for the flagship model only.
-									if (m !== model && findModel(m).flagship)
-										setSweep((s) => s + 1);
-									setModel(m);
-									setEffort(undefined); // fall back to the new model's default
-								}}
-								onEffort={setEffort}
-							/>
-							{textOnly && <VisionPicker value={vision} onChange={setVision} />}
-							<ModePicker value={mode} onChange={setMode} />
-							{running && !input.trim() ? (
-								<InputGroupButton
-									type="button"
-									size="icon-sm"
-									variant="default"
-									className="ml-auto rounded-lg transition-transform active:scale-95"
-									onClick={() => void agent.cancel()}
-								>
-									<SquareIcon />
-									<span className="sr-only">Stop</span>
-								</InputGroupButton>
-							) : (
-								<InputGroupButton
-									type="submit"
-									size="icon-sm"
-									variant="default"
-									className="ml-auto rounded-lg transition-transform enabled:active:scale-95"
-									disabled={!input.trim() || resuming}
-								>
-									<ArrowUpIcon />
-									<span className="sr-only">Send</span>
-								</InputGroupButton>
-							)}
-						</InputGroupAddon>
-					</InputGroup>
-				</form>
-				{/* A fixed slot, so the stats appearing never push the bar up. */}
-				<div className="flex h-5 shrink-0 items-center justify-center">
-					<ChatStats view={agent.view} />
-				</div>
-			</div>
-		</MessageScrollerProvider>
+			</MessageScrollerProvider>
+		</ChatFace>
 	);
 }

@@ -1,0 +1,78 @@
+# Credits, plans and billing
+
+Status: **Implemented** (2026-12-15). Real payments are not built yet: upgrade and pack buttons say "Coming soon", or, with the test payments module (PROJECT.md item 32, `K4_TEST_PAYMENTS=1`), add credits with one click and no money.
+
+## Model
+
+- 1 credit = $0.001 of real cost × markup. Chat 1.25×, media 1.5×, prompt-bar voice typing 1×.
+- Plans (`PLANS` in `packages/shared/src/credits.ts`): Basic free 1,000/mo, Standard $20 25,000/mo, Premium $50 70,000/mo. Pack: 10,000 credits for $10 (`PACK`).
+- `user_credit` row per user: `plan`, `monthly` (this period's plan credits, spent first), `extra` (bought, never expire, may dip below 0), `period_end`, `computer_paid_until`. Made on first read; on read once `period_end` passes (no cron), Basic refills. A paid plan is renewed only by a payment (Payments below); with none 2 days after `period_end` the user falls back to Basic (1,000).
+- `credit_ledger`: one row per change; the id is the idempotency key, so a retried charge changes nothing.
+- Out of credits (`left <= 0`): `OutOfCredits` blocks chat turns and the computer; the backend returns it as 402 from any route.
+
+## What costs what
+
+| Use | Price source | Where charged |
+|---|---|---|
+| Chat tokens | `price` on each built-in model in `models.ts` (required); own-key (`byok:`) and free models cost 0 | `apps/ai-agent/agent/hooks/credits.ts`, one charge per turn |
+| Computer | 10 credits/min (E2B 4 vCPU/8 GB ≈ $0.33/h), always charged | `prepayComputer` in `userDesktop`, `terminalComputer`, terminal keep-alive; the ledger note names the caller and server host |
+| Image, speech, music, transcribe, video | `price` on each `mediaModels` entry (per image, character, second, song; video per second by resolution) | `holdMedia` in `apps/ai-agent/agent/lib/media.ts`: holds the cost first (refused if not there), pays after the call works, frees on failure; video once per job id |
+| Vision (`view_file`), visual replay | OpenRouter's real `usage.cost` | same |
+| Voice typing | Whisper cost price | `apps/backend/src/transcribe.ts` |
+
+Add a built-in model: one entry with its `price` in `models.ts` (`models` or `mediaModels`).
+
+## API
+
+`GET /api/me/usage` → plan, monthly, extra, left, grant, periodEnd, `spent` (per kind this period, plus `today` = last 24 h), `purchases` (every positive ledger row, newest first), plans, pack.
+
+## Web (`apps/web/src/features/credits/`)
+
+- `usage.ts`: one cached read shared by every view; refetched only when shown and over a minute old.
+- User card: plan badge, a ring that fills as plan credits are used, and a quick-glance popover (two-row dot meter, per-kind block meters, refill date, "See all").
+- Settings > Plan & usage: usage card (orange = earlier this period, white = last 24 hours), Extra credits bar (only after a purchase; credits and dollars used/left), plan cards (Premium has the `.orbit-border` light in `globals.css`), pack, scrollable purchase history.
+- Computer panel: shows the 402 message with "See plans".
+- Designs: `docs/design/credits-settings.png`, `docs/design/credits-popover.png`.
+
+## Known gaps
+
+- No payments (Whop later); purchases only appear once they write positive ledger rows.
+- An image model picked outside `mediaModels` pays the dearest listed image price.
+- The live view may wake a paused computer without a K4 connect (unbilled); a crash mid-turn drops that turn's chat charge.
+
+## Remove
+
+Delete `packages/shared/src/credits.ts`, `apps/ai-agent/agent/hooks/credits.ts`, `apps/backend/src/credits.ts`, `apps/web/src/features/credits/` and their calls.
+
+## Holds (reserve, then settle) — 2026-12-16
+
+Work whose cost isn't known yet reserves credits first, as LibreChat and LiteLLM do.
+
+- `reserve(db, user, owner, id, want)`: one statement locks the user's `user_credit` row, frees expired holds, and grants up to `want` from `monthly + extra − held`. It's idempotent on `id`, so a retried call returns the first result. It uses PostgreSQL 18's `RETURNING old/new`.
+- `settle(db, user, owner, key, cost, reason)`: deletes the owner's holds and charges `cost` once (ledger key). Cost 0 only frees.
+- Chat (`agent/hooks/credits.ts`): `turn.started` holds 50 credits. Another 50 is held when the turn has spent its hold; none left stops the next model call. `turn.settled` and `session.ended` settle. Turn state is eve `defineState`. A paused turn keeps its hold.
+- Media: `holdMedia` around each call.
+- Computer: `prepayComputer` refuses when `available` ≤ 0.
+- Voice typing (backend) still charges after the call with no check; its daily limit caps it at about 6 credits.
+- Holds expire after 2 h; the next `reserve` for that user frees them.
+- A failed end-of-turn settle retries 3 times (eve never retries hooks). If it still fails, the charge is kept in turn state, and the next turn pays it first or fails before its first model call. The same ledger key means it's paid once.
+- `settle` and `reserve` throw on a NaN or infinite amount. Media with a bad real cost pays its held estimate.
+- `user_credit.held` has no repair job: only `reserve` and `settle` change it, each in one atomic statement. The check script asserts it matches `credit_hold`.
+- Check: `cd apps/ai-agent && bun --env-file=.env scripts/check-credit-holds.ts` (uses a throwaway user, deleted after).
+- Web: the credits badge refetches 1.5 s after any chat turn ends (`refreshUsage` in `features/credits/usage.ts`, called from the busy → idle effect in `chat.tsx`). The computer panel's out-of-credits card has "Try again" and its label reads "Off", so a top-up doesn't need a page reload.
+- Outage test: `apps/ai-agent/agent/hooks/credits.test.ts` (settle retries, carry-over, and blocking the next turn).
+
+## Payments (billing module) — 2026-12-21
+
+Provider-neutral, so the payment provider can be swapped by writing one file.
+
+- **Rules:** `packages/shared/src/billing.ts`. Tables `billing_payment` (what each payment granted, refunded cents, status `paid | disputed | dispute_lost`) and `billing_subscription` (plan, active, cancel at period end, scheduled plan, period end), migration `0031_billing`. `applyEvent(db, provider, event)` is the only code that changes credits for money; every step is one idempotent SQL statement keyed by the provider's ids (`${provider}:${id}`).
+- **Events:** `paid` (new / renewal / upgrade / pack), `refunded` (a share 0..1 of the payment, measured in the buyer's currency), `disputed`, `dispute_won`, `dispute_lost`, `subscription` (snapshot).
+- **Provider:** `apps/backend/src/billing/provider.ts` (interface) and `providers/whop.ts` (the only file importing `@whop/sdk`). Env: `WHOP_API_KEY` (needs `payment:charge` for upgrades), `WHOP_ACCOUNT_ID`, `WHOP_WEBHOOK_SECRET`, `WHOP_STANDARD_VARIANT`, `WHOP_PREMIUM_VARIANT` (monthly, no initial price, unlimited stock), `WHOP_SANDBOX=1`. Missing keys: routes answer 404 and the web falls back to test payments. Test payments with live keys: the backend refuses to start.
+- **Routes:** `apps/backend/src/billing/routes.ts`. `GET /api/billing` (subscription state, blocked), `POST /api/billing/checkout` (`standard | premium | pack`; plans only without an active subscription), `POST /api/billing/change` (`basic | standard | premium`), `POST /api/billing/webhook` (no session, signature checked), `GET /api/billing/admin/payments?user=` (`ADMIN_USER_IDS` only: each payment and credits spent since, for refund requests).
+- **Rules in words:** only auto-renewing monthly plans. A first plan or a pack goes through the hosted checkout (same tab), back to `/dashboard/chat?billing=paid`, which opens Plan & usage and re-reads for ~30 s. Credits move only on the webhook. Upgrades apply now: the provider charges the prorated difference and the credits are prorated the same way (credit gap × paid / price gap). Downgrades and cancellations apply at period end, no refund; "Keep my plan" undoes them. A renewal grants the (new) plan's full credits, replacing what was left. Refunds take back `credits granted × share` (plan credits first, then bought, which may go negative and blocks all spending until paid). A full refund of a plan payment, or a chargeback, ends the plan now and cancels the subscription. A chargeback takes the credits back at once and blocks new purchases until won (credits return as bought credits). Packs are untouched by plan changes. Refund and chargeback rows show in Billing history; they don't count as usage.
+- **Web:** `apps/web/src/features/billing/billing.tsx` (plan and pack buttons, confirm messages, "Renews / Ends / Switches on" line, the return toast).
+- **Check:** `apps/backend/test/billing.test.ts` (needs `TEST_DATABASE_URL` with 0031 applied): redelivery, renewal without roll-over, prorated upgrade, partial and full refunds into debt, chargeback and win, lost-first dispute, paid-plan expiry after the grace.
+- **Sandbox findings (2026-12-21, real purchases, refunds and plan changes):** Whop only redirects to https, so on `http://localhost` the buyer stays on Whop's success page (the webhook still adds the credits). Webhooks need an `api_version_date` pin, or Whop sends the old shapes (`payment: {id}`, numbers for money); both are read. Whop takes `scheduled_variant_id` only in its own update. Prorated upgrades are off on this Whop account (`variant_change_disabled`), so upgrades are scheduled for the renewal. Timestamps are written as UTC ISO strings (a `Date` was written in the server's local time). Attack suite: `apps/backend/scripts/billing-attack.ts`.
+- **Usage window (ⓘ):** next to the meters' legend, `features/credits/window-info.tsx` explains that "Last 24 hours" is rolling (exact start time) and "This month" ends at the refill, in the user's time zone.
+- **Not done:** account deletion doesn't cancel the subscription yet; routines show the out-of-credits error rather than a paused state; Bangladesh payouts are set up in the Whop dashboard.

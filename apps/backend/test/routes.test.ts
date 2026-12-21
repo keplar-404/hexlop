@@ -1,12 +1,9 @@
-// Chat, memory and rate-limit routes against a real Postgres. Writes rows only for
-// random test users and deletes them afterwards. Skipped unless TEST_DATABASE_URL is
-// set; point it at a throwaway Neon branch, never production.
+// Skipped unless TEST_DATABASE_URL; use a throwaway Neon branch, never production.
 import { afterAll, describe, expect, test } from "bun:test";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
 const dbUrl = process.env.TEST_DATABASE_URL;
 
-// A local stand-in for Neon Auth's public keys, so real signed tokens pass requireUser.
 const { publicKey, privateKey } = await generateKeyPair("EdDSA");
 const jwk = { ...(await exportJWK(publicKey)), alg: "EdDSA", kid: "test" };
 const keys = Bun.serve({
@@ -31,7 +28,10 @@ describe.skipIf(!dbUrl)("routes (TEST_DATABASE_URL)", async () => {
 	const { default: server } = await import("../src/index");
 	const { db, pool } = await import("../src/db");
 	const { overLimit } = await import("@repo/shared/rate-limit");
-	const { agentMemory, chat, rateLimit } = await import("@repo/shared/schema");
+	const { agentMemory, chat, rateLimit, userProviderKey } = await import(
+		"@repo/shared/schema"
+	);
+	process.env.PROVIDER_KEY_SECRET ??= Buffer.alloc(32, 1).toString("base64");
 	const { inArray, like } = await import("drizzle-orm");
 
 	const as = async (user: string, path: string, init: RequestInit = {}) =>
@@ -48,6 +48,9 @@ describe.skipIf(!dbUrl)("routes (TEST_DATABASE_URL)", async () => {
 	afterAll(async () => {
 		await db.delete(chat).where(inArray(chat.userId, users));
 		await db.delete(agentMemory).where(inArray(agentMemory.userId, users));
+		await db
+			.delete(userProviderKey)
+			.where(inArray(userProviderKey.userId, users));
 		for (const u of users)
 			await db.delete(rateLimit).where(like(rateLimit.key, `%${u}%`));
 		await pool.end();
@@ -77,7 +80,6 @@ describe.skipIf(!dbUrl)("routes (TEST_DATABASE_URL)", async () => {
 			eveSessionId: `sess-${id}`,
 		});
 
-		// `after` returns only events past the browser's cached line.
 		const { agentEvent } = await import("@repo/shared/schema");
 		const ev = (line: number) => ({
 			sessionId: `sess-${id}`,
@@ -98,7 +100,6 @@ describe.skipIf(!dbUrl)("routes (TEST_DATABASE_URL)", async () => {
 		expect(await lines("?after=2")).toEqual([]);
 		expect((await as(me, `/api/chats/${id}?after=x`)).status).toBe(400);
 
-		// No eve session is running for this id; delete still removes the chat.
 		expect(
 			(await as(me, `/api/chats/${id}`, { method: "DELETE" })).status,
 		).toBe(200);
@@ -125,6 +126,39 @@ describe.skipIf(!dbUrl)("routes (TEST_DATABASE_URL)", async () => {
 		expect(empty.status).toBe(400);
 	});
 
+	test("a provider key is stored sealed, per user, and never returned", async () => {
+		const [me, other] = users;
+		const put = (id: string, apiKey: string) =>
+			as(me, `/api/me/providers/${id}`, {
+				method: "PUT",
+				body: JSON.stringify({ values: { apiKey } }),
+			});
+		expect((await put("openai", "sk-test-abcd1234")).status).toBe(200);
+		expect((await put("not-a-provider", "sk-test-abcd1234")).status).toBe(404);
+		expect((await put("openai", "has space")).status).toBe(400);
+		const [row] = await db
+			.select()
+			.from(userProviderKey)
+			.where(inArray(userProviderKey.userId, [me]));
+		expect(row.sealed).not.toContain("sk-test");
+		const body = await (await as(me, "/api/me/providers")).text();
+		expect(body).not.toContain("sk-test");
+		const list = JSON.parse(body);
+		expect(
+			list.providers.find((p: { id: string }) => p.id === "openai").saved,
+		).toEqual({ hint: "…1234", config: {} });
+		expect(list.models.length).toBeGreaterThan(0);
+		const theirs = await (await as(other, "/api/me/providers")).json();
+		expect(theirs.models).toEqual([]);
+		expect(
+			(await as(other, "/api/me/providers/openai", { method: "DELETE" }))
+				.status,
+		).toBe(404);
+		expect(
+			(await as(me, "/api/me/providers/openai", { method: "DELETE" })).status,
+		).toBe(200);
+	});
+
 	test("memory is saved cleaned, per user, and capped", async () => {
 		const [me, other] = users;
 		const put = await as(me, "/api/me/memory", {
@@ -148,11 +182,72 @@ describe.skipIf(!dbUrl)("routes (TEST_DATABASE_URL)", async () => {
 		expect(await overLimit(db, key, 2, 60_000)).toBe(false);
 		expect(await overLimit(db, key, 2, 60_000)).toBe(true);
 		expect(await overLimit(db, `test:${users[1]}`, 2, 60_000)).toBe(false);
-		// `by` adds an amount (seconds of audio); `by: 0` reads without counting.
 		const amount = `by-test:${users[0]}`;
 		expect(await overLimit(db, amount, 1000, 60_000, 900)).toBe(false);
 		expect(await overLimit(db, amount, 1000, 60_000, 0)).toBe(false);
 		expect(await overLimit(db, amount, 1000, 60_000, 200)).toBe(true);
 		expect(await overLimit(db, amount, 1000, 60_000, 0)).toBe(true);
+	});
+
+	test("the runs chart counts only the owner's runs and checks its range", async () => {
+		const { routine, routineRun } = await import("@repo/shared/routines");
+		const rid = crypto.randomUUID();
+		await db.insert(routine).values({
+			id: rid,
+			userId: users[0],
+			name: "chart test",
+			instructions: "x",
+			startAt: "",
+			repeat: "once",
+			timezone: "UTC",
+		});
+		await db.insert(routineRun).values([
+			{
+				id: crypto.randomUUID(),
+				routineId: rid,
+				userId: users[0],
+				chatId: crypto.randomUUID(),
+				trigger: "test",
+				status: "ok",
+				startedAt: new Date("2026-12-10T10:00:00Z"),
+			},
+			{
+				id: crypto.randomUUID(),
+				routineId: rid,
+				userId: users[0],
+				chatId: crypto.randomUUID(),
+				trigger: "test",
+				status: "failed",
+				startedAt: new Date("2026-12-10T12:00:00Z"),
+			},
+		]);
+		try {
+			const q = (from: string, to: string, unit = "day") =>
+				`/api/routines/${rid}/chart?unit=${unit}&from=${from}&to=${to}`;
+			const res = await as(users[0], q("2026-12-09", "2026-12-11"));
+			expect(res.status).toBe(200);
+			expect((await res.json()).bars).toEqual([
+				{ at: "2026-12-09", ok: 0, failed: 0 },
+				{ at: "2026-12-10", ok: 1, failed: 1 },
+				{ at: "2026-12-11", ok: 0, failed: 0 },
+			]);
+			// Another user can't read it.
+			expect((await as(users[1], q("2026-12-09", "2026-12-11"))).status).toBe(
+				404,
+			);
+			// Range checks.
+			const long = await as(users[0], q("2024-01-01", "2026-12-14"));
+			expect(long.status).toBe(400);
+			expect((await long.json()).error).toBe("Range too long");
+			const back = await as(users[0], q("2026-12-14", "2026-12-01"));
+			expect(back.status).toBe(400);
+			expect((await back.json()).error).toBe("End date is before start date");
+			expect(
+				(await as(users[0], q("2026-12-01", "2026-12-14", "hour"))).status,
+			).toBe(400);
+		} finally {
+			await db.delete(routineRun).where(inArray(routineRun.routineId, [rid]));
+			await db.delete(routine).where(inArray(routine.id, [rid]));
+		}
 	});
 });

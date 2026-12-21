@@ -1,12 +1,52 @@
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
 
-// Neon Auth middleware: signed-out visitors go to /login. /api/auth is public by
-// default; /eve is checked by the agent itself (it needs a bearer token, not a redirect).
-export default auth.middleware({
+// /eve is excluded: the agent checks its own bearer token.
+const authed = auth.middleware({
 	loginUrl: "/login",
-	publicRoutes: ["/", "/login", "/eve"],
+	// The login page's picture is shown before sign-in.
+	publicRoutes: [
+		"/",
+		"/login",
+		"/eve",
+		"/login-bots.webp",
+		"/privacy",
+		"/terms",
+		"/acceptable-use",
+		"/cookies",
+	],
 });
 
+// Full script protection: a fresh nonce per request; only scripts carrying it, or files from this site,
+// run. No 'strict-dynamic' (it would trust scripts that running code creates). No 'unsafe-inline', so injected markup can't run a script. Next.js reads the
+// nonce from this request header and stamps its own scripts (pages render per request: app/layout.tsx).
+// Dev adds 'unsafe-eval' for React's dev tools.
+function policy(nonce: string) {
+	return [
+		`script-src 'self' 'nonce-${nonce}'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+		"object-src 'none'",
+		"base-uri 'self'",
+		"frame-ancestors 'none'",
+	].join("; ");
+}
+
+export default async function proxy(request: NextRequest) {
+	const nonce = btoa(crypto.randomUUID());
+	const csp = policy(nonce);
+	const headers = new Headers(request.headers);
+	headers.set("x-nonce", nonce);
+	headers.set("content-security-policy", csp);
+	// The auth middleware forwards these request headers on every allowed request.
+	const response =
+		(await authed(new NextRequest(request, { headers }))) ??
+		NextResponse.next();
+	response.headers.set("content-security-policy", csp);
+	return response;
+}
+
 export const config = {
-	matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+	// landing/: the home page's screenshots, shown before sign-in.
+	matcher: [
+		"/((?!_next/static|_next/image|icon.png|apple-icon.png|landing/).*)",
+	],
 };

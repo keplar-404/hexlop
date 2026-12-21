@@ -4,13 +4,13 @@ import type { Interaction, SessionView } from "eve/events";
 import { openInteractions } from "eve/events";
 import type { UseEveAgentReturn } from "eve/react";
 import {
+	ChevronLeftIcon,
 	ChevronRightIcon,
 	LoaderCircleIcon,
 	ShieldCheckIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block";
 import {
 	Questionnaire,
 	QuestionnaireActions,
@@ -26,12 +26,8 @@ import {
 import { api } from "@/lib/api";
 
 type Answers = Parameters<UseEveAgentReturn["respond"]>[0];
-// Rejects when eve refused the answer, so the card can be answered again.
 type Answer = (answers: Answers) => Promise<unknown> | undefined;
 
-// What the agent is waiting on (eve human-in-the-loop: approvals, questions, budget
-// prompts, sign-ins), pinned above the prompt bar. eve owns the state: a request
-// stays here until eve settles it.
 export function OpenRequests({
 	view,
 	onAnswer,
@@ -39,10 +35,19 @@ export function OpenRequests({
 	view: SessionView;
 	onAnswer: Answer;
 }) {
+	const [at, setAt] = useState(0);
 	const open = openInteractions(view);
 	if (open.length === 0) return null;
+	const isQuestion = (i: Interaction) =>
+		i.call?.name !== "connect_app" &&
+		!(i.request.kind === "approval" && i.request.options?.length) &&
+		i.request.kind !== "sign-in";
+	// Questions show one at a time, with arrows to step between them.
+	const questions = open.filter(isQuestion);
+	const shown = Math.min(at, questions.length - 1);
+	const q = questions[shown];
 	return (
-		<div className="flex flex-col gap-2">
+		<div className="flex min-w-0 flex-col gap-2">
 			{open.map((i) =>
 				i.call?.name === "connect_app" ? (
 					<ConnectApp key={i.interactionId} request={i} onAnswer={onAnswer} />
@@ -50,16 +55,48 @@ export function OpenRequests({
 					<Approval key={i.interactionId} request={i} onAnswer={onAnswer} />
 				) : i.request.kind === "sign-in" ? (
 					<SignIn key={i.interactionId} request={i} />
-				) : (
-					<Question key={i.interactionId} request={i} onAnswer={onAnswer} />
-				),
+				) : null,
+			)}
+			{q && (
+				<Question
+					key={q.interactionId}
+					request={q}
+					onAnswer={onAnswer}
+					nav={
+						questions.length > 1 && (
+							<div className="mr-auto flex items-center gap-1 text-xs text-muted-foreground">
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="ghost"
+									aria-label="Previous question"
+									disabled={shown === 0}
+									onClick={() => setAt(shown - 1)}
+								>
+									<ChevronLeftIcon />
+								</Button>
+								<span className="tabular-nums">
+									{shown + 1} / {questions.length}
+								</span>
+								<Button
+									type="button"
+									size="icon-sm"
+									variant="ghost"
+									aria-label="Next question"
+									disabled={shown === questions.length - 1}
+									onClick={() => setAt(shown + 1)}
+								>
+									<ChevronRightIcon />
+								</Button>
+							</div>
+						)
+					}
+				/>
 			)}
 		</div>
 	);
 }
 
-// A tool call waiting for the user's OK: one click answers (no radio + Send). eve's
-// text is "Approve <tool>?"; the call's input is shown, folded, so the user can check it.
 function Approval({
 	request: { interactionId, request, call },
 	onAnswer,
@@ -87,6 +124,29 @@ function Approval({
 					<p className="text-sm font-medium">Allow this action?</p>
 					<p className="truncate text-sm text-muted-foreground">{action}</p>
 				</div>
+				<div className="flex shrink-0 gap-2">
+					{[...options]
+						.sort((a, b) => Number(yes(a.label)) - Number(yes(b.label)))
+						.map((o) => (
+							<Button
+								key={o.id}
+								size="sm"
+								variant={yes(o.label) ? "default" : "outline"}
+								disabled={!!sending}
+								onClick={() => {
+									setSending(o.id);
+									onAnswer([{ interactionId, optionId: o.id }])?.catch(() =>
+										setSending(undefined),
+									);
+								}}
+							>
+								{sending === o.id && (
+									<LoaderCircleIcon className="animate-spin" />
+								)}
+								{o.label}
+							</Button>
+						))}
+				</div>
 			</div>
 			{input && (
 				<details className="group rounded-lg border bg-muted/40 text-xs">
@@ -99,50 +159,25 @@ function Approval({
 					</pre>
 				</details>
 			)}
-			<div className="flex justify-end gap-2">
-				{[...options]
-					.sort((a, b) => Number(yes(a.label)) - Number(yes(b.label)))
-					.map((o) => (
-						<Button
-							key={o.id}
-							size="sm"
-							variant={yes(o.label) ? "default" : "outline"}
-							disabled={!!sending}
-							onClick={() => {
-								setSending(o.id);
-								onAnswer([{ interactionId, optionId: o.id }])?.catch(() =>
-									setSending(undefined),
-								);
-							}}
-						>
-							{sending === o.id && (
-								<LoaderCircleIcon className="animate-spin" />
-							)}
-							{o.label}
-						</Button>
-					))}
-			</div>
 		</div>
 	);
 }
 
-// Approvals, questions and budget prompts all carry a prompt and options, so one
-// shadcn Questionnaire renders them. A typed answer goes as text when allowed.
 function Question({
-	request: { interactionId, request, call },
+	request: { interactionId, request },
 	onAnswer,
+	nav,
 }: {
 	request: Interaction;
 	onAnswer: Answer;
+	nav?: React.ReactNode;
 }) {
 	const options = request.options ?? [];
 	const freeform = request.allowFreeform || options.length === 0;
-	// The card stays until eve settles the request on the stream, which can lag;
-	// meanwhile show that the answer is on its way and block a second send.
 	const [sending, setSending] = useState(false);
 	return (
 		<Questionnaire
-			className="rounded-lg border bg-card p-4"
+			className="min-w-0 rounded-lg border bg-card p-4"
 			items={[
 				{
 					name: "answer",
@@ -170,14 +205,6 @@ function Question({
 				{request.title && (
 					<QuestionnaireDescription>{request.prompt}</QuestionnaireDescription>
 				)}
-				{/* eve's approval text is only "Approve <tool>?": show what the call would do. */}
-				{call?.input != null && (
-					<CodeBlock size="sm">
-						<CodeBlockContent wrap className="max-h-64">
-							{JSON.stringify(call.input, null, 2)}
-						</CodeBlockContent>
-					</CodeBlock>
-				)}
 				<QuestionnaireChoices>
 					{options.map((o) => (
 						<QuestionnaireChoice key={o.id} value={o.id}>
@@ -198,6 +225,7 @@ function Question({
 				</QuestionnaireChoices>
 			</QuestionnaireItem>
 			<QuestionnaireActions>
+				{nav}
 				<QuestionnaireSubmit disabled={sending}>
 					{sending && <LoaderCircleIcon className="animate-spin" />}
 					{sending ? "Sending…" : "Send"}
@@ -207,7 +235,6 @@ function Question({
 	);
 }
 
-// eve's sign-in for a connection: the user follows the link, eve resumes on its callback.
 function SignIn({ request: { request } }: { request: Interaction }) {
 	const s = request.signIn;
 	return (
@@ -228,9 +255,6 @@ function SignIn({ request: { request } }: { request: Interaction }) {
 	);
 }
 
-// The connect_app tool's question: the agent waits until the app is connected.
-// Connect goes to Composio's page in this tab and back here; a card that finds the
-// app connected answers "connected", and the tool checks again before it goes on.
 function ConnectApp({
 	request: { interactionId, call },
 	onAnswer,
@@ -247,13 +271,13 @@ function ConnectApp({
 		connected: boolean;
 	}>();
 	const [busy, setBusy] = useState(false);
-	// One answer per request, even when React runs the check effect twice in dev.
+	// Guards against React running the check effect twice in dev.
 	const answered = useRef(false);
 	const answer = (optionId: "connected" | "cancel") => {
 		if (answered.current) return;
 		answered.current = true;
 		onAnswer([{ interactionId, optionId }])?.catch(() => {
-			answered.current = false; // refused: allow another try
+			answered.current = false;
 		});
 	};
 
@@ -266,8 +290,6 @@ function ConnectApp({
 				const a = await res.json();
 				setApp(a);
 				if (!a.connected) return;
-				// The chat may still be resuming its stream (eve refuses answers until
-				// then): try again for a few seconds.
 				const tryAnswer = (left: number) => {
 					answered.current = true;
 					onAnswer([{ interactionId, optionId: "connected" }])?.catch(() => {
@@ -290,15 +312,17 @@ function ConnectApp({
 		else setBusy(false);
 	}
 
-	// Nothing until the check answers, and nothing once the app is connected: the agent
-	// is about to continue, so a Connect card would only flash.
 	if (!app || app.connected) return null;
 	const name = app.name;
 	return (
 		<div className="flex items-center gap-3 rounded-lg border bg-card p-3">
 			{app.logo && (
-				// biome-ignore lint/performance/noImgElement: small remote app logo
-				<img src={app.logo} alt="" className="size-8 shrink-0 rounded" />
+				// biome-ignore lint/performance/noImgElement: small remote app logo; white tile keeps dark logos (GitHub) visible
+				<img
+					src={app.logo}
+					className="size-8 shrink-0 rounded-md bg-white p-1"
+					alt=""
+				/>
 			)}
 			<p className="min-w-0 flex-1 text-sm">
 				Connect {name} so the assistant can continue.

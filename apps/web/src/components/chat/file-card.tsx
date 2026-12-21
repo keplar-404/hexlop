@@ -1,5 +1,6 @@
 "use client";
 
+import { isReplay } from "@repo/shared/replay";
 import { DownloadIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { defaultStyles, FileIcon } from "react-file-icon";
@@ -17,22 +18,30 @@ const bytes = new Intl.NumberFormat("en", {
 	unit: "byte",
 	unitDisplay: "narrow",
 });
-// Signed links stay the same for 5 minutes (r2.ts presignDownload) and live 10: reuse
-// each for 4, across reloads too (sessionStorage), so a reopened chat asks the backend
-// nothing and the browser shows images from its cache.
 const KEY = "k4.links";
+// Signed links stay valid for at least their window (r2.ts presignDownload): 5 min for
+// downloads, 1 hour for inline media (backend files.ts). Reuse each a little less.
 const TTL = 4 * 60_000;
+const INLINE_TTL = 55 * 60_000;
 const links = new Map<string, { url: Promise<string | null>; at: number }>();
 let saved: Record<string, { url: string; at: number }> = {};
 try {
 	saved = JSON.parse(sessionStorage.getItem(KEY) ?? "{}");
 } catch {}
-function link(key: string, inline?: boolean) {
+// The link if it's already known, without waiting: a card that remounts can draw at once.
+export function linkNow(key: string, inline?: boolean) {
+	const old = saved[`${key}|${inline ?? false}`];
+	return old && Date.now() - old.at < (inline ? INLINE_TTL : TTL)
+		? old.url
+		: null;
+}
+export function link(key: string, inline?: boolean) {
 	const id = `${key}|${inline ?? false}`;
+	const ttl = inline ? INLINE_TTL : TTL;
 	const hit = links.get(id);
-	if (hit && Date.now() - hit.at < TTL) return hit.url;
+	if (hit && Date.now() - hit.at < ttl) return hit.url;
 	const old = saved[id];
-	if (old && Date.now() - old.at < TTL) return Promise.resolve(old.url);
+	if (old && Date.now() - old.at < ttl) return Promise.resolve(old.url);
 	const at = Date.now();
 	const url = api.api.files
 		.$get({ query: inline ? { key, inline: "1" } : { key } })
@@ -42,7 +51,7 @@ function link(key: string, inline?: boolean) {
 	void url.then((u) => {
 		if (!u) return;
 		for (const [k, v] of Object.entries(saved))
-			if (Date.now() - v.at >= TTL) delete saved[k];
+			if (Date.now() - v.at >= INLINE_TTL) delete saved[k];
 		saved[id] = { url: u, at };
 		try {
 			sessionStorage.setItem(KEY, JSON.stringify(saved));
@@ -51,7 +60,6 @@ function link(key: string, inline?: boolean) {
 	return url;
 }
 
-/** A chat file: icon or thumbnail, name, type and size. Open shows it in the right panel. */
 export function FileCard({
 	file,
 	compact,
@@ -62,8 +70,8 @@ export function FileCard({
 	onDelete?: () => void;
 }) {
 	const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-	// Zip and unknown files have nothing to show.
-	const openable = !/zip|octet-stream/.test(file.type ?? "zip");
+	const openable =
+		isReplay(file.name) || !/zip|octet-stream/.test(file.type ?? "zip");
 	const image = /^image\/(?!hei)/.test(file.type ?? "");
 	const [thumb, setThumb] = useState<string | null>(null);
 	useEffect(() => {
@@ -82,15 +90,16 @@ export function FileCard({
 			size="sm"
 			className={cn(
 				"min-w-0 gap-0 py-0",
-				compact && "w-fit max-w-64 cursor-pointer hover:bg-accent",
+				compact && "w-fit max-w-64",
+				openable && "cursor-pointer transition-colors hover:bg-accent",
 			)}
-			{...(compact &&
-				openable && {
-					role: "button",
-					tabIndex: 0,
-					onClick: open,
-					onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && open(),
-				})}
+			// The whole card opens the side viewer.
+			{...(openable && {
+				role: "button",
+				tabIndex: 0,
+				onClick: open,
+				onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && open(),
+			})}
 		>
 			<div
 				className={cn(
@@ -109,7 +118,6 @@ export function FileCard({
 						)}
 					/>
 				) : (
-					// docs: npmjs.com/package/react-file-icon (Default Styles)
 					<span className={cn("shrink-0", compact ? "w-6" : "w-8")}>
 						<FileIcon
 							extension={ext}
@@ -127,22 +135,13 @@ export function FileCard({
 				</span>
 				{!compact && (
 					<>
-						{openable && (
-							<Button
-								size="sm"
-								variant="outline"
-								className="cursor-pointer"
-								onClick={open}
-							>
-								Open
-							</Button>
-						)}
 						<Button
 							size="icon-sm"
 							variant="ghost"
 							className="cursor-pointer"
 							aria-label={`Download ${file.name}`}
-							onClick={async () => {
+							onClick={async (e) => {
+								e.stopPropagation();
 								const url = await link(file.key);
 								if (url) window.location.assign(url);
 							}}
@@ -155,7 +154,10 @@ export function FileCard({
 								variant="ghost"
 								className="cursor-pointer"
 								aria-label={`Delete ${file.name}`}
-								onClick={onDelete}
+								onClick={(e) => {
+									e.stopPropagation();
+									onDelete();
+								}}
 							>
 								<Trash2Icon />
 							</Button>

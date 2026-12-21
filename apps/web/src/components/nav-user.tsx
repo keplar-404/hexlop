@@ -2,13 +2,12 @@
 
 import {
 	BrainIcon,
-	ChevronsUpDownIcon,
 	LayoutGridIcon,
 	LogOutIcon,
 	SettingsIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { type Section, SettingsDialog } from "@/components/settings-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -27,6 +26,8 @@ import {
 	SidebarMenuItem,
 	useSidebar,
 } from "@/components/ui/sidebar";
+import { PlanBadge, UsageGlance } from "@/features/credits/glance";
+import { OPEN_SETTINGS, takePendingSettings } from "@/features/credits/usage";
 import { authClient, forgetToken } from "@/lib/auth-client";
 import { clearChatCache } from "@/lib/chat-cache";
 
@@ -43,8 +44,23 @@ export function NavUser({
 		setStart(s);
 		setSettingsOpen(true);
 	};
+	useEffect(() => {
+		const on = (e: Event) => {
+			e.preventDefault(); // handled: openSettings needn't open the phone sidebar
+			setStart((e as CustomEvent<Section>).detail);
+			setSettingsOpen(true);
+		};
+		const pending = takePendingSettings();
+		if (pending) {
+			setStart(pending as Section);
+			setSettingsOpen(true);
+		}
+		window.addEventListener(OPEN_SETTINGS, on);
+		return () => window.removeEventListener(OPEN_SETTINGS, on);
+	}, []);
 	const logOut = async () => {
-		await clearChatCache(); // this browser's copy of their chats
+		await clearChatCache();
+		sessionStorage.clear(); // saved usage and file links belong to this account
 		await authClient.signOut();
 		forgetToken();
 		router.push("/login");
@@ -75,16 +91,21 @@ export function NavUser({
 	);
 	return (
 		<SidebarMenu>
-			<SidebarMenuItem>
+			<SidebarMenuItem className="flex items-center gap-0.5">
 				<DropdownMenu>
 					<DropdownMenuTrigger
 						render={
-							<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
+							<SidebarMenuButton
+								size="lg"
+								className="min-w-0 flex-1 aria-expanded:bg-muted"
+							/>
 						}
 					>
 						{avatar}
-						{who}
-						<ChevronsUpDownIcon className="ml-auto size-4" />
+						<div className="grid flex-1 text-left text-sm leading-tight">
+							<span className="truncate font-medium">{user.name}</span>
+							<PlanBadge className="mt-0.5 h-4 w-fit px-1.5 text-[10px]" />
+						</div>
 					</DropdownMenuTrigger>
 					<DropdownMenuContent
 						className="w-fit"
@@ -123,6 +144,7 @@ export function NavUser({
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
+				<UsageGlance />
 				<SettingsDialog
 					open={settingsOpen}
 					onOpenChange={setSettingsOpen}

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { headers } from "next/headers";
 import "./globals.css";
 import { Agentation } from "agentation";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { NonceProvider } from "@/lib/nonce";
 import { cn } from "@/lib/utils";
 
-// globals.css maps these to font-sans / font-mono; font-serif is the system Georgia.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const mono = JetBrains_Mono({
 	subsets: ["latin"],
@@ -14,11 +15,14 @@ const mono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-	title: "K4",
-	description: "K4, an AI assistant with its own computer.",
+	title: "Hexlop",
+	description: "Hexlop, an AI assistant with its own computer.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Reading the request makes every page render per request, so Next.js can stamp this request's
+// CSP nonce on its scripts (src/proxy.ts). Static pages would carry no nonce and be blocked.
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+	const nonce = (await headers()).get("x-nonce") ?? undefined;
 	return (
 		<html
 			suppressHydrationWarning
@@ -32,11 +36,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
 			)}
 		>
 			<body className="min-h-full flex flex-col" suppressHydrationWarning>
-				<ThemeProvider>
-					{children}
-					<Toaster />
-					{process.env.NODE_ENV === "development" && <Agentation />}
-				</ThemeProvider>
+				<NonceProvider value={nonce}>
+					<ThemeProvider nonce={nonce}>
+						{children}
+						<Toaster />
+						{process.env.NODE_ENV === "development" && <Agentation />}
+					</ThemeProvider>
+				</NonceProvider>
 			</body>
 		</html>
 	);

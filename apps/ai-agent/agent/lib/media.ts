@@ -1,19 +1,20 @@
-// Shared by the media tools: OpenRouter calls with a timeout and retries, and the
-// per-user daily quotas (counted before each call, PLAN.md rule 3).
+import { mediaCredits, reserve, settle } from "@repo/shared/credits";
+import { mediaModels } from "@repo/shared/models";
 import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
 import { db } from "./db";
 
-/** POST to OpenRouter (GET without a body); 429 and 5xx are retried up to 3 tries with backoff. */
 export async function openrouter(
 	path: string,
 	body?: unknown,
 	timeoutMs = 60_000,
+	// The user's own OpenRouter key; else ours.
+	apiKey = process.env.OPENROUTER_API_KEY,
 ) {
 	for (let attempt = 1; ; attempt++) {
 		const res = await fetch(`https://openrouter.ai/api/v1/${path}`, {
 			method: body === undefined ? "GET" : "POST",
 			headers: {
-				authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+				authorization: `Bearer ${apiKey}`,
 				"content-type": "application/json",
 			},
 			body: body === undefined ? undefined : JSON.stringify(body),
@@ -25,19 +26,104 @@ export async function openrouter(
 	}
 }
 
-// Per user per day: images, videos and music by count, speech and transcription by
-// seconds (PLAN.md Phase D rule 3).
 const QUOTA = {
 	image: 20,
 	video: 3,
 	music: 10,
 	speech: 30 * 60,
 	transcribe: 60 * 60,
+	visual: 20,
 };
 
-/** Counts `amount` now; true when that puts the user over today's quota. */
 export const overQuota = (
 	userId: string,
 	kind: keyof typeof QUOTA,
 	amount: number,
 ) => overLimit(db(), `media:${kind}:${userId}`, QUOTA[kind], DAY_MS, amount);
+
+export const NO_CREDITS =
+	"You're out of credits for this. Upgrade your plan in Settings > Plan & usage, or wait for the monthly refill.";
+
+// Reserves a media call's expected cost before it runs (null = not enough credits), like a turn's hold.
+// pay() charges the real cost once; free() releases an unpaid hold and is a no-op after pay():
+// call it in `finally`. A hold nobody frees (a crash) expires on its own.
+export async function holdMedia(userId: string, usd: number) {
+	const owner = `media:${crypto.randomUUID()}`;
+	const need = mediaCredits(usd);
+	const got = need > 0 ? await reserve(db(), userId, owner, owner, need) : 0;
+	const free = () =>
+		settle(db(), userId, owner, owner, 0, "media").catch(() => {});
+	if (got < need) {
+		await free();
+		return null;
+	}
+	return {
+		// `key` makes a retried step pay once.
+		// A missing or bad real cost (NaN) pays the held estimate, never 0.
+		pay: (realUsd: number, note: string, key = owner) =>
+			settle(
+				db(),
+				userId,
+				owner,
+				key,
+				Number.isFinite(realUsd) ? mediaCredits(realUsd) : need,
+				"media",
+				note,
+			),
+		free,
+	};
+}
+
+// OpenRouter's real cost of a chat completion, in USD.
+export const usageCost = (body: unknown) =>
+	Number((body as { usage?: { cost?: number } }).usage?.cost) || 0;
+
+// shortcut: per instance, like the web picker's daily copy.
+type ImageList = { all: Set<string>; editors: Set<string> };
+let images: { at: number; list: Promise<ImageList | null> } | undefined;
+function imageList() {
+	if (!images || Date.now() - images.at > DAY_MS)
+		images = {
+			at: Date.now(),
+			list: openrouter("images/models", undefined, 20_000)
+				.then(async (res) => {
+					if (!res.ok) throw new Error(String(res.status));
+					const { data } = (await res.json()) as {
+						data: {
+							id: string;
+							architecture?: { input_modalities?: string[] };
+						}[];
+					};
+					return {
+						all: new Set(data.map((m) => m.id)),
+						editors: new Set(
+							data
+								.filter((m) =>
+									m.architecture?.input_modalities?.includes("image"),
+								)
+								.map((m) => m.id),
+						),
+					};
+				})
+				.catch(() => {
+					images = undefined;
+					return null;
+				}),
+		};
+	return images.list;
+}
+
+// Only OpenRouter's image models make images: a text model id never reaches the image API.
+// List unavailable: only our priced defaults.
+export async function isImageModel(model: string) {
+	const list = await imageList();
+	return list
+		? list.all.has(model)
+		: mediaModels.image.some((m) => m.id === model);
+}
+
+export async function canEditImages(model: string) {
+	const list = await imageList();
+	// List unavailable: let OpenRouter decide.
+	return !list || list.editors.has(model);
+}

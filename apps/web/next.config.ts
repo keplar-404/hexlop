@@ -2,13 +2,18 @@ import path from "node:path";
 import { withEve } from "eve/next";
 import type { NextConfig } from "next";
 
+// Every response, static files included. The page's script policy (a nonce per request) is set
+// in src/proxy.ts; both headers apply, so this one adds no script rule.
+const CSP = [
+	"frame-ancestors 'none'",
+	"object-src 'none'",
+	"base-uri 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
-	/* config options here */
-	// No cacheComponents: its streamed <Suspense> boundaries hit Next.js #94750
-	// (stuck `$~` reveal, page never hydrates) on ~1 in 8 chat loads in `next start`.
+	// No cacheComponents: Next.js #94750 breaks hydration on some chat loads.
 	reactCompiler: true,
-	// The chat is the dashboard for now. A config redirect, not redirect() in a page:
-	// that throws during the Cache Components prerender check.
+	// Config redirect: redirect() in a page throws during the prerender check.
 	async redirects() {
 		return [
 			{
@@ -24,7 +29,7 @@ const nextConfig: NextConfig = {
 			{
 				source: "/:path*",
 				headers: [
-					{ key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+					{ key: "Content-Security-Policy", value: CSP },
 					{ key: "X-Content-Type-Options", value: "nosniff" },
 					{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 				],
@@ -42,6 +47,4 @@ const nextConfig: NextConfig = {
 	},
 };
 
-// Proxies /eve/v1/* to the agent in apps/ai-agent. In dev it reuses a running
-// `eve dev` for that agent or starts one.
 export default withEve(nextConfig, { eveRoot: "../ai-agent" });

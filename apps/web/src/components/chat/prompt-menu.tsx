@@ -1,19 +1,22 @@
 "use client";
 
-// The prompt bar's @ and / menus. Type @ (or press +) for tools and the user's apps;
-// type / for modes, media and the user's skills. ↑↓ and Enter or Tab pick, Esc closes. One highlight
-// glides to the active row. A picked app or command becomes a chip in the bar; on
-// send, compose() turns the chips back into the same text as before
-// ("@Gmail Search the web for …"), so the agent gets exactly what it got before.
 import {
+	ArchiveIcon,
 	AudioLinesIcon,
 	BlocksIcon,
+	BrushCleaningIcon,
+	ChartNoAxesCombinedIcon,
 	GlobeIcon,
 	ImageIcon,
+	LanguagesIcon,
+	LightbulbIcon,
 	ListChecksIcon,
+	ListCollapseIcon,
 	MessageCircleQuestionIcon,
+	MessageSquareIcon,
 	MusicIcon,
 	PaperclipIcon,
+	PenLineIcon,
 	SearchIcon,
 	SparklesIcon,
 	VideoIcon,
@@ -22,6 +25,7 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { type CachedListItem, getCachedList } from "@/lib/chat-cache";
 import { cn } from "@/lib/utils";
 
 type App = { slug: string; name: string; logo?: string; connected: boolean };
@@ -36,8 +40,6 @@ type Row = {
 	app?: App;
 };
 
-// Shown with no search, so the menu opens with no loading. Composio serves every
-// app's logo at logos.composio.dev/api/<slug>.
 const COMMON: App[] = [
 	["gmail", "Gmail"],
 	["googlecalendar", "Google Calendar"],
@@ -58,9 +60,6 @@ const COMMON: App[] = [
 
 type AppsQuery = { q?: string; cursor?: number; status?: "all" | "connected" };
 type AppsPage = { connected: App[]; apps: App[]; cursor: number | null };
-// Pages of GET /api/me/apps/all, kept for this page load: the @ menu and Settings
-// share them, so typing the same search again (or reopening) asks nothing.
-// clearApps() after a connect, disconnect or Refresh.
 const pages = new Map<string, Promise<AppsPage>>();
 export const clearApps = () => pages.clear();
 export function getApps(
@@ -89,28 +88,29 @@ export function getApps(
 				return (await r.json()) as AppsPage;
 			});
 		pages.set(key, page);
-		page.catch(() => pages.delete(key)); // failed: ask again next time
+		page.catch(() => pages.delete(key));
 	}
 	return page;
 }
 
-// The user's own skills (Settings > Skills), for the / menu. Loaded once per page
-// load; clearSkills() after an upload or delete.
 type Skill = { name: string; description: string };
 let skillList: Promise<Skill[]> | undefined;
 export const clearSkills = () => {
 	skillList = undefined;
 };
+const skillNames = new Set<string>();
 const getSkills = () => {
 	skillList ??= api.api.me.skills
 		.$get()
 		.then(async (r) => (r.ok ? (await r.json()).skills : []))
+		.then((list: Skill[]) => {
+			for (const k of list) skillNames.add(`/${k.name}`.toLowerCase());
+			return list;
+		})
 		.catch(() => []);
 	return skillList;
 };
 
-// The user's own MCP servers (Settings > Custom connectors, hosted by Composio), for the
-// @ menu. Once per page load; clearMcp() after an add or delete.
 export type McpServer = {
 	name: string;
 	host: string;
@@ -129,13 +129,11 @@ export const getMcp = () => {
 	return mcpList;
 };
 
-// The user's connected apps, for the @ menu.
 const loadConnected = () =>
 	getApps()
 		.then((p) => p.connected)
 		.catch(() => [] as App[]);
 
-// One page of apps matching `q`; the backend searches its cached list, 20 at a time.
 const searchApps = (q: string, cursor?: number) =>
 	getApps({ q, cursor }).then(({ apps, cursor: next }) => ({
 		apps,
@@ -150,7 +148,60 @@ const appIcon = (a: Pick<App, "logo">) =>
 		<BlocksIcon />
 	);
 
-/** The @word or /word being typed at the end of the draft. */
+type Command = {
+	name: string;
+	desc: string;
+	icon: React.ReactNode;
+	solo?: boolean;
+};
+const COMMANDS: Command[] = [
+	{ name: "/search", desc: "Search the web", icon: <SearchIcon /> },
+	{ name: "/image", desc: "Make an image", icon: <ImageIcon /> },
+	{ name: "/video", desc: "Make a short video (paid)", icon: <VideoIcon /> },
+	{ name: "/music", desc: "Make a song or clip", icon: <MusicIcon /> },
+	{
+		name: "/speech",
+		desc: "Read text aloud as audio",
+		icon: <AudioLinesIcon />,
+	},
+	{ name: "/translate", desc: "Translate text", icon: <LanguagesIcon /> },
+	{ name: "/explain", desc: "Explain simply", icon: <LightbulbIcon /> },
+	{
+		name: "/visual-replay",
+		desc: "Visual report of this chat, or an @chat",
+		icon: <ChartNoAxesCombinedIcon />,
+	},
+	{ name: "/rewrite", desc: "Rewrite or polish text", icon: <PenLineIcon /> },
+	{
+		name: "/summarize",
+		desc: "Summarize this chat, or what you add",
+		icon: <ListCollapseIcon />,
+		solo: true,
+	},
+	{
+		name: "/compact",
+		desc: "Shrink this chat's memory to free context",
+		icon: <ArchiveIcon />,
+		solo: true,
+	},
+	{
+		name: "/clear",
+		desc: "Delete this chat's history and start fresh",
+		icon: <BrushCleaningIcon />,
+		solo: true,
+	},
+];
+
+export const isCommand = (word: string) => {
+	const w = word.toLowerCase();
+	return COMMANDS.some((c) => c.name === w) || skillNames.has(w);
+};
+
+export const commandsIn = (text: string) =>
+	[...text.matchAll(/(?:^|\s)(\/[\w-]+)(?=\s|$)/g)]
+		.map((m) => COMMANDS.find((c) => c.name === m[1].toLowerCase()))
+		.filter((c): c is Command => !!c);
+
 function tokenOf(draft: string) {
 	const m = /(^|\s)([@/])([\w-]*)$/.exec(draft);
 	return m
@@ -172,14 +223,13 @@ export function usePromptMenu({
 	draft: string;
 	setDraft: (v: string) => void;
 	focus: () => void;
-	/** Opens the file picker; undefined while the chat can't take files yet. */
 	attach?: () => void;
 	setMode: (m: string) => void;
 }) {
 	const [plus, setPlus] = useState(false);
 	const [dismissed, setDismissed] = useState(false);
-	const [active, setActive] = useState(0);
-	const [search, setSearch] = useState(""); // the menu's own box, when opened with +
+	const nav = useRef<(e: React.KeyboardEvent) => boolean>(() => false);
+	const [search, setSearch] = useState("");
 	const [connected, setConnected] = useState<App[]>([]);
 	const [found, setFound] = useState<{
 		q: string;
@@ -190,6 +240,7 @@ export function usePromptMenu({
 	const [chips, setChips] = useState<Chip[]>([]);
 	const [skills, setSkills] = useState<Skill[]>([]);
 	const [servers, setServers] = useState<McpServer[]>([]);
+	const [chatList, setChatList] = useState<CachedListItem[]>([]);
 	const token = dismissed ? null : tokenOf(draft);
 	const kind = plus ? "at" : token?.kind;
 	const query = (plus ? search : (token?.query ?? "")).trim().toLowerCase();
@@ -198,13 +249,11 @@ export function usePromptMenu({
 		if (kind === "at") {
 			void loadConnected().then(setConnected);
 			void getMcp().then(setServers);
+			void getCachedList().then((l) => setChatList(l ?? []));
 		}
 		if (kind === "slash") void getSkills().then(setSkills);
 	}, [kind]);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: back to the first row when the list changes
-	useEffect(() => setActive(0), [kind, query]);
 
-	// Search after a short pause in typing; a newer search replaces an older one.
 	useEffect(() => {
 		if (kind !== "at" || !query) return;
 		setFound({ q: query, apps: [], cursor: null, loading: true });
@@ -219,7 +268,6 @@ export function usePromptMenu({
 		}, 200);
 		return () => clearTimeout(t);
 	}, [kind, query]);
-	// Scroll fires many times before state updates: one request per page, by ref.
 	const asked = useRef("");
 	const more = () => {
 		if (found.loading || found.cursor === null) return;
@@ -248,29 +296,16 @@ export function usePromptMenu({
 			.catch(() => setFound((f) => ({ ...f, loading: false })));
 	};
 
-	// Drop the typed token and close the menu.
 	const done = () => {
 		if (token) setDraft(draft.slice(0, token.start));
 		setPlus(false);
 		setSearch("");
 		focus();
 	};
-	// Apps add up; a command replaces the previous command.
-	const chip =
-		(c: Chip, command = false) =>
-		() => {
-			setChips((cs) => [
-				...cs.filter((x) => x.key !== c.key && !(command && x.key[0] === "/")),
-				c,
-			]);
-			done();
-		};
-	const command = (
-		key: string,
-		label: string,
-		icon: React.ReactNode,
-		text: string,
-	) => chip({ key, label, icon, text }, true);
+	const chip = (c: Chip) => () => {
+		setChips((cs) => [...cs.filter((x) => x.key !== c.key), c]);
+		done();
+	};
 	const mode = (m: string) => () => {
 		setMode(m);
 		done();
@@ -290,7 +325,6 @@ export function usePromptMenu({
 		}),
 	});
 
-	// Picked servers go with the message (pickedMcp); the agent gets their tools by name.
 	const mcpRow = (m: McpServer): Row => ({
 		key: `mcp:${m.name}`,
 		name: m.name,
@@ -305,13 +339,40 @@ export function usePromptMenu({
 		}),
 	});
 
-	// No search: connected apps, then the common ones. A search: the backend's pages.
+	const chatRow = (c: CachedListItem): Row => ({
+		key: `chat:${c.id}`,
+		name: c.title,
+		desc: "Ask this chat's agent",
+		icon: <MessageSquareIcon />,
+		section: "Chats",
+		run: chip({
+			key: `@chat:${c.id}`,
+			label: c.title,
+			icon: <MessageSquareIcon />,
+			text: `@${c.title} `,
+		}),
+	});
+	const chatRows = chatList
+		.filter(
+			(c) =>
+				!location.pathname.endsWith(c.id) &&
+				c.title.toLowerCase().includes(query),
+		)
+		.slice(0, 5)
+		.map(chatRow);
+
 	const on = new Set(connected.map((a) => a.slug));
 	const apps = query
 		? found.q === query
 			? found.apps
 			: []
 		: [...connected, ...COMMON.filter((a) => !on.has(a.slug))];
+	const write = (name: string) => {
+		setDraft(`${draft.slice(0, token?.start ?? draft.length)}${name} `);
+		setPlus(false);
+		setSearch("");
+		focus();
+	};
 	const tools: Row[] = [
 		{
 			key: "attach",
@@ -330,27 +391,16 @@ export function usePromptMenu({
 			desc: "Look things up on the web",
 			icon: <GlobeIcon />,
 			section: "Tools",
-			run: command(
-				"/search",
-				"Web search",
-				<GlobeIcon />,
-				"Search the web for ",
-			),
+			run: () => write("/search"),
 		},
 	];
-	// A skill stays in the text where it was typed ("… /blog-writer …"): the agent
-	// loads the skill it names (agent/instructions/skills.ts).
 	const skillRow = (k: Skill): Row => ({
 		key: `skill:${k.name}`,
 		name: `/${k.name}`,
 		desc: k.description,
 		icon: <SparklesIcon />,
 		section: "Skills",
-		run: () => {
-			setDraft(`${draft.slice(0, token?.start ?? draft.length)}/${k.name} `);
-			setPlus(false);
-			focus();
-		},
+		run: () => write(`/${k.name}`),
 	});
 	const slash = (
 		key: string,
@@ -359,14 +409,25 @@ export function usePromptMenu({
 		section: string,
 		run: () => void,
 	): Row => ({ key, name: key, desc, icon, section, run });
+	const used = commandsIn(draft.slice(0, token?.start ?? draft.length));
+	const solo = used.some((c) => c.solo);
+	const commandRow = (c: Command): Row => ({
+		key: c.name,
+		name: c.name,
+		desc: c.desc,
+		icon: c.icon,
+		section: c.solo ? "Actions" : "Commands",
+		run: () => write(c.name),
+	});
 	const rows: Row[] =
 		kind === "at"
 			? [
 					...tools.filter((r) => r.name.toLowerCase().includes(query)),
+					...chatRows,
 					...servers.filter((m) => m.name.includes(query)).map(mcpRow),
 					...apps.map(appRow),
 				]
-			: kind === "slash"
+			: kind === "slash" && !solo
 				? [
 						slash(
 							"/ask",
@@ -389,56 +450,7 @@ export function usePromptMenu({
 							"Modes",
 							mode("full"),
 						),
-						slash(
-							"/search",
-							"Search the web",
-							<SearchIcon />,
-							"Commands",
-							command(
-								"/search",
-								"Web search",
-								<GlobeIcon />,
-								"Search the web for ",
-							),
-						),
-						slash(
-							"/image",
-							"Make an image",
-							<ImageIcon />,
-							"Commands",
-							command("/image", "Image", <ImageIcon />, "Make an image of "),
-						),
-						slash(
-							"/video",
-							"Make a short video (paid)",
-							<VideoIcon />,
-							"Commands",
-							command(
-								"/video",
-								"Video",
-								<VideoIcon />,
-								"Make a short video of ",
-							),
-						),
-						slash(
-							"/music",
-							"Make a song or clip",
-							<MusicIcon />,
-							"Commands",
-							command("/music", "Music", <MusicIcon />, "Make music: "),
-						),
-						slash(
-							"/speech",
-							"Read text aloud as audio",
-							<AudioLinesIcon />,
-							"Commands",
-							command(
-								"/speech",
-								"Speech",
-								<AudioLinesIcon />,
-								"Read this aloud: ",
-							),
-						),
+						...COMMANDS.filter((c) => !c.solo || !used.length).map(commandRow),
 						...skills.map(skillRow),
 					].filter((r) => r.name.slice(1).toLowerCase().startsWith(query))
 				: [];
@@ -453,9 +465,7 @@ export function usePromptMenu({
 		focus();
 	};
 
-	/** Call first in the textarea's onKeyDown; true when the menu used the key. */
 	function onKeyDown(e: React.KeyboardEvent) {
-		// Backspace in an empty bar takes the last chip off.
 		if (
 			e.key === "Backspace" &&
 			!draft &&
@@ -471,22 +481,9 @@ export function usePromptMenu({
 			close();
 			return true;
 		}
-		if (!rows.length) return false;
-		if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-			setActive(
-				(i) =>
-					(i + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length,
-			);
-			return true;
-		}
-		if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
-			rows[active]?.run();
-			return true;
-		}
-		return false;
+		return rows.length > 0 && nav.current(e);
 	}
 
-	// The Apps search box: in @ mode it edits the @word in the bar, after + its own text.
 	const onSearch = (v: string) => {
 		if (plus || !token) setSearch(v);
 		else setDraft(`${draft.slice(0, token.start)}@${v.replace(/\s+/g, "-")}`);
@@ -500,29 +497,24 @@ export function usePromptMenu({
 			setDismissed(false);
 			setSearch("");
 			setPlus((p) => {
-				if (p) focus(); // closing: back to the bar
+				if (p) focus();
 				return !p;
 			});
 		},
-		/** Typing re-opens a menu Esc closed. */
 		onType: () => {
 			setDismissed(false);
 			setPlus(false);
 		},
 		onKeyDown,
-		/** The message text: app mentions, then the command, then what was typed. */
-		compose: (text: string) =>
-			[
-				...chips.filter((c) => c.key[0] === "@"),
-				...chips.filter((c) => c.key[0] === "/"),
-			]
-				.map((c) => c.text)
-				.join("") + text,
-		/** The user's MCP servers picked with @, sent with the message so the agent uses them. */
+		compose: (text: string) => chips.map((c) => c.text).join("") + text,
 		pickedMcp: () =>
 			chips
 				.filter((c) => c.key.startsWith("@mcp:"))
 				.map((c) => c.key.slice("@mcp:".length)),
+		pickedChats: () =>
+			chips
+				.filter((c) => c.key.startsWith("@chat:"))
+				.map((c) => c.key.slice("@chat:".length)),
 		clearChips: () => setChips([]),
 		chipList: chips.length ? (
 			<ul aria-label="Added to this message" className="flex flex-wrap gap-1.5">
@@ -549,8 +541,8 @@ export function usePromptMenu({
 		menu: kind ? (
 			<MenuList
 				rows={rows}
-				active={active}
-				setActive={setActive}
+				nav={nav}
+				reset={`${kind}:${query}`}
 				search={
 					kind === "at" ? (
 						<label className="relative mx-1 mb-1 flex items-center">
@@ -562,7 +554,6 @@ export function usePromptMenu({
 									if (onKeyDown(e)) e.preventDefault();
 								}}
 								onMouseDown={(e) => e.stopPropagation()}
-								// Opened with +: type straight into the search.
 								// biome-ignore lint/a11y/noAutofocus: the menu was just opened for this
 								autoFocus={plus}
 								placeholder="Search 1,800+ apps"
@@ -595,8 +586,8 @@ export function usePromptMenu({
 
 function MenuList({
 	rows,
-	active,
-	setActive,
+	nav,
+	reset,
 	search,
 	status,
 	onEnd,
@@ -604,8 +595,8 @@ function MenuList({
 	query,
 }: {
 	rows: Row[];
-	active: number;
-	setActive: (i: number) => void;
+	nav: React.RefObject<(e: React.KeyboardEvent) => boolean>;
+	reset: string;
 	search: React.ReactNode;
 	status?: string;
 	onEnd: () => void;
@@ -613,17 +604,49 @@ function MenuList({
 	query: string;
 }) {
 	const refs = useRef<(HTMLButtonElement | null)[]>([]);
-	const [box, setBox] = useState<{ top: number; height: number }>();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: re-measure when the rows change (apps load in)
+	const list = useRef<HTMLDivElement>(null);
+	const glide = useRef<HTMLSpanElement>(null);
+	const [active, setActive] = useState(0);
+	const hovered = useRef<number>(undefined);
+	const glideTo = (el?: HTMLElement | null) => {
+		const g = glide.current;
+		if (!g) return;
+		g.style.opacity = el ? "1" : "0";
+		if (el) {
+			g.style.height = `${el.offsetHeight}px`;
+			g.style.transform = `translateY(${el.offsetTop}px)`;
+		}
+	};
+	// biome-ignore lint/correctness/useExhaustiveDependencies: back to the first row when the list changes
+	useEffect(() => setActive(0), [reset]);
+	useLayoutEffect(() => {
+		nav.current = (e) => {
+			const mouse = list.current?.dataset.input === "mouse";
+			const at = mouse ? (hovered.current ?? active) : active;
+			if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+				delete list.current?.dataset.input;
+				hovered.current = undefined;
+				setActive(
+					(at + (e.key === "ArrowDown" ? 1 : rows.length - 1)) % rows.length,
+				);
+				return true;
+			}
+			if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") {
+				rows[at]?.run();
+				return true;
+			}
+			return false;
+		};
+	});
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-place when the rows change (apps load in)
 	useLayoutEffect(() => {
 		const el = refs.current[active];
-		// The first row: show its section heading too (scrolling to the row hid it).
 		(active === 0 ? el?.parentElement : el)?.scrollIntoView({
 			block: "nearest",
 		});
-		setBox(el ? { top: el.offsetTop, height: el.offsetHeight } : undefined);
+		if (list.current?.dataset.input !== "mouse") glideTo(el);
 	}, [active, rows.length]);
-	// The last rows in view load the next page.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: onEnd is new each render
 	useEffect(() => {
 		if (active >= rows.length - 3 && rows.length > 0) onEnd();
@@ -642,23 +665,21 @@ function MenuList({
 
 	return (
 		<div
+			ref={list}
 			role="listbox"
 			aria-label="Suggestions"
+			data-slot="prompt-menu"
+			onPointerLeave={() => {
+				delete list.current?.dataset.input;
+				hovered.current = undefined;
+				glideTo(refs.current[active]);
+			}}
 			onScroll={(e) => {
 				const el = e.currentTarget;
 				if (el.scrollHeight - el.scrollTop - el.clientHeight < 80) onEnd();
 			}}
 			className="absolute inset-x-0 bottom-full z-20 mb-2 max-h-96 animate-[pop-in_180ms_cubic-bezier(0.23,1,0.32,1)_both] origin-bottom overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg"
 		>
-			<span
-				aria-hidden
-				className="pointer-events-none absolute inset-x-1 rounded-md bg-accent transition-[top,height,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
-				style={{
-					top: box?.top ?? 0,
-					height: box?.height ?? 0,
-					opacity: box ? 1 : 0,
-				}}
-			/>
 			{rows.map((r, i) => {
 				const heading = r.section !== rows[i - 1]?.section;
 				return (
@@ -674,14 +695,19 @@ function MenuList({
 						<button
 							type="button"
 							role="option"
-							// Not a bare <button>: globals.css dims those on hover.
 							data-slot="prompt-menu-item"
 							aria-selected={i === active}
 							ref={(el) => {
 								refs.current[i] = el;
 							}}
-							onMouseDown={(e) => e.preventDefault()} // keep the textarea focused
-							onMouseEnter={() => setActive(i)}
+							// Keep the textarea focused.
+							onMouseDown={(e) => e.preventDefault()}
+							onPointerMove={(e) => {
+								if (hovered.current === i) return;
+								hovered.current = i;
+								if (list.current) list.current.dataset.input = "mouse";
+								glideTo(e.currentTarget);
+							}}
 							onClick={r.run}
 							className="relative z-10 flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left [&_svg]:size-4"
 						>
@@ -720,7 +746,11 @@ function MenuList({
 					</div>
 				);
 			})}
-			{/* Searching with no app rows yet: the Apps heading and box still show. */}
+			<span
+				ref={glide}
+				aria-hidden
+				className="pointer-events-none absolute inset-x-1 top-0 rounded-md bg-accent opacity-0 transition-[transform,height,opacity] duration-[220ms,220ms,150ms] ease-[cubic-bezier(0.23,1,0.32,1)] will-change-transform"
+			/>
 			{search && !rows.some((r) => r.section === "Apps") && (
 				<div className={cn(rows.length > 0 && "mt-1 border-t pt-1")}>
 					<p className="px-2 pt-1 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">

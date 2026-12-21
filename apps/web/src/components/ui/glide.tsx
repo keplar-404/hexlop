@@ -7,6 +7,10 @@ import { cn } from "@/lib/utils";
 // like the prompt bar's @ menu. Drop it in as a child of any list: it marks the parent
 // `data-glide`, and globals.css turns the items' own hover background off there.
 // The parent gets `isolation: isolate`, so the highlight (z -1) sits under the items.
+// For items with their own background: paints it under the highlight (z -20 < -10), so the glide shows.
+export const glideSurface =
+	"relative before:absolute before:inset-0 before:-z-20 before:rounded-[inherit] before:bg-card";
+
 export function Glide({
 	items,
 	className,
@@ -29,9 +33,12 @@ export function Glide({
 		host.style.isolation = "isolate";
 		if (getComputedStyle(host).position === "static")
 			host.style.position = "relative";
+		// The item under the highlight, so it can follow it when the list changes.
+		let current: Element | null = null;
 		const to = (target: EventTarget | null) => {
 			const el = (target as Element | null)?.closest?.(items);
 			if (!el || !host.contains(el)) return;
+			current = el;
 			const h = host.getBoundingClientRect();
 			const r = el.getBoundingClientRect();
 			const box = {
@@ -54,11 +61,22 @@ export function Glide({
 		const blur = () => {
 			if (!host.matches(":hover")) leave();
 		};
+		// A filter or a removal can take the item away or move it: hide, or move with it.
+		const watch = new MutationObserver(() => {
+			if (!current) return;
+			if (current.isConnected && host.contains(current)) to(current);
+			else {
+				current = null;
+				setG((p) => ({ ...p, shown: false }));
+			}
+		});
+		watch.observe(host, { childList: true, subtree: true });
 		host.addEventListener("pointerover", over);
 		host.addEventListener("focusin", focus);
 		host.addEventListener("pointerleave", leave);
 		host.addEventListener("focusout", blur);
 		return () => {
+			watch.disconnect();
 			host.removeEventListener("pointerover", over);
 			host.removeEventListener("focusin", focus);
 			host.removeEventListener("pointerleave", leave);

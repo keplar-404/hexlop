@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { EveMessagePart } from "eve/react";
-import { splitTurn } from "./split-turn";
+import { memberReplies, splitTurn } from "./split-turn";
 
 const tool = (callId: string, stepIndex: number) =>
 	({
@@ -21,7 +21,6 @@ const ids = (s: ReturnType<typeof splitTurn>["steps"]) =>
 	s.map((p) => (p.type === "tool" ? p.callId : "id" in p ? p.id : p.type));
 
 test("thinking moves above its step's parallel calls", () => {
-	// eve's order from the bug: three calls, then step 0's thought, then later thoughts.
 	const { steps, reply } = splitTurn([
 		tool("a", 0),
 		tool("b", 0),
@@ -37,14 +36,12 @@ test("thinking moves above its step's parallel calls", () => {
 
 test("think -> tool -> think in one step keeps the real order from the stream", () => {
 	const parts = [tool("a", 0), think("t1", 0), think("t2", 0)];
-	// Stream order: t1 started, then call a, then t2.
 	const order = new Map([
 		["t1", 0],
 		["a", 1],
 		["t2", 2],
 	]);
 	expect(ids(splitTurn(parts, order).steps)).toEqual(["t1", "a", "t2"]);
-	// Without stream info it falls back to the rule.
 	expect(ids(splitTurn(parts).steps)).toEqual(["t1", "t2", "a"]);
 });
 
@@ -56,4 +53,31 @@ test("narration stays between thinking and calls; empty thinking is dropped", ()
 		think("t", 0),
 	]);
 	expect(ids(steps)).toEqual(["t", "n", "a"]);
+});
+
+test("member replies: finished group hand-offs only, in order", () => {
+	const agent = (callId: string, message: string, output?: unknown) =>
+		({
+			type: "tool",
+			callId,
+			stepIndex: 0,
+			kind: "agent",
+			name: "agent",
+			label: callId,
+			state: output === undefined ? "running" : "completed",
+			input: { message },
+			output,
+		}) as unknown as EveMessagePart;
+	const { steps } = splitTurn([
+		agent("a", 'You are the chat agent "Writer". Write it.', "Hello."),
+		agent("b", "Research this.", "plain helper"),
+		agent("c", 'You are the chat agent "Researcher". Go.'),
+		agent("d", 'You are the chat agent "Researcher". Go.', { code: "DENIED" }),
+		agent("e", 'You are the chat agent "Researcher". Again.', "Fact."),
+		say("done", 1),
+	]);
+	expect(memberReplies(steps)).toEqual([
+		{ id: "a", name: "Writer", text: "Hello." },
+		{ id: "e", name: "Researcher", text: "Fact." },
+	]);
 });

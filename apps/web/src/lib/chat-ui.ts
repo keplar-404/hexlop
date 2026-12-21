@@ -1,9 +1,6 @@
 import type { EveToolPart } from "eve/react";
 import { create } from "zustand";
 
-// Open/closed choices the person made on Steps blocks and rows, by id. Kept
-// outside the components so they survive a remount (placeholder -> real message,
-// reopening a chat). The conversation itself stays in eve's useEveAgent store.
 const useStore = create<{
 	open: Record<string, boolean>;
 	memoryBusy: boolean;
@@ -15,6 +12,9 @@ const useStore = create<{
 	panelTabs: string[];
 	viewFile: ViewFile | undefined;
 	openFiles: Record<string, ViewFile>;
+	runChat: string | undefined;
+	routine: string | undefined;
+	search: string;
 }>(() => ({
 	open: {},
 	memoryBusy: false,
@@ -22,11 +22,40 @@ const useStore = create<{
 	computerSession: undefined,
 	chatId: undefined,
 	computerSteps: [],
-	panelTab: "start",
-	panelTabs: ["start"],
+	panelTab: "computer",
+	panelTabs: ["start", "computer"],
 	viewFile: undefined,
 	openFiles: {},
+	runChat: undefined,
+	routine: undefined,
+	search: "",
 }));
+
+// The sidebar's search box: filters the loaded agents and groups in place (no request).
+export const useSidebarSearch = () => useStore((s) => s.search);
+export const setSidebarSearch = (search: string) =>
+	useStore.setState({ search });
+export const matchesSearch = (
+	q: string,
+	...texts: (string | null | undefined)[]
+) => {
+	const t = q.trim().toLowerCase();
+	return !t || texts.some((x) => x?.toLowerCase().includes(t));
+};
+
+// A routine opened in the right panel's Routines tab (undefined: the agent's list).
+export const usePickedRoutine = () => useStore((s) => s.routine);
+export const pickRoutine = (routine: string | undefined) => {
+	useStore.setState({ routine });
+	if (routine) openPanelTab("routines");
+};
+
+// A routine run opened in the right panel's Run tab.
+export const useRunChat = () => useStore((s) => s.runChat);
+export const openRun = (runChat: string) => {
+	useStore.setState({ runChat });
+	openPanelTab("run");
+};
 
 export function useManualOpen(key: string) {
 	const value = useStore((s) => s.open[key]);
@@ -35,20 +64,16 @@ export function useManualOpen(key: string) {
 	return [value, set] as const;
 }
 
-// True while the agent's memory tools (profile__update) run in this
-// tab's chat. Settings > Memory locks editing meanwhile, so a save can't overwrite them.
+// Settings > Memory locks editing while memory tools run.
 // shortcut: only sees this tab's chat; check on the server if users edit from many tabs.
 export const useMemoryBusy = () => useStore((s) => s.memoryBusy);
 export const setMemoryBusy = (memoryBusy: boolean) =>
 	useStore.setState({ memoryBusy });
 
-// True while this tab's chat runs a computer_* tool: the dashboard opens the
-// Computer panel so the user sees the agent work.
 export const useComputerBusy = () => useStore((s) => s.computerBusy);
 export const setComputerBusy = (computerBusy: boolean) =>
 	useStore.setState({ computerBusy });
 
-// The open chat's eve session: the Computer panel shows that chat's agent desktop.
 export const useComputerSession = () => useStore((s) => s.computerSession);
 export const setComputerSession = (
 	computerSession: string | undefined,
@@ -56,13 +81,10 @@ export const setComputerSession = (
 ) => useStore.setState({ computerSession, chatId });
 export const useChatId = () => useStore((s) => s.chatId);
 
-// The open chat's computer steps (Cua, Browser Use, shell), for the panel's Activity.
 export const useComputerSteps = () => useStore((s) => s.computerSteps);
 export const setComputerSteps = (computerSteps: EveToolPart[]) =>
 	useStore.setState({ computerSteps });
 
-// The right panel's open tabs (start, computer, files, terminal) and the shown one.
-// Tabs open on demand and close with ×; closing the last one leaves Start.
 export const usePanelTab = () => useStore((s) => s.panelTab);
 export const usePanelTabs = () => useStore((s) => s.panelTabs);
 export const setPanelTab = (panelTab: string) =>
@@ -76,14 +98,27 @@ export const closePanelTab = (id: string) =>
 	useStore.setState((s) => {
 		const left = s.panelTabs.filter((t) => t !== id);
 		const panelTabs = left.length ? left : ["start"];
+		// Like a browser: closing the active tab shows its right neighbour, else its left one.
+		const at = s.panelTabs.indexOf(id);
 		const panelTab =
-			s.panelTab === id ? panelTabs[panelTabs.length - 1] : s.panelTab;
+			s.panelTab === id
+				? panelTabs[Math.min(at, panelTabs.length - 1)]
+				: s.panelTab;
 		const { [id]: _closed, ...openFiles } = s.openFiles;
 		return { panelTabs, panelTab, openFiles };
 	});
 
-// Files open in the right panel, one tab each, named after the file (a file card's
-// Open, the Files tab's eye). viewFile is the last one opened: the dashboard shows the panel.
+// Drag to reorder: moves `id` to where `to` is.
+export const movePanelTab = (id: string, to: string) =>
+	useStore.setState((s) => {
+		const tabs = s.panelTabs.filter((t) => t !== id);
+		const i = tabs.indexOf(to);
+		if (i < 0 || !s.panelTabs.includes(id)) return s;
+		const from = s.panelTabs.indexOf(id);
+		tabs.splice(from <= s.panelTabs.indexOf(to) ? i + 1 : i, 0, id);
+		return { panelTabs: tabs };
+	});
+
 export type ViewFile = { key: string; name: string; type?: string };
 export const useViewFile = () => useStore((s) => s.viewFile);
 export const useOpenFiles = () => useStore((s) => s.openFiles);

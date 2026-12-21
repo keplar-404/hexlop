@@ -2,8 +2,12 @@
 
 import { cn } from "cn";
 import {
+	ArrowLeftIcon,
 	BlocksIcon,
 	BrainIcon,
+	CpuIcon,
+	CreditCardIcon,
+	ExternalLinkIcon,
 	LayoutGridIcon,
 	LogOutIcon,
 	MonitorIcon,
@@ -30,6 +34,13 @@ import {
 	getMcp,
 	type McpServer,
 } from "@/components/chat/prompt-menu";
+import {
+	Form,
+	FormInput,
+	type FormValues,
+	SubmitButton,
+	useFormValues,
+} from "@/components/form";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,22 +52,30 @@ import {
 } from "@/components/ui/dialog";
 import { Glide } from "@/components/ui/glide";
 import { Input } from "@/components/ui/input";
+import {
+	Item,
+	ItemContent,
+	ItemDescription,
+	ItemTitle,
+} from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { PlanSettings } from "@/features/credits/plan";
 import { API_URL, api } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 import { useMemoryBusy } from "@/lib/chat-ui";
+import { changeProviders, getProviders, type Provider } from "@/lib/providers";
 
 type User = { name: string; email: string; image?: string | null };
 
-// Left: grouped sections and a filter. Right: the open section, as rows of label and
-// control. Add a section to GROUPS and a case below.
+// Add a section to GROUPS and a case below.
 const GROUPS = [
 	{
 		label: "You",
 		items: [
 			{ id: "account", label: "Account", icon: UserIcon },
 			{ id: "appearance", label: "Appearance", icon: PaletteIcon },
+			{ id: "plan", label: "Plan & usage", icon: CreditCardIcon },
 		],
 	},
 	{
@@ -66,6 +85,7 @@ const GROUPS = [
 			{ id: "apps", label: "Connected apps", icon: LayoutGridIcon },
 			{ id: "skills", label: "Skills", icon: SparklesIcon },
 			{ id: "mcp", label: "Custom connectors", icon: PlugIcon },
+			{ id: "providers", label: "Model providers", icon: CpuIcon },
 		],
 	},
 ] as const;
@@ -78,7 +98,6 @@ export function SettingsDialog({
 	onLogOut,
 	start = "account",
 }: {
-	/** The section shown when it opens. */
 	start?: Section;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -86,7 +105,6 @@ export function SettingsDialog({
 	onLogOut: () => void;
 }) {
 	const [section, setSection] = useState<Section>(start);
-	// Each opening starts on the section it was opened for.
 	useEffect(() => {
 		if (open) setSection(start);
 	}, [open, start]);
@@ -121,9 +139,9 @@ export function SettingsDialog({
 											aria-current={section === s.id ? "page" : undefined}
 											onClick={() => setSection(s.id)}
 											className={cn(
-												"flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors hover:text-foreground [&_svg]:size-4",
+												"flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 text-sm text-muted-foreground transition-colors [&_svg]:size-4",
 												section === s.id &&
-													"bg-background font-medium text-foreground shadow-xs ring-1 ring-border",
+													"bg-neutral-900 font-medium text-white shadow-xs ring-1 ring-border dark:bg-background dark:text-foreground",
 											)}
 										>
 											<s.icon />
@@ -139,10 +157,12 @@ export function SettingsDialog({
 							<AccountSettings user={user} onLogOut={onLogOut} />
 						)}
 						{open && section === "appearance" && <AppearanceSettings />}
+						{open && section === "plan" && <PlanSettings Head={SectionHead} />}
 						{open && section === "memory" && <MemorySettings />}
 						{open && section === "apps" && <AppsSettings />}
 						{open && section === "skills" && <SkillsSettings />}
 						{open && section === "mcp" && <McpSettings />}
+						{open && section === "providers" && <ProvidersSettings />}
 					</div>
 				</div>
 			</DialogContent>
@@ -150,7 +170,6 @@ export function SettingsDialog({
 	);
 }
 
-// A section's title, its description and (right) its main action.
 function SectionHead({
 	title,
 	children,
@@ -173,7 +192,6 @@ function SectionHead({
 	);
 }
 
-// Rows of label (left) and value or control (right), in one bordered card.
 function Rows({ children }: { children: React.ReactNode }) {
 	return (
 		<div className="divide-y rounded-xl border bg-card text-card-foreground">
@@ -259,7 +277,6 @@ const THEMES = [
 	{ id: "system", label: "System", icon: MonitorIcon },
 ] as const;
 
-// Each choice shows a small picture of the app in that theme.
 function AppearanceSettings() {
 	const { theme = "system", setTheme } = useTheme();
 	return (
@@ -329,18 +346,15 @@ function AppearanceSettings() {
 	);
 }
 
-// What the agent remembers about the user (agent_memory in Neon). Read-only
-// until Edit; Save replaces it, and the agent uses the new text from its next turn.
 function MemorySettings() {
 	const [saved, setSaved] = useState<string>();
 	const [draft, setDraft] = useState("");
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
-	// The limit comes from the backend, the one place it is defined.
 	const [max, setMax] = useState<number>();
 	const agentBusy = useMemoryBusy();
 
-	// Loads again when the agent finishes a memory change, so Save starts from its result.
+	// Reload after the agent changes memory, so Save starts from it.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reload only when the agent finishes, not on every edit toggle
 	useEffect(() => {
 		if (agentBusy) return;
@@ -447,9 +461,148 @@ const STATUSES: { id: Status; label: string }[] = [
 	{ id: "connected", label: "Connected" },
 ];
 
-// The user's apps, the same ones the assistant uses in chat. Search and filter run
-// on the backend's cached list (GET /api/me/apps/all), 20 at a time, never on Composio.
-// Connecting goes to Composio's page and back here; Refresh re-reads connections.
+type AppDetails = {
+	slug: string;
+	name: string;
+	logo: string | null;
+	description: string;
+	connected: boolean;
+	tools: { slug: string; name: string; description: string }[];
+};
+// Per page load; the backend caches the same data a day for everyone.
+const details = new Map<string, Promise<AppDetails>>();
+function getDetails(slug: string) {
+	let p = details.get(slug);
+	if (!p) {
+		p = api.api.me.apps[":slug"].details
+			.$get({ param: { slug } })
+			.then(async (r) => {
+				if (!r.ok) throw new Error(String(r.status));
+				return (await r.json()) as AppDetails;
+			});
+		details.set(slug, p);
+		p.catch(() => details.delete(slug));
+	}
+	return p;
+}
+
+function AppView({
+	slug,
+	connected,
+	busy,
+	onBack,
+	onConnect,
+	onDisconnect,
+}: {
+	slug: string;
+	connected?: boolean;
+	busy: boolean;
+	onBack: () => void;
+	onConnect: () => void;
+	onDisconnect: () => void;
+}) {
+	const [app, setApp] = useState<AppDetails | null>();
+	const [q, setQ] = useState("");
+	useEffect(() => {
+		void getDetails(slug).then(setApp, () => setApp(null));
+	}, [slug]);
+	const on = connected ?? app?.connected;
+	const needle = q.trim().toLowerCase();
+	const tools = app?.tools.filter(
+		(t) =>
+			!needle ||
+			t.name.toLowerCase().includes(needle) ||
+			t.slug.toLowerCase().includes(needle) ||
+			t.description.toLowerCase().includes(needle),
+	);
+	return (
+		<>
+			<Button
+				variant="ghost"
+				size="sm"
+				className="mb-3 self-start"
+				onClick={onBack}
+			>
+				<ArrowLeftIcon />
+				All apps
+			</Button>
+			{app === undefined && (
+				<p className="text-sm text-muted-foreground shimmer">Loading app…</p>
+			)}
+			{app === null && (
+				<p className="text-sm text-muted-foreground">
+					Could not load this app.
+				</p>
+			)}
+			{app && (
+				<>
+					<div className="mb-5 flex items-start gap-3 pr-6">
+						<span className="flex size-12 shrink-0 items-center justify-center rounded-xl border bg-background">
+							{app.logo && (
+								// biome-ignore lint/performance/noImgElement: tiny remote logo
+								<img src={app.logo} alt="" className="size-7" />
+							)}
+						</span>
+						<div className="flex min-w-0 flex-1 flex-col gap-1">
+							<h3 className="font-heading text-lg font-semibold">{app.name}</h3>
+							<DialogDescription className="line-clamp-3">
+								{app.description || "No description."}
+							</DialogDescription>
+						</div>
+						{on ? (
+							<Button
+								variant="destructive"
+								size="sm"
+								disabled={busy}
+								onClick={onDisconnect}
+							>
+								Disconnect
+							</Button>
+						) : (
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={busy}
+								onClick={onConnect}
+							>
+								Connect
+							</Button>
+						)}
+					</div>
+					<p className="mb-2 flex items-center gap-2 text-sm font-medium">
+						Tools <Badge variant="secondary">{app.tools.length}</Badge>
+					</p>
+					<div className="relative mb-3">
+						<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+						<Input
+							value={q}
+							onChange={(e) => setQ(e.target.value)}
+							placeholder={`Search ${app.tools.length} tools`}
+							aria-label="Search tools"
+							className="h-9 pl-8"
+						/>
+					</div>
+					<Rows>
+						{tools?.length === 0 && (
+							<p className="px-4 py-6 text-center text-sm text-muted-foreground">
+								{q ? `No tools match “${q}”.` : "No tools listed for this app."}
+							</p>
+						)}
+						{tools?.map((t) => (
+							<Item key={t.slug} size="sm" className="rounded-none border-0">
+								<ItemContent>
+									<ItemTitle>{t.name}</ItemTitle>
+									<ItemDescription>{t.description}</ItemDescription>
+								</ItemContent>
+							</Item>
+						))}
+					</Rows>
+				</>
+			)}
+		</>
+	);
+}
+
 function AppsSettings() {
 	const [q, setQ] = useState("");
 	const [status, setStatus] = useState<Status>("all");
@@ -457,7 +610,7 @@ function AppsSettings() {
 	const [connected, setConnected] = useState<number>();
 	const [cursor, setCursor] = useState<number | null>(null);
 	const [busy, setBusy] = useState<string>();
-	// A newer list replaces an older one still loading.
+	const [open, setOpen] = useState<string>();
 	const latest = useRef(0);
 
 	async function load(next?: number, refresh = false) {
@@ -490,7 +643,6 @@ function AppsSettings() {
 		setBusy(undefined);
 		const url = res?.ok ? (await res.json()).url : null;
 		if (!url) return toast.error("Could not start connecting.");
-		// Same tab: Composio sends the user back to this page when done.
 		window.location.href = url;
 	}
 
@@ -506,7 +658,8 @@ function AppsSettings() {
 					? "Too many changes. Try again in a minute."
 					: "Could not disconnect.",
 			);
-		clearApps(); // the cached pages still show it connected
+		clearApps();
+		details.delete(slug);
 		setConnected((n) => (n ? n - 1 : n));
 		setApps((a) =>
 			status === "connected"
@@ -521,6 +674,17 @@ function AppsSettings() {
 			: q
 				? `No apps match “${q}”.`
 				: "No apps here.";
+	if (open)
+		return (
+			<AppView
+				slug={open}
+				connected={apps?.find((a) => a.slug === open)?.connected}
+				busy={busy === open}
+				onBack={() => setOpen(undefined)}
+				onConnect={() => void connect(open)}
+				onDisconnect={() => void disconnect(open)}
+			/>
+		);
 	return (
 		<>
 			<SectionHead
@@ -592,26 +756,33 @@ function AppsSettings() {
 				)}
 				{apps?.map((app) => (
 					<div key={app.slug} className="flex items-center gap-3 px-4 py-2.5">
-						<span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
-							{/* biome-ignore lint/performance/noImgElement: tiny remote logo */}
-							<img src={app.logo} alt="" loading="lazy" className="size-5" />
-						</span>
-						<div className="flex min-w-0 flex-1 flex-col">
-							<span className="truncate text-sm font-medium">{app.name}</span>
-							<span
-								className={cn(
-									"flex items-center gap-1.5 text-xs",
-									app.connected
-										? "text-emerald-600 dark:text-emerald-400"
-										: "text-muted-foreground",
-								)}
-							>
-								{app.connected && (
-									<span className="size-1.5 rounded-full bg-current" />
-								)}
-								{app.connected ? "Connected" : "Not connected"}
+						<button
+							type="button"
+							onClick={() => setOpen(app.slug)}
+							aria-label={`${app.name} details`}
+							className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							<span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
+								{/* biome-ignore lint/performance/noImgElement: tiny remote logo */}
+								<img src={app.logo} alt="" loading="lazy" className="size-5" />
 							</span>
-						</div>
+							<div className="flex min-w-0 flex-1 flex-col">
+								<span className="truncate text-sm font-medium">{app.name}</span>
+								<span
+									className={cn(
+										"flex items-center gap-1.5 text-xs",
+										app.connected
+											? "text-emerald-600 dark:text-emerald-400"
+											: "text-muted-foreground",
+									)}
+								>
+									{app.connected && (
+										<span className="size-1.5 rounded-full bg-current" />
+									)}
+									{app.connected ? "Connected" : "Not connected"}
+								</span>
+							</div>
+						</button>
 						{app.connected ? (
 							<Button
 								variant="ghost"
@@ -651,9 +822,6 @@ function AppsSettings() {
 type Skill = { name: string; description: string };
 type Problem = { file: string; issue: string };
 
-// The user's own skills (backend /api/me/skills): each one's name and a trimmed
-// description. The assistant loads a skill when a task needs it. An upload is one
-// .zip or a skill's files, with a SKILL.md; the backend checks every file and saves nothing if one fails.
 function SkillsSettings() {
 	const [skills, setSkills] = useState<Skill[]>();
 	const [problems, setProblems] = useState<Problem[]>([]);
@@ -676,7 +844,7 @@ function SkillsSettings() {
 		}
 		setBusy("upload");
 		setProblems([]);
-		// FormData, so plain fetch: the typed client sends JSON bodies.
+		// FormData: the typed client only sends JSON.
 		const res = await fetch(`${API_URL}/api/me/skills`, {
 			method: "POST",
 			headers: { authorization: `Bearer ${(await getToken()) ?? ""}` },
@@ -694,7 +862,7 @@ function SkillsSettings() {
 					? "The skill is over 10 MB."
 					: (body?.error ?? "Upload failed."),
 			);
-		clearSkills(); // the / menu lists it from the next message
+		clearSkills();
 		setSkills((s) => [
 			body as Skill,
 			...(s ?? []).filter((x) => x.name !== body.name),
@@ -717,7 +885,7 @@ function SkillsSettings() {
 
 	const reset = (e: React.ChangeEvent<HTMLInputElement>) => {
 		void upload(e.target.files);
-		e.target.value = ""; // the same folder can be picked again
+		e.target.value = "";
 	};
 	return (
 		<>
@@ -803,9 +971,6 @@ function SkillsSettings() {
 	);
 }
 
-// MCP servers Composio's catalog doesn't have, hosted by Composio (Custom MCP). Keys and
-// sign-ins happen on Composio's connect page, never in K4: like Connected apps, the
-// page leaves for Composio and comes back here.
 const AUTHS = [
 	{ id: "none", label: "No sign-in" },
 	{ id: "key", label: "API key" },
@@ -814,62 +979,48 @@ const AUTHS = [
 
 function McpSettings() {
 	const [servers, setServers] = useState<McpServer[]>();
-	const [form, setForm] = useState<{
-		name: string;
-		url: string;
-		auth: McpServer["auth"];
-		header: string;
-	}>({ name: "", url: "", auth: "none", header: "Authorization" });
+	const [auth, setAuth] = useState<McpServer["auth"]>("none");
 	const [busy, setBusy] = useState<string>();
 	useEffect(() => {
-		clearMcp(); // back from Composio's page: read connections again
+		clearMcp();
 		void getMcp().then(setServers);
 	}, []);
-	const set =
-		(k: "name" | "url" | "header") =>
-		(e: React.ChangeEvent<HTMLInputElement>) =>
-			setForm((f) => ({ ...f, [k]: e.target.value }));
 	const returnTo = () => window.location.pathname;
 
-	async function add(e: React.FormEvent) {
-		e.preventDefault();
-		setBusy("add");
+	async function add(form: FormValues) {
 		const res = await api.api.me.mcp
 			.$post({
 				json: {
 					name: form.name.trim(),
 					url: form.url.trim(),
-					auth: form.auth,
-					...(form.auth === "key"
-						? { header: form.header.trim() || "Authorization" }
+					auth,
+					...(auth === "key"
+						? { header: form.header?.trim() || "Authorization" }
 						: {}),
 					returnTo: returnTo(),
 				},
 			})
 			.catch(() => undefined);
-		setBusy(undefined);
 		const body = (await res?.json().catch(() => ({}))) as
 			| { server: McpServer; connectUrl: string | null; reused: boolean }
 			| { error?: unknown; fields?: unknown };
 		if (!res?.ok || !("server" in body)) {
-			// A bad field comes back as { error, fields }; our own checks as { error }.
 			const { error, fields } = body as { error?: unknown; fields?: unknown };
-			return toast.error(
+			toast.error(
 				Array.isArray(fields) && fields.includes("name")
 					? "Name: 2–30 lowercase letters, digits or -, starting with a letter."
 					: typeof error === "string"
 						? error
 						: "Could not add the server.",
 			);
+			return false;
 		}
 		clearMcp();
-		setForm((f) => ({ ...f, name: "", url: "" }));
 		setServers((s) => [body.server, ...(s ?? [])]);
-		if (body.reused && body.server.auth !== form.auth)
+		if (body.reused && body.server.auth !== auth)
 			toast.info(
 				`This server was already set up with “${AUTHS.find((a) => a.id === body.server.auth)?.label}”, so it uses that.`,
 			);
-		// A key or sign-in: on to Composio's page, which comes back here.
 		if (body.connectUrl) window.location.href = body.connectUrl;
 		else
 			toast.success(
@@ -916,23 +1067,21 @@ function McpSettings() {
 				you trust. Composio connects to it for you; API keys and sign-ins are
 				entered on Composio&apos;s page and never pass through this app.
 			</SectionHead>
-			<form
-				onSubmit={add}
+			<Form
+				action={add}
 				className="mb-4 grid gap-2 rounded-xl border p-4 sm:grid-cols-2"
 			>
-				<Input
+				<FormInput
 					required
+					name="name"
 					placeholder="Name (e.g. my-docs)"
-					value={form.name}
-					onChange={set("name")}
 					aria-label="Name"
 				/>
-				<Input
+				<FormInput
 					required
 					type="url"
+					name="url"
 					placeholder="https://example.com/mcp"
-					value={form.url}
-					onChange={set("url")}
 					aria-label="Server URL"
 				/>
 				<div
@@ -946,22 +1095,21 @@ function McpSettings() {
 							type="button"
 							size="sm"
 							role="radio"
-							aria-checked={form.auth === a.id}
-							variant={form.auth === a.id ? "secondary" : "ghost"}
-							onClick={() => setForm((f) => ({ ...f, auth: a.id }))}
+							aria-checked={auth === a.id}
+							variant={auth === a.id ? "secondary" : "ghost"}
+							onClick={() => setAuth(a.id)}
 						>
 							{a.label}
 						</Button>
 					))}
 				</div>
-				{form.auth === "key" && (
+				{auth === "key" && (
 					<div className="flex flex-col gap-2 text-xs text-muted-foreground sm:col-span-2">
 						<p>
 							You&apos;ll paste your API key on Composio&apos;s secure page
 							next.
 						</p>
-						{/* Most servers read the key as "Authorization: Bearer <key>" (the MCP
-						    standard); the few that don't say which header in their docs. */}
+						{/* Most servers read the key as an Authorization Bearer header. */}
 						<details>
 							<summary className="cursor-pointer select-none">
 								Advanced: the server&apos;s docs name a different header
@@ -971,30 +1119,25 @@ function McpSettings() {
 								className="mt-2 flex flex-col gap-1.5"
 							>
 								Header name (e.g. X-API-Key)
-								<Input
+								<FormInput
 									id="mcp-key-header"
+									name="header"
 									placeholder="Authorization"
-									value={form.header}
-									onChange={set("header")}
 								/>
 							</label>
 						</details>
 					</div>
 				)}
-				<Button
-					type="submit"
+				<SubmitButton
 					size="sm"
 					className="sm:col-span-2"
 					disabled={!!busy}
+					busy="Adding…"
 				>
 					<PlugIcon />
-					{busy === "add"
-						? "Adding…"
-						: form.auth === "none"
-							? "Add server"
-							: "Add and connect"}
-				</Button>
-			</form>
+					{auth === "none" ? "Add server" : "Add and connect"}
+				</SubmitButton>
+			</Form>
 			<Rows>
 				{servers === undefined && (
 					<p className="px-4 py-3.5 text-sm text-muted-foreground shimmer">
@@ -1043,6 +1186,311 @@ function McpSettings() {
 					</div>
 				))}
 			</Rows>
+		</>
+	);
+}
+
+// AI providers section: secrets are never sent back.
+function ProvidersSettings() {
+	const [list, setList] = useState<Provider[]>();
+	const [q, setQ] = useState("");
+	const [open, setOpen] = useState<string>();
+	const [busy, setBusy] = useState<string>();
+
+	const load = () => void getProviders().then((s) => setList(s.providers));
+	useEffect(load, []);
+
+	async function remove(p: Provider) {
+		setBusy(p.id);
+		const res = await api.api.me.providers[":id"]
+			.$delete({ param: { id: p.id } })
+			.catch(() => undefined);
+		setBusy(undefined);
+		if (!res?.ok) return toast.error("Could not remove it.");
+		changeProviders();
+		load();
+	}
+
+	const term = q.trim().toLowerCase();
+	const shown = list
+		?.filter((p) => p.name.toLowerCase().includes(term))
+		.sort(
+			(a, b) =>
+				Number(!!b.saved) - Number(!!a.saved) ||
+				Number(a.id === "custom") - Number(b.id === "custom"),
+		);
+	return (
+		<>
+			<SectionHead title="Model providers">
+				Use models from your own AI provider accounts, billed to you. Add a key
+				and that provider's models appear in the chat's model picker. Keys are
+				stored encrypted and never shown again.
+			</SectionHead>
+			<div className="relative mb-3">
+				<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+				<Input
+					value={q}
+					onChange={(e) => setQ(e.target.value)}
+					placeholder={`Search ${list?.length ?? ""} providers`}
+					aria-label="Search providers"
+					className="h-9 pl-8"
+				/>
+			</div>
+			<Rows>
+				{shown === undefined && (
+					<p className="px-4 py-3.5 text-sm text-muted-foreground shimmer">
+						Loading providers…
+					</p>
+				)}
+				{shown?.length === 0 && (
+					<p className="px-4 py-6 text-center text-sm text-muted-foreground">
+						No providers match “{q}”.
+					</p>
+				)}
+				{shown?.map((p) => (
+					<div key={p.id} className="flex flex-col gap-3 px-4 py-2.5">
+						<div className="flex items-center gap-3">
+							<span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
+								{p.kind === "custom" ? (
+									<PlugIcon className="size-4 text-muted-foreground" />
+								) : (
+									// biome-ignore lint/performance/noImgElement: tiny remote logo
+									<img
+										src={`https://models.dev/logos/${p.id}.svg`}
+										alt=""
+										loading="lazy"
+										className="size-5 dark:invert"
+										onError={(e) => {
+											e.currentTarget.style.visibility = "hidden";
+										}}
+									/>
+								)}
+							</span>
+							<div className="flex min-w-0 flex-1 flex-col">
+								<span className="truncate text-sm font-medium">{p.name}</span>
+								<span
+									className={cn(
+										"flex items-center gap-1.5 text-xs",
+										p.saved
+											? "text-emerald-600 dark:text-emerald-400"
+											: "text-muted-foreground",
+									)}
+								>
+									{p.saved && (
+										<span className="size-1.5 rounded-full bg-current" />
+									)}
+									{p.saved
+										? `Saved · ${p.saved.hint}`
+										: p.id === "custom"
+											? "Any OpenAI-compatible https API"
+											: p.kind === "azure"
+												? "Your deployments"
+												: `${p.models} models`}
+								</span>
+							</div>
+							{open !== p.id && (
+								<Button
+									variant="outline"
+									size="sm"
+									disabled={busy === p.id}
+									onClick={() => setOpen(p.id)}
+								>
+									{p.saved ? "Edit" : "Add"}
+								</Button>
+							)}
+							{p.saved && open !== p.id && (
+								<Button
+									variant="ghost"
+									size="icon-sm"
+									aria-label={`Remove ${p.name}`}
+									className="text-muted-foreground hover:text-destructive"
+									disabled={busy === p.id}
+									onClick={() => void remove(p)}
+								>
+									<Trash2Icon />
+								</Button>
+							)}
+						</div>
+						{open === p.id && (
+							<ProviderForm
+								provider={p}
+								onClose={() => setOpen(undefined)}
+								onSaved={() => {
+									setOpen(undefined);
+									changeProviders();
+									load();
+								}}
+							/>
+						)}
+					</div>
+				))}
+			</Rows>
+		</>
+	);
+}
+
+function ProviderForm({
+	provider: p,
+	onClose,
+	onSaved,
+}: {
+	provider: Provider;
+	onClose: () => void;
+	onSaved: () => void;
+}) {
+	const [error, setError] = useState<{ text: string; field?: string }>();
+
+	async function save(values: FormValues) {
+		const id = p.id === "custom" ? `custom-${values.name?.trim() ?? ""}` : p.id;
+		const res = await api.api.me.providers[":id"]
+			.$put({ param: { id }, json: { values } })
+			.catch(() => undefined);
+		if (res?.ok) {
+			// The form's reset drops the secrets from the page.
+			toast.success(`${p.name} saved. Its models are in the model picker.`);
+			return onSaved();
+		}
+		const body = (await res?.json().catch(() => null)) as {
+			error?: string;
+			field?: string;
+		} | null;
+		setError({
+			text: body?.error ?? "Could not save. Check your connection.",
+			field: body?.field,
+		});
+		return false;
+	}
+
+	return (
+		<Form
+			action={save}
+			defaults={Object.fromEntries(
+				p.fields.map((f) => {
+					const v = p.saved?.config[f.name];
+					return [f.name, Array.isArray(v) ? v.join(", ") : String(v ?? "")];
+				}),
+			)}
+			className={cn(
+				"flex flex-col gap-3 pl-12",
+				p.fields.length === 1 &&
+					"sm:flex-row sm:flex-wrap sm:items-end [&>:first-child]:sm:min-w-48 [&>:first-child]:sm:flex-1",
+			)}
+		>
+			<ProviderFields provider={p} error={error} setError={setError} />
+			{error && (
+				<p role="alert" className="text-xs text-destructive">
+					{error.text}
+				</p>
+			)}
+			<div className="flex flex-wrap items-center gap-2">
+				<SubmitButton size="sm">Save</SubmitButton>
+				<Button type="button" variant="ghost" size="sm" onClick={onClose}>
+					Cancel
+				</Button>
+				{p.doc && (
+					<a
+						href={p.doc}
+						target="_blank"
+						rel="noreferrer"
+						className="ml-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+					>
+						{p.name} docs
+						<ExternalLinkIcon className="size-3" />
+					</a>
+				)}
+			</div>
+		</Form>
+	);
+}
+
+function ProviderFields({
+	provider: p,
+	error,
+	setError,
+}: {
+	provider: Provider;
+	error?: { text: string; field?: string };
+	setError: (e: { text: string; field?: string }) => void;
+}) {
+	const values = useFormValues();
+	return (
+		<>
+			{p.fields.map((f, i) => {
+				const id = `pf-${p.id}-${f.name}`;
+				const bad = error?.field === f.name;
+				return (
+					<div key={f.name} className="flex flex-col gap-1.5">
+						<label htmlFor={id} className="text-xs font-medium">
+							{f.label}
+							{f.optional && (
+								<span className="font-normal text-muted-foreground">
+									{" "}
+									(optional)
+								</span>
+							)}
+						</label>
+						{f.type === "json" ? (
+							<>
+								<Textarea
+									id={id}
+									name={f.name}
+									defaultValue={values[f.name]}
+									placeholder='{"type": "service_account", …}'
+									spellCheck={false}
+									aria-invalid={bad}
+									className="h-24 resize-none font-mono text-xs"
+								/>
+								<input
+									type="file"
+									accept="application/json,.json"
+									aria-label={`Upload ${f.label}`}
+									className="text-xs text-muted-foreground file:mr-2 file:rounded-md file:border file:bg-background file:px-2 file:py-1 file:text-xs"
+									onChange={async (e) => {
+										// Read in the browser; the file itself is never uploaded anywhere.
+										const box = e.target.form?.elements.namedItem(f.name);
+										const file = e.target.files?.[0];
+										e.target.value = "";
+										if (!file) return;
+										if (file.size > 20_000)
+											return setError({
+												text: "That file is too big.",
+												field: f.name,
+											});
+										if (box instanceof HTMLTextAreaElement)
+											box.value = await file.text();
+									}}
+								/>
+							</>
+						) : (
+							<Input
+								id={id}
+								autoFocus={i === 0}
+								type={
+									f.type === "secret"
+										? "password"
+										: f.type === "number"
+											? "number"
+											: "text"
+								}
+								inputMode={f.type === "number" ? "numeric" : undefined}
+								autoComplete={f.type === "secret" ? "new-password" : "off"}
+								spellCheck={false}
+								name={f.name}
+								defaultValue={values[f.name]}
+								placeholder={
+									f.type === "secret" && p.saved
+										? "Enter it again to save changes"
+										: f.placeholder
+								}
+								// A saved custom endpoint keeps its name (it is its id).
+								readOnly={f.name === "name" && p.kind === "custom" && !!p.saved}
+								aria-invalid={bad}
+								className={cn("h-8", f.type === "secret" && "font-mono")}
+							/>
+						)}
+					</div>
+				);
+			})}
 		</>
 	);
 }

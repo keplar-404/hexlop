@@ -3,10 +3,12 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"test": "bun test"
+		"test": "bun test",
+		"providers:sync": "bun scripts/sync-providers.ts"
 	},
 	"exports": {
 		"./models": "./src/models.ts",
+		"./live-models": "./src/live-models.ts",
 		"./auth": "./src/auth.ts",
 		"./schema": "./src/schema.ts",
 		"./db": "./src/db.ts",
@@ -14,10 +16,25 @@
 		"./memory": "./src/memory.ts",
 		"./tools": "./src/tools.ts",
 		"./computer": "./src/computer.ts",
+		"./terminal": "./src/terminal.ts",
+		"./agent-users": "./src/agent-users.ts",
+		"./chat-wipe": "./src/chat-wipe.ts",
 		"./files": "./src/files.ts",
 		"./r2": "./src/r2.ts",
 		"./skills": "./src/skills.ts",
-		"./mcp": "./src/mcp.ts"
+		"./mcp": "./src/mcp.ts",
+		"./providers": "./src/providers.ts",
+		"./groups": "./src/groups.ts",
+		"./groups-input": "./src/groups-input.ts",
+		"./routines": "./src/routines.ts",
+		"./routine-triggers": "./src/routine-triggers.ts",
+		"./time": "./src/time.ts",
+		"./math": "./src/math.ts",
+		"./replay": "./src/replay.ts",
+		"./avatar": "./src/avatar.ts",
+		"./billing": "./src/billing.ts",
+		"./credits": "./src/credits.ts",
+		"./public-fetch": "./src/public-fetch.ts"
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1171.0",
@@ -26,7 +43,11 @@
 		"drizzle-orm": "^0.45.4",
 		"e2b": "^2.64.0",
 		"fflate": "0.8.3",
-		"jose": "^6.2.17"
+		"jose": "^6.2.17",
+		"mathjs": "15.3.0",
+		"open-bot-avatar": "0.5.2",
+		"zod": "^4.6.7",
+		"undici": "^8.14.1"
 	},
 	"devDependencies": {
 		"@types/bun": "^1.3.1"
