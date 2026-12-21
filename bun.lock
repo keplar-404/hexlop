@@ -63,6 +63,7 @@
       },
       "devDependencies": {
         "@types/bun": "^1.3.1",
+        "bun-types": "1.4.4",
         "drizzle-kit": "^0.31.11",
         "jose": "^6.2.17",
         "standardwebhooks": "^1.4.2",
