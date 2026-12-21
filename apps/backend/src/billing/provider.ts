@@ -9,20 +9,22 @@ export type SubscriptionSnapshot = Extract<
 	{ type: "subscription" }
 >;
 
-// The provider can't charge a mid-period upgrade: the route schedules it for the renewal instead.
-export class UpgradeUnavailable extends Error {}
-
 export interface PaymentProvider {
 	name: string;
 	// Keys present: otherwise checkout is off (404) and the app falls back to test payments or "Coming soon".
 	ready(): boolean;
 	// Real money (not a sandbox).
 	live(): boolean;
-	// A hosted checkout for this user; `returnUrl` is where the buyer lands after paying.
-	checkout(userId: string, item: Item, returnUrl?: string): Promise<string>;
-	// Paid plan → higher paid plan now, charging the prorated difference (a `paid` event with reason "upgrade" follows).
-	upgradeNow(subscriptionId: string, plan: Plan): Promise<SubscriptionSnapshot>;
-	// Switch to `plan` at renewal; null clears a scheduled switch.
+	// A hosted checkout for this user; `returnUrl` is where the buyer lands after paying. `upgrade`: a higher
+	// plan bought at full price while on a lower one (its `paid` event has reason "upgrade"; the new
+	// subscription's webhook ends the old one).
+	checkout(
+		userId: string,
+		item: Item,
+		returnUrl?: string,
+		upgrade?: boolean,
+	): Promise<string>;
+	// Switch to `plan` at renewal; null clears a scheduled switch (only clearing is used: no downgrades).
 	scheduleChange(
 		subscriptionId: string,
 		plan: Plan | null,

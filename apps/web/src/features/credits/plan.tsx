@@ -5,7 +5,13 @@ import { CheckIcon } from "lucide-react";
 import { useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { PackAction, PlanAction, PlanNote } from "@/features/billing/billing"; // billing module
+import {
+	CancelPlan,
+	PackAction,
+	PlanAction,
+	PlanChange,
+	PlanNote,
+} from "@/features/billing/billing"; // billing module
 import { Blocks, Dots } from "./dots";
 import { Extra } from "./extra";
 import { day, KINDS } from "./glance";
@@ -121,6 +127,7 @@ export function PlanSettings({
 
 					<section>
 						<Label title="Current plans & upgrades">Plan</Label>
+						<PlanChange usage={usage} />
 						<div className="grid gap-3 sm:grid-cols-3">
 							{(Object.keys(usage.plans) as Usage["plan"][]).map((id) => {
 								const p = usage.plans[id];
@@ -213,7 +220,8 @@ export function PlanSettings({
 												</td>
 												<td className="px-4 py-2.5">{r.note ?? "Credits"}</td>
 												<td className="px-4 py-2.5 text-right tabular-nums">
-													+{r.delta.toLocaleString()}
+													{r.delta > 0 && "+"}
+													{r.delta.toLocaleString()}
 												</td>
 											</tr>
 										))}
@@ -221,6 +229,7 @@ export function PlanSettings({
 								</table>
 							</div>
 						)}
+						<CancelPlan usage={usage} />
 					</section>
 				</div>
 			)}

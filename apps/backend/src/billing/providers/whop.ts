@@ -1,16 +1,12 @@
 // Whop as the payment provider: the only file that knows Whop. Docs: docs.whop.com (webhooks, checkout
 // configurations, memberships). Env: WHOP_API_KEY, WHOP_ACCOUNT_ID (biz_), WHOP_WEBHOOK_SECRET (ws_),
 // WHOP_STANDARD_VARIANT and WHOP_PREMIUM_VARIANT (plan_, monthly, no initial price, unlimited stock),
-// WHOP_SANDBOX=1 for sandbox.whop.com. The API key needs payment:charge for upgrades.
+// WHOP_SANDBOX=1 for sandbox.whop.com.
 import type { BillingEvent, Item } from "@repo/shared/billing";
 import { PACK, type Plan } from "@repo/shared/credits";
 import { WhopClient, WhopEnvironment } from "@whop/sdk";
 import { unwrapWebhook } from "@whop/sdk/helpers";
-import {
-	type PaymentProvider,
-	type SubscriptionSnapshot,
-	UpgradeUnavailable,
-} from "../provider";
+import type { PaymentProvider, SubscriptionSnapshot } from "../provider";
 
 const env = () =>
 	process.env.WHOP_SANDBOX === "1"
@@ -97,7 +93,7 @@ export const whop: PaymentProvider = {
 
 	live: () => process.env.WHOP_SANDBOX !== "1",
 
-	async checkout(userId, item, returnUrl) {
+	async checkout(userId, item, returnUrl, upgrade) {
 		const res = await client().checkoutConfigurations.create({
 			account_id: process.env.WHOP_ACCOUNT_ID,
 			...(item === "pack"
@@ -111,7 +107,7 @@ export const whop: PaymentProvider = {
 					}
 				: { variant_id: VARIANTS()[item] }),
 			// Copied to the payment and the membership: the webhook reads whose it is.
-			metadata: { userId, item },
+			metadata: { userId, item, ...(upgrade ? { upgrade: true } : {}) },
 			...(returnUrl ? { redirect_url: returnUrl } : {}),
 		} as never);
 		const url = (res as { purchase_url?: string | null }).purchase_url;
@@ -119,24 +115,6 @@ export const whop: PaymentProvider = {
 		return url;
 	},
 
-	async upgradeNow(id, plan) {
-		// Whop takes a scheduled plan only in its own update, and charge_now refuses while one is set.
-		await update(id, { scheduled_variant_id: null });
-		await update(id, { cancel_at_period_end: false });
-		try {
-			await call(`/memberships/${id}/change_variant`, {
-				variant_id: VARIANTS()[plan as keyof ReturnType<typeof VARIANTS>],
-				proration_behavior: "charge_now",
-			});
-		} catch (e) {
-			// Whop accounts without prorated charging (2026-12: "variant_change_disabled").
-			// Never fall back to proration "none": that would hand out the plan for free.
-			if (String(e).includes("variant_change_disabled"))
-				throw new UpgradeUnavailable();
-			throw e;
-		}
-		return membership(id);
-	},
 	scheduleChange: (id, plan) =>
 		update(id, {
 			scheduled_variant_id: plan
@@ -169,6 +147,7 @@ export const whop: PaymentProvider = {
 					const meta = (d.metadata ?? {}) as {
 						userId?: unknown;
 						item?: unknown;
+						upgrade?: unknown;
 					};
 					const plan = planOf(d.variant_id);
 					const item: Item | undefined =
@@ -195,7 +174,7 @@ export const whop: PaymentProvider = {
 								? "pack"
 								: why === "subscription_cycle"
 									? "renewal"
-									: why === "variant_change" || why === "subscription_update"
+									: meta.upgrade === true
 										? "upgrade"
 										: "new",
 						cents: Math.round(money(d.usd_total ?? d.total) * 100),

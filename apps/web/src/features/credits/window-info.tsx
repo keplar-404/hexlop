@@ -15,30 +15,30 @@ const at = (d: Date) =>
 		minute: "2-digit",
 	});
 
-// ⓘ next to the usage meters: what "this month" and "last 24 hours" cover, in the user's own clock.
+// ⓘ next to the usage meters: what the numbers and the two bar colors mean, in plain words.
 export function UsageWindowInfo({ periodEnd }: { periodEnd: string }) {
-	const now = new Date();
-	const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 	return (
 		<Popover>
 			<PopoverTrigger
-				aria-label="How usage is counted"
+				aria-label="What these numbers mean"
 				className="inline-flex size-4 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
 			>
 				<InfoIcon className="size-3.5" />
 			</PopoverTrigger>
 			<PopoverContent className="w-72 text-xs">
-				<p className="font-medium">How usage is counted</p>
+				<p className="font-medium">What these numbers mean</p>
 				<p className="mt-2 text-muted-foreground">
-					<b className="text-foreground">Last 24 hours</b> is a rolling window:
-					from {at(new Date(now.getTime() - 86_400_000))} until now. It moves
-					with the clock and never resets at midnight.
+					The numbers next to Chat, Computer and Media are the credits you've
+					used on each this month.
 				</p>
 				<p className="mt-2 text-muted-foreground">
-					<b className="text-foreground">This month</b> is your current billing
-					period. Plan credits refill on {at(new Date(periodEnd))}.
+					<b className="text-foreground">Orange</b> bars: used this month. Your
+					month restarts on {at(new Date(periodEnd))}, when your credits refill.
 				</p>
-				<p className="mt-2 text-muted-foreground">Times are in {zone}.</p>
+				<p className="mt-2 text-muted-foreground">
+					<b className="text-foreground">White</b> bars: used in the last 24
+					hours, counted back from right now.
+				</p>
 			</PopoverContent>
 		</Popover>
 	);

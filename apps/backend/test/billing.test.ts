@@ -69,13 +69,16 @@ describe.skipIf(!dbUrl)("billing rules (TEST_DATABASE_URL)", async () => {
 		expect(c.monthly).toBe(25_000);
 	});
 
-	test("upgrade halfway: prorated credits for the prorated price", async () => {
+	test("upgrade at full price: new grant plus the old plan's leftover", async () => {
 		const u = newUser();
 		await pay(u, `a-${u}`, "standard", "new", 2000);
-		await pay(u, `b-${u}`, "premium", "upgrade", 1500); // (50-20)/2
+		await spend(u, 10_000); // of Standard's 25,000 (it replaced Basic's grant)
+		await pay(u, `b-${u}`, "premium", "upgrade", 5000);
 		const c = await credits(db, u);
 		expect(c.plan).toBe("premium");
-		expect(c.monthly).toBe(25_000 + 22_500);
+		expect(c.monthly).toBe(70_000 + 15_000);
+		await pay(u, `c-${u}`, "premium", "upgrade", 1500); // underpaid: nothing
+		expect((await credits(db, u)).monthly).toBe(70_000 + 15_000);
 	});
 
 	test("partial and full refunds take back their share once; used credits become debt", async () => {

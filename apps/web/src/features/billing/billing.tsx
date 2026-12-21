@@ -1,5 +1,5 @@
 "use client";
-// Billing module (web): checkout buttons, plan changes with a clear confirm message, and the
+// Billing module (web): checkout buttons (Upgrade only: no downgrades), cancel with a clear confirm, and the
 // landing back from the provider's checkout. Credits only move when the provider's webhook arrives.
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -19,6 +19,7 @@ import {
 } from "@/features/credits/usage";
 import { Buy } from "@/features/payments/buy"; // test payments module: the fallback without a provider
 import { api } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 type Plan = Usage["plan"];
 type Billing = {
@@ -80,104 +81,94 @@ async function goToCheckout(item: "standard" | "premium" | "pack") {
 	window.location.assign(body.url); // same tab
 }
 
-// One plan card's button: checkout, upgrade now, switch or cancel at period end, or keep.
+// A plan card's button: Upgrade, for plans above the current one only (no downgrades: cancel instead).
+// Straight to the checkout, which shows the price: the full price, and a new month starts.
 export function PlanAction({ target, usage }: { target: Plan; usage: Usage }) {
 	const billing = useBilling();
-	const [confirm, setConfirm] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const going = useRef(false); // a double click fires before `busy` re-renders
 	if (!billing) return <Button size="sm" className="w-full" disabled />;
 	const sub = billing.subscription;
-	const higher = usage.plans[target].price > usage.plans[usage.plan].price;
-	if (!billing.ready)
-		return <Buy item={target} label={higher ? "Upgrade" : "Switch"} />;
 	const now = sub?.plan ?? usage.plan;
-	const pending = sub && (sub.cancelAtPeriodEnd || sub.scheduledPlan);
-	// The current plan's card: "Keep my plan" undoes a scheduled switch or cancellation.
-	if (target === now && !pending) return null;
-	const keep = target === now;
-	// No subscription to end: Basic needs no button (only reachable after a test-payments plan).
-	if (!sub && target === "basic") return null;
-	// Already where this card leads at the period end.
-	if (
-		(target === "basic" && sub?.cancelAtPeriodEnd) ||
-		(sub?.scheduledPlan === target && !sub.cancelAtPeriodEnd)
-	)
-		return (
-			<Button size="sm" variant="outline" className="w-full" disabled>
-				From {date(sub?.periodEnd)}
-			</Button>
-		);
-
-	const days = sub?.periodEnd
-		? Math.max(0, (Date.parse(sub.periodEnd) - Date.now()) / 86_400_000)
-		: 30;
-	const share = Math.min(1, days / 30);
-	const message = keep
-		? `You'll stay on ${usage.plans[now].name} and it will renew on ${date(sub?.periodEnd)}.`
-		: !sub
-			? ""
-			: target === "basic"
-				? `You'll keep ${usage.plans[now].name} until ${date(sub.periodEnd)}. Then you move to Basic (1,000 credits a month). Payments already made aren't refunded.`
-				: higher
-					? `${usage.plans[target].name} starts now. You'll pay about $${((usage.plans[target].price - usage.plans[now].price) * share).toFixed(2)} today for the rest of this period and get about ${Math.round((usage.plans[target].credits - usage.plans[now].credits) * share).toLocaleString()} more credits. It renews on ${date(sub.periodEnd)} at $${usage.plans[target].price}. If an immediate charge isn't possible, you switch on ${date(sub.periodEnd)} instead, with nothing charged today.`
-					: `You'll keep ${usage.plans[now].name} until ${date(sub.periodEnd)}, then switch to ${usage.plans[target].name}. Payments already made aren't refunded.`;
+	if (usage.plans[target].price <= usage.plans[now].price) return null;
+	if (!billing.ready) return <Buy item={target} label="Upgrade" />;
 
 	async function act() {
 		if (going.current) return;
 		going.current = true;
 		setBusy(true);
 		try {
-			if (!sub) {
-				if (target !== "basic") await goToCheckout(target);
-				return;
-			}
+			if (!sub)
+				return void (await goToCheckout(target as "standard" | "premium"));
 			const r = await api.api.billing.change
 				.$post({ json: { plan: target } })
 				.catch(() => undefined);
 			const body = (await r?.json().catch(() => null)) as {
 				error?: string;
-				done?: "upgraded" | "scheduled" | "cancelling" | "kept";
+				url?: string;
 			} | null;
-			if (!r?.ok)
-				return void toast.error(body?.error ?? "Could not change your plan.");
-			setConfirm(false);
-			// What the server actually did: an upgrade may be scheduled when an immediate charge isn't possible.
-			toast.success(
-				body?.done === "kept"
-					? "Your plan will keep renewing."
-					: body?.done === "upgraded"
-						? "Upgraded. Your new credits arrive in a moment."
-						: body?.done === "cancelling"
-							? `Cancelled. You keep your plan until ${date(sub.periodEnd)}.`
-							: `Switching to ${usage.plans[target].name} on ${date(sub.periodEnd)}.`,
-			);
-			refresh();
+			if (!r?.ok || !body?.url)
+				return void toast.error(body?.error ?? "Could not open the checkout.");
+			window.location.assign(body.url);
 		} finally {
 			going.current = false;
 			setBusy(false);
 		}
 	}
+	return (
+		<Button
+			size="sm"
+			variant="secondary"
+			disabled={busy || billing.blocked}
+			onClick={() => void act()}
+			className="w-full cursor-pointer"
+		>
+			{busy ? "Opening checkout…" : "Upgrade"}
+		</Button>
+	);
+}
 
-	const label = keep
-		? "Keep my plan"
-		: !sub
-			? "Upgrade"
-			: target === "basic"
-				? "Cancel plan"
-				: higher
-					? "Upgrade"
-					: "Switch";
+// Cancel at period end (plan "basic"), or undo that (the current plan), after a confirm.
+function ChangeButton({
+	plan,
+	label,
+	message,
+	done,
+	variant = "outline",
+}: {
+	plan: Plan;
+	label: string;
+	message: string;
+	done: string;
+	variant?: "outline" | "destructive";
+}) {
+	const [confirm, setConfirm] = useState(false);
+	const [busy, setBusy] = useState(false);
+	async function act() {
+		if (busy) return;
+		setBusy(true);
+		const r = await api.api.billing.change
+			.$post({ json: { plan } })
+			.catch(() => undefined);
+		const body = (await r?.json().catch(() => null)) as {
+			error?: string;
+		} | null;
+		setBusy(false);
+		if (!r?.ok)
+			return void toast.error(body?.error ?? "Could not change your plan.");
+		setConfirm(false);
+		toast.success(done);
+		refresh();
+	}
 	return (
 		<>
 			<Button
 				size="sm"
-				variant={keep ? "outline" : "secondary"}
-				disabled={busy || (billing.blocked && target !== "basic" && !keep)}
-				onClick={() => (sub ? setConfirm(true) : void act())}
-				className="w-full cursor-pointer"
+				variant={variant}
+				onClick={() => setConfirm(true)}
+				className="shrink-0 cursor-pointer"
 			>
-				{busy && !sub ? "Opening checkout…" : label}
+				{label}
 			</Button>
 			<Dialog open={confirm} onOpenChange={setConfirm}>
 				<DialogContent>
@@ -196,6 +187,32 @@ export function PlanAction({ target, usage }: { target: Plan; usage: Usage }) {
 				</DialogContent>
 			</Dialog>
 		</>
+	);
+}
+
+// Under Billing: cancel the subscription (it ends at the period end; nothing is refunded).
+export function CancelPlan({ usage }: { usage: Usage }) {
+	const billing = useBilling();
+	const sub = billing?.subscription;
+	if (!billing?.ready || !sub || sub.cancelAtPeriodEnd) return null;
+	const name = usage.plans[sub.plan].name;
+	return (
+		<div className="mt-3 flex items-center justify-between gap-4 rounded-xl border bg-card p-4">
+			<div>
+				<p className="text-sm font-medium">Cancel subscription</p>
+				<p className="text-xs text-muted-foreground">
+					{name} stays active until {date(sub.periodEnd)}, then you move to
+					Basic. Payments already made aren't refunded.
+				</p>
+			</div>
+			<ChangeButton
+				plan="basic"
+				label="Cancel subscription"
+				variant="destructive"
+				message={`You'll keep ${name} and its credits until ${date(sub.periodEnd)}. Then your subscription ends and you move to Basic (1,000 credits a month). Payments already made aren't refunded.`}
+				done={`Cancelled. You keep ${name} until ${date(sub.periodEnd)}.`}
+			/>
+		</div>
 	);
 }
 
@@ -222,18 +239,39 @@ export function PackAction() {
 	);
 }
 
-// Under the current plan: when it renews, ends or switches.
+// Under the current plan: when it renews (a pending change shows in PlanChange instead).
 export function PlanNote() {
 	const sub = useBilling()?.subscription;
-	if (!sub) return null;
+	if (!sub || sub.cancelAtPeriodEnd || sub.scheduledPlan) return null;
 	return (
 		<p className="mb-2 text-xs text-muted-foreground">
-			{sub.cancelAtPeriodEnd
-				? `Ends on ${date(sub.periodEnd)}, then Basic.`
-				: sub.scheduledPlan
-					? `Switches to ${sub.scheduledPlan[0].toUpperCase()}${sub.scheduledPlan.slice(1)} on ${date(sub.periodEnd)}.`
-					: `Renews on ${date(sub.periodEnd)}.`}
+			Renews on {date(sub.periodEnd)}.
 		</p>
+	);
+}
+
+// Above the cards, only while a cancellation (or an older scheduled switch) is pending: what happens,
+// when, and the undo.
+export function PlanChange({ usage }: { usage: Usage }) {
+	const sub = useBilling()?.subscription;
+	if (!sub || !(sub.cancelAtPeriodEnd || sub.scheduledPlan)) return null;
+	const now = usage.plans[sub.plan].name;
+	const next = sub.cancelAtPeriodEnd
+		? "Basic (free)"
+		: usage.plans[sub.scheduledPlan as Plan].name;
+	return (
+		<div className="mb-3 flex items-center justify-between gap-4 rounded-xl border border-primary/30 bg-primary/5 p-4">
+			<p className="text-sm">
+				You're on <strong>{now}</strong> until {date(sub.periodEnd)}. Then you
+				move to <strong>{next}</strong>.
+			</p>
+			<ChangeButton
+				plan={sub.plan}
+				label={sub.cancelAtPeriodEnd ? "Don't cancel" : "Don't switch"}
+				message={`You'll stay on ${now} and it will renew on ${date(sub.periodEnd)}.`}
+				done="Your plan will keep renewing."
+			/>
+		</div>
 	);
 }
 

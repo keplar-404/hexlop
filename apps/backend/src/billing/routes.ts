@@ -13,7 +13,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser, webUrl } from "../auth";
 import { db } from "../db";
-import { provider, UpgradeUnavailable } from "./provider";
+import { provider } from "./provider";
 
 // Free test credits next to real payments would let anyone skip paying: refuse to start.
 if (process.env.K4_TEST_PAYMENTS === "1" && provider.ready() && provider.live())
@@ -89,7 +89,8 @@ export const billing = new Hono<Env>()
 			return c.json({ url }, 200);
 		},
 	)
-	// Upgrade now (prorated), downgrade or cancel at period end, or keep the current plan.
+	// Upgrade (a checkout at full price, starts now), cancel at period end, or keep the current plan. No
+	// downgrades: cancel, then buy the lower plan after the period ends.
 	.post(
 		"/change",
 		zValidator(
@@ -109,7 +110,7 @@ export const billing = new Hono<Env>()
 					: c.json({ error: "No plan yet. Buy one first." }, 409);
 			const id = raw(sub.id);
 			let snap: Awaited<ReturnType<typeof provider.cancelAtPeriodEnd>>;
-			let done: "upgraded" | "scheduled" | "cancelling" | "kept";
+			let done: "cancelling" | "kept";
 			if (plan === sub.plan) {
 				// "Keep my plan": undo a scheduled switch or cancellation.
 				await provider.scheduleChange(id, null);
@@ -124,33 +125,20 @@ export const billing = new Hono<Env>()
 						{ error: "Purchases are paused on this account." },
 						403,
 					);
-				try {
-					snap = await provider.upgradeNow(id, plan);
-				} catch (e) {
-					if (e instanceof UpgradeUnavailable) {
-						await provider.cancelAtPeriodEnd(id, false);
-						snap = await provider.scheduleChange(id, plan);
-						await applyEvent(db, provider.name, { ...snap, userId });
-						return c.json(
-							{ done: "scheduled", periodEnd: snap.periodEnd },
-							200,
-						);
-					}
-					console.error("billing: upgrade failed", e);
+				const url = await provider
+					.checkout(userId, plan, RETURN, true)
+					.catch((e) => console.error("billing: upgrade checkout failed", e));
+				if (!url)
 					return c.json(
-						{
-							error:
-								"Your bank needs to confirm this payment, or it was declined. Try again, or switch at your next renewal.",
-						},
-						402,
+						{ error: "Could not open the checkout. Try again." },
+						502,
 					);
-				}
-				done = "upgraded";
-			} else {
-				await provider.cancelAtPeriodEnd(id, false);
-				snap = await provider.scheduleChange(id, plan);
-				done = "scheduled";
-			}
+				return c.json({ done: "checkout", url }, 200);
+			} else
+				return c.json(
+					{ error: "Plans can't be downgraded. Cancel instead." },
+					409,
+				);
 			await applyEvent(db, provider.name, { ...snap, userId });
 			return c.json({ done, periodEnd: snap.periodEnd }, 200);
 		},

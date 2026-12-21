@@ -1,3 +1,4 @@
+import { billComputer } from "@repo/shared/computer";
 // Credits module: the user's plan, balance and recent spend, in one read.
 import { creditLedger, credits, PACK, PLANS } from "@repo/shared/credits";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
@@ -7,9 +8,16 @@ import { db } from "./db";
 
 export const usage = new Hono<Env>().use(requireUser).get("/", async (c) => {
 	const userId = c.get("user").id;
+	// Computer runs that ended (an idle timeout included) are billed before the page reads the balance.
+	await billComputer(db, userId).catch((e) =>
+		console.error("computer billing failed", e),
+	);
 	const me = await credits(db, userId);
+	// The current period's start: paid periods are 30 days (the provider's billing period), Basic's a month.
+	// Usage before it (e.g. before an upgrade started a new period) isn't "this month".
 	const since = new Date(me.periodEnd);
-	since.setMonth(since.getMonth() - 1);
+	if (me.plan === "basic") since.setMonth(since.getMonth() - 1);
+	else since.setTime(since.getTime() - 30 * 86_400_000);
 	const mine = eq(creditLedger.userId, userId);
 	const [spent, purchases] = await Promise.all([
 		db
@@ -52,7 +60,7 @@ export const usage = new Hono<Env>().use(requireUser).get("/", async (c) => {
 			monthly: me.monthly,
 			extra: me.extra,
 			left: me.left,
-			grant: PLANS[me.plan].credits,
+			grant: me.granted,
 			periodEnd: me.periodEnd.toISOString(),
 			spent,
 			purchases,

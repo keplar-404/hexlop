@@ -56,7 +56,7 @@ export type BillingEvent =
 			userId?: string;
 			subscriptionId?: string;
 			item: Item;
-			// new = first payment, renewal, upgrade = prorated plan change, pack = one-time.
+			// new = first payment, renewal, upgrade = a higher plan bought at full price, pack = one-time.
 			reason: "new" | "renewal" | "upgrade" | "pack";
 			cents: number;
 			periodEnd?: Date;
@@ -81,6 +81,11 @@ export type BillingEvent =
 // server's local time).
 const at = (d: Date) =>
 	sql`(${d.toISOString()}::timestamptz at time zone 'utc')`;
+
+// A plan ended now (cancelled at period end, refunded, charged back): Basic from now, with Basic's
+// credits and a new period. The old plan's credits don't stay (they were only valid for its period).
+const toBasic = sql`plan = 'basic', monthly = ${PLANS.basic.credits}, granted = ${PLANS.basic.credits},
+	period_end = now() + interval '1 month'`;
 
 const rowsOf = <T>(r: unknown) =>
 	((r as { rows?: T[] }).rows ?? (r as T[])) as T[];
@@ -120,10 +125,13 @@ export async function applyEvent(
 			on conflict (id) do update set plan = excluded.plan, active = excluded.active,
 				cancel_at_period_end = excluded.cancel_at_period_end, scheduled_plan = excluded.scheduled_plan,
 				period_end = coalesce(excluded.period_end, billing_subscription.period_end), updated_at = now()`);
-		// Ended: Basic from now; credits already granted stay until the next refill.
+		// Ended: Basic from now, unless another subscription is active (an upgrade replaced this one: the
+		// provider can report this end before the upgrade's payment, whose carry-over needs these credits).
 		if (!e.active)
 			await db.execute(sql`
-				update user_credit set plan = 'basic' where user_id = ${userId} and plan = ${plan}`);
+				update user_credit set ${toBasic} where user_id = ${userId} and plan = ${plan}
+				and not exists (select 1 from billing_subscription
+					where user_id = ${userId} and active and id <> ${subId})`);
 		// Two checkouts paid at once (two tabs): keep the newest, end the other so it never bills again.
 		// Its payment stays recorded for a manual refund.
 		if (e.active) {
@@ -159,12 +167,12 @@ export async function applyEvent(
 			console.warn("billing: payment with no known user", e.paymentId);
 			return {};
 		}
-		const before = await credits(db, userId); // makes the row on first use
+		await credits(db, userId); // makes the row on first use
 		const item = e.item;
 		// Paid less than the price (a promo code, a tampered checkout): record it, grant nothing.
 		// 5% slack for currency conversion when the buyer pays in their own currency.
 		const price = (item === "pack" ? PACK.price : PLANS[item].price) * 100;
-		if (e.reason !== "upgrade" && e.cents < price * 0.95) {
+		if (e.cents < price * 0.95) {
 			console.warn("billing: underpaid", e.paymentId, e.cents, "<", price);
 			await db.execute(sql`
 				insert into billing_payment (id, user_id, item, cents, credits, status)
@@ -174,27 +182,15 @@ export async function applyEvent(
 		}
 		let n: number;
 		if (item === "pack") n = PACK.credits;
-		else if (e.reason === "upgrade") {
-			// Prorated: the credit difference times the share of the price difference paid.
-			const from = PLANS[before.plan];
-			const to = PLANS[item];
-			const priceGap = (to.price - from.price) * 100;
-			// Capped at the full gap: tax or rounding on the charge never buys more than the plan.
-			n =
-				priceGap > 0
-					? Math.min(
-							to.credits - from.credits,
-							Math.round(((to.credits - from.credits) * e.cents) / priceGap),
-						)
-					: 0;
-		} else n = PLANS[item].credits;
+		else n = PLANS[item].credits;
 		const set =
 			item === "pack"
 				? sql`extra = extra + ${n}`
-				: e.reason === "upgrade"
-					? sql`plan = ${item}, monthly = monthly + ${n}`
-					: // New period: the plan's full grant replaces what was left (no roll-over).
-						sql`plan = ${item}, monthly = ${n},
+				: // New period. An upgrade keeps the old plan's leftover credits on top (they expire with the
+					// new period); otherwise the plan's full grant replaces what was left (no roll-over).
+					sql`plan = ${item},
+						monthly = ${n} + ${e.reason === "upgrade" ? sql`greatest(monthly, 0)` : sql`0`},
+						granted = ${n} + ${e.reason === "upgrade" ? sql`greatest(monthly, 0)` : sql`0`},
 						period_end = ${e.periodEnd ? at(e.periodEnd) : sql`now() + interval '1 month'`}`;
 		await db.execute(sql`
 			with p as (
@@ -229,12 +225,14 @@ export async function applyEvent(
 	}
 	const cents = Number(p.cents);
 	const granted = Number(p.credits);
+	// Nothing was granted for it: its refund or dispute changes nothing here.
+	if (p.status === "underpaid") return {};
 	const sub = await latestSubscription(db, p.user_id);
 	// Losing the money for a plan payment ends the plan now.
 	const endPlan = async () => {
 		if (p.item === "pack") return {};
 		await db.execute(
-			sql`update user_credit set plan = 'basic' where user_id = ${p.user_id}`,
+			sql`update user_credit set ${toBasic} where user_id = ${p.user_id}`,
 		);
 		return sub?.active ? { cancelSubscription: sub.id } : {};
 	};

@@ -1,6 +1,5 @@
 // Credits module: plans, balances, charges. 1 credit = $0.001 of real cost × MARKUP.
 // Delete this file (and its calls) to run K4 without billing.
-import { hostname } from "node:os";
 import { sql } from "drizzle-orm";
 import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import type { Db } from "./db";
@@ -26,9 +25,13 @@ export const userCredit = pgTable("user_credit", {
 	plan: text("plan").$type<Plan>().notNull().default("basic"),
 	// This period's plan credits, spent first; never below 0.
 	monthly: integer("monthly").notNull(),
+	// The plan credits this period started with (the plan's grant, plus credits carried over on an
+	// upgrade): the "of N total" the page shows. Null on old rows: the plan's grant.
+	granted: integer("granted"),
 	// Bought credits: never expire; may go below 0 when a turn overshoots.
 	extra: integer("extra").notNull().default(0),
 	periodEnd: timestamp("period_end").notNull(),
+	// Computer runs are billed up to here (E2B events at or before it are paid).
 	computerPaidUntil: timestamp("computer_paid_until"),
 	// Sum of live credit_hold rows: reserved for running work, not spendable elsewhere.
 	held: integer("held").notNull().default(0),
@@ -89,6 +92,7 @@ export const utc = (s: string | Date) =>
 type Row = {
 	plan: Plan;
 	monthly: number;
+	granted: number | null;
 	extra: number;
 	period_end: string;
 	computer_paid_until: string | null;
@@ -100,13 +104,13 @@ export async function credits(db: Db, userId: string) {
 			insert into user_credit (user_id, monthly, period_end)
 			values (${userId}, ${PLANS.basic.credits}, now() + interval '1 month')
 			on conflict (user_id) do update set
-				plan = 'basic', monthly = ${BASIC}, period_end = now() + interval '1 month'
+				plan = 'basic', monthly = ${BASIC}, granted = ${BASIC}, period_end = now() + interval '1 month'
 			where ${ended()}
-			returning plan, monthly, extra, period_end, computer_paid_until, held
+			returning plan, monthly, granted, extra, period_end, computer_paid_until, held
 		)
 		select * from up
 		union all
-		select plan, monthly, extra, period_end, computer_paid_until, held from user_credit
+		select plan, monthly, granted, extra, period_end, computer_paid_until, held from user_credit
 		where user_id = ${userId} and not exists (select 1 from up)`);
 	// neon-serverless returns { rows }, neon-http the array.
 	const [row] = ((rows as { rows?: Row[] }).rows ??
@@ -114,6 +118,7 @@ export async function credits(db: Db, userId: string) {
 	return {
 		plan: row.plan,
 		monthly: Number(row.monthly),
+		granted: Number(row.granted ?? PLANS[row.plan].credits),
 		extra: Number(row.extra),
 		left: Number(row.monthly) + Number(row.extra),
 		// What new work may still reserve: the balance less live holds.
@@ -176,6 +181,7 @@ export async function reserve(
 				update user_credit set
 					plan = case when ${ended()} then 'basic' else plan end,
 					monthly = case when ${ended()} then ${BASIC} else monthly end,
+					granted = case when ${ended()} then ${BASIC} else granted end,
 					period_end = case when ${ended()} then now() + interval '1 month' else period_end end,
 					held = held - (select coalesce(sum(amount), 0) from gone) + greatest(0, least(${want}::int,
 						(case when ${ended()} then ${BASIC} else monthly end) + extra
@@ -252,37 +258,32 @@ export function tokenCredits(modelRef: unknown, u: Usage) {
 export const mediaCredits = (usd: number, markup = MEDIA_MARKUP) =>
 	usd > 0 ? Math.ceil(usd * 1000 * markup) : 0;
 
-// Computer time, paid ahead in windows: E2B keeps it on `idleMs` after each connect.
-// Charges up to now + 2 windows, so the next connects in this window cost no DB call.
-// ponytail: overcharges at most one idle window (~50 credits) per session; exact per-second billing would need E2B's lifecycle events.
+// Computer time: billed by the second from E2B's own run lengths (billComputer in computer.ts). While it
+// runs, each window of IDLE_MS (E2B keeps it on that long after each connect) holds that window's credits,
+// so a user with none can't start or keep it running. Holds are freed once it's off.
+export const computerOwner = (userId: string) => `computer:${userId}`;
 const paidUntil = new Map<string, number>();
-// `via` names what woke it; the host tells which server did (several may share one database).
+// `_via` (what woke it) was the old charge's note; runs are now billed from E2B's events.
 export async function prepayComputer(
 	db: Db,
 	userId: string,
 	idleMs: number,
-	via: string,
+	_via: string,
 ) {
 	const now = Date.now();
 	if ((paidUntil.get(userId) ?? 0) >= now + idleMs) return;
 	const c = await credits(db, userId);
 	if (c.available <= 0) throw new OutOfCredits();
-	const from = Math.max(c.computerPaidUntil?.getTime() ?? 0, now);
 	const until = now + 2 * idleMs;
-	if (from < now + idleMs) {
-		// Same `from` on two instances = same key: charged once.
-		await charge(
-			db,
-			userId,
-			`computer:${userId}:${from}`,
-			Math.ceil((until - from) / 60_000) * COMPUTER_PER_MIN,
-			"computer",
-			`${via} · ${hostname()}`,
-		);
-		await db.execute(sql`
-			update user_credit set computer_paid_until = greatest(coalesce(computer_paid_until, to_timestamp(0)::timestamp), to_timestamp(${until / 1000}::double precision)::timestamp)
-			where user_id = ${userId}`);
-	}
+	// One hold per window; a repeated id (two servers, same window) holds once.
+	await reserve(
+		db,
+		userId,
+		computerOwner(userId),
+		`computer:${userId}:${Math.floor(now / idleMs)}`,
+		Math.ceil((2 * idleMs) / 60_000) * COMPUTER_PER_MIN,
+		24 * 60 * 60_000,
+	);
 	if (paidUntil.size > 10_000) paidUntil.clear();
-	paidUntil.set(userId, Math.max(from, until));
+	paidUntil.set(userId, until);
 }

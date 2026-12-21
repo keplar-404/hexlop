@@ -72,12 +72,16 @@ export default function TermsPage() {
 					30 days until you cancel.
 				</li>
 				<li>
-					Upgrades apply at once: you pay the prorated difference for the rest
-					of the billing period and get the matching share of credits.
+					Upgrades apply at once: you pay the new plan's full price and a new
+					monthly billing period starts that day. Your new plan's credits are
+					added to the credits left from your old plan, and all of them expire
+					at the end of the new period. Your old plan ends when the payment goes
+					through. Payments for the old plan are not refunded.
 				</li>
 				<li>
-					Downgrades and cancellations apply at the end of the billing period.
-					You keep your plan until then. Payments already made are not refunded.
+					Plans can't be downgraded. You can cancel at any time; your plan and
+					its credits stay until the end of the billing period, then you move to
+					the free Basic plan. Payments already made are not refunded.
 				</li>
 				<li>
 					Credit packs and plan payments are not refundable once their credits
