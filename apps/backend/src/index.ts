@@ -130,6 +130,8 @@ export type AppType = typeof app;
 
 export default {
 	port: Number(process.env.PORT ?? 8787),
-	fetch: app.fetch,
+	// Hono's Bun WebSocket helper reads `env.server` when env has that key: on Vercel the object passed
+	// here has a `server` key that isn't the Bun server, so hand it the real one (locally the same).
+	fetch: (request: Request, server?: unknown) => app.fetch(request, { server }),
 	websocket,
 };
