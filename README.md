@@ -39,16 +39,21 @@ Sign-in uses **Neon Auth** (Managed Better Auth). The browser sends a short-live
 
 ## Getting started
 
-**Prerequisites:** Bun 1.4, a Neon project with Postgres and Neon Auth enabled (Console → Auth), and API keys for OpenRouter and Firecrawl.
+**Prerequisites:** Bun 1.4, a Neon project with Postgres and Neon Auth enabled (Console → Auth), and an OpenRouter API key.
+
+**Environment.** [`.env.example`](.env.example) at the root has every variable, in three blocks. Copy each block into its own file:
+
+| File | Block |
+| --- | --- |
+| `apps/backend/.env` | 1. backend |
+| `apps/ai-agent/.env` | 2. agent |
+| `apps/web/.env` | 3. web |
+
+The dev server needs only the variables marked `[dev]`: the Neon addresses and auth URLs, `OPENROUTER_API_KEY`, `PROVIDER_KEY_SECRET` and `NEON_AUTH_COOKIE_SECRET`. The ones marked `[opt]` (Composio, E2B, R2, Firecrawl, Whop, Redis, Sentry) can stay empty; only that feature is off (apps, cloud computer, file uploads, web search, payments; without Redis, rate limits are per process).
 
 ```sh
 bun install
-
-# Environment: copy each .env.example and fill it in (`neon env pull` fills most of it)
-#   apps/backend/.env   apps/ai-agent/.env   apps/web/.env.local
-
-cd apps/backend && bun run db:migrate && cd -              # app tables
-
+cd apps/backend && bun run db:migrate && cd -   # app tables
 bun run dev
 ```
 
