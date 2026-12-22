@@ -32,23 +32,6 @@ const money = (m: unknown) =>
 			: m,
 	);
 
-// A raw API call for what the SDK doesn't wrap (change_variant).
-async function call(path: string, body: unknown) {
-	const res = await fetch(`${env().api}${path}`, {
-		method: "POST",
-		headers: {
-			authorization: `Bearer ${process.env.WHOP_API_KEY}`,
-			"content-type": "application/json",
-		},
-		body: JSON.stringify(body),
-	});
-	if (!res.ok)
-		throw new Error(
-			`whop ${path}: ${res.status} ${(await res.text()).slice(0, 300)}`,
-		);
-	return res.json() as Promise<Record<string, unknown>>;
-}
-
 type Membership = Record<string, unknown>;
 const snapshot = (m: Membership): SubscriptionSnapshot => {
 	const meta = (m.metadata ?? {}) as { userId?: unknown };

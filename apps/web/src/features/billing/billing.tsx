@@ -19,7 +19,6 @@ import {
 } from "@/features/credits/usage";
 import { Buy } from "@/features/payments/buy"; // test payments module: the fallback without a provider
 import { api } from "@/lib/api";
-import { cn } from "@/lib/utils";
 
 type Plan = Usage["plan"];
 type Billing = {

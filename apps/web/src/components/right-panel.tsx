@@ -76,7 +76,6 @@ const TOOLS = {
 		shortcut: "Ctrl Alt R",
 	},
 } as const;
-type Tool = keyof typeof TOOLS;
 
 const TAB = {
 	start: { label: "Start", Icon: CompassIcon },

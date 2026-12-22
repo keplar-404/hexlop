@@ -870,6 +870,7 @@ export function Chat({
 															aria-label={`Preview ${upload.name}`}
 															className="size-full cursor-zoom-in"
 														>
+															{/* biome-ignore lint/performance/noImgElement: a local blob: preview, next/image can't optimize it */}
 															<img
 																src={upload.read}
 																alt=""
@@ -880,6 +881,7 @@ export function Chat({
 															showCloseButton={false}
 															className="w-auto max-w-[90vw] bg-transparent p-0 ring-0 sm:max-w-[90vw]"
 														>
+															{/* biome-ignore lint/performance/noImgElement: a local blob: preview, next/image can't optimize it */}
 															<img
 																src={upload.read}
 																alt={upload.name}

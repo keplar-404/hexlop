@@ -33,7 +33,8 @@ globalThis.setTimeout = ((f: () => void) => {
 }) as unknown as typeof setTimeout;
 
 const { default: hook } = await import("./credits");
-const on = (hook as { events: Record<string, Function> }).events;
+const on = (hook as { events: Record<string, (...a: unknown[]) => unknown> })
+	.events;
 const ctx = (turn: string) => ({
 	session: { id: "s", auth: { current: null, initiator: null } },
 	turn: { id: turn },

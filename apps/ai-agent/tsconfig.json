@@ -9,5 +9,7 @@
 		"skipLibCheck": true,
 		"noEmit": true
 	},
-	"include": ["agent/**/*.ts", "evals/**/*.ts"]
+	"include": ["agent/**/*.ts", "evals/**/*.ts"],
+	// Tests run on Bun (bun:test); Bun's globals clash with the Node fetch types here.
+	"exclude": ["**/*.test.ts"]
 }
