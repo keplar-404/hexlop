@@ -94,39 +94,30 @@ export async function settle(
 
 // Computer time: billed by the second from E2B's own run lengths (billComputer in computer.ts). While it
 // runs, each window of IDLE_MS (E2B keeps it on that long after each connect) holds that window's credits,
-// so a user with none can't start or keep it running. Holds are freed once it's off.
+// so a user with none can't start or keep it running. Holds are freed when the run is billed.
 export const computerOwner = (userId: string) => `computer:${userId}`;
 
 // `_via` (what woke it) was the old charge's note; runs are now billed from E2B's events.
-// Checks the balance every time (no per-process cache: a pause billed elsewhere frees the holds).
-// Only the current window is held: the previous window's hold is freed as the next one starts,
-// so a long run holds about 2 × IDLE_MS of credits, not one more per window.
+// Each window keeps its own hold until billComputer settles the run (time used stays reserved),
+// plus one "next" hold for the window ahead. A call in a window that is already held passes,
+// even at 0 available, since that hold covers it; a new window needs credits left.
 export async function prepayComputer(
 	db: Db,
 	userId: string,
 	idleMs: number,
 	_via: string,
 ) {
-	const c = await credits(db, userId);
-	if (c.available <= 0) throw new OutOfCredits();
 	const owner = computerOwner(userId);
-	// A repeated id (two servers, same window) holds once.
 	const id = `computer:${userId}:${Math.floor(Date.now() / idleMs)}`;
-	await db.execute(sql`
-		with h as (
-			delete from credit_hold where owner = ${owner} and user_id = ${userId} and id <> ${id}
-			returning amount
-		)
-		update user_credit set held = held - (select coalesce(sum(amount), 0) from h)
-		where user_id = ${userId}`);
-	await reserve(
-		db,
-		userId,
-		owner,
-		id,
-		Math.ceil((2 * idleMs) / 60_000) * COMPUTER_PER_MIN,
-		24 * 60 * 60_000,
+	const held = rowsOf(
+		await db.execute(sql`select 1 from credit_hold where id = ${id}`),
 	);
+	if (held.length) return;
+	if ((await credits(db, userId)).available <= 0) throw new OutOfCredits();
+	const window = Math.ceil(idleMs / 60_000) * COMPUTER_PER_MIN;
+	const day = 24 * 60 * 60_000;
+	await reserve(db, userId, owner, id, window, day);
+	await reserve(db, userId, owner, `computer:${userId}:next`, window, day);
 }
 
 // Credits reserved before work whose cost isn't known yet (a turn, a media call).
