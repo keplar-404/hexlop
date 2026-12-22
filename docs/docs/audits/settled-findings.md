@@ -52,6 +52,7 @@ Last checked against code: 2026-12-12.
 | 44 | Live view auto-resumes a paused computer without a credit hold | **Fixed** 2026-12-22 | New computers are made with `autoResume: false`; every wake goes through `userDesktop` (`prepayComputer`). The panel checks status each minute and shows "Off" when the idle timer pauses it. Computers made before keep `autoResume` until recreated; their runs are still billed by the E2B webhook. | `packages/shared/src/computer.ts`, `apps/web/src/components/computer-panel.tsx` |
 | 45 | "Images blocked in replies" | **Fixed / by design** 2026-12-22 | Streamdown 2.7.1 allows every https image. Only computer paths and `data:` images are blocked; the agent is told to `share_file` those. | `apps/ai-agent/agent/instructions.md` |
 | 46 | `startOrder` rescans every event on each render | **Fixed** 2026-12-22 | Scans only new events while the list grows. | `apps/web/src/components/chat/split-turn.ts` |
+| 47 | Generated media and steps vanish from earlier turns after a session ends (idle timeout) | **Fixed** 2026-12-22 | eve history imports text only. `chat.past_sessions` (migration 0033) keeps the replaced session ids; `GET /api/chats/:id/past` serves their events; `past-sessions.tsx` draws them read only. Clear/delete wipe every session's events. Chats whose sessions were replaced before this have no link and stay text-only. | `apps/backend/src/chats.ts`, `apps/web/src/components/chat/past-sessions.tsx`, `packages/shared/src/chat-wipe.ts` |
 
 ## Still open (minor)
 

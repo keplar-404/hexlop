@@ -20,7 +20,11 @@ export async function wipeChat(
 	},
 ) {
 	const [row] = await db
-		.select({ eveSessionId: chat.eveSessionId, admin: chat.admin })
+		.select({
+			eveSessionId: chat.eveSessionId,
+			pastSessions: chat.pastSessions,
+			admin: chat.admin,
+		})
 		.from(chat)
 		.where(and(eq(chat.id, chatId), eq(chat.userId, userId)));
 	if (!row) return "not-found" as const;
@@ -35,13 +39,19 @@ export async function wipeChat(
 				console.error("chat files kept", chatId, failed.length);
 		})
 		.catch((e) => console.error("chat files kept", chatId, e));
-	// Read before their rows go.
-	const sessions = sid ? await sessionTree(db, userId, sid) : [];
+	// Read before their rows go. Earlier sessions (replaced after an idle timeout) go too.
+	const sessions = (
+		await Promise.all(
+			[...row.pastSessions, ...(sid ? [sid] : [])].map((s) =>
+				sessionTree(db, userId, s),
+			),
+		)
+	).flat();
 	// Caller runs these in one transaction or batch (neon-http has no transactions).
 	await opts.atomic((d) => {
 		const mine = and(eq(chat.id, chatId), eq(chat.userId, userId));
 		const row = opts.keep
-			? d.update(chat).set({ eveSessionId: null }).where(mine)
+			? d.update(chat).set({ eveSessionId: null, pastSessions: [] }).where(mine)
 			: d.delete(chat).where(mine);
 		return sessions.length
 			? [

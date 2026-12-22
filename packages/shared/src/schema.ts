@@ -24,6 +24,12 @@ export const chat = pgTable(
 		// This chat's agent's own memory; only its sessions read or write it.
 		memory: text("memory").notNull().default(""),
 		eveSessionId: text("eve_session_id").unique(),
+		// Earlier sessions, oldest first: a session that ended (idle timeout) is replaced, and the
+		// chat still shows those turns, steps and files from their saved events.
+		pastSessions: text("past_sessions")
+			.array()
+			.notNull()
+			.default(sql`'{}'::text[]`),
 		admin: boolean("admin").default(false).notNull(),
 		// Short ref like "g:ghost.ff7a1a.fluffy" (see avatar.ts); null = picked from the id.
 		avatar: text("avatar"),

@@ -17,6 +17,7 @@ type Saved = {
 	sessionId: string | null;
 	session?: ClientSessionState;
 	events: unknown[];
+	pastSessions?: string[];
 };
 
 // A saved chat's session and events: the IndexedDB copy at once, then what's new from the backend.
@@ -50,11 +51,13 @@ export function useSavedChat(id: string, quiet = false) {
 			const { body } = res;
 			if (!("chat" in body)) throw new Error("Could not load the chat");
 			const sid = body.chat.eveSessionId;
+			const pastSessions = body.chat.pastSessions;
 			if (cached && (!sid || cached.session.sessionId === sid)) {
-				if (body.events.length && live)
+				if ((body.events.length || pastSessions.length) && live)
 					setSaved({
 						sessionId: sid,
 						events: [...cached.events, ...body.events],
+						pastSessions,
 					});
 				return;
 			}
@@ -65,7 +68,8 @@ export function useSavedChat(id: string, quiet = false) {
 				if (!("chat" in full)) throw new Error("Could not load the chat");
 				events = full.events;
 			}
-			if (live) setSaved({ sessionId: body.chat.eveSessionId, events });
+			if (live)
+				setSaved({ sessionId: body.chat.eveSessionId, events, pastSessions });
 		})().catch(() => live && setFailed(true));
 		return () => {
 			live = false;
@@ -93,6 +97,7 @@ export function SavedChat({
 			sessionId={saved.sessionId}
 			session={saved.session}
 			events={saved.events}
+			pastSessions={saved.pastSessions}
 		/>
 	);
 }

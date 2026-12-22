@@ -18,13 +18,11 @@ export function ChatStats({
 	view: SessionView;
 	contextWindow: number;
 }) {
+	// Always shown, from 0 in a new chat: only the values change.
 	const all = runs(view);
-	if (all.length === 0) return null;
 	const total = usage(view).total;
 	const last = all.findLast((r) => r.usage);
-	const context = last?.usage
-		? last.usage.inputTokens / contextWindow
-		: undefined;
+	const context = last?.usage ? last.usage.inputTokens / contextWindow : 0;
 	const ms =
 		last?.startedAt && last.endedAt
 			? Date.parse(last.endedAt) - Date.parse(last.startedAt)
@@ -43,40 +41,34 @@ export function ChatStats({
 					Icon: FootprintsIcon,
 					label: "Steps",
 					value: `${all.length} steps`,
-					wide: true,
 				},
-				tps > 0 && {
+				{
 					Icon: GaugeIcon,
 					label: "Tokens per second",
 					value: `${Math.round(tps)} tok/s`,
-					wide: true,
 				},
 				{
 					Icon: CoinsIcon,
 					label: "Tokens used",
 					value: `${fmt.format(tokens)} tok`,
 				},
-				total.inputTokens > 0 && {
+				{
 					Icon: DatabaseZapIcon,
 					label: "Input read from the prompt cache",
-					value: `${Math.round((total.cacheReadTokens / total.inputTokens) * 100)}% cached`,
-					wide: true,
+					value: `${total.inputTokens > 0 ? Math.round((total.cacheReadTokens / total.inputTokens) * 100) : 0}% cached`,
 				},
-			].map(
-				(item) =>
-					item && (
-						<span
-							key={item.label}
-							className={`${"wide" in item ? "hidden sm:flex" : "flex"} items-center gap-1.5`}
-							title={item.label}
-						>
-							<item.Icon aria-hidden className="size-3" />
-							<span className="sr-only">{item.label}:</span>
-							{item.value}
-						</span>
-					),
-			)}
-			{context !== undefined && (
+			].map((item) => (
+				<span
+					key={item.label}
+					className="flex items-center gap-1.5"
+					title={item.label}
+				>
+					<item.Icon aria-hidden className="size-3" />
+					<span className="sr-only">{item.label}:</span>
+					{item.value}
+				</span>
+			))}
+			{
 				<span className="flex items-center gap-1.5" title="Context used">
 					<svg aria-hidden viewBox="0 0 16 16" className="size-3 -rotate-90">
 						<circle
@@ -101,7 +93,7 @@ export function ChatStats({
 					<span className="sr-only">Context used</span>
 					{Math.round(context * 100)}% context
 				</span>
-			)}
+			}
 		</p>
 	);
 }

@@ -41,6 +41,7 @@ import {
 } from "@/components/chat/messages";
 import { ModelStudio } from "@/components/chat/model-studio";
 import { OpenRequests } from "@/components/chat/open-requests";
+import { PastSessions } from "@/components/chat/past-sessions";
 import { defaultMode, ModePicker } from "@/components/chat/pickers";
 import { commandsIn, usePromptMenu } from "@/components/chat/prompt-menu";
 import { startOrder } from "@/components/chat/split-turn";
@@ -210,6 +211,16 @@ export function followNew(events?: unknown[]) {
 		: true;
 }
 
+// The text-only copy (metadata.imported) is hidden once earlier turns are drawn in full.
+export function liveMessages<M extends { metadata?: unknown }>(
+	messages: readonly M[],
+	earlierShown: boolean,
+) {
+	return earlierShown
+		? messages.filter((m) => !(m.metadata as { imported?: boolean })?.imported)
+		: messages;
+}
+
 const PAGE = 20;
 function OlderMessages({
 	hidden,
@@ -241,10 +252,13 @@ export function Chat({
 	sessionId,
 	session,
 	events,
+	pastSessions = [],
 	embedded,
 }: {
 	chatId?: string;
 	sessionId?: string | null;
+	// Earlier sessions of this chat, shown above from their own events.
+	pastSessions?: readonly string[];
 	session?: ClientSessionState;
 	events?: unknown[];
 	// Read only in the right panel (a routine run): no composer, doesn't take over the panel.
@@ -386,10 +400,13 @@ export function Chat({
 		messages: typeof agent.messages;
 		order: typeof order;
 	}>({ messages: [], order: new Map() });
-	const live = past.messages.length
-		? agent.messages.filter((m) => !m.metadata?.imported)
-		: agent.messages;
-	let empty = past.messages.length === 0 && live.length === 0;
+	// A new session starts with a text-only copy of earlier turns: hide it where they're drawn in full.
+	const live = liveMessages(
+		agent.messages,
+		past.messages.length + pastSessions.length > 0,
+	);
+	let empty =
+		past.messages.length === 0 && live.length === 0 && !pastSessions.length;
 	const [shown, setShown] = useState(PAGE);
 	// Earlier sessions are over: their rows never stream.
 	const rows = [
@@ -722,6 +739,9 @@ export function Chat({
 										aria-busy={busy}
 										className="mx-auto max-w-4xl gap-6 pb-8"
 									>
+										{hidden === 0 && savedChatId && (
+											<PastSessions chatId={savedChatId} ids={pastSessions} />
+										)}
 										{rows.slice(hidden).map(([m, o, key, ended], i) => (
 											<Fragment key={key}>
 												{runsBefore.get(i)?.map((run) => (
@@ -1092,22 +1112,13 @@ export function Chat({
 					{!embedded && (
 						<div
 							aria-live="polite"
-							className="flex min-h-5 shrink-0 items-center justify-center empty:hidden"
+							className="flex min-h-5 shrink-0 items-center justify-center"
 						>
-							{pending ? (
-								<p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-									<LoaderCircleIcon
-										aria-hidden
-										className="size-3 animate-spin"
-									/>
-									{pending}
-								</p>
-							) : (
-								<ChatStats
-									view={agent.view}
-									contextWindow={current.contextWindow}
-								/>
-							)}
+							{/* Always shown; only the numbers change. The send button shows sending. */}
+							<ChatStats
+								view={agent.view}
+								contextWindow={current.contextWindow}
+							/>
 						</div>
 					)}
 				</div>

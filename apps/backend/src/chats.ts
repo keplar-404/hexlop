@@ -161,43 +161,29 @@ export const chats = new Hono<Env>()
 			// Token deltas aren't saved; eve rebuilds state without them.
 			const after = c.req.valid("query").after ?? -1;
 			const rows = row.eveSessionId
-				? await db
-						.select({
-							line: agentEvent.line,
-							index: agentEvent.index,
-							type: agentEvent.type,
-							scope: agentEvent.scope,
-							data: agentEvent.data,
-							createdAt: agentEvent.createdAt,
-						})
-						.from(agentEvent)
-						.where(
-							and(
-								eq(agentEvent.sessionId, row.eveSessionId),
-								// Security: PATCH accepts any eveSessionId, so filter by owner.
-								eq(agentEvent.userId, c.get("user").id),
-								gt(agentEvent.line, after),
-							),
-						)
-						.orderBy(agentEvent.line, agentEvent.index)
+				? await sessionEvents(row.eveSessionId, c.get("user").id, after)
 				: [];
-			// Rows saved before `scope` existed can't rebuild the view: replay as before.
-			const events = rows.every((e) => e.scope !== null)
-				? rows.map((e, i) => ({
-						type: e.type,
-						scope: e.scope,
-						data: e.data,
-						meta: {
-							position: { line: e.line, index: e.index },
-							at: e.createdAt.toISOString(),
-							// eve ends a line on an event without this flag.
-							...(rows[i + 1]?.line === e.line ? { endOfLine: false } : {}),
-						},
-					}))
-				: [];
-			return c.json({ chat: row, events }, 200);
+			return c.json({ chat: row, events: toEvents(rows) }, 200);
 		},
 	)
+	// Earlier sessions' events (they never change): their turns show with steps and files.
+	.get("/:id/past", chatId, async (c) => {
+		const userId = c.get("user").id;
+		const [row] = await db
+			.select({ pastSessions: chat.pastSessions })
+			.from(chat)
+			.where(
+				and(eq(chat.id, c.req.valid("param").id), eq(chat.userId, userId)),
+			);
+		if (!row) return c.json({ error: "Not found" }, 404);
+		const sessions = await Promise.all(
+			row.pastSessions.map(async (sessionId) => ({
+				sessionId,
+				events: toEvents(await sessionEvents(sessionId, userId, -1)),
+			})),
+		);
+		return c.json({ sessions }, 200);
+	})
 	.patch(
 		"/:id",
 		chatId,
@@ -254,6 +240,13 @@ export const chats = new Hono<Env>()
 				.update(chat)
 				.set({
 					...rest,
+					// A new session replaces an ended one: keep the old one's turns reachable.
+					// ponytail: grows by one per idle timeout; cap it if a chat ever collects hundreds.
+					...(rest.eveSessionId
+						? {
+								pastSessions: sql`case when ${chat.eveSessionId} is not null and ${chat.eveSessionId} <> ${rest.eveSessionId} then array_append(${chat.pastSessions}, ${chat.eveSessionId}) else ${chat.pastSessions} end`,
+							}
+						: {}),
 					...(memory === undefined
 						? {}
 						: { memory: memoryFacts(memory).join("\n") }),
@@ -364,3 +357,41 @@ const wipe = (c: Context<Env>, keep: boolean) =>
 			}),
 		end: endSession(c, keep ? "Cleared by user" : "Deleted by user"),
 	});
+
+// One session's saved events, oldest first. Security: PATCH accepts any eveSessionId, so filter by owner.
+const sessionEvents = (sessionId: string, userId: string, after: number) =>
+	db
+		.select({
+			line: agentEvent.line,
+			index: agentEvent.index,
+			type: agentEvent.type,
+			scope: agentEvent.scope,
+			data: agentEvent.data,
+			createdAt: agentEvent.createdAt,
+		})
+		.from(agentEvent)
+		.where(
+			and(
+				eq(agentEvent.sessionId, sessionId),
+				eq(agentEvent.userId, userId),
+				gt(agentEvent.line, after),
+			),
+		)
+		.orderBy(agentEvent.line, agentEvent.index);
+
+// Rows saved before `scope` existed can't rebuild the view: replay as before.
+function toEvents(rows: Awaited<ReturnType<typeof sessionEvents>>) {
+	return rows.every((e) => e.scope !== null)
+		? rows.map((e, i) => ({
+				type: e.type,
+				scope: e.scope,
+				data: e.data,
+				meta: {
+					position: { line: e.line, index: e.index },
+					at: e.createdAt.toISOString(),
+					// eve ends a line on an event without this flag.
+					...(rows[i + 1]?.line === e.line ? { endOfLine: false } : {}),
+				},
+			}))
+		: [];
+}

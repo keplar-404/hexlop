@@ -3,8 +3,7 @@ import { defineRailway, github, project, service, volume } from "railway/iac";
 // Environment -> the branch it auto-deploys from.
 const BRANCH: Record<string, string> = {
 	alpha: "dev-alpha",
-	beta: "dev-beta",
-	stable: "dev-stable",
+	production: "main",
 };
 // Next to the Neon database (ap-southeast-1).
 const REGION = "asia-southeast1-eqsg3a";
@@ -13,7 +12,8 @@ export default defineRailway((ctx) => {
 	const branch = BRANCH[ctx.environment];
 	if (!branch)
 		throw new Error(`No branch for environment "${ctx.environment}"`);
-	const source = github("keplar-404/k4-bot", { branch });
+	// checkSuites: wait for GitHub CI (.github/workflows/ci.yml) to pass before deploying.
+	const source = github("keplar-404/k4-bot", { branch, checkSuites: true });
 
 	// The agent's sessions (eve's local Workflow world). One replica only: two would run steps twice.
 	const sessions = volume("agent-sessions", { region: REGION, sizeMB: 500 });

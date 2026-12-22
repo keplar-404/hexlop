@@ -8,16 +8,10 @@ import {
 	timestamp,
 } from "drizzle-orm/pg-core";
 import type { Db } from "./db";
+import { REPEATS, type Repeat } from "./repeats";
 import { chat } from "./schema";
 
-export const REPEATS = [
-	"once",
-	"daily",
-	"weekdays",
-	"weekly",
-	"monthly",
-] as const;
-export type Repeat = (typeof REPEATS)[number];
+export { REPEATS, type Repeat };
 export const MAX_ROUTINES = 10;
 export const MAX_PER_AGENT = 5;
 export const MAX_NOTES = 2000;

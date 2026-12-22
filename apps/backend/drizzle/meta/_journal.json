@@ -232,6 +232,13 @@
       "when": 1797845292999,
       "tag": "0032_credit_granted",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797921142920,
+      "tag": "0033_chat_past_sessions",
+      "breakpoints": true
     }
   ]
 }

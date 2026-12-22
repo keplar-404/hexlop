@@ -1,7 +1,7 @@
 name: ci
 on:
   push:
-    branches: [dev-alpha, dev-beta, dev-stable, main]
+    branches: [dev-alpha, main]
   pull_request:
 jobs:
   check:
@@ -13,10 +13,30 @@ jobs:
           bun-version: 1.4.4
       - run: bun install --frozen-lockfile
       - run: bunx biome ci .
-      # Route types (LayoutProps, PageProps) are generated, not checked in.
-      - run: cd apps/web && bunx next typegen && bunx tsc --noEmit
-      - run: cd apps/backend && bunx tsc --noEmit
-      - run: cd apps/ai-agent && bunx tsc --noEmit
-      - run: cd packages/shared && bunx tsc --noEmit
+      # Every package's `typecheck` script (web runs `next typegen` first: route types aren't checked in).
+      - run: bun run typecheck
       # No secrets here: tests that need a real database skip themselves.
       - run: bun run test
+
+  # Railway waits for this whole workflow (checkSuites), so the database is migrated before the deploy.
+  migrate:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # GitHub environment per branch, each with its own DATABASE_URL_UNPOOLED secret.
+    environment: ${{ github.ref_name == 'main' && 'production' || 'alpha' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: drizzle-kit migrate
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          if [ -z "$DATABASE_URL_UNPOOLED" ]; then
+            echo "::warning::No DATABASE_URL_UNPOOLED secret for this environment: migrations skipped, run them by hand."
+            exit 0
+          fi
+          cd apps/backend && bunx drizzle-kit migrate

@@ -4,7 +4,8 @@
 	"type": "module",
 	"scripts": {
 		"test": "bun test",
-		"providers:sync": "bun scripts/sync-providers.ts"
+		"providers:sync": "bun scripts/sync-providers.ts",
+		"typecheck": "tsc --noEmit"
 	},
 	"exports": {
 		"./models": "./src/models.ts",
@@ -26,6 +27,7 @@
 		"./providers": "./src/providers.ts",
 		"./groups": "./src/groups.ts",
 		"./groups-input": "./src/groups-input.ts",
+		"./repeats": "./src/repeats.ts",
 		"./routines": "./src/routines.ts",
 		"./routine-triggers": "./src/routine-triggers.ts",
 		"./time": "./src/time.ts",
