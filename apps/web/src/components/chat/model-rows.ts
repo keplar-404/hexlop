@@ -1,9 +1,10 @@
+import type { ModelOption } from "@repo/shared/models";
 import { mediaModels, visionModels } from "@repo/shared/models";
 import { models } from "@repo/shared/models-list";
 import { useEffect, useState } from "react";
 import { useOwnMedia, useOwnModels } from "@/lib/providers";
 import { getImageModels, type ImageModel } from "./image-models";
-import { type Cap, labOf, type Row, tier } from "./model-picker";
+import type { Cap, Row } from "./picker-row";
 
 // The rows of the prompt bar's four pickers: ours plus the user's own-key models.
 export function useModelRows() {
@@ -95,3 +96,13 @@ export function useModelRows() {
 		.concat(media.video.map(ownRow));
 	return { chatAll, chatRows, visionRows, imageRows, videoRows };
 }
+
+const labOf = (id: string) => id.split("/")[0];
+
+// Input price per million tokens → $ tiers, like T3's.
+const tier = (m: ModelOption) => {
+	const p = m.price[0];
+	if (m.id.startsWith("byok:")) return "Your key";
+	if (p === 0) return "Free";
+	return p < 0.5 ? "$" : p < 2 ? "$$" : "$$$";
+};

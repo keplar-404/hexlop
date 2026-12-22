@@ -2,7 +2,8 @@
 
 import { ChevronDownIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Picker, type Row } from "./model-picker";
+import { Picker } from "./model-picker";
+import type { Row } from "./picker-row";
 import { ProviderLogo } from "./provider-logo";
 
 // A vision, image or video model picker: the picked model's logo (or `icon`) and name.
