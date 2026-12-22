@@ -8,7 +8,7 @@ Turborepo monorepo (bun workspaces): Next.js web UI, Hono API backend, Neon Auth
 
 ## 1. Folder structure
 
-1. `apps/web` — Next.js 16 (App Router, Cache Components, React Compiler, Tailwind 4, shadcn/ui on Base UI).
+1. `apps/web` — Next.js 16 (App Router, React Compiler; Cache Components off until Next.js #94750 is fixed; Tailwind 4, shadcn/ui on Base UI).
    - `src/app` — `/` (landing page: `app/page.tsx` + `landing.css` (scoped under `.landing`) + `landing-effects.tsx` (reveals, demo controls, curtain canvas) + `landing-face.tsx` (real agent faces); screenshots in `public/landing/` (taken from the app with demo data; the computer one refined in Gemini), served before sign-in via the `landing/` exclusion in `proxy.ts`; pricing reads `PLANS`/`PACK` from `@repo/shared/credits`), `/login`, `/dashboard`, `/dashboard/chat` (empty until an agent or group is picked), `/dashboard/chat/[id]` (saved chat), `api/auth/[...path]` (Neon Auth proxy).
    - `src/app/dashboard/layout.tsx` — shared sidebar + `DashboardShell` (`src/components/dashboard-shell.tsx`): header (sidebar toggle, right-panel toggle) and a resizable `[page | right panel]` (`components/ui/resizable.tsx`, over `react-resizable-panels` v4). The right panel is collapsed by default and on phones, and only ever collapsed (never unmounted), so the chat's eve stream is not cut.
    - `src/components/right-panel.tsx` — tabs: **Computer** (`computer-panel.tsx`, live view, section 9), **Files** (the chat's files from R2 as `FileCard`s, list cached 60 s, delete), **Terminal** (xterm.js over the backend's terminal socket), and the file viewer (`file-viewer.tsx`).
