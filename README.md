@@ -61,6 +61,4 @@ bun run test               # unit tests (shared, backend, agent)
 bunx biome check --write . # lint and format
 ```
 
-**Demo data (development only).** A **Demo data** button at the bottom right of the dashboard fills the app with a made-up workspace (agents, groups, chats with steps, routines and a year of runs) so you can see how it looks with lots of data. It is read only and writes nothing to the database. It lives in `apps/web/src/demo/` and is loaded by `apps/web/src/instrumentation-client.ts`; delete both to remove it.
-
 See [PROJECT.md](PROJECT.md) for the detailed layout, current status and known limitations.

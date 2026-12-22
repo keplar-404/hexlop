@@ -6,7 +6,6 @@ import { useTheme } from "next-themes";
 import { THEMES } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { type User, UserAvatar } from "@/components/user-avatar";
-import { DEMO_OWNER, demoOn, toggleDemo } from "@/demo";
 
 import { Row, Rows, SectionHead } from "./layout";
 
@@ -38,20 +37,6 @@ export function AccountSettings({
 				<Row label="Email" hint="The address you sign in with">
 					<span className="text-sm text-muted-foreground">{user.email}</span>
 				</Row>
-				{user.email === DEMO_OWNER && (
-					<Row
-						label="Demo data"
-						hint="A made-up workspace, read only. Only you see this switch."
-					>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => void toggleDemo()}
-						>
-							{demoOn() ? "Turn off" : "Turn on"}
-						</Button>
-					</Row>
-				)}
 				<Row
 					label="Log out"
 					hint="Also clears this browser's copy of your chats"

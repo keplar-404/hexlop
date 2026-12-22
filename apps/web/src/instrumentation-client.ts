@@ -1,7 +1,4 @@
 import * as Sentry from "@sentry/nextjs";
-// Demo data (src/demo), switched on in Settings by its owner. Delete this import, the folder and its
-// switch in components/settings/account.tsx to remove it.
-import "./demo";
 
 // Browser errors. No NEXT_PUBLIC_SENTRY_DSN (local dev) = no-op.
 // Replay: only sessions that hit an error (cheap on quota); all text and media hidden (private chats).
