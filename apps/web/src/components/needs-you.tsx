@@ -18,6 +18,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { useGroups } from "@/features/groups/data";
 import { refreshRoutines } from "@/features/routines/data";
 import { useDrafts } from "@/features/routines/inbox";
 import { RoutineNeeds } from "@/features/routines/routine-needs";
@@ -29,13 +30,19 @@ export function NeedsYou({ chats }: { chats: Chat[] }) {
 	const drafts = useDrafts().data?.approvals ?? [];
 	const [open, setOpen] = useState(false);
 	const router = useRouter();
+	const groups = useGroups() ?? [];
 	// A chat's count holds its own requests plus its routines' drafts, which are listed apart.
-	const waiting = chats
-		.map((c) => ({
+	// Groups open as chats too; they have no routines and show the group's name.
+	const waiting = [
+		...chats.map((c) => ({
 			c,
 			n: (c.attention ?? 0) - drafts.filter((d) => d.agentId === c.id).length,
-		}))
-		.filter((x) => x.n > 0);
+		})),
+		...groups.map((g) => ({
+			c: { id: g.id, title: g.name, avatar: undefined },
+			n: g.attention ?? 0,
+		})),
+	].filter((x) => x.n > 0);
 	const total = waiting.reduce((s, x) => s + x.n, 0) + drafts.length;
 	if (!total) return null;
 	return (

@@ -4,7 +4,6 @@ import { overLimitInMemory } from "@repo/shared/rate-limit";
 // API's types, and "bun" would bring Bun's global types (its Response) along.
 export type Redis = {
 	send(cmd: string, args: string[]): Promise<unknown>;
-	incr(key: string): Promise<number>;
 	lpush(key: string, value: string): Promise<number>;
 };
 export const newRedis = (url: string) =>
@@ -21,16 +20,20 @@ export function redis() {
 	return client;
 }
 
-// True when `key` went over `max` calls in `windowMs`, counted across every replica. The window
-// is set before counting (SET NX PX), so a crash can't leave a key without an expiry.
+// Counts a call and starts the window in one atomic step. A key that somehow has no expiry
+// gets one, so a limit can never stick.
+const COUNT = `local n = redis.call('INCR', KEYS[1])
+if redis.call('PTTL', KEYS[1]) < 0 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end
+return n`;
+
+// True when `key` went over `max` calls in `windowMs`, counted across every replica.
 // Redis down: this process's own count, so requests still go through.
 export async function limited(key: string, max: number, windowMs: number) {
 	const r = redis();
 	if (!r) return overLimitInMemory(key, max, windowMs);
 	try {
-		const k = `rl:${key}`;
-		await r.send("SET", [k, "0", "PX", String(windowMs), "NX"]);
-		return (await r.incr(k)) > max;
+		const n = await r.send("EVAL", [COUNT, "1", `rl:${key}`, String(windowMs)]);
+		return Number(n) > max;
 	} catch (e) {
 		console.error("redis rate limit failed", e);
 		return overLimitInMemory(key, max, windowMs);

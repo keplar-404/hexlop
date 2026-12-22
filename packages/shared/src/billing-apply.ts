@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { at, type BillingEvent, type FollowUp, toBasic } from "./billing";
+import { promoOnce } from "./billing-promo";
 import { applyRefund } from "./billing-refund";
 import { credits, PACK, PLANS, type Plan } from "./credits";
 import { type Db, rowsOf } from "./db";
@@ -94,25 +95,9 @@ async function applyPaid(
 				on conflict (id) do nothing`);
 		return {};
 	}
-	// A promo code (ALPHA: first month free) works once per user, even from a second provider account:
-	// a repeat is recorded, grants nothing, and its subscription is cancelled.
-	if (e.promo) {
-		const used = rowsOf(
-			await db.execute(sql`
-				select 1 from billing_payment where user_id = ${userId} and promo = ${e.promo}
-				and id <> ${id(e.paymentId)} and status <> 'promo_reused' limit 1`),
-		);
-		if (used.length) {
-			console.warn("billing: promo reused", e.paymentId, e.promo);
-			await db.execute(sql`
-				insert into billing_payment (id, user_id, item, cents, credits, status, promo)
-				values (${id(e.paymentId)}, ${userId}, ${item}, ${e.cents}, 0, 'promo_reused', ${e.promo})
-				on conflict (id) do nothing`);
-			return e.subscriptionId
-				? { cancelSubscription: id(e.subscriptionId) }
-				: {};
-		}
-	}
+	// A promo code works once per user (billing-promo.ts).
+	const promo = promoOnce(db, e, id, userId);
+	if (await promo.usedBefore()) return promo.reused();
 	let n: number;
 	if (item === "pack") n = PACK.credits;
 	else n = PLANS[item].credits;
@@ -128,8 +113,10 @@ async function applyPaid(
 	await db.execute(sql`
 			with p as (
 				insert into billing_payment (id, user_id, item, cents, credits, promo)
-				values (${id(e.paymentId)}, ${userId}, ${item}, ${e.cents}, ${n}, ${e.promo ?? null})
-				on conflict (id) do nothing returning 1
+				values (${id(e.paymentId)}, ${userId}, ${item}, ${e.cents}, ${n}, ${promo.claim})
+				-- Any conflict: the same payment again, or (billing_payment_promo_once) a parallel
+				-- payment that claimed the code first.
+				on conflict do nothing returning 1
 			), l as (
 				insert into credit_ledger (id, user_id, delta, reason, note)
 				select ${id(e.paymentId)}, ${userId}, ${n}, ${item === "pack" ? "pack" : "plan"},
@@ -139,5 +126,5 @@ async function applyPaid(
 			)
 			update user_credit set ${set}
 			where user_id = ${userId} and exists (select 1 from l)`);
-	return {};
+	return (await promo.lostRace()) ? promo.reused() : {};
 }

@@ -77,5 +77,40 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			expect(follow.cancelSubscription).toBe(`${P}:ps2-${u}`);
 			expect((await credits(db, u)).monthly).toBe(70_000);
 		});
+
+		test("two payments with one promo at once: one is granted, the other cancelled", async () => {
+			const u = newUser();
+			const use = (n: number) =>
+				applyEvent(db, P, {
+					type: "paid",
+					paymentId: `race${n}-${u}`,
+					subscriptionId: `rs${n}-${u}`,
+					userId: u,
+					item: "premium",
+					reason: "new",
+					cents: 0,
+					promo: "promo_race",
+				});
+			const follows = await Promise.all([use(1), use(2)]);
+			expect(follows.filter((f) => f.cancelSubscription)).toHaveLength(1);
+			expect((await credits(db, u)).monthly).toBe(70_000);
+		});
+
+		test("a renewal that carries the promo is not a reuse", async () => {
+			const u = newUser();
+			const pay = (n: number, reason: "new" | "renewal") =>
+				applyEvent(db, P, {
+					type: "paid",
+					paymentId: `renew${n}-${u}`,
+					subscriptionId: `rn-${u}`,
+					userId: u,
+					item: "standard",
+					reason,
+					cents: 0,
+					promo: "promo_months",
+				});
+			await pay(1, "new");
+			expect((await pay(2, "renewal")).cancelSubscription).toBeUndefined();
+		});
 	},
 );

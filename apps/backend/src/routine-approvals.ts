@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { charge } from "@repo/shared/credits";
 import { ownChat } from "@repo/shared/own-chat";
 import {
 	APPROVAL_TTL_MS,
@@ -99,6 +100,8 @@ export const routineApprovals = new Hono<Env>()
 					data: null,
 				}));
 			const ok = r.successful === true;
+			// The app action costs like one in a chat (toolCredits in the agent); once per draft.
+			await charge(db, userId, `app-action:${a.id}`, 1, "chat", "App action");
 			const result = ok
 				? JSON.stringify(r.data ?? {}).slice(0, 2000)
 				: String(r.error ?? "The action failed.").slice(0, 2000);

@@ -57,6 +57,12 @@ Last checked against code: 2026-12-12.
 | 49 | A promo code (e.g. ALPHA) could be used again by the same user on a new Whop account | **Fixed** 2026-12-22 | `billing_payment.promo` is stored; a second paid payment with the same code for the same user is recorded as `promo_reused`, grants nothing and cancels that subscription. Needs migration `0034_billing_promo`. | `packages/shared/src/billing-apply.ts` |
 | 50 | A routine run could be pointed at another user's session id | **Fixed** 2026-12-22 (Greptile, PR #2) | `PATCH /api/routines/runs/:id` runs the same `sessionTaken` check as `PATCH /api/chats/:id` and answers 404. | `apps/backend/src/chat-session.ts`, `routine-approvals.ts` |
 | 51 | `pastSessions` grew without a cap; `/past` queried each one | **Fixed** 2026-12-22 (Greptile, PR #2) | Kept to the newest 20 on write (`MAX_PAST_SESSIONS`), and `/past` reads at most 20. | `apps/backend/src/chat-patch.ts`, `chat-read.ts` |
+| 52 | Two payments with one promo at the same time could both get it | **Fixed** 2026-12-22 (Greptile, PR #2) | Unique index `billing_payment_promo_once` (migration 0035); the loser is marked `promo_reused` and its subscription cancelled. Renewals carrying the promo are not reuse. | `packages/shared/src/billing-promo.ts`, `billing-apply.ts` |
+| 53 | Computer prepay was per process and could double-hold | **Fixed** 2026-12-22 (Greptile, PR #2) | The hold id is per user per idle window, and older holds of that user are dropped, so every replica shares one hold. | `packages/shared/src/credit-holds.ts` |
+| 54 | Redis rate limit set the expiry in a second call (key could live forever) | **Fixed** 2026-12-22 (Greptile, PR #2) | One Lua `EVAL` does INCR and PEXPIRE together. | `apps/backend/src/redis.ts` |
+| 55 | `/clear` left the past-session list showing | **Fixed** 2026-12-22 (Greptile, PR #2) | `clearChat` drops the cached list and sends `k4:chat-cleared`. | `apps/web/src/components/chat/chat-send.ts`, `past-sessions.tsx` |
+| 56 | Some app actions were free (batches, `use_connector`, approved routine actions) | **Fixed** 2026-12-22 (Greptile, PR #2) | One credit per action in a batch and per `use_connector` call; an approved routine action pays once per draft (`app-action:<id>`). | `apps/ai-agent/agent/lib/credits.ts`, `apps/backend/src/routine-approvals.ts` |
+| 57 | Needs-you inbox missed waiting groups | **Fixed** 2026-12-22 (Greptile, PR #2) | Groups with `attention` are listed and counted. | `apps/web/src/components/needs-you.tsx` |
 
 ## Still open (minor)
 

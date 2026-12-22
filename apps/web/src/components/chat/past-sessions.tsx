@@ -11,13 +11,22 @@ import { api } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 import { ChatFace } from "@/lib/avatar";
 import { getCachedChat, putCachedChat } from "@/lib/chat-cache";
+import { CHAT_CLEARED } from "./chat-send";
 
 type Past = { sessionId: string; events: unknown[] }[];
 
 // Past sessions never change: one fetch per new id, then the IndexedDB copy.
 function usePast(chatId: string, ids: readonly string[]) {
 	const [past, setPast] = useState<Past>();
+	const [cleared, setCleared] = useState(false);
 	const key = ids.join(",");
+	// /clear wiped them on the server; the ids this chat was opened with are stale.
+	useEffect(() => {
+		const on = (e: Event) =>
+			(e as CustomEvent<string>).detail === chatId && setCleared(true);
+		window.addEventListener(CHAT_CLEARED, on);
+		return () => window.removeEventListener(CHAT_CLEARED, on);
+	}, [chatId]);
 	useEffect(() => {
 		if (!key) return;
 		let live = true;
@@ -39,7 +48,7 @@ function usePast(chatId: string, ids: readonly string[]) {
 			live = false;
 		};
 	}, [chatId, key]);
-	return past;
+	return cleared ? undefined : past;
 }
 
 export function PastSessions({

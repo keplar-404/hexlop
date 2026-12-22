@@ -97,31 +97,36 @@ export async function settle(
 // so a user with none can't start or keep it running. Holds are freed once it's off.
 export const computerOwner = (userId: string) => `computer:${userId}`;
 
-export const paidUntil = new Map<string, number>();
-
 // `_via` (what woke it) was the old charge's note; runs are now billed from E2B's events.
+// Checks the balance every time (no per-process cache: a pause billed elsewhere frees the holds).
+// Only the current window is held: the previous window's hold is freed as the next one starts,
+// so a long run holds about 2 × IDLE_MS of credits, not one more per window.
 export async function prepayComputer(
 	db: Db,
 	userId: string,
 	idleMs: number,
 	_via: string,
 ) {
-	const now = Date.now();
-	if ((paidUntil.get(userId) ?? 0) >= now + idleMs) return;
 	const c = await credits(db, userId);
 	if (c.available <= 0) throw new OutOfCredits();
-	const until = now + 2 * idleMs;
-	// One hold per window; a repeated id (two servers, same window) holds once.
+	const owner = computerOwner(userId);
+	// A repeated id (two servers, same window) holds once.
+	const id = `computer:${userId}:${Math.floor(Date.now() / idleMs)}`;
+	await db.execute(sql`
+		with h as (
+			delete from credit_hold where owner = ${owner} and user_id = ${userId} and id <> ${id}
+			returning amount
+		)
+		update user_credit set held = held - (select coalesce(sum(amount), 0) from h)
+		where user_id = ${userId}`);
 	await reserve(
 		db,
 		userId,
-		computerOwner(userId),
-		`computer:${userId}:${Math.floor(now / idleMs)}`,
+		owner,
+		id,
 		Math.ceil((2 * idleMs) / 60_000) * COMPUTER_PER_MIN,
 		24 * 60 * 60_000,
 	);
-	if (paidUntil.size > 10_000) paidUntil.clear();
-	paidUntil.set(userId, until);
 }
 
 // Credits reserved before work whose cost isn't known yet (a turn, a media call).

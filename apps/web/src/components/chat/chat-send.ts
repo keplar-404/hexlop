@@ -10,6 +10,7 @@ const has = (text: string, name: string) =>
 	commandsIn(text).some((c) => c.name === name);
 export const isCompact = (text: string) => has(text, "/compact");
 export const isClear = (text: string) => has(text, "/clear");
+export const CHAT_CLEARED = "k4:chat-cleared";
 
 // What the send button says while a message goes out.
 export const pendingLabel = (text: string) =>
@@ -34,6 +35,9 @@ export async function clearChat(id: string) {
 		void dropCachedChat(c);
 		forgetChatCheck(c);
 	}
+	// Its earlier sessions went too: the open chat hides them (past-sessions.tsx).
+	void dropCachedChat(`past:${id}`);
+	window.dispatchEvent(new CustomEvent(CHAT_CLEARED, { detail: id }));
 	if (chatIds.length) {
 		refreshAgentRuns(id);
 		refreshRoutines();

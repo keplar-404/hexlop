@@ -9,6 +9,7 @@ import {
 	pgTable,
 	text,
 	timestamp,
+	uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { PLANS, type Plan } from "./credits";
 import { type Db, rowsOf } from "./db";
@@ -32,7 +33,13 @@ export const billingPayment = pgTable(
 		status: text("status").notNull().default("paid"),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 	},
-	(t) => [index("billing_payment_user_idx").on(t.userId, t.createdAt)],
+	(t) => [
+		index("billing_payment_user_idx").on(t.userId, t.createdAt),
+		// One claim per code per user, so two payments at once can't both use it (billing-apply.ts).
+		uniqueIndex("billing_payment_promo_once")
+			.on(t.userId, t.promo)
+			.where(sql`promo is not null and status <> 'promo_reused'`),
+	],
 );
 
 // The user's subscription as the provider last reported it.
