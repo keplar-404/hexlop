@@ -7,6 +7,7 @@ export function register() {
 		dsn: process.env.SENTRY_DSN,
 		tracesSampleRate: 0.1,
 		integrations: [
+			Sentry.serveTunnelIntegration(),
 			Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
 		],
 		dataCollection: { genAI: { inputs: false, outputs: false } },

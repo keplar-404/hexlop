@@ -58,6 +58,6 @@ export default withSentryConfig(
 		project: "k4-web",
 		authToken: process.env.SENTRY_AUTH_TOKEN,
 		silent: !process.env.CI,
-		sourcemaps: { deleteSourcemapsAfterUpload: true },
+		sourcemaps: { delete: true },
 	},
 );

@@ -6,6 +6,8 @@ import "./demo";
 // Replay: only sessions that hit an error (cheap on quota); all text and media hidden (private chats).
 Sentry.init({
 	dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+	// Through our own server (serveTunnelIntegration): ad blockers block sentry.io.
+	tunnel: true,
 	tracesSampleRate: 0.1,
 	replaysSessionSampleRate: 0,
 	replaysOnErrorSampleRate: 1,
