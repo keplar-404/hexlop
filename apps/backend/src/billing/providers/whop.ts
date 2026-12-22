@@ -179,6 +179,8 @@ export const whop: PaymentProvider = {
 										: "new",
 						cents: Math.round(money(d.usd_total ?? d.total) * 100),
 						periodEnd: snap?.periodEnd ?? undefined,
+						// Only codes made in our Whop account exist, each limited to its plan.
+						promo: d.promo_code_id ? String(d.promo_code_id) : undefined,
 					});
 					break;
 				}

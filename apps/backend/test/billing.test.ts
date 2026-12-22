@@ -81,6 +81,22 @@ describe.skipIf(!dbUrl)("billing rules (TEST_DATABASE_URL)", async () => {
 		expect((await credits(db, u)).monthly).toBe(70_000 + 15_000);
 	});
 
+	test("one of our promo codes grants the plan at $0", async () => {
+		const u = newUser();
+		await applyEvent(db, P, {
+			type: "paid",
+			paymentId: `promo-${u}`,
+			userId: u,
+			item: "standard",
+			reason: "new",
+			cents: 0,
+			promo: "promo_test",
+		});
+		const c = await credits(db, u);
+		expect(c.plan).toBe("standard");
+		expect(c.monthly).toBe(25_000);
+	});
+
 	test("partial and full refunds take back their share once; used credits become debt", async () => {
 		const u = newUser();
 		await pay(u, `a-${u}`, "pack", "pack", 1000);

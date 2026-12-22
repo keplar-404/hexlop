@@ -1,4 +1,5 @@
 import path from "node:path";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import { withEve } from "eve/next";
 import type { NextConfig } from "next";
 
@@ -13,6 +14,8 @@ const CSP = [
 const nextConfig: NextConfig = {
 	// No cacheComponents: Next.js #94750 breaks hydration on some chat loads.
 	reactCompiler: true,
+	// Dev only: open `next dev` through a tunnel (checkout redirects, webhooks).
+	allowedDevOrigins: ["*.trycloudflare.com", "*.ngrok-free.dev"],
 	// Config redirect: redirect() in a page throws during the prerender check.
 	async redirects() {
 		return [
@@ -47,4 +50,14 @@ const nextConfig: NextConfig = {
 	},
 };
 
-export default withEve(nextConfig, { eveRoot: "../ai-agent" });
+// Uploads browser source maps (readable stack traces) when SENTRY_AUTH_TOKEN is set, i.e. on Railway.
+export default withSentryConfig(
+	withEve(nextConfig, { eveRoot: "../ai-agent" }),
+	{
+		org: "shehub",
+		project: "k4-web",
+		authToken: process.env.SENTRY_AUTH_TOKEN,
+		silent: !process.env.CI,
+		sourcemaps: { deleteSourcemapsAfterUpload: true },
+	},
+);

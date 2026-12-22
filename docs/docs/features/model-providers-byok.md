@@ -478,7 +478,7 @@ Decryption only in the agent process after an authenticated `neon-auth` principa
 - Budget/usage: `limits.sessionUsage` (below) counts uncached input tokens regardless of who pays.
 
 ### 12. Background
-None (all synchronous within a turn). Eve sessions end after 7 idle days (`sessionTimeoutMs`), workflow `retention: 0` (agent.ts comments).
+None (all synchronous within a turn). Eve sessions end after 2 idle days (`sessionTimeoutMs`), workflow `retention: 0` (agent.ts comments).
 
 ---
 

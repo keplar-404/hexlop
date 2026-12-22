@@ -471,6 +471,11 @@ export function ModelStudio({
 						<span className="min-w-0 truncate text-left @[30rem]:w-16">
 							{m.name}
 						</span>
+						{m.price[0] + m.price[1] === 0 && (
+							<span className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+								Free
+							</span>
+						)}
 						{e && (
 							<span className="hidden text-muted-foreground @[34rem]:inline">
 								{effortNames[e]}

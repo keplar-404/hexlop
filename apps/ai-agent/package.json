@@ -35,6 +35,7 @@
 		"@neondatabase/serverless": "^1.2.1",
 		"@openrouter/ai-sdk-provider": "^3.1.0",
 		"@repo/shared": "workspace:*",
+		"@sentry/node": "^11.29.0",
 		"ai": "^7.0.181",
 		"drizzle-orm": "^0.45.4",
 		"eve": "^1.0.0-rc.18",

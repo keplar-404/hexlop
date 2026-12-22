@@ -60,6 +60,8 @@ export type BillingEvent =
 			reason: "new" | "renewal" | "upgrade" | "pack";
 			cents: number;
 			periodEnd?: Date;
+			// A promo code we created in the provider (e.g. ALPHA, first month free): paid less on purpose.
+			promo?: string;
 	  }
 	// `share`: the refunded part of the payment, 0..1, measured in the currency the buyer paid in.
 	| { type: "refunded"; refundId: string; paymentId: string; share: number }
@@ -169,10 +171,10 @@ export async function applyEvent(
 		}
 		await credits(db, userId); // makes the row on first use
 		const item = e.item;
-		// Paid less than the price (a promo code, a tampered checkout): record it, grant nothing.
-		// 5% slack for currency conversion when the buyer pays in their own currency.
+		// Paid less than the price without one of our promo codes (a tampered checkout): record it, grant
+		// nothing. 5% slack for currency conversion when the buyer pays in their own currency.
 		const price = (item === "pack" ? PACK.price : PLANS[item].price) * 100;
-		if (e.cents < price * 0.95) {
+		if (!e.promo && e.cents < price * 0.95) {
 			console.warn("billing: underpaid", e.paymentId, e.cents, "<", price);
 			await db.execute(sql`
 				insert into billing_payment (id, user_id, item, cents, credits, status)

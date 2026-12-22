@@ -1,0 +1,18 @@
+name: ci
+on:
+  push:
+    branches: [dev-alpha, dev-beta, dev-stable, main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      # ponytail: only checks that pass today. Add `bunx biome ci .` and the shared/ai-agent tsc once their old errors are fixed.
+      - run: cd apps/web && bunx tsc --noEmit
+      - run: cd apps/backend && bunx tsc --noEmit
+      - run: bun run test

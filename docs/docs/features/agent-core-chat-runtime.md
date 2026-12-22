@@ -435,7 +435,7 @@ none.
 ## Feature 8. Session lifecycle, expiry, and reseeding after expiry
 
 ### 1 Purpose
-A chat = one eve session; sessions end after 7 idle days and their run data is deleted. The chat must still open and continue.
+A chat = one eve session; sessions end after 2 idle days and their run data is deleted. The chat must still open and continue.
 
 ### 2 How it works
 - **Where state lives:**

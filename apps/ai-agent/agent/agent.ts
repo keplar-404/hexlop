@@ -163,7 +163,7 @@ export default defineAgent({
 	},
 	experimental: { workflow: { retention: 0 } },
 	limits: {
-		sessionTimeoutMs: 7 * 24 * 60 * 60_000,
+		sessionTimeoutMs: 2 * 24 * 60 * 60_000,
 		// Asks the user to approve more tokens mid-chat; spending itself is capped per user by credit holds.
 		sessionUsage: ({ total, window }) => {
 			const used = total.inputTokens - total.cacheReadTokens;

@@ -14,6 +14,7 @@
 		"@hono/zod-validator": "^0.9.1",
 		"@neondatabase/serverless": "^1.2.1",
 		"@repo/shared": "workspace:*",
+		"@sentry/bun": "^11.29.0",
 		"@whop/sdk": "^2.8.1",
 		"drizzle-orm": "^0.45.4",
 		"hono": "4.13.18",

@@ -279,8 +279,19 @@ export function PlanChange({ usage }: { usage: Usage }) {
 export function PaidReturn() {
 	useEffect(() => {
 		const url = new URL(window.location.href);
-		if (url.searchParams.get("billing") !== "paid") return;
-		url.searchParams.delete("billing");
+		const q = url.searchParams;
+		// Whop replaces our ?billing=paid with its own query (checkout_status=success, receipt_id, ...).
+		if (q.get("billing") !== "paid" && q.get("checkout_status") !== "success")
+			return;
+		for (const k of [
+			"billing",
+			"checkout_status",
+			"status",
+			"receipt_id",
+			"payment_id",
+			"state_id",
+		])
+			q.delete(k);
 		// Native: Next patches history.replaceState and would navigate.
 		History.prototype.replaceState.call(
 			window.history,

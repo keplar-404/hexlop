@@ -24,6 +24,7 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
 						className="brand-mark"
 					/>
 					<span className="brand-name">Hexlop</span>
+					<span className="brand-badge">Alpha</span>
 				</Link>
 				<ul className="nav-links">
 					<li>

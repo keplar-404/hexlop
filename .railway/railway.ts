@@ -11,7 +11,8 @@ const REGION = "asia-southeast1-eqsg3a";
 
 export default defineRailway((ctx) => {
 	const branch = BRANCH[ctx.environment];
-	if (!branch) throw new Error(`No branch for environment "${ctx.environment}"`);
+	if (!branch)
+		throw new Error(`No branch for environment "${ctx.environment}"`);
 	const source = github("keplar-404/k4-bot", { branch });
 
 	// The agent's sessions (eve's local Workflow world). One replica only: two would run steps twice.
@@ -21,7 +22,12 @@ export default defineRailway((ctx) => {
 		source,
 		build: {
 			buildCommand: "true",
-			watchPatterns: ["apps/backend/**", "packages/**", "package.json", "bun.lock"],
+			watchPatterns: [
+				"apps/backend/**",
+				"packages/**",
+				"package.json",
+				"bun.lock",
+			],
 		},
 		start: "bun apps/backend/src/server.ts",
 		healthcheck: "/",
@@ -32,14 +38,27 @@ export default defineRailway((ctx) => {
 	const web = service("web", {
 		source,
 		build: {
-			buildCommand: "cd apps/ai-agent && bun run build && cd ../web && bun run build",
-			watchPatterns: ["apps/web/**", "apps/ai-agent/**", "packages/**", "package.json", "bun.lock"],
+			buildCommand:
+				"cd apps/ai-agent && bun run build && cd ../web && bun run build",
+			watchPatterns: [
+				"apps/web/**",
+				"apps/ai-agent/**",
+				"packages/**",
+				"package.json",
+				"bun.lock",
+			],
 		},
 		start: "cd apps/web && bun run start",
 		healthcheck: "/eve/v1/health",
 		healthcheckTimeout: 120,
 		replicas: { [REGION]: 1 },
-		volumeMounts: { "/app/apps/ai-agent/.eve/.workflow-data": sessions },
+		// Daily: a lost disk loses at most a day of open sessions (chat history itself is in Neon).
+		volumeMounts: {
+			"/app/apps/ai-agent/.eve/.workflow-data": {
+				...sessions,
+				backupSchedules: ["DAILY"],
+			},
+		},
 	});
 
 	// Secrets live in Railway (set with the CLI), never in this file.

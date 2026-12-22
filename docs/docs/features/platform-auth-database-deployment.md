@@ -94,7 +94,7 @@ sequenceDiagram
 ## 1. Feature: Sign-in / sign-up / sign-out (Neon Auth, web side)
 
 ### 1 Name and purpose
-Account creation and login for the web app using Neon Auth (Managed Better Auth): email+password, plus Google OAuth. Owns the session cookie. Does not run its own auth server.
+Account creation and login for the web app using Neon Auth (Managed Better Auth): Google OAuth only (email/password removed from the UI; turn it off in Neon Auth settings too). Owns the session cookie. Does not run its own auth server.
 
 ### 2 How it works internally
 - `apps/web/src/lib/auth/server.ts`: `createNeonAuth({ baseUrl: NEON_AUTH_BASE_URL, cookies: { secret: NEON_AUTH_COOKIE_SECRET } })` (both cast `as string`, so an unset value is not checked at load time). Exports `auth`.
@@ -105,7 +105,7 @@ Account creation and login for the web app using Neon Auth (Managed Better Auth)
 ### 3 User flow
 1. Visit `/` (`app/page.tsx`): shows a "Login" button, or "Dashboard" if `getSession()` returns a user. `/` is a public route.
 2. Go to `/login`; `LoginForm` toggles between login and sign-up (state `signUp`).
-3. Login: `authClient.signIn.email({ email, password })`. Sign-up: `authClient.signUp.email({ name, email, password })` (name field only shown in sign-up; password `minLength={8}` in the HTML only).
+3. Login: Google only, `authClient.signIn.social({ provider: "google" })`.
 4. Or "Continue with Google": `authClient.signIn.social({ provider: "google", callbackURL: \`${window.location.origin}/dashboard/chat\` })`.
 5. On success `router.push("/dashboard/chat")`.
 6. Sign-out: `NavUser.logOut()` -> `clearChatCache()` (wipes the IndexedDB copy of chats) -> `authClient.signOut()` -> `forgetToken()` -> `router.push("/login")` + `router.refresh()`. Also reachable from Settings > Account > Log out.
@@ -135,7 +135,7 @@ Produces the session that `getSession()` (server components) and `getToken()` (b
 - Cookie secret `NEON_AUTH_COOKIE_SECRET` signs/encrypts the session cookie (Neon Auth SDK behavior; library internals not read).
 - `proxy.ts` blocks signed-out visitors from non-public routes (see feature 2).
 - The login form handles HTTP 429 from Neon Auth: "Too many attempts. Please wait a minute and try again." The comment there says "see backend auth.ts", which is **stale**: `apps/backend/src/auth.ts` has no Better Auth code. The limit is Neon's (the former PROJECT.md section 2, now deleted, said: "Sign-in limits and emails are Neon's").
-- No client-side validation beyond HTML `required`, `type=email`, `minLength=8`. Password policy is Neon's.
+- Login form has no fields: Google only.
 
 ### 11 Errors / edge cases / limits
 - Error display: `error.message ?? "Something went wrong"` in a `role="alert"` paragraph.

@@ -399,8 +399,8 @@ type RunEvent = {
 // Bills the computer by the second, like E2B bills us: each paused or killed event carries that run's
 // exact length (ms). Charged once per event (keyed by its id) and only after `computer_paid_until`, so runs
 // paid under the old prepaid windows aren't charged again. Holds are freed once it's off.
-// ponytail: runs only on a pause from the app, a start, or the plan page; an E2B lifecycle webhook would
-// bill an idle timeout at once (E2B keeps events 7 days).
+// Runs on E2B's lifecycle webhook (apps/backend/src/computer-webhook.ts), a pause from the app, a start,
+// or the plan page; without the webhook an idle timeout waits for one of the others (E2B keeps events 7 days).
 export async function billComputer(db: Db, userId: string) {
 	const [row] = await db
 		.select({ sandboxId: userComputer.sandboxId })
