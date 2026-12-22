@@ -18,7 +18,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { api } from "@/lib/api";
+import { api, errorOf } from "@/lib/api";
 import { refreshRoutines } from "./data";
 import { EventFields, eventConfig } from "./event-fields"; // trigger module
 import { type Repeat, RepeatPicker, timezone } from "./timing";
@@ -63,10 +63,7 @@ export function CreateRoutineDialog({
 				})
 		).catch(() => undefined);
 		if (!res?.ok) {
-			const body = (await res?.json().catch(() => ({}))) as
-				| { error?: string }
-				| undefined;
-			toast.error(body?.error ?? "Could not create the routine.");
+			toast.error(await errorOf(res, "Could not create the routine."));
 			return false;
 		}
 		refreshRoutines();

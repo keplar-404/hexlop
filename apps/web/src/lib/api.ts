@@ -42,3 +42,8 @@ export const notifyStatus = (id: string, status: string) =>
 export const CHAT_ATTENTION = "chat-attention";
 export const notifyAttention = (id: string, n: number) =>
 	window.dispatchEvent(new CustomEvent(CHAT_ATTENTION, { detail: { id, n } }));
+
+// A failed response's { error } message, or the fallback.
+export const errorOf = async (res: Response | undefined, fallback: string) =>
+	((await res?.json().catch(() => ({}))) as { error?: string } | undefined)
+		?.error ?? fallback;

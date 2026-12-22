@@ -1,15 +1,12 @@
 import { Client } from "eve/client";
-import { api } from "@/lib/api";
+import { api, errorOf } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 
 export async function startTestRun(routineId: string) {
 	const res = await api.api.routines[":id"].runs.$post({
 		param: { id: routineId },
 	});
-	if (!res.ok) {
-		const body = (await res.json().catch(() => ({}))) as { error?: string };
-		throw new Error(body.error ?? "Could not start the run.");
-	}
+	if (!res.ok) throw new Error(await errorOf(res, "Could not start the run."));
 	const { runId, chatId, prompt } = (await res.json()) as {
 		runId: string;
 		chatId: string;

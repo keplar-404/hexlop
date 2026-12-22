@@ -13,12 +13,12 @@ import {
 } from "@/components/ui/dialog";
 import type { Usage } from "@/features/credits/usage";
 import { Buy } from "@/features/payments/buy";
-import { api } from "@/lib/api";
+import { api, errorOf } from "@/lib/api";
 import {
-	date,
 	goToCheckout,
 	type Plan,
 	refresh,
+	toCheckout,
 	useBilling,
 } from "./billing-data";
 
@@ -41,16 +41,11 @@ export function PlanAction({ target, usage }: { target: Plan; usage: Usage }) {
 		try {
 			if (!sub)
 				return void (await goToCheckout(target as "standard" | "premium"));
-			const r = await api.api.billing.change
-				.$post({ json: { plan: target } })
-				.catch(() => undefined);
-			const body = (await r?.json().catch(() => null)) as {
-				error?: string;
-				url?: string;
-			} | null;
-			if (!r?.ok || !body?.url)
-				return void toast.error(body?.error ?? "Could not open the checkout.");
-			window.location.assign(body.url);
+			await toCheckout(
+				await api.api.billing.change
+					.$post({ json: { plan: target } })
+					.catch(() => undefined),
+			);
 		} finally {
 			going.current = false;
 			setBusy(false);
@@ -91,12 +86,9 @@ export function ChangeButton({
 		const r = await api.api.billing.change
 			.$post({ json: { plan } })
 			.catch(() => undefined);
-		const body = (await r?.json().catch(() => null)) as {
-			error?: string;
-		} | null;
 		setBusy(false);
 		if (!r?.ok)
-			return void toast.error(body?.error ?? "Could not change your plan.");
+			return void toast.error(await errorOf(r, "Could not change your plan."));
 		setConfirm(false);
 		toast.success(done);
 		refresh();
@@ -128,31 +120,5 @@ export function ChangeButton({
 				</DialogContent>
 			</Dialog>
 		</>
-	);
-}
-
-// Under Billing: cancel the subscription (it ends at the period end; nothing is refunded).
-export function CancelPlan({ usage }: { usage: Usage }) {
-	const billing = useBilling();
-	const sub = billing?.subscription;
-	if (!billing?.ready || !sub || sub.cancelAtPeriodEnd) return null;
-	const name = usage.plans[sub.plan].name;
-	return (
-		<div className="mt-3 flex items-center justify-between gap-4 rounded-xl border bg-card p-4">
-			<div>
-				<p className="text-sm font-medium">Cancel subscription</p>
-				<p className="text-xs text-muted-foreground">
-					{name} stays active until {date(sub.periodEnd)}, then you move to
-					Basic. Payments already made aren't refunded.
-				</p>
-			</div>
-			<ChangeButton
-				plan="basic"
-				label="Cancel subscription"
-				variant="destructive"
-				message={`You'll keep ${name} and its credits until ${date(sub.periodEnd)}. Then your subscription ends and you move to Basic (1,000 credits a month). Payments already made aren't refunded.`}
-				done={`Cancelled. You keep ${name} until ${date(sub.periodEnd)}.`}
-			/>
-		</div>
 	);
 }

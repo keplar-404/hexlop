@@ -56,10 +56,8 @@ export const date = (iso?: string | null) =>
 			})
 		: "the end of this period";
 
-export async function goToCheckout(item: "standard" | "premium" | "pack") {
-	const r = await api.api.billing.checkout
-		.$post({ json: { item } })
-		.catch(() => undefined);
+// Goes to the checkout URL a billing request returned, or shows its error.
+export async function toCheckout(r: Response | undefined) {
 	const body = (await r?.json().catch(() => null)) as {
 		url?: string;
 		error?: string;
@@ -68,3 +66,10 @@ export async function goToCheckout(item: "standard" | "premium" | "pack") {
 		return void toast.error(body?.error ?? "Could not open the checkout.");
 	window.location.assign(body.url); // same tab
 }
+
+export const goToCheckout = async (item: "standard" | "premium" | "pack") =>
+	toCheckout(
+		await api.api.billing.checkout
+			.$post({ json: { item } })
+			.catch(() => undefined),
+	);
