@@ -63,6 +63,7 @@ Last checked against code: 2026-12-12.
 | 55 | `/clear` left the past-session list showing | **Fixed** 2026-12-22 (Greptile, PR #2) | `clearChat` drops the cached list and sends `k4:chat-cleared`. | `apps/web/src/components/chat/chat-send.ts`, `past-sessions.tsx` |
 | 56 | Some app actions were free (batches, `use_connector`, approved routine actions) | **Fixed** 2026-12-22 (Greptile, PR #2) | One credit per action in a batch and per `use_connector` call; an approved routine action pays once per draft (`app-action:<id>`). | `apps/ai-agent/agent/lib/credits.ts`, `apps/backend/src/routine-approvals.ts` |
 | 57 | Needs-you inbox missed waiting groups | **Fixed** 2026-12-22 (Greptile, PR #2) | Groups with `attention` are listed and counted. | `apps/web/src/components/needs-you.tsx` |
+| 58 | Composio's webhook never reached the agent (sign-in redirect, then 404) | **Fixed** 2026-12-22 | `withEve` forwards only `/eve/v1/*`; `next.config.ts` forwards `/routines/events` to the same agent address and `proxy.ts` lets it past sign-in. Checked: an unsigned POST now gets the agent's 401. | `apps/web/next.config.ts`, `apps/web/src/proxy.ts` |
 
 ## Still open (minor)
 

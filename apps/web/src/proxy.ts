@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
 
-// /eve is excluded: the agent checks its own bearer token.
+// /eve is excluded: the agent checks its own bearer token. /routines/events is Composio's webhook
+// (forwarded to the agent in next.config.ts; the agent checks its signature).
 const authed = auth.middleware({
 	loginUrl: "/login",
 	// The login page's picture is shown before sign-in.
@@ -9,6 +10,7 @@ const authed = auth.middleware({
 		"/",
 		"/login",
 		"/eve",
+		"/routines/events",
 		"/login-bots.webp",
 		"/privacy",
 		"/terms",

@@ -50,14 +50,31 @@ const nextConfig: NextConfig = {
 	},
 };
 
+// withEve forwards only /eve/v1/* to the agent; its custom routes (Composio's webhook,
+// agent/channels/routine-events.ts) get the same agent address here.
+const eve = withEve(nextConfig, { eveRoot: "../ai-agent" });
+const withAgent: typeof eve = async (...args) => {
+	const config = await eve(...args);
+	const rewrites = config.rewrites;
+	config.rewrites = async () => {
+		const r = (await rewrites?.()) as {
+			beforeFiles: { source: string; destination: string }[];
+		};
+		const agent = new URL(r.beforeFiles[0].destination).origin;
+		const own = ["/routines/events"].map((p) => ({
+			source: p,
+			destination: agent + p,
+		}));
+		return { ...r, beforeFiles: [...r.beforeFiles, ...own] };
+	};
+	return config;
+};
+
 // Uploads browser source maps (readable stack traces) when SENTRY_AUTH_TOKEN is set, i.e. on Railway.
-export default withSentryConfig(
-	withEve(nextConfig, { eveRoot: "../ai-agent" }),
-	{
-		org: "shehub",
-		project: "k4-web",
-		authToken: process.env.SENTRY_AUTH_TOKEN,
-		silent: !process.env.CI,
-		sourcemaps: { delete: true },
-	},
-);
+export default withSentryConfig(withAgent, {
+	org: "shehub",
+	project: "k4-web",
+	authToken: process.env.SENTRY_AUTH_TOKEN,
+	silent: !process.env.CI,
+	sourcemaps: { delete: true },
+});
