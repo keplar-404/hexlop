@@ -50,8 +50,8 @@ const nextConfig: NextConfig = {
 	},
 };
 
-// withEve forwards only /eve/v1/* to the agent; its custom routes (Composio's webhook,
-// agent/channels/routine-events.ts) get the same agent address here.
+// withEve forwards only /eve/v1/* to the agent; its workflow callbacks and custom routes
+// (Composio's webhook, agent/channels/routine-events.ts) get the same agent address here.
 const eve = withEve(nextConfig, { eveRoot: "../ai-agent" });
 const withAgent: typeof eve = async (...args) => {
 	const config = await eve(...args);
@@ -61,10 +61,10 @@ const withAgent: typeof eve = async (...args) => {
 			beforeFiles: { source: string; destination: string }[];
 		};
 		const agent = new URL(r.beforeFiles[0].destination).origin;
-		const own = ["/routines/events"].map((p) => ({
-			source: p,
-			destination: agent + p,
-		}));
+		// Workflow step callbacks (WORKFLOW_LOCAL_BASE_URL is this site) and Composio's webhook.
+		const own = ["/.well-known/workflow/:path*", "/routines/events"].map(
+			(p) => ({ source: p, destination: agent + p }),
+		);
 		return { ...r, beforeFiles: [...r.beforeFiles, ...own] };
 	};
 	return config;
