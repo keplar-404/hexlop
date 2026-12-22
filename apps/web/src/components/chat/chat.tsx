@@ -1,82 +1,30 @@
 "use client";
 
-import { soleMention } from "@repo/shared/groups-input";
-import {
-	defaultModelId,
-	type Effort,
-	isImageModelId,
-	mediaModels,
-	videoModelId,
-	visionModels,
-} from "@repo/shared/models";
-import { models } from "@repo/shared/models-list";
 import type { ClientSessionState } from "eve/client";
 import { activeTurn, openInteractions } from "eve/events";
-import {
-	type EveMessage,
-	type EveToolPart,
-	type UseEveAgentOptions,
-	useEveAgent,
-} from "eve/react";
-import {
-	ArrowUpIcon,
-	LoaderCircleIcon,
-	MicIcon,
-	PaperclipIcon,
-	PlusIcon,
-	SquareIcon,
-	XIcon,
-} from "lucide-react";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { type UseEveAgentOptions, useEveAgent } from "eve/react";
+import { PlusIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BotAvatar } from "@/components/bot-avatar";
 import { MessagesSkeleton } from "@/components/chat/chat-skeleton";
 import { ChatStats } from "@/components/chat/chat-stats";
-import { RUNNING } from "@/components/chat/message-time";
-import { AssistantMessage, PendingAssistant } from "@/components/chat/messages";
 import { ModelStudio } from "@/components/chat/model-studio";
 import { OpenRequests } from "@/components/chat/open-requests";
-import { PastSessions } from "@/components/chat/past-sessions";
-import { defaultMode, ModePicker } from "@/components/chat/pickers";
+import { ModePicker } from "@/components/chat/pickers";
 import { commandsIn } from "@/components/chat/prompt-commands";
 import { usePromptMenu } from "@/components/chat/prompt-menu";
 import { startOrder } from "@/components/chat/split-turn";
 import { useSubagents } from "@/components/chat/subagent-store";
-import { UserMessage, withCommands } from "@/components/chat/user-message";
+import { withCommands } from "@/components/chat/user-message";
 import { useDictation } from "@/components/chat/voice";
-import { GroupStack } from "@/components/group-stack";
-import {
-	Attachment,
-	AttachmentAction,
-	AttachmentActions,
-	AttachmentContent,
-	AttachmentDescription,
-	AttachmentMedia,
-	AttachmentTitle,
-} from "@/components/ui/attachment";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "@/components/ui/empty";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupButton,
 	InputGroupTextarea,
 } from "@/components/ui/input-group";
-import {
-	MessageScroller,
-	MessageScrollerButton,
-	MessageScrollerContent,
-	MessageScrollerItem,
-	MessageScrollerProvider,
-	MessageScrollerViewport,
-} from "@/components/ui/message-scroller";
+import { MessageScrollerProvider } from "@/components/ui/message-scroller";
 import { refreshUsage } from "@/features/credits/usage";
 import { useGroups } from "@/features/groups/data";
 import {
@@ -84,7 +32,6 @@ import {
 	refreshRoutines,
 	useAgentRuns,
 } from "@/features/routines/data";
-import { RunCard } from "@/features/routines/run-card";
 import {
 	api,
 	notifyAttention,
@@ -96,27 +43,21 @@ import { ChatFace, useChatAvatarRef } from "@/lib/avatar";
 import {
 	dropCachedChat,
 	forgetChatCheck,
-	getCachedList,
 	putCachedChat,
 	recorded,
 } from "@/lib/chat-cache";
-import {
-	setComputerBusy,
-	setComputerSession,
-	setComputerSteps,
-	setMemoryBusy,
-} from "@/lib/chat-ui";
-import { modelIn, useOwnModels } from "@/lib/providers";
+import { setComputerSession } from "@/lib/chat-ui";
+import { modelIn } from "@/lib/providers";
 import { cn } from "@/lib/utils";
-import { isDeadSession, saveSession, setUrl, useStored } from "./chat-session";
-import {
-	followNew,
-	greeting,
-	liveMessages,
-	MODES,
-	SUGGESTIONS,
-} from "./chat-view";
-import { OlderMessages, PAGE } from "./older-messages";
+import { ChatEmpty } from "./chat-empty";
+import { ChatMessages } from "./chat-messages";
+import { useChatModels } from "./chat-models";
+import { isDeadSession, saveSession, setUrl } from "./chat-session";
+import { useToolWatch } from "./chat-tools";
+import { UploadChip, useUpload } from "./chat-upload";
+import { followNew, liveMessages, SUGGESTIONS } from "./chat-view";
+import { SendButton, VoiceButton } from "./composer-buttons";
+import { PAGE } from "./older-messages";
 
 export function Chat({
 	chatId: savedChatId,
@@ -137,14 +78,6 @@ export function Chat({
 }) {
 	const chatIdRef = useRef(savedChatId);
 	const avatarRef = useChatAvatarRef(savedChatId);
-	// The agent's name for the empty-chat greeting, from the sidebar's cached list.
-	const [agentName, setAgentName] = useState("");
-	useEffect(() => {
-		if (savedChatId)
-			void getCachedList().then((l) =>
-				setAgentName(l?.find((c) => c.id === savedChatId)?.title ?? ""),
-			);
-	}, [savedChatId]);
 	const savedSessionRef = useRef(sessionId ?? undefined);
 	const [followAgents] = useState(() => followNew(events));
 	const agent = useEveAgent({
@@ -174,84 +107,30 @@ export function Chat({
 	});
 	useSubagents(agent);
 	const [input, setInput] = useState("");
-	const [model, setModel] = useStored(
-		"k4.model",
-		defaultModelId,
-		(v) => v.startsWith("byok:") || models.some((m) => m.id === v),
-	);
-	const own = useOwnModels();
-	const [effort, setEffort] = useState<Effort>();
-	const [vision, setVision] = useStored(
-		"k4.vision",
-		visionModels[0].id,
-		(v) => visionModels.some((m) => m.id === v) || v.startsWith("byok:"),
-	);
-	const [image, setImage] = useStored(
-		"k4.image",
-		mediaModels.image[0].id,
-		// The server checks a your-key pick again (parseMediaRef).
-		(v) => v.startsWith("byok:") || isImageModelId(v),
-	);
-	const [video, setVideo] = useStored(
-		"k4.video",
-		mediaModels.video[0].id,
-		(v) => videoModelId.safeParse(v).success || v.startsWith("byok:"),
-	);
-	const current = modelIn(own, model);
-	const textOnly = current.vision === false;
-	const [mode, setMode] = useStored("k4.mode", defaultMode, (v) =>
-		MODES.includes(v),
-	);
+	const {
+		model,
+		setModel,
+		own,
+		effort,
+		setEffort,
+		vision,
+		setVision,
+		image,
+		setImage,
+		video,
+		setVideo,
+		current,
+		textOnly,
+		mode,
+		setMode,
+	} = useChatModels();
 	const formRef = useRef<HTMLFormElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
-	const madeAgents = useRef(new Set<string>());
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const marksRef = useRef<HTMLDivElement>(null);
 	const [sweep, setSweep] = useState(0);
 	const group = useGroups()?.find((g) => g.id === chatIdRef.current);
-	// Group chat: who answered a turn, by the same rule the agent routes by (channels/eve.ts).
-	const speakerAfter = (user: EveMessage | undefined) => {
-		if (!group) return undefined;
-		const text = (user?.parts ?? [])
-			.flatMap((p) => (p.type === "text" ? [p.text] : []))
-			.join(" ");
-		return (
-			soleMention(
-				text,
-				group.members.map((id, i) => ({ id, name: group.names[i] ?? "" })),
-			) ?? { id: group.admin ?? chatIdRef.current ?? "new", name: "Admin" }
-		);
-	};
-	const [upload, setUpload] = useState<{
-		name: string;
-		type?: string;
-		key?: string;
-		read?: string;
-		state: "uploading" | "done" | "error";
-	}>();
-
-	async function attach(file: File) {
-		const chatId = chatIdRef.current;
-		if (!chatId) return;
-		const type = file.type || "application/octet-stream";
-		setUpload({ name: file.name, state: "uploading" });
-		try {
-			const res = await api.api.files.upload.$post({
-				json: { chatId, name: file.name, type, size: file.size },
-			});
-			if (!res.ok) throw new Error(String(res.status));
-			const { key, name, put, read } = await res.json();
-			const sent = await fetch(put, {
-				method: "PUT",
-				headers: { "content-type": type },
-				body: file,
-			});
-			if (!sent.ok) throw new Error(String(sent.status));
-			setUpload({ name, type, key, read, state: "done" });
-		} catch {
-			setUpload({ name: file.name, state: "error" });
-		}
-	}
+	const { upload, setUpload, attach } = useUpload(chatIdRef);
 
 	const dead = isDeadSession(agent.error);
 	const resuming = agent.status === "resuming" && !dead;
@@ -300,27 +179,6 @@ export function Chat({
 		if (chatIdRef.current && !embedded)
 			notifyAttention(chatIdRef.current, open + runNeeds);
 	}, [open, runNeeds]);
-	// Each run sits before the first message that came after it (turn times from the events).
-	const turnAt = new Map<string, number>();
-	for (const e of agent.events) {
-		const t = (e.data as { turnId?: unknown } | undefined)?.turnId;
-		if (typeof t === "string" && !turnAt.has(t))
-			turnAt.set(t, Date.parse(e.meta.at));
-	}
-	// A message without a turn time (user messages, earlier sessions) takes the one before it.
-	let last = Number.NEGATIVE_INFINITY;
-	const rowAt = rows.slice(hidden).map(([m]) => {
-		const t = m.metadata?.turnId ? turnAt.get(m.metadata.turnId) : undefined;
-		if (t !== undefined) last = t;
-		return last;
-	});
-	const runsBefore = new Map<number, typeof runs>();
-	for (const run of [...(runs ?? [])].reverse()) {
-		const at = Date.parse(run.startedAt);
-		let i = rowAt.findIndex((t) => t > at);
-		if (i < 0) i = rowAt.length;
-		runsBefore.set(i, [...(runsBefore.get(i) ?? []), run]);
-	}
 	const running = activeTurn(agent.view) !== undefined && !waiting;
 	const busy = agent.status === "busy" || running;
 	// When a turn ends, its last reply becomes the sidebar's second line.
@@ -352,71 +210,7 @@ export function Chat({
 			savedChatId || agent.session ? () => fileRef.current?.click() : undefined,
 		setMode,
 	});
-	let savingMemory = false;
-	let usingComputer = false;
-	let usedComputer = false;
-	let asking = false;
-	const computerSteps: EveToolPart[] = [];
-	for (const m of agent.messages)
-		for (const p of m.parts) {
-			if (p.type !== "tool") continue;
-			const computer =
-				p.name.startsWith("computer_") ||
-				// power_on/off_computer: the panel drops its stream on power-off, or it wakes the computer.
-				p.name.endsWith("_computer") ||
-				p.name === "browser" ||
-				p.name === "app";
-			if (computer) {
-				usedComputer = true;
-				computerSteps.push(p);
-			}
-			if (p.name === "create_agent" || p.name === "edit_agent") {
-				const out = p.output as { id?: string; name?: string } | undefined;
-				if (RUNNING.has(p.state)) madeAgents.current.add(p.callId);
-				else if (out?.id && out.name && madeAgents.current.delete(p.callId))
-					queueMicrotask(() =>
-						notifyChatsChanged({
-							id: out.id as string,
-							title: out.name as string,
-						}),
-					);
-			}
-			if (p.name === "delete_agent") {
-				const out = p.output as { deleted?: { id: string }[] } | undefined;
-				if (RUNNING.has(p.state)) madeAgents.current.add(p.callId);
-				else if (out?.deleted?.length && madeAgents.current.delete(p.callId)) {
-					const gone = out.deleted.map((d) => d.id);
-					queueMicrotask(() => {
-						for (const id of gone) {
-							void dropCachedChat(id);
-							forgetChatCheck(id);
-						}
-						notifyChatsChanged();
-					});
-				}
-			}
-			if (!RUNNING.has(p.state)) continue;
-			if (p.name.startsWith("profile__")) savingMemory = true;
-			// Turning it off isn't using it: busy would wake the computer.
-			if (computer && p.name !== "power_off_computer") usingComputer = true;
-			if (p.name === "ask_question") asking = true;
-		}
-	if (asking && usedComputer) usingComputer = true;
-	useEffect(() => {
-		setMemoryBusy(savingMemory);
-		return () => setMemoryBusy(false);
-	}, [savingMemory]);
-	useEffect(() => {
-		setComputerBusy(usingComputer);
-		return () => setComputerBusy(false);
-	}, [usingComputer]);
-	const stepsKey = computerSteps.map((p) => p.callId + p.state).join();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: stepsKey stands for computerSteps
-	useEffect(() => {
-		if (embedded) return;
-		setComputerSteps(computerSteps);
-		return () => setComputerSteps([]);
-	}, [stepsKey]);
+	useToolWatch(agent.messages, embedded);
 	const eveSession = agent.session?.sessionId;
 	// biome-ignore lint/correctness/useExhaustiveDependencies: embedded never changes
 	useEffect(() => {
@@ -573,115 +367,28 @@ export function Chat({
 						{resuming && empty ? (
 							<MessagesSkeleton />
 						) : empty ? (
-							<Empty className="h-full">
-								<EmptyHeader>
-									<EmptyMedia className="[--stack-bg:var(--background)]">
-										{group ? (
-											<GroupStack
-												members={
-													group.admin
-														? [group.admin, ...group.members]
-														: group.members
-												}
-												size={72}
-											/>
-										) : (
-											<BotAvatar
-												chatId={chatIdRef.current ?? "new"}
-												avatar={avatarRef}
-												size={88}
-												live
-												label="Your agent"
-											/>
-										)}
-									</EmptyMedia>
-									<EmptyTitle>{greeting()}</EmptyTitle>
-									<EmptyDescription>
-										{agentName
-											? `I'm ${agentName}, your teammate. How can I help you today?`
-											: "I'm your teammate. How can I help you today?"}
-									</EmptyDescription>
-								</EmptyHeader>
-							</Empty>
+							<ChatEmpty
+								group={group}
+								chatId={chatIdRef.current}
+								savedChatId={savedChatId}
+								avatarRef={avatarRef}
+							/>
 						) : (
-							<MessageScroller>
-								<MessageScrollerViewport className="[scrollbar-width:auto]!">
-									<MessageScrollerContent
-										aria-busy={busy}
-										className="mx-auto max-w-4xl gap-6 pb-8"
-									>
-										{hidden === 0 && savedChatId && (
-											<PastSessions chatId={savedChatId} ids={pastSessions} />
-										)}
-										{rows.slice(hidden).map(([m, o, key, ended], i) => (
-											<Fragment key={key}>
-												{runsBefore.get(i)?.map((run) => (
-													<MessageScrollerItem key={run.id} messageId={run.id}>
-														<ChatFace value={chatIdRef.current}>
-															<RunCard run={run} />
-														</ChatFace>
-													</MessageScrollerItem>
-												))}
-												<MessageScrollerItem messageId={key}>
-													{m.role === "user" ? (
-														<UserMessage message={m} />
-													) : (
-														<ChatFace
-															value={
-																speakerAfter(rows[hidden + i - 1]?.[0])?.id ??
-																chatIdRef.current
-															}
-														>
-															<AssistantMessage
-																speaker={
-																	speakerAfter(rows[hidden + i - 1]?.[0])?.name
-																}
-																message={m}
-																streaming={
-																	!ended &&
-																	!waiting &&
-																	m.metadata?.status === "streaming"
-																}
-																order={o}
-																// The red error under the chat belongs to the last turn: its face shows it.
-																failed={
-																	hidden + i === rows.length - 1 &&
-																	!!agent.error &&
-																	!busy &&
-																	!dead
-																}
-															/>
-														</ChatFace>
-													)}
-												</MessageScrollerItem>
-											</Fragment>
-										))}
-										{runsBefore.get(rows.length - hidden)?.map((run) => (
-											<MessageScrollerItem key={run.id} messageId={run.id}>
-												<ChatFace value={chatIdRef.current}>
-													<RunCard run={run} />
-												</ChatFace>
-											</MessageScrollerItem>
-										))}
-										{busy && live.at(-1)?.role === "user" && (
-											<MessageScrollerItem messageId="pending">
-												<ChatFace
-													value={
-														speakerAfter(live.at(-1))?.id ?? chatIdRef.current
-													}
-												>
-													<PendingAssistant />
-												</ChatFace>
-											</MessageScrollerItem>
-										)}
-									</MessageScrollerContent>
-								</MessageScrollerViewport>
-								<OlderMessages
-									hidden={hidden}
-									onMore={() => setShown((n) => n + PAGE)}
-								/>
-								<MessageScrollerButton />
-							</MessageScroller>
+							<ChatMessages
+								rows={rows}
+								hidden={hidden}
+								runs={runs}
+								events={agent.events}
+								group={group}
+								chatId={chatIdRef.current}
+								savedChatId={savedChatId}
+								pastSessions={pastSessions}
+								busy={busy}
+								waiting={waiting}
+								live={live}
+								failed={!!agent.error && !busy && !dead}
+								onMore={() => setShown((n) => n + PAGE)}
+							/>
 						)}
 					</div>
 
@@ -749,60 +456,10 @@ export function Chat({
 								>
 									{menu.chipList}
 									{upload && (
-										<Attachment
-											size="xs"
-											state={upload.state}
-											className="max-w-56 animate-[pop-in_200ms_cubic-bezier(0.23,1,0.32,1)_both]"
-										>
-											{upload.read && upload.type?.startsWith("image/") ? (
-												<AttachmentMedia variant="image">
-													<Dialog>
-														<DialogTrigger
-															aria-label={`Preview ${upload.name}`}
-															className="size-full cursor-zoom-in"
-														>
-															{/* biome-ignore lint/performance/noImgElement: a local blob: preview, next/image can't optimize it */}
-															<img
-																src={upload.read}
-																alt=""
-																className="size-full object-cover"
-															/>
-														</DialogTrigger>
-														<DialogContent
-															showCloseButton={false}
-															className="w-auto max-w-[90vw] bg-transparent p-0 ring-0 sm:max-w-[90vw]"
-														>
-															{/* biome-ignore lint/performance/noImgElement: a local blob: preview, next/image can't optimize it */}
-															<img
-																src={upload.read}
-																alt={upload.name}
-																className="max-h-[90vh] max-w-[90vw] rounded-xl object-contain"
-															/>
-														</DialogContent>
-													</Dialog>
-												</AttachmentMedia>
-											) : (
-												<AttachmentMedia>
-													<PaperclipIcon />
-												</AttachmentMedia>
-											)}
-											<AttachmentContent>
-												<AttachmentTitle>{upload.name}</AttachmentTitle>
-												{upload.state === "error" && (
-													<AttachmentDescription>
-														Upload failed
-													</AttachmentDescription>
-												)}
-											</AttachmentContent>
-											<AttachmentActions>
-												<AttachmentAction
-													aria-label="Remove file"
-													onClick={() => setUpload(undefined)}
-												>
-													<XIcon />
-												</AttachmentAction>
-											</AttachmentActions>
-										</Attachment>
+										<UploadChip
+											upload={upload}
+											onRemove={() => setUpload(undefined)}
+										/>
 									)}
 								</InputGroupAddon>
 							)}
@@ -906,75 +563,14 @@ export function Chat({
 								/>
 								<ModePicker value={mode} onChange={setMode} />
 								<div className="ml-auto flex shrink-0 items-center gap-1">
-									{voice.supported && (
-										<InputGroupButton
-											type="button"
-											size="icon-sm"
-											variant={
-												voice.state === "recording" ? "default" : "ghost"
-											}
-											className="size-7 rounded-lg"
-											aria-pressed={voice.state === "recording"}
-											disabled={voice.state === "working"}
-											aria-label={
-												voice.state === "recording"
-													? "Stop and type what I said"
-													: "Voice typing"
-											}
-											title={
-												voice.state === "recording"
-													? "Stop and type what I said"
-													: "Voice typing"
-											}
-											onClick={voice.toggle}
-										>
-											{voice.state === "working" ? (
-												<LoaderCircleIcon className="animate-spin" />
-											) : voice.state === "recording" ? (
-												<span
-													aria-hidden
-													className="flex h-3.5 items-center gap-0.5"
-												>
-													{[0, 150, 300].map((d) => (
-														<span
-															key={d}
-															className="h-full w-0.5 animate-[eq-bounce_900ms_ease-in-out_infinite] rounded-full bg-current"
-															style={{ animationDelay: `${d}ms` }}
-														/>
-													))}
-												</span>
-											) : (
-												<MicIcon />
-											)}
-										</InputGroupButton>
-									)}
-									{running && !input.trim() ? (
-										<InputGroupButton
-											type="button"
-											size="icon-sm"
-											variant="default"
-											className="size-7 rounded-lg transition-transform active:scale-95"
-											onClick={() => void agent.cancel()}
-										>
-											<SquareIcon />
-											<span className="sr-only">Stop</span>
-										</InputGroupButton>
-									) : (
-										<InputGroupButton
-											type="submit"
-											size="icon-sm"
-											variant="default"
-											className="size-7 rounded-lg transition-transform enabled:active:scale-95 has-[>svg]:pr-px"
-											disabled={!input.trim() || resuming || !!pending}
-										>
-											{pending ? (
-												<LoaderCircleIcon className="animate-spin" />
-											) : (
-												<ArrowUpIcon />
-											)}
-											<span className="sr-only">{pending ?? "Send"}</span>
-										</InputGroupButton>
-									)}
+									{voice.supported && <VoiceButton voice={voice} />}
+									<SendButton
+										running={running}
+										input={input}
+										resuming={resuming}
+										pending={pending}
+										onStop={() => void agent.cancel()}
+									/>
 								</div>
 							</InputGroupAddon>
 						</InputGroup>
