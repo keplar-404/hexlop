@@ -7,7 +7,7 @@ import { chat } from "@repo/shared/schema";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import type { Env } from "./auth";
-import { eveUrl } from "./chat-fields";
+import { endSession } from "./chat-delete";
 import { db } from "./db";
 import { mine, ownAgents, sameName } from "./groups-lib";
 import { uuidParam as groupId } from "./params";
@@ -57,23 +57,7 @@ export const groupEdit = new Hono<Env>()
 					await tx.delete(groupMember).where(eq(groupMember.groupId, id));
 					await tx.delete(agentGroup).where(mine(userId, id));
 				}),
-			end: async (sid) => {
-				const res = await fetch(
-					`${eveUrl}/eve/v1/session/${encodeURIComponent(sid)}/end`,
-					{
-						method: "POST",
-						headers: {
-							"content-type": "application/json",
-							authorization: c.req.header("authorization") ?? "",
-						},
-						body: JSON.stringify({ reason: "Group deleted by user" }),
-						signal: AbortSignal.timeout(10_000),
-					},
-				);
-				// 404/410: already gone; 409: already ending.
-				if (!res.ok && ![404, 409, 410].includes(res.status))
-					throw new Error(String(res.status));
-			},
+			end: endSession(c, "Group deleted by user"),
 		});
 		if (done === "not-found") {
 			// The chat is gone already (deleted from Recent): drop the leftover rows.

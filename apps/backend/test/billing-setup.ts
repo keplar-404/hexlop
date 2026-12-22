@@ -42,6 +42,7 @@ export async function billingSetup() {
 				sql`delete from billing_subscription where user_id = ${u}`,
 			);
 			await db.execute(sql`delete from credit_ledger where user_id = ${u}`);
+			await db.execute(sql`delete from credit_hold where user_id = ${u}`);
 			await db.execute(sql`delete from user_credit where user_id = ${u}`);
 		}
 	};

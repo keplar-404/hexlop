@@ -1,5 +1,5 @@
 import { eq, sql } from "drizzle-orm";
-import { computerOwner, settle } from "./credit-holds";
+import { computerOwner, IDLE_MS, settle } from "./credit-holds";
 import { COMPUTER_PER_MIN, charge } from "./credits";
 import { type Db, rowsOf } from "./db";
 import { userComputer } from "./schema";
@@ -90,6 +90,16 @@ export async function billComputer(db: Db, userId: string) {
 		);
 		last = Math.max(last, at);
 	}
+	// Windows that ended by the last billed run are paid: free their holds even if it's on again.
+	await db.execute(sql`
+		with h as (
+			delete from credit_hold where owner = ${computerOwner(userId)}
+				and id ~ ':[0-9]+$'
+				and (substring(id from '[0-9]+$')::bigint + 1) * ${IDLE_MS}::bigint <= ${last}::bigint
+			returning amount
+		)
+		update user_credit set held = held - (select coalesce(sum(amount), 0) from h)
+		where user_id = ${userId}`);
 	if (last > from)
 		await db.execute(sql`
 			update user_credit set computer_paid_until = greatest(coalesce(computer_paid_until, to_timestamp(0)::timestamp), to_timestamp(${last / 1000}::double precision)::timestamp)

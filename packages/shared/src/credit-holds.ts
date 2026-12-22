@@ -95,6 +95,8 @@ export async function settle(
 // Computer time: billed by the second from E2B's own run lengths (billComputer in computer.ts). While it
 // runs, each window of IDLE_MS (E2B keeps it on that long after each connect) holds that window's credits,
 // so a user with none can't start or keep it running. Holds are freed when the run is billed.
+// How long E2B keeps the computer on after each connect; one hold window.
+export const IDLE_MS = 5 * 60_000;
 export const computerOwner = (userId: string) => `computer:${userId}`;
 
 // `_via` (what woke it) was the old charge's note; runs are now billed from E2B's events.

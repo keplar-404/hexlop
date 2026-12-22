@@ -3,13 +3,13 @@ import { createHash, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { billComputer } from "./computer-power";
 import { type Desktop, ensureStream, ensureXfce } from "./computer-stream";
-import { prepayComputer } from "./credit-holds";
+import { IDLE_MS, prepayComputer } from "./credit-holds";
 import type { Db } from "./db";
 import { overLimit } from "./rate-limit";
 import { userComputer } from "./schema";
 
 export const COMPUTER_TEMPLATE = "k4-desktop";
-export const IDLE_MS = 5 * 60_000;
+export { IDLE_MS };
 export const agentName = (sessionId: string) =>
 	`a${createHash("sha256").update(sessionId).digest("hex").slice(0, 10)}`;
 
