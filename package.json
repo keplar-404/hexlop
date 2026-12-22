@@ -12,7 +12,8 @@
 		"ci": "biome ci .",
 		"migrate": "biome migrate --write",
 		"test": "turbo run test",
-		"typecheck": "turbo run typecheck"
+		"typecheck": "turbo run typecheck",
+		"max-lines": "bun scripts/max-lines.ts"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.7",

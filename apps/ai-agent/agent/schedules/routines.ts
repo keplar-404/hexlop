@@ -1,5 +1,7 @@
 // shortcut: runs start up to 15 min after their time; use "*/5" on Vercel Pro if that matters.
-import { nextRun, routine } from "@repo/shared/routines";
+
+import { nextRun } from "@repo/shared/routine-time";
+import { routine } from "@repo/shared/routines";
 import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { defineSchedule } from "eve/schedules";
 import { db } from "../lib/db";

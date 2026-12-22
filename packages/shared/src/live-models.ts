@@ -1,6 +1,9 @@
 // A provider's own, current model list, read with the user's key when they save it
 // (models.dev lags the providers). Merged into the catalog by providerModels().
-import { type CatalogProvider, type Config, fillUrl } from "./providers";
+
+import { fillUrl } from "./provider-check";
+import type { Config } from "./provider-fields";
+import type { CatalogProvider } from "./providers";
 import { publicFetch } from "./public-fetch";
 
 // Base URLs of the SDK providers that have no `api` in the catalog.

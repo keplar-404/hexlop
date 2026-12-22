@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
-import { mediaCredits, tokenCredits, utc, VOICE_MARKUP } from "./credits";
+import { mediaCredits, tokenCredits } from "./credit-prices";
+import { VOICE_MARKUP } from "./credits";
+import { utc } from "./time";
 
 test("zone-less timestamps from Postgres are UTC", () => {
 	expect(utc("2027-01-15 06:56:34.2").toISOString()).toBe(

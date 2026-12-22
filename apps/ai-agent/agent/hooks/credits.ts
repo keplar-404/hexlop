@@ -4,7 +4,9 @@
 // A paused turn (approval, sign-in) keeps its hold and resumes with the same turn id, so it settles
 // once, at the end; a hold that outlives its TTL is freed and the spend still settles from state.
 // About 2 database writes per turn. Holds are atomic, so parallel turns can't overspend one balance.
-import { reserve, settle, tokenCredits } from "@repo/shared/credits";
+
+import { reserve, settle } from "@repo/shared/credit-holds";
+import { tokenCredits } from "@repo/shared/credit-prices";
 import { defineHook } from "eve/hooks";
 import { CHUNK, holdOwner, payerOf, turnCredits } from "../lib/credits";
 import { db } from "../lib/db";

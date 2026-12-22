@@ -1,6 +1,6 @@
 // Key prefix `u/<user>/c/<chat>/` is the owner check; no file table.
 import { zValidator } from "@hono/zod-validator";
-import { runOnComputer } from "@repo/shared/computer";
+import { runOnComputer } from "@repo/shared/computer-run";
 import {
 	ALLOWED_FILE_TYPES,
 	chatPrefix,
@@ -9,12 +9,8 @@ import {
 	MAX_FILE_BYTES,
 	ownsKey,
 } from "@repo/shared/files";
-import {
-	deleteFile,
-	listFiles,
-	presignDownload,
-	presignUpload,
-} from "@repo/shared/r2";
+import { deleteFile, listFiles } from "@repo/shared/r2";
+import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
 import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
 import { isReplay } from "@repo/shared/replay";
 import { chat } from "@repo/shared/schema";

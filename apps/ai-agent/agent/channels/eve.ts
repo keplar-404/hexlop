@@ -7,7 +7,8 @@ import {
 	pickEffort,
 	videoModelId,
 } from "@repo/shared/models";
-import { parseMediaRef, resolveModel } from "@repo/shared/providers";
+import { resolveModel } from "@repo/shared/provider-refs";
+import { parseMediaRef } from "@repo/shared/provider-media";
 import { overLimit } from "@repo/shared/rate-limit";
 import { agentEvent } from "@repo/shared/schema";
 import { localTime, validTimezone } from "@repo/shared/time";

@@ -1,5 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
-import { ensureToolkit, mcpUrlError, pickedMcp } from "./mcp";
+import { ensureToolkit } from "./composio-toolkits";
+import { mcpUrlError, pickedMcp } from "./mcp";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {

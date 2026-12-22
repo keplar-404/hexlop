@@ -1,12 +1,7 @@
 // Stream goes browser to computer directly; token signed here per screen.
 import { zValidator } from "@hono/zod-validator";
-import {
-	agentDisplay,
-	computerOn,
-	pauseComputer,
-	streamToken,
-	userDesktop,
-} from "@repo/shared/computer";
+import { agentDisplay, streamToken, userDesktop } from "@repo/shared/computer";
+import { computerOn, pauseComputer } from "@repo/shared/computer-power";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "./auth";

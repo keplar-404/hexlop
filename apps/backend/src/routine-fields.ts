@@ -1,6 +1,8 @@
 // The routine form's fields: shared by routines.ts and routine-triggers.ts (its own file, so the two
 // don't import each other: a cycle that Vercel's per-file build runs in the wrong order).
-import { REPEATS, validStart, validTimezone } from "@repo/shared/routines";
+
+import { validStart, validTimezone } from "@repo/shared/routine-time";
+import { REPEATS } from "@repo/shared/routines";
 import { z } from "zod";
 
 const timing = {

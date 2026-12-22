@@ -28,9 +28,8 @@ describe.skipIf(!dbUrl)("routes (TEST_DATABASE_URL)", async () => {
 	const { default: server } = await import("../src/index");
 	const { db, pool } = await import("../src/db");
 	const { overLimit } = await import("@repo/shared/rate-limit");
-	const { agentMemory, chat, rateLimit, userProviderKey } = await import(
-		"@repo/shared/schema"
-	);
+	const { agentMemory, chat, rateLimit } = await import("@repo/shared/schema");
+	const { userProviderKey } = await import("@repo/shared/schema-user");
 	process.env.PROVIDER_KEY_SECRET ??= Buffer.alloc(32, 1).toString("base64");
 	const { inArray, like } = await import("drizzle-orm");
 

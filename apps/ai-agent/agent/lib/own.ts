@@ -1,6 +1,8 @@
 // The user's own provider keys: read sealed, decrypted only here, never returned to the model.
-import { type CatalogProvider, decryptKey } from "@repo/shared/providers";
-import { userProviderKey } from "@repo/shared/schema";
+
+import { decryptKey } from "@repo/shared/provider-keys";
+import type { CatalogProvider } from "@repo/shared/providers";
+import { userProviderKey } from "@repo/shared/schema-user";
 import { and, eq } from "drizzle-orm";
 import { db } from "./db";
 import type { Creds } from "./providers";

@@ -1,4 +1,4 @@
-import { validTimezone, zonedTime } from "./routines";
+import { validTimezone, zonedTime } from "./routine-time";
 
 export { validTimezone };
 
@@ -55,3 +55,11 @@ export function daysBetween(a: Date, b: Date, timeZone: string) {
 	};
 	return Math.round((day(b) - day(a)) / 86_400_000);
 }
+
+// The user's row: made on first use, refilled when the period ended. One round trip.
+// ponytail: a long gap restarts the period from now; Whop's renewal will set periodEnd later.
+// Columns are UTC without a zone: a bare string would parse as local time.
+export const utc = (s: string | Date) =>
+	s instanceof Date
+		? s
+		: new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : `${s.replace(" ", "T")}Z`);

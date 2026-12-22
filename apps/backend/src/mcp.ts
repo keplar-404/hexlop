@@ -4,13 +4,15 @@ import {
 	ComposioError,
 	deleteToolkit,
 	ensureToolkit,
+} from "@repo/shared/composio-toolkits";
+import {
 	MAX_MCP_PER_USER,
 	MCP_NAME,
 	mcpUrlError,
 	slugInUse,
 } from "@repo/shared/mcp";
 import { overLimit } from "@repo/shared/rate-limit";
-import { userMcp } from "@repo/shared/schema";
+import { userMcp } from "@repo/shared/schema-user";
 import { and, count, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

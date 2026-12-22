@@ -4,7 +4,7 @@ import {
 	mediaModels,
 	pickMediaModel,
 } from "@repo/shared/models";
-import { parseMediaRef } from "@repo/shared/providers";
+import { parseMediaRef } from "@repo/shared/provider-media";
 import { deleteFile } from "@repo/shared/r2";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";

@@ -1,5 +1,5 @@
 // Not computer_*: the panel treats those as "in use" and would wake the computer.
-import { pauseComputer } from "@repo/shared/computer";
+import { pauseComputer } from "@repo/shared/computer-power";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { appUserId, db } from "../lib/db";

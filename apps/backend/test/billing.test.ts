@@ -14,7 +14,8 @@ const newUser = () => {
 describe.skipIf(!dbUrl)("billing rules (TEST_DATABASE_URL)", async () => {
 	process.env.DATABASE_URL = dbUrl;
 	const { db } = await import("../src/db");
-	const { applyEvent, billingBlocked } = await import("@repo/shared/billing");
+	const { applyEvent } = await import("@repo/shared/billing-apply");
+	const { billingBlocked } = await import("@repo/shared/billing");
 	const { credits } = await import("@repo/shared/credits");
 	const { sql } = await import("drizzle-orm");
 	const P = "t";

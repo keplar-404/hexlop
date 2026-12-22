@@ -1,5 +1,7 @@
 // Paid per second: 1 MB body, 1 call/2s/user, 30 min/user/day, 300/min total.
-import { charge, mediaCredits, VOICE_MARKUP } from "@repo/shared/credits";
+
+import { mediaCredits } from "@repo/shared/credit-prices";
+import { charge, VOICE_MARKUP } from "@repo/shared/credits";
 import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";

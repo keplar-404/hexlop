@@ -6,10 +6,10 @@ import {
 	type Effort,
 	isImageModelId,
 	mediaModels,
-	models,
 	videoModelId,
 	visionModels,
 } from "@repo/shared/models";
+import { models } from "@repo/shared/models-list";
 import { ClientError, type ClientSessionState } from "eve/client";
 import { activeTurn, openInteractions } from "eve/events";
 import {

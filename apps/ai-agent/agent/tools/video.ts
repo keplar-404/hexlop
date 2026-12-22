@@ -61,7 +61,7 @@ async function submit(
 		};
 	// A model of the user's own OpenRouter key: they pay OpenRouter, so no credits.
 	// Loaded inside the step: the workflow bundle can't import node:crypto.
-	const { parseMediaRef } = await import("@repo/shared/providers");
+	const { parseMediaRef } = await import("@repo/shared/provider-media");
 	const own = parseMediaRef(
 		"video",
 		ctx.session.auth.current?.attributes.video,

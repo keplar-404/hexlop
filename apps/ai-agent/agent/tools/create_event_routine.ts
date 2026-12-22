@@ -1,6 +1,8 @@
 // Trigger module: an agent makes event routines for itself. Same steps as apps/backend/src/routine-triggers.ts POST.
+
+import { validTimezone } from "@repo/shared/routine-time";
 import { routineTrigger, triggerApp } from "@repo/shared/routine-triggers";
-import { routine, validTimezone } from "@repo/shared/routines";
+import { routine } from "@repo/shared/routines";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { appUserId, httpDb } from "../lib/db";

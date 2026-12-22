@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { presignDownload } from "./r2";
+import { presignDownload } from "./r2-sign";
 
 process.env.R2_ACCOUNT_ID ??= "test";
 process.env.R2_ACCESS_KEY_ID ??= "test";

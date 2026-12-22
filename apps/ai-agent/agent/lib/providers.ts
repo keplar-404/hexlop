@@ -1,10 +1,11 @@
 // Credentials passed explicitly, else packages read the server's env.
+
+import { fillUrl } from "@repo/shared/provider-check";
+import type { Config } from "@repo/shared/provider-fields";
 import {
 	ADAPTED_NPM,
 	type CatalogModel,
 	type CatalogProvider,
-	type Config,
-	fillUrl,
 } from "@repo/shared/providers";
 import { publicFetch } from "@repo/shared/public-fetch";
 import type { LanguageModel } from "ai";

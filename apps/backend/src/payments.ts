@@ -2,7 +2,7 @@
 // Off unless K4_TEST_PAYMENTS=1. Delete this file and its route in index.ts to remove it.
 // Goes through the same billing rules as a real payment (provider "test").
 import { zValidator } from "@hono/zod-validator";
-import { applyEvent } from "@repo/shared/billing";
+import { applyEvent } from "@repo/shared/billing-apply";
 import { credits, PACK, PLANS } from "@repo/shared/credits";
 import { sql } from "drizzle-orm";
 import { Hono } from "hono";

@@ -6,12 +6,8 @@ import {
 	ownsKey,
 	typeOf,
 } from "@repo/shared/files";
-import {
-	deleteFile,
-	headFile,
-	presignDownload,
-	presignUpload,
-} from "@repo/shared/r2";
+import { deleteFile, headFile } from "@repo/shared/r2";
+import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
 import { chat } from "@repo/shared/schema";
 import { and, eq } from "drizzle-orm";
 import { onComputer } from "./computer";

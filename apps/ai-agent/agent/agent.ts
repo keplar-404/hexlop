@@ -1,12 +1,12 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { OutOfCredits } from "@repo/shared/credits";
 import { findModel, pickEffort } from "@repo/shared/models";
+import { decryptKey } from "@repo/shared/provider-keys";
 import {
-	decryptKey,
 	parseRef,
 	providerModels,
 	resolveModel,
-} from "@repo/shared/providers";
+} from "@repo/shared/provider-refs";
 import { needsUser, slugsIn } from "@repo/shared/routines";
 import { defineAgent, defineDynamic } from "eve";
 import { adminUser } from "./lib/admin";

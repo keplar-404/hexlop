@@ -1,4 +1,3 @@
-import { and, eq, sql } from "drizzle-orm";
 import {
 	boolean,
 	index,
@@ -7,7 +6,6 @@ import {
 	text,
 	timestamp,
 } from "drizzle-orm/pg-core";
-import type { Db } from "./db";
 import { REPEATS, type Repeat } from "./repeats";
 import { chat } from "./schema";
 
@@ -113,172 +111,8 @@ export function slugsIn(input: unknown): string[] {
 }
 
 // ---- Time
-
-function offsetMinutes(at: Date, timeZone: string) {
-	const p = Object.fromEntries(
-		new Intl.DateTimeFormat("en-US", {
-			timeZone,
-			hourCycle: "h23",
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			hour: "2-digit",
-			minute: "2-digit",
-			second: "2-digit",
-		})
-			.formatToParts(at)
-			.map((x) => [x.type, x.value]),
-	);
-	const asUtc = Date.UTC(
-		+p.year,
-		+p.month - 1,
-		+p.day,
-		+p.hour,
-		+p.minute,
-		+p.second,
-	);
-	return Math.round((asUtc - at.getTime()) / 60_000);
-}
-
-export function zonedTime(
-	y: number,
-	m: number,
-	d: number,
-	h: number,
-	min: number,
-	timeZone: string,
-) {
-	const guess = Date.UTC(y, m - 1, d, h, min);
-	const first = guess - offsetMinutes(new Date(guess), timeZone) * 60_000;
-	// Again at the result offset, for DST days.
-	return new Date(guess - offsetMinutes(new Date(first), timeZone) * 60_000);
-}
-
-export const validTimezone = (tz: string) => {
-	try {
-		new Intl.DateTimeFormat("en-US", { timeZone: tz });
-		return true;
-	} catch {
-		return false;
-	}
-};
-
-const START = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
-export const validStart = (s: string) => START.test(s);
-
-export function nextRun(
-	r: { startAt: string; repeat: Repeat; timezone: string },
-	after: Date,
-): Date | null {
-	const m = START.exec(r.startAt);
-	if (!m) return null;
-	const [y, mo, d, h, mi] = m.slice(1).map(Number);
-	const at = (yy: number, mm: number, dd: number) =>
-		zonedTime(yy, mm, dd, h, mi, r.timezone);
-	const first = at(y, mo, d);
-	if (r.repeat === "once") return first > after ? first : null;
-	const startDay = Date.UTC(y, mo - 1, d);
-	const startWeekday = new Date(startDay).getUTCDay();
-	const today = Math.max(
-		startDay,
-		Date.UTC(after.getUTCFullYear(), after.getUTCMonth(), after.getUTCDate()) -
-			86_400_000,
-	);
-	for (let day = today, n = 0; n < 400; day += 86_400_000, n++) {
-		const c = new Date(day);
-		const wd = c.getUTCDay();
-		const ok =
-			r.repeat === "daily" ||
-			(r.repeat === "weekdays" && wd >= 1 && wd <= 5) ||
-			(r.repeat === "weekly" && wd === startWeekday) ||
-			(r.repeat === "monthly" && c.getUTCDate() === d);
-		if (!ok) continue;
-		const t = at(c.getUTCFullYear(), c.getUTCMonth() + 1, c.getUTCDate());
-		if (t > after && t >= first) return t;
-	}
-	return null;
-}
-
 // ---- Queries
-
-export async function runOfSession(db: Db, sessionId: string) {
-	const [row] = await db
-		.select({ run: routineRun, routine })
-		.from(routineRun)
-		.innerJoin(routine, eq(routine.id, routineRun.routineId))
-		.where(eq(routineRun.sessionId, sessionId))
-		.limit(1);
-	return row ?? null;
-}
-
-export async function runById(db: Db, runId: string, userId: string) {
-	const [row] = await db
-		.select({ run: routineRun, routine })
-		.from(routineRun)
-		.innerJoin(routine, eq(routine.id, routineRun.routineId))
-		.where(and(eq(routineRun.id, runId), eq(routineRun.userId, userId)))
-		.limit(1);
-	return row ?? null;
-}
-
-export async function createRun(
-	db: Db,
-	r: {
-		id: string;
-		userId: string;
-		name: string;
-		instructions: string;
-		agentId?: string | null;
-	},
-	trigger: "schedule" | "test" | "agent" | "event",
-) {
-	const runId = crypto.randomUUID();
-	const chatId = crypto.randomUUID();
-	const when = new Date().toISOString().slice(0, 16).replace("T", " ");
-	await db.execute(sql`
-		with c as (
-			-- The run shows its agent's face (the user's own agent only).
-			insert into chat (id, user_id, title, avatar)
-			values (${chatId}, ${r.userId}, ${`${r.name} · ${when}`},
-				(select a.avatar from chat a where a.id = ${r.agentId ?? null} and a.user_id = ${r.userId}))
-			returning id
-		)
-		insert into user_routine_run (id, routine_id, user_id, chat_id, trigger)
-		select ${runId}, ${r.id}, ${r.userId}, c.id, ${trigger} from c`);
-	return { runId, chatId, prompt: r.instructions };
-}
-
 // Why a new routine can't be added to this agent, or null. Spam guard: per user and per agent.
-export async function routineCapError(db: Db, userId: string, agentId: string) {
-	const rows = await db.execute<{ total: number; agent: number }>(sql`
-		select count(*)::int as total, count(*) filter (where agent_id = ${agentId})::int as agent
-		from user_routine where user_id = ${userId}`);
-	const [n] =
-		(rows as { rows?: { total: number; agent: number }[] }).rows ??
-		(rows as unknown as { total: number; agent: number }[]);
-	if (n.total >= MAX_ROUTINES)
-		return `You can have up to ${MAX_ROUTINES} routines.`;
-	if (n.agent >= MAX_PER_AGENT)
-		return `An agent can have up to ${MAX_PER_AGENT} routines.`;
-	return null;
-}
-
 // The database's own cap (migration 0028) refused a parallel insert: its message, else null.
-export const capRefusal = (e: unknown) => {
-	const m = /routine_cap: ([^\n"]+)/.exec(
-		`${(e as Error)?.message} ${(e as { cause?: Error })?.cause?.message}`,
-	);
-	return m ? m[1] : null;
-};
-
 // A routine's agent: one of the user's own agent or group chats, never a run's chat.
 // A group's routine runs as the group: its Admin hands work to the members.
-export async function ownAgent(db: Db, userId: string, chatId: string) {
-	const rows = await db.execute<{ id: string }>(sql`
-		select c.id from chat c
-		where c.id = ${chatId} and c.user_id = ${userId}
-		and not exists (select 1 from user_routine_run r where r.chat_id = c.id)
-		limit 1`);
-	const list = (rows as { rows?: unknown[] }).rows ?? (rows as unknown[]);
-	return list.length > 0;
-}

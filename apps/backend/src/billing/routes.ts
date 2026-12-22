@@ -1,14 +1,15 @@
 // Billing module (HTTP): checkout, plan changes, the provider's webhook and a refund-review view.
-// Credits change only in the webhook (packages/shared/src/billing.ts), never on the browser's word.
+// Credits change only in the webhook (packages/shared/src/billing-apply.ts), never on the browser's word.
 import { zValidator } from "@hono/zod-validator";
 import {
-	applyEvent,
 	billingBlocked,
 	latestSubscription,
 	paymentsWithUse,
 } from "@repo/shared/billing";
-import { credits, PLANS, utc } from "@repo/shared/credits";
+import { applyEvent } from "@repo/shared/billing-apply";
+import { credits, PLANS } from "@repo/shared/credits";
 import { overLimitInMemory } from "@repo/shared/rate-limit";
+import { utc } from "@repo/shared/time";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser, webUrl } from "../auth";

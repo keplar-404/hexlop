@@ -1,13 +1,13 @@
 // Module: routines started by a Composio trigger (events arrive in apps/ai-agent/agent/channels/routine-events.ts).
 import { zValidator } from "@hono/zod-validator";
 import { overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
-import { routineTrigger, triggerApp } from "@repo/shared/routine-triggers";
 import {
 	capRefusal,
 	ownAgent,
-	routine,
 	routineCapError,
-} from "@repo/shared/routines";
+} from "@repo/shared/routine-queries";
+import { routineTrigger, triggerApp } from "@repo/shared/routine-triggers";
+import { routine } from "@repo/shared/routines";
 import { and, eq, isNull } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

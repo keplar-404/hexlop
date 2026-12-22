@@ -1,20 +1,18 @@
 // Secrets go in once and never come back out: only the agent decrypts them.
 import { zValidator } from "@hono/zod-validator";
 import { liveModels } from "@repo/shared/live-models";
+import { checkCredentials } from "@repo/shared/provider-check";
+import { fieldsOf } from "@repo/shared/provider-fields";
+import { encryptKey } from "@repo/shared/provider-keys";
 import {
 	asOption,
-	CUSTOM,
-	catalog,
-	checkCredentials,
-	encryptKey,
-	fieldsOf,
-	findProvider,
-	ownMedia,
 	PROVIDER_ID,
 	providerModels,
-} from "@repo/shared/providers";
+} from "@repo/shared/provider-refs";
+import { ownMedia } from "@repo/shared/provider-media";
+import { CUSTOM, catalog, findProvider } from "@repo/shared/providers";
 import { overLimit } from "@repo/shared/rate-limit";
-import { userProviderKey } from "@repo/shared/schema";
+import { userProviderKey } from "@repo/shared/schema-user";
 import { and, count, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

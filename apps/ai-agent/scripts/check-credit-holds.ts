@@ -1,7 +1,8 @@
 // Checks credit holds against the real database with a throwaway user (deleted after): parallel reserves, retries, expiry, overshoot.
 // Run: bun --env-file=.env scripts/check-credit-holds.ts
 
-import { credits, reserve, settle } from "@repo/shared/credits";
+import { reserve, settle } from "@repo/shared/credit-holds";
+import { credits } from "@repo/shared/credits";
 import { sql } from "drizzle-orm";
 import { db } from "../agent/lib/db";
 

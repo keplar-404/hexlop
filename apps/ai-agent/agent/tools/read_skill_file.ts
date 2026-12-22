@@ -1,6 +1,6 @@
-import { resolveModel } from "@repo/shared/providers";
-import { presignDownload } from "@repo/shared/r2";
-import { SKILL_NAME } from "@repo/shared/skills";
+import { resolveModel } from "@repo/shared/provider-refs";
+import { presignDownload } from "@repo/shared/r2-sign";
+import { SKILL_NAME } from "@repo/shared/skill-check";
 import { defineTool, toolOutput, toolOutputPart } from "eve/tools";
 import { z } from "zod";
 import { isText, lines, MAX_LINES, mySkill, readText } from "../lib/skills";

@@ -7,9 +7,9 @@ import {
 	type Effort,
 	type ModelOption,
 	mediaModels,
-	models,
 	visionModels,
 } from "@repo/shared/models";
+import { models } from "@repo/shared/models-list";
 import {
 	BrainIcon,
 	ChevronDownIcon,

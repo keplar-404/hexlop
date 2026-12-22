@@ -1,6 +1,4 @@
-import { FILE_URL_TTL_SECONDS, type FileMetadata } from "./files";
-
-function config() {
+export function config() {
 	const accountId = process.env.R2_ACCOUNT_ID;
 	const accessKeyId = process.env.R2_ACCESS_KEY_ID;
 	const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
@@ -11,7 +9,7 @@ function config() {
 }
 
 let client: Promise<import("@aws-sdk/client-s3").S3Client> | undefined;
-const s3 = () => {
+export const s3 = () => {
 	client ??= import("@aws-sdk/client-s3").then(({ S3Client }) => {
 		const c = config();
 		return new S3Client({
@@ -25,8 +23,8 @@ const s3 = () => {
 	});
 	return client;
 };
-const sdk = () => import("@aws-sdk/client-s3");
-const presigner = () => import("@aws-sdk/s3-request-presigner");
+export const sdk = () => import("@aws-sdk/client-s3");
+export const presigner = () => import("@aws-sdk/s3-request-presigner");
 
 export type Head = { size: number; type: string };
 
@@ -102,64 +100,6 @@ export async function listFiles(prefix: string) {
 
 export async function deletePrefix(prefix: string) {
 	return deleteFiles((await listFiles(prefix)).map((f) => f.key));
-}
-
-export async function presignUpload(key: string, meta: FileMetadata) {
-	const [{ PutObjectCommand }, { getSignedUrl }] = await Promise.all([
-		sdk(),
-		presigner(),
-	]);
-	return getSignedUrl(
-		await s3(),
-		new PutObjectCommand({
-			Bucket: config().bucket,
-			Key: key,
-			ContentLength: meta.size,
-			ContentType: meta.type,
-		}),
-		{
-			expiresIn: 60,
-			// Sign type and length so callers can't swap them.
-			signableHeaders: new Set(["content-length", "content-type"]),
-		},
-	);
-}
-
-function disposition(name: string, inline = false) {
-	return `${inline ? "inline" : "attachment"}; filename="${name.replace(/["\\\r\n]/g, "_")}"`;
-}
-
-const MAX_PRESIGN_SECONDS = 7 * 24 * 60 * 60;
-
-export async function presignDownload(
-	key: string,
-	name: string,
-	expiresIn = FILE_URL_TTL_SECONDS,
-	inline = false,
-) {
-	const [{ GetObjectCommand }, { getSignedUrl }] = await Promise.all([
-		sdk(),
-		presigner(),
-	]);
-	return getSignedUrl(
-		await s3(),
-		new GetObjectCommand({
-			Bucket: config().bucket,
-			Key: key,
-			ResponseContentDisposition: disposition(name, inline),
-			ResponseCacheControl: `private, max-age=${expiresIn}`,
-		}),
-		// Window-aligned signing keeps URLs cache-stable; SigV4 caps at 7 days.
-		// shortcut: long links aren't cache-stable, fine while only the agent asks.
-		expiresIn * 2 <= MAX_PRESIGN_SECONDS
-			? {
-					signingDate: new Date(
-						Math.floor(Date.now() / (expiresIn * 1000)) * expiresIn * 1000,
-					),
-					expiresIn: expiresIn * 2,
-				}
-			: { expiresIn: Math.min(expiresIn, MAX_PRESIGN_SECONDS) },
-	);
 }
 
 export async function putFile(key: string, bytes: Uint8Array, type: string) {

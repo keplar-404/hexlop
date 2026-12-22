@@ -90,7 +90,7 @@ try {
 	);
 
 	// F3: the refund handler reads the payment from Whop, so apply the refund rule directly.
-	const { applyEvent } = await import("@repo/shared/billing");
+	const { applyEvent } = await import("@repo/shared/billing-apply");
 	const { db } = await import("../src/db");
 	await applyEvent(db, "whop", {
 		type: "refunded",

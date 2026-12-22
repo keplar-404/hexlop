@@ -1,12 +1,11 @@
 import { overLimit } from "@repo/shared/rate-limit";
 import {
-	needsUser,
 	ownAgent,
 	routineCapError,
 	runById,
 	runOfSession,
-	slugsIn,
-} from "@repo/shared/routines";
+} from "@repo/shared/routine-queries";
+import { needsUser, slugsIn } from "@repo/shared/routines";
 import { appUserId, db } from "./db";
 
 type Session = {

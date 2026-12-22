@@ -6,7 +6,8 @@ import {
 	parseRef,
 } from "@repo/shared/avatar";
 import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
-import { chat, userAvatar } from "@repo/shared/schema";
+import { chat } from "@repo/shared/schema";
+import { userAvatar } from "@repo/shared/schema-user";
 import { and, count, eq, inArray, like, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";

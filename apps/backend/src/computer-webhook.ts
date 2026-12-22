@@ -1,7 +1,7 @@
 // Credits module: E2B calls this when a computer pauses or is killed (an idle timeout included), so the
 // run is billed at once instead of on the user's next start. No session: the signature is the auth.
 import { createHash, timingSafeEqual } from "node:crypto";
-import { billComputer } from "@repo/shared/computer";
+import { billComputer } from "@repo/shared/computer-power";
 import { userComputer } from "@repo/shared/schema";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";

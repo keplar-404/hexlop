@@ -1,9 +1,8 @@
 import { sql } from "drizzle-orm";
-import { agentName, computerOn } from "./computer";
-import type { Db } from "./db";
-import { userComputer } from "./schema";
-
-type Desktop = import("@e2b/desktop").Sandbox;
+import { agentName } from "./computer";
+import { computerOn, sandboxOf } from "./computer-power";
+import type { Desktop } from "./computer-stream";
+import { type Db, rowsOf } from "./db";
 
 const GRACE_MIN = 30;
 const NAME = /^a[0-9a-f]{10}$/;
@@ -51,11 +50,7 @@ async function run(
 	return r.stdout.trim();
 }
 
-// neon-serverless returns { rows }, neon-http the rows themselves.
-const idsOf = (r: unknown): string[] =>
-	((r as { rows?: { id: string }[] }).rows ?? (r as { id: string }[])).map(
-		(x) => x.id,
-	);
+const idsOf = (r: unknown) => rowsOf<{ id: string }>(r).map((x) => x.id);
 
 export async function sessionTree(db: Db, userId: string, sessionId: string) {
 	const rows = await db.execute<{ id: string }>(sql`
@@ -76,13 +71,10 @@ export async function removeChatUsers(
 	sessionIds: string[],
 ) {
 	if (sessionIds.length === 0 || !(await computerOn(db, userId))) return "";
-	const [row] = await db
-		.select({ sandboxId: userComputer.sandboxId })
-		.from(userComputer)
-		.where(sql`${userComputer.userId} = ${userId}`);
-	if (!row) return "";
+	const sandboxId = await sandboxOf(db, userId);
+	if (!sandboxId) return "";
 	const { Sandbox } = await import("@e2b/desktop");
-	const sbx = await Sandbox.connect(row.sandboxId);
+	const sbx = await Sandbox.connect(sandboxId);
 	return run(sbx, 0, sessionIds.map(agentName));
 }
 

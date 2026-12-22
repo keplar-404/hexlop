@@ -29,7 +29,8 @@ describe.skipIf(!dbUrl)("test payments (TEST_DATABASE_URL)", async () => {
 	process.env.K4_TEST_PAYMENTS = "1";
 	const { default: server } = await import("../src/index");
 	const { db, pool } = await import("../src/db");
-	const { credits, reserve, settle } = await import("@repo/shared/credits");
+	const { credits } = await import("@repo/shared/credits");
+	const { reserve, settle } = await import("@repo/shared/credit-holds");
 	const { sql } = await import("drizzle-orm");
 
 	const call = async (user: string | null, body: unknown, raw?: string) =>
