@@ -1,4 +1,5 @@
-import { listMcp, pickedMcp, toolkitTools } from "@repo/shared/mcp";
+import { toolkitTools } from "@repo/shared/composio-toolkits";
+import { listMcp, pickedMcp } from "@repo/shared/mcp";
 import { defineDynamic, defineInstructions } from "eve/instructions";
 import { appUserId, db } from "../lib/db";
 import { modeOf } from "../lib/mode";

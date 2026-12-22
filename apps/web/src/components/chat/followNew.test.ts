@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { followNew } from "./chat";
+import { followNew } from "./chat-view";
 
 const opened = (sessionId: string) => ({
 	type: "child.opened",

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { checkSkill, skillPrefix } from "./skills";
+import { checkSkill } from "./skill-check";
+import { skillPrefix } from "./skills";
 
 const text = (s: string) => new TextEncoder().encode(s);
 const md = text(
@@ -57,7 +58,7 @@ test("skills sit outside the chat-file prefix", () => {
 
 test("a zip unpacks, skipping macOS junk; a zip bomb stops at 10 MB", async () => {
 	const { zipSync } = await import("fflate");
-	const { unzipSkill } = await import("./skills");
+	const { unzipSkill } = await import("./skill-zip");
 	const files = unzipSkill(
 		zipSync({
 			"blog/SKILL.md": md,

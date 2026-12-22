@@ -1,5 +1,5 @@
+import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
-import { and, eq } from "drizzle-orm";
 import { defineDynamic, defineInstructions } from "eve/instructions";
 import { rememberAdmin } from "../lib/admin";
 import { appUserId, db } from "../lib/db";
@@ -16,7 +16,7 @@ export default defineDynamic(async (ctx) => {
 				admin: chat.admin,
 			})
 			.from(chat)
-			.where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
+			.where(ownChat(chatId, userId))
 			.limit(1);
 		return r ?? null;
 	});

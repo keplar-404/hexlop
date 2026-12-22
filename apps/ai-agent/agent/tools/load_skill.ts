@@ -1,4 +1,4 @@
-import { SKILL_NAME } from "@repo/shared/skills";
+import { SKILL_NAME } from "@repo/shared/skill-check";
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { lines, mySkill, readText } from "../lib/skills";

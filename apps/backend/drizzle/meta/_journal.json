@@ -225,6 +225,34 @@
       "when": 1797828926942,
       "tag": "0031_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797845292999,
+      "tag": "0032_credit_granted",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797921142920,
+      "tag": "0033_chat_past_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797933163949,
+      "tag": "0034_billing_promo",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797937194891,
+      "tag": "0035_billing_promo_once",
+      "breakpoints": true
     }
   ]
 }

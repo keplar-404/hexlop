@@ -2,15 +2,17 @@
 import { zValidator } from "@hono/zod-validator";
 import { deleteFiles, deletePrefix, listFiles, putFile } from "@repo/shared/r2";
 import { overLimit } from "@repo/shared/rate-limit";
-import { userSkill } from "@repo/shared/schema";
+import { userSkill } from "@repo/shared/schema-user";
 import {
 	checkSkill,
+	SKILL_NAME,
+	trimDescription,
+} from "@repo/shared/skill-check";
+import { unzipSkill } from "@repo/shared/skill-zip";
+import {
 	MAX_SKILL_FILES,
 	MAX_SKILLS_PER_USER,
-	SKILL_NAME,
 	skillPrefix,
-	trimDescription,
-	unzipSkill,
 } from "@repo/shared/skills";
 import { and, count, desc, eq } from "drizzle-orm";
 import { Hono } from "hono";

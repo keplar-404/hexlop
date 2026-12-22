@@ -12,7 +12,6 @@ import {
 	timestamp,
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
-import type { AvatarDefinition } from "open-bot-avatar";
 
 export const chat = pgTable(
 	"chat",
@@ -24,6 +23,12 @@ export const chat = pgTable(
 		// This chat's agent's own memory; only its sessions read or write it.
 		memory: text("memory").notNull().default(""),
 		eveSessionId: text("eve_session_id").unique(),
+		// Earlier sessions, oldest first: a session that ended (idle timeout) is replaced, and the
+		// chat still shows those turns, steps and files from their saved events.
+		pastSessions: text("past_sessions")
+			.array()
+			.notNull()
+			.default(sql`'{}'::text[]`),
 		admin: boolean("admin").default(false).notNull(),
 		// Short ref like "g:ghost.ff7a1a.fluffy" (see avatar.ts); null = picked from the id.
 		avatar: text("avatar"),
@@ -90,63 +95,3 @@ export const rateLimit = pgTable("rate_limit", {
 	count: integer("count").notNull(),
 	lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
-
-export const userSkill = pgTable(
-	"user_skill",
-	{
-		userId: text("user_id").notNull(),
-		name: text("name").notNull(),
-		description: text("description").notNull(),
-		prefix: text("prefix").notNull(),
-		files: jsonb("files")
-			.$type<{ path: string; size: number; type: string }[]>()
-			.notNull(),
-		createdAt: timestamp("created_at").defaultNow().notNull(),
-	},
-	(t) => [primaryKey({ columns: [t.userId, t.name] })],
-);
-
-export const userMcp = pgTable(
-	"user_mcp",
-	{
-		userId: text("user_id").notNull(),
-		name: text("name").notNull(),
-		url: text("url").notNull(),
-		// Free plan: one toolkit per URL is shared, so slugs can repeat.
-		slug: text("slug").notNull(),
-		auth: text("auth").$type<"none" | "key" | "oauth">().notNull(),
-		createdAt: timestamp("created_at").defaultNow().notNull(),
-	},
-	(t) => [
-		primaryKey({ columns: [t.userId, t.name] }),
-		index("user_mcp_slug_idx").on(t.slug),
-	],
-);
-
-export const userProviderKey = pgTable(
-	"user_provider_key",
-	{
-		userId: text("user_id").notNull(),
-		provider: text("provider").notNull(),
-		sealed: text("sealed").notNull(),
-		hint: text("hint").notNull(),
-		config: jsonb("config")
-			.$type<Record<string, string | number | string[]>>()
-			.notNull()
-			.default({}),
-		createdAt: timestamp("created_at").defaultNow().notNull(),
-	},
-	(t) => [primaryKey({ columns: [t.userId, t.provider] })],
-);
-
-// Custom avatar shapes (generated or imported), stored once per user by content id.
-export const userAvatar = pgTable(
-	"user_avatar",
-	{
-		userId: text("user_id").notNull(),
-		id: text("id").notNull(),
-		definition: jsonb("definition").$type<AvatarDefinition>().notNull(),
-		createdAt: timestamp("created_at").defaultNow().notNull(),
-	},
-	(t) => [primaryKey({ columns: [t.userId, t.id] })],
-);

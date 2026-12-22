@@ -16,3 +16,7 @@ If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is 
 3. **Before any review or audit**, read `docs/docs/audits/settled-findings.md`. Don't report anything listed there unless the code it names has changed.
 4. The big docs can lag the code. Check the code before calling a doc's "bug" current.
 5. When a finding turns out to be by design or gets fixed, add it to `settled-findings.md` in the same change. When a feature changes, update `PROJECT.md` and its feature doc.
+
+## File size
+
+Source files in `apps/` and `packages/` stay at 150 lines max (rules in `AGENTS.md`, checked by `bun run max-lines`). Split by job and reuse existing helpers instead of copying.

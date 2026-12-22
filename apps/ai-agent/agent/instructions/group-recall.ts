@@ -1,6 +1,7 @@
 // In an agent's own chat: the groups it is in and what was said there lately.
 // The group thread itself only shows inside the group.
 import { agentGroup, groupMember } from "@repo/shared/groups";
+import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
 import { and, desc, eq } from "drizzle-orm";
 import { defineDynamic, defineInstructions } from "eve/instructions";
@@ -21,7 +22,7 @@ export default defineDynamic(async (ctx) => {
 		const [me] = await db()
 			.select({ admin: chat.admin })
 			.from(chat)
-			.where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
+			.where(ownChat(chatId, userId))
 			.limit(1);
 		if (!me) return [];
 		const base = db()

@@ -1,15 +1,10 @@
 "use client";
 
+import { REPEATS, type Repeat } from "@repo/shared/repeats";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-export const REPEATS = [
-	"once",
-	"daily",
-	"weekdays",
-	"weekly",
-	"monthly",
-] as const;
-export type Repeat = (typeof REPEATS)[number];
+export type { Repeat };
+
 const LABEL: Record<Repeat, string> = {
 	once: "Once",
 	daily: "Daily",

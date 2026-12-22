@@ -1,0 +1,1 @@
+ALTER TABLE "chat" ADD COLUMN "past_sessions" text[] DEFAULT '{}'::text[] NOT NULL;

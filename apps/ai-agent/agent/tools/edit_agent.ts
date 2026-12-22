@@ -1,6 +1,6 @@
+import { ownChat } from "@repo/shared/own-chat";
 import { overLimitInMemory } from "@repo/shared/rate-limit";
 import { chat } from "@repo/shared/schema";
-import { and, eq } from "drizzle-orm";
 import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { adminOnly, adminUser } from "../lib/admin";
@@ -33,7 +33,7 @@ const tool = defineTool({
 					: {}),
 			})
 			// Only this user's own chats.
-			.where(and(eq(chat.id, id), eq(chat.userId, userId)))
+			.where(ownChat(id, userId))
 			.returning({
 				id: chat.id,
 				name: chat.title,

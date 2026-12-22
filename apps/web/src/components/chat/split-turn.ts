@@ -6,9 +6,15 @@ export type Step = Exclude<EveMessagePart, { type: "file" }>;
 export type StartOrder = ReadonlyMap<string, number>;
 
 // eve records thinking when it ends; the stream knows the real order.
+// Events only grow while a reply streams: scan just the new ones. A different list (another chat,
+// older messages loaded in front) starts over. Returns a fresh Map so React sees the change.
+let seen: { first: unknown; n: number; order: Map<string, number> } | undefined;
 export function startOrder(events: UseEveAgentReturn["events"]): StartOrder {
-	const order = new Map<string, number>();
-	for (const e of events) {
+	if (!seen || seen.first !== events[0] || events.length < seen.n)
+		seen = { first: events[0], n: 0, order: new Map() };
+	const { order } = seen;
+	for (let i = seen.n; i < events.length; i++) {
+		const e = events[i];
 		const d = e.data as { partId?: unknown; callId?: unknown } | undefined;
 		const id =
 			e.type === "content.delta" || e.type === "content.completed"
@@ -18,7 +24,8 @@ export function startOrder(events: UseEveAgentReturn["events"]): StartOrder {
 					: undefined;
 		if (typeof id === "string" && !order.has(id)) order.set(id, order.size);
 	}
-	return order;
+	seen.n = events.length;
+	return new Map(order);
 }
 
 // Fallback without stream info: thinking, narration, then calls.

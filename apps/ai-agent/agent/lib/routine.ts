@@ -1,12 +1,12 @@
+import { setCapped } from "@repo/shared/capped";
 import { overLimit } from "@repo/shared/rate-limit";
 import {
-	needsUser,
 	ownAgent,
 	routineCapError,
 	runById,
 	runOfSession,
-	slugsIn,
-} from "@repo/shared/routines";
+} from "@repo/shared/routine-queries";
+import { needsUser, slugsIn } from "@repo/shared/routines";
 import { appUserId, db } from "./db";
 
 type Session = {
@@ -19,7 +19,7 @@ type Session = {
 		} | null;
 	};
 };
-type Run = Awaited<ReturnType<typeof runOfSession>> | null;
+export type Run = Awaited<ReturnType<typeof runOfSession>> | null;
 
 const TTL = 60_000;
 const MAX = 2_000;
@@ -38,8 +38,7 @@ export async function routineRunOf(session: Session): Promise<Run> {
 	// eve's ctx.memo only keeps JSON values.
 	const own: Run =
 		run && run.run.userId === userId ? JSON.parse(JSON.stringify(run)) : null;
-	if (seen.size >= MAX) seen.delete(seen.keys().next().value ?? "");
-	seen.set(session.id, { at: Date.now(), run: own });
+	setCapped(seen, session.id, { at: Date.now(), run: own }, MAX);
 	return own;
 }
 

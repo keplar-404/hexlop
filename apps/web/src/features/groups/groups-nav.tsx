@@ -4,8 +4,8 @@ import { PlusIcon, SquarePenIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { GroupStack } from "@/components/bot-avatar";
-import { GroupTint, StatusLine, when } from "@/components/chat-history";
+import { GroupTint, StatusLine, when } from "@/components/chat-row-parts";
+import { GroupStack } from "@/components/group-stack";
 import {
 	ContextMenu,
 	ContextMenuContent,
@@ -47,6 +47,11 @@ export function GroupsNav() {
 				{!list && (
 					<SidebarMenuItem>
 						<SidebarMenuSkeleton />
+					</SidebarMenuItem>
+				)}
+				{list?.length === 0 && (
+					<SidebarMenuItem className="px-2.5 py-1.5 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+						No groups yet. Press + to put agents in one chat.
 					</SidebarMenuItem>
 				)}
 				{shown?.map((g) => {

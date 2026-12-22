@@ -1,5 +1,6 @@
 import { findVisionModel } from "@repo/shared/models";
-import { parseMediaRef, parseRef, resolveModel } from "@repo/shared/providers";
+import { parseMediaRef } from "@repo/shared/provider-media";
+import { parseRef, resolveModel } from "@repo/shared/provider-refs";
 import {
 	defineDynamic,
 	defineTool,

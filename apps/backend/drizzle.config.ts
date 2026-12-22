@@ -8,10 +8,12 @@ if (!process.env.DATABASE_URL_UNPOOLED) {
 export default defineConfig({
 	schema: [
 		"../../packages/shared/src/schema.ts",
+		"../../packages/shared/src/schema-user.ts",
 		"../../packages/shared/src/routines.ts",
 		"../../packages/shared/src/routine-triggers.ts",
 		"../../packages/shared/src/groups.ts",
 		"../../packages/shared/src/credits.ts",
+		"../../packages/shared/src/credit-holds.ts",
 		"../../packages/shared/src/billing.ts",
 	],
 	// push only touches these tables

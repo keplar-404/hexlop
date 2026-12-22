@@ -2,19 +2,19 @@
 
 // Pick an agent's face. The ref goes into the form as a hidden "avatar" input.
 import {
-	COLORS,
 	defaultRef,
 	type Material,
 	makeRef,
 	parseRef,
 	SHAPES,
 } from "@repo/shared/avatar";
-import { CheckIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { AvatarView } from "@/components/bot-avatar";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAvatar } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
+import { ColorPicker } from "./color-picker";
+import { center, useShapeWheel } from "./shape-wheel";
 
 const MATERIAL_LABEL: Record<Material, string> = {
 	flat: "Flat",
@@ -40,60 +40,7 @@ export function AvatarStudio({
 		setRef(makeRef({ ...r, ...patch }));
 	};
 
-	// The wheel: the shape that stops in the middle is the pick (clicks too).
-	const wheel = useRef<HTMLFieldSetElement>(null);
-	const pick = useRef(set);
-	pick.current = set;
-	useEffect(() => {
-		const el = wheel.current;
-		if (!el) return;
-		// Only the user's own scrolling picks; our centering (on open, on resize) never does.
-		let touched = false;
-		const touch = () => {
-			touched = true;
-		};
-		const recenter = () => {
-			const on = el.querySelector<HTMLElement>("[aria-pressed=true]");
-			if (on && !touched) center(el, on, "instant");
-		};
-		// Also on resize: the dialog can still be settling its width on open.
-		recenter();
-		const seen = new ResizeObserver(recenter);
-		seen.observe(el);
-		const USER = ["wheel", "pointerdown", "touchstart", "keydown"] as const;
-		for (const t of USER) el.addEventListener(t, touch, { passive: true });
-		// When scrolling stops, the shape nearest the middle is the pick.
-		const onEnd = () => {
-			if (!touched) return;
-			const mid = el.scrollLeft + el.clientWidth / 2;
-			let best: HTMLElement | undefined;
-			for (const c of el.children as HTMLCollectionOf<HTMLElement>) {
-				if (
-					!best ||
-					Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) <
-						Math.abs(best.offsetLeft + best.offsetWidth / 2 - mid)
-				)
-					best = c;
-			}
-			const shape = best?.dataset.shape;
-			if (shape && best?.getAttribute("aria-pressed") !== "true")
-				pick.current({ kind: "g", id: shape });
-		};
-		el.addEventListener("scrollend", onEnd);
-		// A plain mouse wheel scrolls up/down: turn it sideways for the wheel.
-		const onWheel = (e: WheelEvent) => {
-			if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
-			e.preventDefault();
-			el.scrollBy({ left: e.deltaY, behavior: "smooth" });
-		};
-		el.addEventListener("wheel", onWheel, { passive: false });
-		return () => {
-			el.removeEventListener("wheel", onWheel);
-			seen.disconnect();
-			for (const t of USER) el.removeEventListener(t, touch);
-			el.removeEventListener("scrollend", onEnd);
-		};
-	}, []);
+	const wheel = useShapeWheel((id) => set({ kind: "g", id }));
 
 	return (
 		<div className="flex flex-col items-center gap-4">
@@ -155,41 +102,10 @@ export function AvatarStudio({
 			</fieldset>
 
 			<div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-				<fieldset aria-label="Colors" className="flex items-center gap-2">
-					{COLORS.map((c) => {
-						const on = r?.color === c;
-						return (
-							<button
-								key={c}
-								type="button"
-								aria-pressed={on}
-								aria-label={c}
-								onClick={() => set({ color: c })}
-								className={cn(
-									"grid size-6 place-items-center rounded-full shadow-sm ring-offset-2 ring-offset-background transition-transform hover:scale-110",
-									on && "ring-2 ring-primary",
-								)}
-								style={{ background: c }}
-							>
-								{on && (
-									<CheckIcon className="size-3 text-black/70 mix-blend-luminosity" />
-								)}
-							</button>
-						);
-					})}
-					<label
-						className="relative size-6 cursor-pointer overflow-hidden rounded-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] shadow-sm"
-						title="Any color"
-					>
-						<input
-							type="color"
-							value={r?.color ?? "#ff7a1a"}
-							onChange={(e) => set({ color: e.target.value })}
-							className="absolute inset-0 cursor-pointer opacity-0"
-							aria-label="Any color"
-						/>
-					</label>
-				</fieldset>
+				<ColorPicker
+					value={r?.color ?? "#ff7a1a"}
+					onChange={(color) => set({ color })}
+				/>
 				<ToggleGroup
 					variant="outline"
 					size="sm"
@@ -208,16 +124,4 @@ export function AvatarStudio({
 			</div>
 		</div>
 	);
-}
-
-// Scrolls only the wheel: scrollIntoView would also scroll the dialog and the step track.
-function center(
-	wheel: HTMLElement,
-	item: HTMLElement,
-	behavior: ScrollBehavior,
-) {
-	wheel.scrollTo({
-		left: item.offsetLeft - (wheel.clientWidth - item.offsetWidth) / 2,
-		behavior,
-	});
 }

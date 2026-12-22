@@ -1,6 +1,6 @@
 // Re-encrypt provider keys after a PROVIDER_KEY_SECRET rotation; idempotent.
-import { decryptKey, encryptKey } from "@repo/shared/providers";
-import { userProviderKey } from "@repo/shared/schema";
+import { decryptKey, encryptKey } from "@repo/shared/provider-keys";
+import { userProviderKey } from "@repo/shared/schema-user";
 import { and, eq } from "drizzle-orm";
 import { db, pool } from "../src/db";
 

@@ -1,5 +1,6 @@
 import { agentGroup } from "@repo/shared/groups";
-import { createRun, routineRun } from "@repo/shared/routines";
+import { createRun } from "@repo/shared/routine-queries";
+import { routineRun } from "@repo/shared/routines";
 import { localTime } from "@repo/shared/time";
 import { and, eq, isNull } from "drizzle-orm";
 import routines from "../channels/routines";

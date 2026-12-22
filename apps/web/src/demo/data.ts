@@ -1,5 +1,5 @@
-// Demo data (development only): a large, made-up workspace generated in the browser.
-// Self-contained: delete the src/demo folder (and its 2 lines in dashboard-shell.tsx) to remove it.
+// Demo data: a large, made-up workspace generated in the browser (switch: Settings > Account).
+// To remove: delete the src/demo folder, its import in instrumentation-client.ts and its switch in settings/account.tsx.
 // Seeded, so it looks the same on every reload. Shapes match the backend's responses.
 
 type Json = Record<string, unknown>;
@@ -137,8 +137,88 @@ const step = (
 	output: Json = { ok: true },
 ): Step => ({ name, label, input, output });
 
+// ---- Media the demo chats made: public, freely licensed files (served by answer.ts).
+
+export const MEDIA: Record<
+	string,
+	{ url: string; name: string; size: number; type: string }
+> = {
+	"demo/launch-hero.jpg": {
+		url: "https://picsum.photos/seed/hexlop-launch/1600/900",
+		name: "launch-hero.jpg",
+		size: 214_307,
+		type: "image/jpeg",
+	},
+	"demo/launch-square.jpg": {
+		url: "https://picsum.photos/seed/hexlop-square/1080/1080",
+		name: "launch-square.jpg",
+		size: 188_021,
+		type: "image/jpeg",
+	},
+	"demo/launch-story.jpg": {
+		url: "https://picsum.photos/seed/hexlop-story/900/1600",
+		name: "launch-story.jpg",
+		size: 201_554,
+		type: "image/jpeg",
+	},
+	"demo/office.jpg": {
+		url: "https://picsum.photos/seed/hexlop-office/1600/900",
+		name: "office-moodboard.jpg",
+		size: 243_118,
+		type: "image/jpeg",
+	},
+	"demo/product.jpg": {
+		url: "https://picsum.photos/seed/hexlop-product/1200/1200",
+		name: "product-shot.jpg",
+		size: 176_442,
+		type: "image/jpeg",
+	},
+	"demo/teaser.mp4": {
+		url: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+		name: "launch-teaser.mp4",
+		size: 1_128_375,
+		type: "video/mp4",
+	},
+	"demo/jingle.mp3": {
+		url: "https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3",
+		name: "launch-jingle.mp3",
+		size: 39_868,
+		type: "audio/mpeg",
+	},
+	"demo/report.pdf": {
+		url: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
+		name: "november-report.pdf",
+		size: 13_264,
+		type: "application/pdf",
+	},
+};
+const file = (key: string) => {
+	const { name, size, type } = MEDIA[key];
+	return { key, name, size, type };
+};
+const image = (key: string, aspect: string, prompt: string) =>
+	step("media", "Made an image", { kind: "image", aspect, prompt }, file(key));
+
 const TURNS: Record<string, Turn[]> = {
 	research: [
+		{
+			user: "Compare the 3 cheapest ways to run AI agents for a 10-person team, with real numbers.",
+			steps: [
+				step(
+					"web_search",
+					"Searched the web for “AI agent platform pricing teams 2026”",
+					{},
+					{ results: 10 },
+				),
+				step("web_fetch", "Read 7 pricing pages"),
+				step(
+					"computer_bash",
+					"Worked out a month for 10 people at 40 tasks a day",
+				),
+			],
+			reply:
+				"I priced a month for **10 people, 40 tasks a day each** (about 8,800 tasks).\n\n| Option | Monthly cost | Setup | Good for |\n|---|---|---|---|\n| Hexlop Standard × 10 | **$200** | Minutes | Teams who want agents, routines and a computer in one place |\n| DIY: API keys + a VPS | ~$140 + your time | Days | Engineers who like to tinker |\n| Per-seat AI assistants | $300–$600 | Minutes | Chat only, no routines |\n\n### What the numbers hide\n\n- **DIY** looks cheapest, but someone keeps it running. At even 2 hours a week, that costs more than the difference.\n- **Per-seat assistants** don't act on their own: no schedules, no approvals, no computer.\n- Model costs swing the most. Running everyday tasks on a low-cost model and only hard ones on a top model cut the bill by **about 60%** in the tests I read.\n\nSources: vendor pricing pages (checked today), two public benchmarks, and our own usage data.",
+		},
 		{
 			user: "Find 5 competitors of Linear and put them in a Google Sheet with pricing.",
 			steps: [
@@ -264,6 +344,23 @@ const TURNS: Record<string, Turn[]> = {
 	],
 	social: [
 		{
+			user: "Make 2 product shots for Instagram and write captions.",
+			steps: [
+				image(
+					"demo/product.jpg",
+					"1:1",
+					"Minimal product shot, soft shadow, beige background",
+				),
+				image(
+					"demo/office.jpg",
+					"16:9",
+					"Bright desk with a laptop and plants, morning light",
+				),
+			],
+			reply:
+				"Two shots, with captions to match:\n\n**1. The square shot**\n> Your team, minus the busywork. Hexlop agents read the inbox, fill the sheets and ship the report before your coffee is cold. ☕\n> #AIagents #productivity #automation\n\n**2. The desk shot**\n> Monday 9:00. Three agents already finished what used to take your whole morning.\n> Start free → link in bio\n\nBest posting times for your audience: **Tue and Thu, 11:00–13:00**. I can schedule both.",
+		},
+		{
 			user: "Draft this week's LinkedIn post about routines.",
 			steps: [step("web_search", "Looked at what performed well last month")],
 			reply:
@@ -271,6 +368,26 @@ const TURNS: Record<string, Turn[]> = {
 		},
 	],
 	finance: [
+		{
+			user: "Put November's numbers in a PDF report I can send to the board.",
+			steps: [
+				step(
+					"apps__GOOGLESHEETS_BATCH_GET",
+					"Read the sheet “Finance 2026”",
+					{},
+					{ rows: 412 },
+				),
+				step("computer_bash", "Built the charts and the PDF on the computer"),
+				step(
+					"share_file",
+					"Shared november-report.pdf",
+					{ path: "~/november-report.pdf" },
+					file("demo/report.pdf"),
+				),
+			],
+			reply:
+				"The report is attached: **november-report.pdf** (4 pages).\n\n### Highlights\n\n- Revenue **$48,210**, up 9% on October.\n- Refunds down 22% after the onboarding fix.\n- Cash runway: **19 months** at the current burn.\n\n### What changed\n\nMost of the growth came from the Standard plan (+64 accounts). Premium stayed flat; two Premium customers moved to annual billing, which shows up in December.\n\nShall I email it to the board list with a short cover note?",
+		},
 		{
 			user: "How did we do last month?",
 			steps: [
@@ -315,6 +432,47 @@ const TURNS: Record<string, Turn[]> = {
 		},
 	],
 	admin: [
+		{
+			user: "Plan our launch week: a hero image for the site, a square post and a story, a short teaser video and a jingle.",
+			steps: [
+				step(
+					"delegate",
+					"Asked Social Buzz for copy and Research Scout for timing",
+				),
+				image(
+					"demo/launch-hero.jpg",
+					"16:9",
+					"Calm sunrise over a city, warm light, space for a headline",
+				),
+				image(
+					"demo/launch-square.jpg",
+					"1:1",
+					"Same scene, square crop for the feed",
+				),
+				image(
+					"demo/launch-story.jpg",
+					"9:16",
+					"Same scene, tall crop for stories",
+				),
+				step(
+					"video",
+					"Made a 6-second teaser",
+					{
+						aspectRatio: "16:9",
+						prompt: "Slow push-in on a flower opening at dawn",
+					},
+					file("demo/teaser.mp4"),
+				),
+				step(
+					"media",
+					"Made a 5-second jingle",
+					{ kind: "music", prompt: "Short upbeat logo sting" },
+					file("demo/jingle.mp3"),
+				),
+			],
+			reply:
+				"Here's the launch kit. Everything is in **Files** too.\n\n## The plan\n\n| Day | What goes out | Who |\n|---|---|---|\n| Mon | Teaser video on X and LinkedIn | Social Buzz |\n| Tue | Blog post: *Why your agents should work while you sleep* | SEO Wizard |\n| Wed | Launch: site hero, email to 4,812 subscribers | Inbox Butler |\n| Thu | Customer story + square post | Social Buzz |\n| Fri | Recap thread with the first numbers | Data Cruncher |\n\n## Why this order\n\nResearch Scout found that launches mid-week get **about 30% more** first-day signups than Monday launches, and a teaser two days before lifts the launch post's reach. The jingle plays at the end of the teaser and in the product tour.\n\n## What I need from you\n\n1. Pick the hero: the wide one above, or ask for another.\n2. Approve the email when Inbox Butler sends the draft (Wednesday, 8:00).\n\nWant me to set these up as routines so they go out on their own?",
+		},
 		{
 			user: "Give me a status of the whole team today.",
 			steps: [
@@ -968,3 +1126,23 @@ export const updatedAt = (id: string) => {
 	return c ? c.start + c.turns.length * 3 * HOUR : NOW;
 };
 export const ROUTINE_DEFS = ROUTINES;
+
+// A chat's files for the Files tab: the media its turns made.
+export function filesOf(id: string) {
+	const c = chatTurns.get(id);
+	const keys = new Set(
+		(c?.turns ?? []).flatMap((t) =>
+			t.steps.flatMap((s) =>
+				typeof s.output.key === "string" && s.output.key in MEDIA
+					? [s.output.key]
+					: [],
+			),
+		),
+	);
+	return [...keys].map((key) => ({
+		key,
+		name: MEDIA[key].name,
+		size: MEDIA[key].size,
+		at: iso(c?.start ?? NOW),
+	}));
+}

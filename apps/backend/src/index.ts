@@ -1,4 +1,5 @@
 import { OutOfCredits } from "@repo/shared/credits";
+import * as Sentry from "@sentry/bun";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { websocket } from "hono/bun";
@@ -13,6 +14,7 @@ import { avatars } from "./avatars";
 import { billing, billingWebhook } from "./billing/routes"; // billing module
 import { chats } from "./chats";
 import { myComputer } from "./computer";
+import { computerWebhook } from "./computer-webhook"; // credits module
 import { usage } from "./credits"; // credits module
 import { files } from "./files";
 import { groups } from "./groups";
@@ -112,6 +114,7 @@ const app = new Hono()
 	.route("/api/me/usage", usage) // credits module
 	.route("/api/me/test-payments", payments) // test payments module
 	.route("/api/billing/webhook", billingWebhook) // billing module (no session: signed)
+	.route("/api/computer/webhook", computerWebhook) // credits module (no session: signed)
 	.route("/api/billing", billing) // billing module
 	.route("/api/me", me)
 	.route("/api/terminal", terminal)
@@ -123,13 +126,19 @@ const app = new Hono()
 		// Credits module: any route that starts the computer can run out.
 		if (err instanceof OutOfCredits) return c.json({ error: err.message }, 402);
 		console.error(c.get("requestId"), err);
+		Sentry.captureException(err);
 		return c.json({ error: "Internal Server Error" }, 500);
 	});
+
+// No SENTRY_DSN (local dev) = no-op.
+Sentry.init({ dsn: process.env.SENTRY_DSN, tracesSampleRate: 0.1 });
 
 export type AppType = typeof app;
 
 export default {
 	port: Number(process.env.PORT ?? 8787),
-	fetch: app.fetch,
+	// Hono's Bun WebSocket helper reads `env.server` when env has that key: on Vercel the object passed
+	// here has a `server` key that isn't the Bun server, so hand it the real one (locally the same).
+	fetch: (request: Request, server?: unknown) => app.fetch(request, { server }),
 	websocket,
 };

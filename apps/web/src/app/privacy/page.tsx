@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { CONTACT, LegalPage } from "../legal-page";
+import { CONTACT } from "../landing-footer";
+import { LegalPage } from "../legal-page";
 
 export const metadata: Metadata = { title: "Privacy policy · Hexlop" };
 

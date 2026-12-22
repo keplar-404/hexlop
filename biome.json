@@ -23,7 +23,8 @@
 			"!**/components/ui",
 			"!**/public",
 			"!**/auth-schema.ts",
-			"!**/lib/highlighter.tsx"
+			"!**/lib/highlighter.tsx",
+			"!**/drizzle/meta"
 		]
 	},
 	"formatter": {
@@ -37,6 +38,17 @@
 			"style": { "noNonNullAssertion": "off" }
 		}
 	},
+	"overrides": [
+		{
+			"includes": ["apps/web/src/app/landing.css"],
+			"linter": {
+				"rules": {
+					"complexity": { "noImportantStyles": "off" },
+					"style": { "noDescendingSpecificity": "off" }
+				}
+			}
+		}
+	],
 	"css": {
 		"parser": {
 			"tailwindDirectives": true

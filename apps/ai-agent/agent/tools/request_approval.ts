@@ -1,19 +1,14 @@
 import { routineApproval, routineRun } from "@repo/shared/routines";
 import { and, eq } from "drizzle-orm";
-import { defineDynamic, defineTool } from "eve/tools";
+import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { db } from "../lib/db";
-import { routineRunOf } from "../lib/routine";
+import { insideRuns } from "../lib/routine-tools";
 
 const MAX_PENDING = 20; // per run: a loop can't flood the user's list
 
-export default defineDynamic(async (ctx) => {
-	if (!ctx.turn) return null;
-	const found = await ctx.memo(`routine:${ctx.turn.id}`, () =>
-		routineRunOf(ctx.session),
-	);
-	if (!found) return null;
-	return defineTool({
+export default insideRuns((found) =>
+	defineTool({
 		description:
 			"Save something that needs the user's approval (send an email or message, post, publish, merge, delete, pay) as a draft for them to review, instead of doing it. `preview` is exactly what they will see (recipient, subject, full text…). For an app action, give `action` with the exact Composio tool slug and arguments: Approve runs exactly that. Without `action`, Approve sends the user back to this chat. Then continue with the rest of the job.",
 		inputSchema: z.object({
@@ -66,5 +61,5 @@ export default defineDynamic(async (ctx) => {
 				note: "The user will review it. Don't do this action yourself.",
 			};
 		},
-	});
-});
+	}),
+);

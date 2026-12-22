@@ -1,0 +1,46 @@
+name: ci
+on:
+  push:
+    branches: [dev-alpha, main]
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bunx biome ci .
+      # Source files stay at 150 lines max (AGENTS.md, "File size").
+      - run: bun run max-lines
+      # A "use client" below an import is a plain expression to Next (every page 500s); Biome rewrites it as ("use client").
+      - run: '! grep -rn --include=*.ts --include=*.tsx ''^("use client")'' apps packages'
+      # Every package's `typecheck` script (web runs `next typegen` first: route types aren't checked in).
+      - run: bun run typecheck
+      # No secrets here: tests that need a real database skip themselves.
+      - run: bun run test
+
+  # Railway waits for this whole workflow (checkSuites), so the database is migrated before the deploy.
+  migrate:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # GitHub environment per branch, each with its own DATABASE_URL_UNPOOLED secret.
+    environment: ${{ github.ref_name == 'main' && 'production' || 'alpha' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - name: drizzle-kit migrate
+        env:
+          DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+        run: |
+          if [ -z "$DATABASE_URL_UNPOOLED" ]; then
+            echo "::warning::No DATABASE_URL_UNPOOLED secret for this environment: migrations skipped, run them by hand."
+            exit 0
+          fi
+          cd apps/backend && bunx drizzle-kit migrate

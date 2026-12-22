@@ -1,4 +1,4 @@
-import { runOnComputer } from "@repo/shared/computer";
+import { runOnComputer } from "@repo/shared/computer-run";
 import { appUserId, db } from "./db";
 
 type Ctx = {

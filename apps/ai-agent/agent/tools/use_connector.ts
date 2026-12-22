@@ -1,4 +1,5 @@
-import { listMcp, toolkitTools } from "@repo/shared/mcp";
+import { toolkitTools } from "@repo/shared/composio-toolkits";
+import { listMcp } from "@repo/shared/mcp";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { appUserId, db } from "../lib/db";

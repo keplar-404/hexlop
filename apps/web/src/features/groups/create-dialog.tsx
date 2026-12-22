@@ -1,11 +1,8 @@
 "use client";
 
 import { MAX_MEMBERS, newGroup } from "@repo/shared/groups-input";
-import { CheckIcon, LoaderCircleIcon, Trash2Icon } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
-import { toast } from "sonner";
-import { BotAvatar } from "@/components/bot-avatar";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -17,25 +14,16 @@ import {
 } from "@/components/ui/dialog";
 import {
 	Field,
-	FieldDescription,
 	FieldError,
 	FieldGroup,
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Toggle } from "@/components/ui/toggle";
-import { api, notifyChatsChanged } from "@/lib/api";
-import {
-	type CachedListItem,
-	dropCachedChat,
-	forgetChatCheck,
-	getCachedList,
-} from "@/lib/chat-cache";
+import { api, errorOf, notifyChatsChanged } from "@/lib/api";
+import { type CachedListItem, getCachedList } from "@/lib/chat-cache";
+import { AgentPicker } from "./agent-picker";
 import { type GroupItem, loadGroups, useGroups } from "./data";
-
-const errorOf = async (res: Response | undefined, fallback: string) =>
-	((await res?.json().catch(() => ({}))) as { error?: string } | undefined)
-		?.error ?? fallback;
+import { DeleteGroupButton } from "./delete-group";
 
 // New group, or edit one (`group` given): rename, add or remove agents, delete.
 export function CreateGroupDialog({
@@ -48,7 +36,6 @@ export function CreateGroupDialog({
 	group?: GroupItem;
 }) {
 	const router = useRouter();
-	const pathname = usePathname();
 	const [agents, setAgents] = useState<CachedListItem[]>();
 	const [picked, setPicked] = useState<string[]>([]);
 	const [deleting, setDeleting] = useState(false);
@@ -95,28 +82,6 @@ export function CreateGroupDialog({
 		undefined,
 	);
 
-	async function remove() {
-		if (!group) return;
-		// Loading until the group is gone; only a failure gives the button back.
-		setDeleting(true);
-		const res = await api.api.groups[":id"]
-			.$delete({ param: { id: group.id } })
-			.catch(() => undefined);
-		if (!res?.ok) {
-			setDeleting(false);
-			return void toast.error(
-				await errorOf(res, "Could not delete the group."),
-			);
-		}
-		onOpenChange(false);
-		void dropCachedChat(group.id);
-		forgetChatCheck(group.id);
-		void loadGroups(true);
-		notifyChatsChanged();
-		if (pathname === `/dashboard/chat/${group.id}`)
-			router.push("/dashboard/chat");
-	}
-
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent>
@@ -142,58 +107,23 @@ export function CreateGroupDialog({
 						</Field>
 						<Field>
 							<FieldLabel>Agents</FieldLabel>
-							{choices?.length === 0 ? (
-								<FieldDescription>
-									No agents yet. Make one with New chat first.
-								</FieldDescription>
-							) : (
-								<div className="flex flex-wrap gap-2">
-									{choices?.map((a) => (
-										<Toggle
-											key={a.id}
-											variant="outline"
-											size="sm"
-											pressed={picked.includes(a.id)}
-											className="aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-foreground"
-											onPressedChange={(on) =>
-												setPicked((p) =>
-													on
-														? [...p, a.id].slice(0, MAX_MEMBERS)
-														: p.filter((x) => x !== a.id),
-												)
-											}
-										>
-											<BotAvatar chatId={a.id} avatar={a.avatar} size={18} />
-											<span className="max-w-40 truncate">{a.title}</span>
-											{picked.includes(a.id) && (
-												<CheckIcon className="text-primary" />
-											)}
-										</Toggle>
-									))}
-								</div>
-							)}
+							<AgentPicker
+								choices={choices}
+								picked={picked}
+								setPicked={setPicked}
+							/>
 						</Field>
 						{error && <FieldError>{error}</FieldError>}
 					</FieldGroup>
 					<DialogFooter>
 						{group && (
-							<Button
-								type="button"
-								variant="destructive"
-								className="mr-auto"
-								disabled={deleting || pending}
-								onClick={() => void remove()}
-							>
-								{deleting ? (
-									<LoaderCircleIcon
-										data-icon="inline-start"
-										className="animate-spin"
-									/>
-								) : (
-									<Trash2Icon data-icon="inline-start" />
-								)}
-								{deleting ? "Deleting…" : "Delete group"}
-							</Button>
+							<DeleteGroupButton
+								group={group}
+								pending={pending}
+								deleting={deleting}
+								setDeleting={setDeleting}
+								onDeleted={() => onOpenChange(false)}
+							/>
 						)}
 						<Button
 							type="submit"

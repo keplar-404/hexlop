@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "billing_payment_promo_once" ON "billing_payment" USING btree ("user_id","promo") WHERE promo is not null and status <> 'promo_reused';

@@ -4,8 +4,6 @@ import { LandingEffects } from "./landing-effects";
 import { LandingFooter } from "./landing-footer";
 import { LandingNav } from "./landing-nav";
 
-// ponytail: placeholder contact address; set the real one before launch.
-export const CONTACT = "support@hexlop.example";
 export const UPDATED = "December 20, 2026";
 
 // The frame of every policy page: the site's nav and footer around one article.

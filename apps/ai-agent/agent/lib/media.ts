@@ -1,4 +1,5 @@
-import { mediaCredits, reserve, settle } from "@repo/shared/credits";
+import { reserve, settle } from "@repo/shared/credit-holds";
+import { mediaCredits } from "@repo/shared/credit-prices";
 import { mediaModels } from "@repo/shared/models";
 import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
 import { db } from "./db";

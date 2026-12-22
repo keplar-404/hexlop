@@ -1,10 +1,13 @@
 // Paid per second: 1 MB body, 1 call/2s/user, 30 min/user/day, 300/min total.
-import { charge, mediaCredits, VOICE_MARKUP } from "@repo/shared/credits";
-import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
+
+import { mediaCredits } from "@repo/shared/credit-prices";
+import { charge, VOICE_MARKUP } from "@repo/shared/credits";
+import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type Env, requireUser } from "./auth";
 import { db } from "./db";
+import { limited } from "./redis";
 
 const MODEL = "openai/whisper-large-v3-turbo";
 const USD_PER_SECOND = 0.00000333;
@@ -24,9 +27,9 @@ export const transcribe = new Hono<Env>().use(requireUser).post(
 	async (c) => {
 		const userId = c.get("user").id;
 		if (
-			overLimitInMemory(`stt:${userId}`, 1, 2000) ||
+			(await limited(`stt:${userId}`, 1, 2000)) ||
 			// Cost guard for all users together; high enough that a few busy users can't lock everyone out.
-			overLimitInMemory("stt:all", 300, 60_000)
+			(await limited("stt:all", 300, 60_000))
 		)
 			return c.json({ error: "Too many requests. Try again shortly." }, 429);
 		const format = FORMATS[c.req.header("content-type")?.split(";")[0] ?? ""];

@@ -1,7 +1,8 @@
 // Token comes in the first message, never the URL (keeps it out of logs).
 import { userFromBearer } from "@repo/shared/auth";
 import { IDLE_MS } from "@repo/shared/computer";
-import { OutOfCredits, prepayComputer } from "@repo/shared/credits";
+import { prepayComputer } from "@repo/shared/credit-holds";
+import { OutOfCredits } from "@repo/shared/credits";
 import { overLimit } from "@repo/shared/rate-limit";
 import { terminalComputer } from "@repo/shared/terminal";
 import { Hono } from "hono";

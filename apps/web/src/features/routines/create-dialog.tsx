@@ -1,6 +1,5 @@
 "use client";
 
-import { ClockIcon, ZapIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -19,11 +18,11 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { api } from "@/lib/api";
+import { api, errorOf } from "@/lib/api";
 import { refreshRoutines } from "./data";
 import { EventFields, eventConfig } from "./event-fields"; // trigger module
 import { type Repeat, RepeatPicker, timezone } from "./timing";
+import { WhenPicker } from "./when-picker";
 
 const tomorrowNine = () => {
 	const d = new Date(Date.now() + 86_400_000);
@@ -64,10 +63,7 @@ export function CreateRoutineDialog({
 				})
 		).catch(() => undefined);
 		if (!res?.ok) {
-			const body = (await res?.json().catch(() => ({}))) as
-				| { error?: string }
-				| undefined;
-			toast.error(body?.error ?? "Could not create the routine.");
+			toast.error(await errorOf(res, "Could not create the routine."));
 			return false;
 		}
 		refreshRoutines();
@@ -109,27 +105,7 @@ export function CreateRoutineDialog({
 							placeholder="Read my unread email and today's calendar, and send me a short brief on Slack."
 						/>
 						{/* trigger module */}
-						<Field>
-							<FieldLabel>When should it run?</FieldLabel>
-							<ToggleGroup
-								variant="outline"
-								size="sm"
-								className="grid w-full grid-cols-1 sm:grid-cols-2"
-								value={[onEvent ? "event" : "time"]}
-								onValueChange={(v: string[]) =>
-									v[0] && setOnEvent(v[0] === "event")
-								}
-							>
-								<ToggleGroupItem value="time">
-									<ClockIcon />
-									On a schedule
-								</ToggleGroupItem>
-								<ToggleGroupItem value="event">
-									<ZapIcon />
-									When an app event happens
-								</ToggleGroupItem>
-							</ToggleGroup>
-						</Field>
+						<WhenPicker onEvent={onEvent} onChange={setOnEvent} />
 						{onEvent ? (
 							<EventFields />
 						) : (

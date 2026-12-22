@@ -1,16 +1,13 @@
 import { memoryFacts } from "@repo/shared/memory";
+import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
-import { and, eq } from "drizzle-orm";
 import { defineDynamic, defineInstructions } from "eve/instructions";
 import { db } from "../lib/db";
-import { routineRunOf } from "../lib/routine";
+import { turnRun } from "../lib/routine-tools";
 
 export default defineDynamic(async (ctx) => {
-	if (!ctx.turn) return null;
-	const found = await ctx.memo(`routine:${ctx.turn.id}`, () =>
-		routineRunOf(ctx.session),
-	);
-	if (!found) return null;
+	const found = await turnRun(ctx);
+	if (!found || !ctx.turn) return null;
 	const r = found.routine;
 	// The run acts as the routine's agent: the user's own chat only (same user as the run).
 	const agentId = r.agentId;
@@ -24,7 +21,7 @@ export default defineDynamic(async (ctx) => {
 						admin: chat.admin,
 					})
 					.from(chat)
-					.where(and(eq(chat.id, agentId), eq(chat.userId, found.run.userId)))
+					.where(ownChat(agentId, found.run.userId))
 					.limit(1);
 				return a ?? null;
 			})

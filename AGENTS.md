@@ -27,3 +27,10 @@ Use the terminal only for what CodeGraph does not index: `node_modules` (library
 - `docs/docs/README.md` — docs hub; feature details in `docs/docs/features/`.
 - Before a review or audit: `docs/docs/audits/settled-findings.md` lists what is by design or already fixed. Don't re-report those.
 - Docs can lag the code: verify a listed bug in code before acting on it. Keep `PROJECT.md`, the feature doc and `settled-findings.md` updated in the same change as the code.
+
+## File size: 150 lines max
+
+- Every source file (`.ts`, `.tsx`) in `apps/` and `packages/` stays at 150 lines or fewer. CI enforces it (`bun run max-lines`).
+- Split by job, not by line count: one component, hook, router or module per file, in a folder named after the feature.
+- Before writing a helper, look for one that already exists (`packages/shared`, `apps/web/src/lib`, `apps/ai-agent/agent/lib`) and reuse it. Never copy a block into a second file.
+- Exempt: generated code (`drizzle/`), vendored shadcn components (`components/ui/`), and pure data tables listed in `scripts/max-lines.ts`.

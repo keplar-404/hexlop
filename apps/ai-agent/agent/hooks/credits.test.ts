@@ -6,11 +6,15 @@ let failures = 0;
 const paid: string[] = [];
 
 mock.module("eve/hooks", () => ({ defineHook: (h: unknown) => h }));
+mock.module("eve/events", () => ({
+	call: (_v: unknown, id: string) => ({ name: id, input: {} }),
+}));
 mock.module("../lib/db", () => ({ db: () => ({}) }));
 mock.module("../lib/credits", () => ({
 	CHUNK: 50,
 	holdOwner: (s: string, t: string) => `chat:${s}:${t}`,
 	payerOf: () => "u1",
+	toolCredits: (name: string) => (name === "web_search" ? 10 : 0),
 	turnCredits: {
 		get: () => state,
 		update: (f: (s: typeof state) => typeof state) => {
@@ -18,9 +22,9 @@ mock.module("../lib/credits", () => ({
 		},
 	},
 }));
-mock.module("@repo/shared/credits", () => ({
+mock.module("@repo/shared/credit-prices", () => ({ tokenCredits: () => 7 }));
+mock.module("@repo/shared/credit-holds", () => ({
 	reserve: async () => 50,
-	tokenCredits: () => 7,
 	settle: async (_db: unknown, _u: string, _o: string, key: string) => {
 		if (failures-- > 0) throw new Error("db down");
 		paid.push(key);
@@ -33,7 +37,8 @@ globalThis.setTimeout = ((f: () => void) => {
 }) as unknown as typeof setTimeout;
 
 const { default: hook } = await import("./credits");
-const on = (hook as { events: Record<string, Function> }).events;
+const on = (hook as { events: Record<string, (...a: unknown[]) => unknown> })
+	.events;
 const ctx = (turn: string) => ({
 	session: { id: "s", auth: { current: null, initiator: null } },
 	turn: { id: turn },
@@ -75,4 +80,18 @@ test("still down at the next turn: it fails before any model call", async () => 
 	);
 	expect(paid).toEqual([]);
 	expect((state.due as { owner: string }).owner).toBe("chat:s:t1");
+});
+
+test("a web search adds its credits to the turn's bill", async () => {
+	await on["turn.started"]({}, ctx("t1"));
+	await on["usage.recorded"]({ data: { kind: "model", usage: {} } }, ctx("t1"));
+	await on["call.started"](
+		{ data: { callId: "web_search" } },
+		{ ...ctx("t1"), view: {} },
+	);
+	await on["call.started"](
+		{ data: { callId: "bash" } },
+		{ ...ctx("t1"), view: {} },
+	);
+	expect(state.spent).toBe(17);
 });

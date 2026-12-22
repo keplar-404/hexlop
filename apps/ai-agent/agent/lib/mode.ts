@@ -2,7 +2,7 @@ type Session = {
 	auth: { current?: { attributes: Record<string, unknown> } | null };
 };
 
-const MODES = ["ask", "plan", "full"] as const;
+export const MODES = ["ask", "plan", "full"] as const;
 
 // Unknown counts as Ask, never Full.
 export const modeOf = (session: Session) =>

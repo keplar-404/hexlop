@@ -4,37 +4,11 @@
 	"type": "module",
 	"scripts": {
 		"test": "bun test",
-		"providers:sync": "bun scripts/sync-providers.ts"
+		"providers:sync": "bun scripts/sync-providers.ts",
+		"typecheck": "tsc --noEmit"
 	},
 	"exports": {
-		"./models": "./src/models.ts",
-		"./live-models": "./src/live-models.ts",
-		"./auth": "./src/auth.ts",
-		"./schema": "./src/schema.ts",
-		"./db": "./src/db.ts",
-		"./rate-limit": "./src/rate-limit.ts",
-		"./memory": "./src/memory.ts",
-		"./tools": "./src/tools.ts",
-		"./computer": "./src/computer.ts",
-		"./terminal": "./src/terminal.ts",
-		"./agent-users": "./src/agent-users.ts",
-		"./chat-wipe": "./src/chat-wipe.ts",
-		"./files": "./src/files.ts",
-		"./r2": "./src/r2.ts",
-		"./skills": "./src/skills.ts",
-		"./mcp": "./src/mcp.ts",
-		"./providers": "./src/providers.ts",
-		"./groups": "./src/groups.ts",
-		"./groups-input": "./src/groups-input.ts",
-		"./routines": "./src/routines.ts",
-		"./routine-triggers": "./src/routine-triggers.ts",
-		"./time": "./src/time.ts",
-		"./math": "./src/math.ts",
-		"./replay": "./src/replay.ts",
-		"./avatar": "./src/avatar.ts",
-		"./billing": "./src/billing.ts",
-		"./credits": "./src/credits.ts",
-		"./public-fetch": "./src/public-fetch.ts"
+		"./*": "./src/*.ts"
 	},
 	"dependencies": {
 		"@aws-sdk/client-s3": "^3.1171.0",

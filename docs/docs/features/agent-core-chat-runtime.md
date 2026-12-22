@@ -111,7 +111,7 @@ Root eve agent definition `defineAgent({...})` (`agent.ts:60-166`): picks the LL
 ### 2 What it does & how it works
 - **Dynamic model** (`model: defineDynamic(async ctx => ...)`, lines 63-114). Reads `ctx.session.auth.current.attributes` (set by the channel, Feature 2).
   - `parseRef(attrs.model)` (from `@repo/shared/providers`): if the id is a "byok" ref (user's own provider/model), it requires an app user id (`appUserId`), loads the user's saved credential row (`savedCreds`, table `user_provider_key`, columns `sealed`, `config`) via `ctx.memo(["provider-key", providerId, turnId], ...)` so only the sealed secret is saved with the session, checks the model name is one of `providerModels(provider, config)`, decrypts with `decryptKey(userId, providerId, sealed)` on every call, and returns `{ model: await userModel(...), reasoning: pickEffort(resolveModel(attrs.model), attrs.reasoning) ?? "provider-default", modelContextWindowTokens: model.contextWindow }`. Errors thrown (shown in the chat): "Sign in to use your own providers.", "Add your X details in Settings > Model providers.", "<id> isn't one of your X models."
-  - Otherwise `findModel(attrs.model)` (static list in `packages/shared/src/models.ts`, falls back to `models[0]`= `openrouter/free`) and `openrouter(model.id, {...})` using `@openrouter/ai-sdk-provider` with `OPENROUTER_API_KEY` env (value never read here). For ids starting `anthropic/` it adds top-level `cache_control: {type:"ephemeral"}`; for all, `extraBody: { session_id: ctx.session.id }` (pins a chat to one provider so prompt cache stays warm). `reasoning: pickEffort(model, attrs.reasoning) ?? "provider-default"`; `modelContextWindowTokens: model.contextWindow` (needed because OpenRouter models are not in the AI Gateway catalog).
+  - Otherwise `findModel(attrs.model)` (static list in `packages/shared/src/models.ts`, falls back to `models[0]`) and `openrouter(model.id, {...})` using `@openrouter/ai-sdk-provider` with `OPENROUTER_API_KEY` env (value never read here). For ids starting `anthropic/` it adds top-level `cache_control: {type:"ephemeral"}`; for all, `extraBody: { session_id: ctx.session.id }` (keeps a chat on one provider so prompt cache stays warm), plus, when the model has an `endpoint` (2026-12-22), `provider: { order: [endpoint], allow_fallbacks: attrs.route === "any" }`: calls go only to that provider unless the user chose "Run on another provider" for that message (`components/chat/turn-error.tsx`). The list is `models-list.ts` (hand-picked + `models-catalog.json` from `packages/shared/scripts/sync-models.ts`); the default `models[0]` is `nvidia/nemotron-3.5-super-vl:free`. `reasoning: pickEffort(model, attrs.reasoning) ?? "provider-default"`; `modelContextWindowTokens: model.contextWindow` (needed because OpenRouter models are not in the AI Gateway catalog).
 - **Approval policy** - see Feature 4/5.
 - **Workflow retention:** `experimental: { workflow: { retention: 0 } }` (line 152). Comment: no Postgres Workflow World (it exhausted Neon transfer); `eve dev` stores runs under `.eve/`, Vercel uses Vercel Workflow. After a session ends the World deletes its run data, so history must come from `agent_event`.
 - **Limits:** `sessionTimeoutMs: 7 days` idle (line 154); `sessionUsage` budget callback (Feature 7).
@@ -142,7 +142,7 @@ Channel (attributes), approval policy, routines (`routineGate`), helpers (`helpe
 Provider secrets stay sealed in the session store; decrypted per call. BYOK requires a neon-auth principal. Unknown model ids fall back to the free default (cannot select arbitrary OpenRouter models).
 
 ### 11 Errors / edge cases / limits
-- Unknown `attrs.model` -> `models[0]` (the free router).
+- Unknown `attrs.model` -> `models[0]` (Nemotron 3.5 VL free, since 2026-12-22).
 - `attrs.reasoning` not supported by model -> model's default effort.
 - Errors for BYOK misconfig are thrown from the dynamic model function and surface as run errors (web shows `agent.error.message` under the failed turn in `chat.tsx`).
 - Budget comment in code: "per chat, not per user per day; add a per-user spend limit before launch" (shortcut acknowledged).
@@ -435,7 +435,7 @@ none.
 ## Feature 8. Session lifecycle, expiry, and reseeding after expiry
 
 ### 1 Purpose
-A chat = one eve session; sessions end after 7 idle days and their run data is deleted. The chat must still open and continue.
+A chat = one eve session; sessions end after 2 idle days and their run data is deleted. The chat must still open and continue.
 
 ### 2 How it works
 - **Where state lives:**

@@ -14,7 +14,7 @@
 		"start": "eve start",
 		"dev:triggers": "bun scripts/trigger-listen.ts",
 		"test": "bun test",
-		"typecheck": "tsc"
+		"typecheck": "tsc --noEmit"
 	},
 	"dependencies": {
 		"@ai-sdk/amazon-bedrock": "^5.0.147",
@@ -35,11 +35,11 @@
 		"@neondatabase/serverless": "^1.2.1",
 		"@openrouter/ai-sdk-provider": "^3.1.0",
 		"@repo/shared": "workspace:*",
+		"@sentry/node": "^11.29.0",
 		"ai": "^7.0.181",
 		"drizzle-orm": "^0.45.4",
 		"eve": "^1.0.0-rc.18",
 		"firecrawl": "^4.54.0",
-		"undici": "^8.13.1",
 		"zod": "4.6.7"
 	},
 	"devDependencies": {

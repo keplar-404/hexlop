@@ -47,6 +47,6 @@ export default async function proxy(request: NextRequest) {
 export const config = {
 	// landing/: the home page's screenshots, shown before sign-in.
 	matcher: [
-		"/((?!_next/static|_next/image|icon.png|apple-icon.png|landing/).*)",
+		"/((?!_next/static|_next/image|icon.png|apple-icon.png|landing/|logos/).*)",
 	],
 };

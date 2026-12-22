@@ -1,4 +1,4 @@
-import { validTimezone, zonedTime } from "./routines";
+import { validTimezone, zonedTime } from "./routine-time";
 
 export { validTimezone };
 
@@ -55,3 +55,9 @@ export function daysBetween(a: Date, b: Date, timeZone: string) {
 	};
 	return Math.round((day(b) - day(a)) / 86_400_000);
 }
+
+// Columns are UTC without a zone: a bare string would parse as local time.
+export const utc = (s: string | Date) =>
+	s instanceof Date
+		? s
+		: new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(s) ? s : `${s.replace(" ", "T")}Z`);

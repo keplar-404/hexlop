@@ -1,5 +1,6 @@
+import { setCapped } from "@repo/shared/capped";
+import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
-import { and, eq } from "drizzle-orm";
 import { type DynamicToolEntry, defineDynamic } from "eve/tools";
 import { appUserId, db } from "./db";
 import { notInPlan } from "./mode";
@@ -14,8 +15,7 @@ const known = new Map<string, boolean>();
 const MAX = 10_000;
 
 export function rememberAdmin(userId: string, chatId: string, admin: boolean) {
-	if (known.size >= MAX) known.delete(known.keys().next().value ?? "");
-	known.set(`${userId}:${chatId}`, admin);
+	setCapped(known, `${userId}:${chatId}`, admin, MAX);
 }
 
 export async function adminUser(auth: Auth | null | undefined) {
@@ -27,7 +27,7 @@ export async function adminUser(auth: Auth | null | undefined) {
 		const [row] = await db()
 			.select({ admin: chat.admin })
 			.from(chat)
-			.where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
+			.where(ownChat(chatId, userId))
 			.limit(1);
 		admin = !!row?.admin;
 		rememberAdmin(userId, chatId, admin);
