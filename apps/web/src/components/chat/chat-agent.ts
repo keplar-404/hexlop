@@ -98,6 +98,7 @@ export function useChatAgent({
 		return () => setComputerSession(undefined);
 	}, [eveSession]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: chatIdRef is a ref
 	useEffect(() => {
 		const id = chatIdRef.current;
 		if (!id || !agent.session || agent.status !== "idle") return;
