@@ -15,7 +15,7 @@ export default defineRailway((ctx) => {
 	const source = github("keplar-404/k4-bot", { branch });
 
 	// The agent's sessions (eve's local Workflow world). One replica only: two would run steps twice.
-	const sessions = volume("agent-sessions", { region: REGION, sizeMB: 1024 });
+	const sessions = volume("agent-sessions", { region: REGION, sizeMB: 500 });
 
 	const backend = service("backend", {
 		source,
