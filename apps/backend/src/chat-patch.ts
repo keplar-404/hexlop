@@ -1,13 +1,14 @@
 import { zValidator } from "@hono/zod-validator";
 import { MAX_MEMORY_CHARS, memoryFacts } from "@repo/shared/memory";
 import { ownChat } from "@repo/shared/own-chat";
-import { agentEvent, chat } from "@repo/shared/schema";
+import { chat } from "@repo/shared/schema";
 import { and, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { ownsAvatar } from "./avatars";
 import { avatar, instructions } from "./chat-fields";
+import { MAX_PAST_SESSIONS, sessionTaken } from "./chat-session";
 import { db } from "./db";
 import { uuidParam as chatId } from "./params";
 
@@ -37,39 +38,17 @@ export const chatPatch = new Hono<Env>().patch(
 			return c.json({ error: "Unknown avatar" }, 400);
 		// A session already used by another user can't be attached (reads filter by owner anyway;
 		// this keeps it a plain 404 instead of a constraint error that says the id exists).
-		if (rest.eveSessionId) {
-			const [theirs] = await db
-				.select({ userId: agentEvent.userId })
-				.from(agentEvent)
-				.where(
-					and(
-						eq(agentEvent.sessionId, rest.eveSessionId),
-						// Rows without an owner yet (a new session) never block its own user.
-						sql`${agentEvent.userId} is not null and ${agentEvent.userId} <> ${userId}`,
-					),
-				)
-				.limit(1);
-			const [taken] = await db
-				.select({ id: chat.id })
-				.from(chat)
-				.where(
-					and(
-						eq(chat.eveSessionId, rest.eveSessionId),
-						sql`${chat.userId} <> ${userId}`,
-					),
-				)
-				.limit(1);
-			if (theirs || taken) return c.json({ error: "Not found" }, 404);
-		}
+		if (rest.eveSessionId && (await sessionTaken(userId, rest.eveSessionId)))
+			return c.json({ error: "Not found" }, 404);
 		const [row] = await db
 			.update(chat)
 			.set({
 				...rest,
-				// A new session replaces an ended one: keep the old one's turns reachable.
-				// ponytail: grows by one per idle timeout; cap it if a chat ever collects hundreds.
+				// A new session replaces an ended one: keep the old one's turns reachable,
+				// the newest MAX_PAST_SESSIONS of them (the past route reads each one).
 				...(rest.eveSessionId
 					? {
-							pastSessions: sql`case when ${chat.eveSessionId} is not null and ${chat.eveSessionId} <> ${rest.eveSessionId} then array_append(${chat.pastSessions}, ${chat.eveSessionId}) else ${chat.pastSessions} end`,
+							pastSessions: sql`case when ${chat.eveSessionId} is not null and ${chat.eveSessionId} <> ${rest.eveSessionId} then (array_append(${chat.pastSessions}, ${chat.eveSessionId}))[greatest(cardinality(${chat.pastSessions}) + 2 - ${MAX_PAST_SESSIONS}, 1):] else ${chat.pastSessions} end`,
 						}
 					: {}),
 				...(memory === undefined

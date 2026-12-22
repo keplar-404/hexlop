@@ -10,6 +10,7 @@ import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
+import { sessionTaken } from "./chat-session";
 import { composio } from "./composio";
 import { db } from "./db";
 import { uuidParam as id } from "./params";
@@ -22,6 +23,9 @@ export const routineApprovals = new Hono<Env>()
 		async (c) => {
 			const userId = c.get("user").id;
 			const { sessionId } = c.req.valid("json");
+			// Another user's session can't be attached (the same check as PATCH /api/chats/:id).
+			if (await sessionTaken(userId, sessionId))
+				return c.json({ error: "Not found" }, 404);
 			// Only a run that has no session yet: a session id is set once.
 			const [run] = await db
 				.update(routineRun)

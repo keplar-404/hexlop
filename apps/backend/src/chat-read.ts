@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { sessionEvents, toEvents } from "./chat-events";
+import { MAX_PAST_SESSIONS } from "./chat-session";
 import { db } from "./db";
 import { uuidParam as chatId } from "./params";
 
@@ -40,7 +41,7 @@ export const chatRead = new Hono<Env>()
 			.where(ownChat(c.req.valid("param").id, userId));
 		if (!row) return c.json({ error: "Not found" }, 404);
 		const sessions = await Promise.all(
-			row.pastSessions.map(async (sessionId) => ({
+			row.pastSessions.slice(-MAX_PAST_SESSIONS).map(async (sessionId) => ({
 				sessionId,
 				events: toEvents(await sessionEvents(sessionId, userId, -1)),
 			})),
