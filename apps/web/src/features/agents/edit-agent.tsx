@@ -1,29 +1,18 @@
 "use client";
 
-import { SquarePenIcon, Trash2Icon } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import {
-	ContextMenu,
-	ContextMenuContent,
-	ContextMenuItem,
-	ContextMenuTrigger,
-} from "@/components/ui/context-menu";
 import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
-	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { fetchAgent, saveAgent } from "./agent-data";
 import { type AgentFields, AgentForm } from "./agent-form";
-
-// agent_event.line is int4: a bigger number makes Postgres fail.
-const NO_EVENTS = "2147483647";
+import { AgentChoice, AgentRowMenu } from "./agent-menu";
 
 // Right-click (or long-press) a row: edit or delete its agent.
 export function AgentMenu({
@@ -48,18 +37,14 @@ export function AgentMenu({
 	const [wantEdit, setWantEdit] = useState(false);
 
 	// Fetched when the menu opens, so the form is usually ready by the click.
-	const pending = useRef<Promise<unknown>>(undefined);
+	const pending = useRef<ReturnType<typeof fetchAgent>>(undefined);
 	const load = () =>
-		(pending.current ??= api.api.chats[":id"]
-			.$get({ param: { id: chat.id }, query: { after: NO_EVENTS } })
-			.then((r) => (r.ok ? r.json() : undefined))
-			.catch(() => undefined)
-			.finally(() => {
-				// Next open fetches fresh data.
-				setTimeout(() => {
-					pending.current = undefined;
-				}, 30_000);
-			}));
+		(pending.current ??= fetchAgent(chat.id).finally(() => {
+			// Next open fetches fresh data.
+			setTimeout(() => {
+				pending.current = undefined;
+			}, 30_000);
+		}));
 
 	const startEdit = () => {
 		setEditing(undefined);
@@ -70,13 +55,7 @@ export function AgentMenu({
 
 	async function change() {
 		setLoading(true);
-		const body = (await load()) as
-			| Awaited<
-					ReturnType<
-						Awaited<ReturnType<(typeof api.api.chats)[":id"]["$get"]>>["json"]
-					>
-			  >
-			| undefined;
+		const body = await load();
 		setLoading(false);
 		if (!body || !("chat" in body)) {
 			setWantEdit(false);
@@ -91,25 +70,8 @@ export function AgentMenu({
 	}
 
 	async function save({ memory, ...fields }: AgentFields) {
-		const was = editing?.memory;
-		// Memory only when changed, with what it was, so a newer agent save isn't overwritten.
-		const json =
-			memory !== undefined && was !== undefined && memory !== was
-				? { ...fields, memory, memoryWas: was }
-				: fields;
-		const res = await api.api.chats[":id"]
-			.$patch({ param: { id: chat.id }, json })
-			.catch(() => undefined);
-		if (res?.status === 409) {
-			toast.error(
-				"The agent changed its memory meanwhile. Reopen and try again.",
-			);
+		if (!(await saveAgent(chat.id, { memory, ...fields }, editing?.memory)))
 			return false;
-		}
-		if (!res?.ok) {
-			toast.error("Could not save the changes.");
-			return false;
-		}
 		pending.current = undefined;
 		onRenamed({
 			title: fields.title,
@@ -121,28 +83,20 @@ export function AgentMenu({
 
 	return (
 		<>
-			<ContextMenu onOpenChange={(o) => o && void load()}>
-				<ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
-				<ContextMenuContent className="min-w-44">
-					<ContextMenuItem onClick={startEdit}>
-						<SquarePenIcon />
-						Edit agent
-					</ContextMenuItem>
-					{onDelete && (
-						<ContextMenuItem
-							variant="destructive"
-							onClick={() => {
-								setEditing(undefined);
-								setWantEdit(false);
-								setOpen(true);
-							}}
-						>
-							<Trash2Icon />
-							Delete…
-						</ContextMenuItem>
-					)}
-				</ContextMenuContent>
-			</ContextMenu>
+			<AgentRowMenu
+				onOpen={() => void load()}
+				onEdit={startEdit}
+				onDelete={
+					onDelete &&
+					(() => {
+						setEditing(undefined);
+						setWantEdit(false);
+						setOpen(true);
+					})
+				}
+			>
+				{children}
+			</AgentRowMenu>
 			<Dialog open={open} onOpenChange={setOpen}>
 				<DialogContent
 					className={cn(
@@ -175,24 +129,17 @@ export function AgentMenu({
 							Loading…
 						</p>
 					) : (
-						<DialogFooter>
-							<Button variant="outline" disabled={loading} onClick={change}>
-								<SquarePenIcon data-icon="inline-start" />
-								{loading ? "Loading…" : "Change"}
-							</Button>
-							{onDelete && (
-								<Button
-									variant="destructive"
-									onClick={() => {
-										setOpen(false);
-										onDelete();
-									}}
-								>
-									<Trash2Icon data-icon="inline-start" />
-									Delete
-								</Button>
-							)}
-						</DialogFooter>
+						<AgentChoice
+							loading={loading}
+							onChange={change}
+							onDelete={
+								onDelete &&
+								(() => {
+									setOpen(false);
+									onDelete();
+								})
+							}
+						/>
 					)}
 				</DialogContent>
 			</Dialog>

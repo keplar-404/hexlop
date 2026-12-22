@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { link } from "./file-card";
+import { link } from "./file-links";
 import type { Shot } from "./image-card";
 
 // Full view of one message's images: arrows, ←/→ keys, touch swipe and trackpad swipe.

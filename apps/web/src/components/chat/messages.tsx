@@ -16,7 +16,8 @@ import {
 import { Actions } from "./message-actions";
 import { isRunning, RUNNING } from "./message-time";
 import { memberReplies, type StartOrder, splitTurn } from "./split-turn";
-import { StepFace, Steps } from "./steps";
+import { Steps } from "./steps";
+import { StepFace } from "./step-face";
 
 const FILE_TOOLS = new Set(["share_file", "media", "video"]);
 

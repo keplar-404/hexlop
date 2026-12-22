@@ -3,12 +3,10 @@
 import { cn } from "cn";
 import { LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { type User, UserAvatar } from "@/components/user-avatar";
 
 import { Row, Rows, SectionHead } from "./layout";
-
-type User = { name: string; email: string; image?: string | null };
 
 export function AccountSettings({
 	user,
@@ -17,25 +15,15 @@ export function AccountSettings({
 	user: User;
 	onLogOut: () => void;
 }) {
-	const initials = user.name
-		.split(" ")
-		.map((w) => w[0])
-		.join("")
-		.slice(0, 2)
-		.toUpperCase();
 	return (
 		<>
 			<SectionHead title="Account">Who you're signed in as.</SectionHead>
 			<div className="mb-4 flex items-center gap-4 rounded-xl border bg-gradient-to-br from-primary/10 via-card to-card p-4">
-				<Avatar className="size-14">
-					<AvatarImage
-						src={user.image ?? undefined}
-						alt={user.name}
-						// Google profile photos refuse requests that send a referrer.
-						referrerPolicy="no-referrer"
-					/>
-					<AvatarFallback className="text-base">{initials}</AvatarFallback>
-				</Avatar>
+				<UserAvatar
+					user={user}
+					className="size-14"
+					fallbackClassName="text-base"
+				/>
 				<div className="min-w-0">
 					<p className="truncate font-medium">{user.name}</p>
 					<p className="truncate text-sm text-muted-foreground">{user.email}</p>

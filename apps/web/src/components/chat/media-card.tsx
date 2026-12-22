@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DotLoader } from "./dot-loader";
-import { link } from "./file-card";
+import { link } from "./file-links";
 import { FRAME, tile, toRatio } from "./image-card";
 
 export type Media = { key: string; name: string };

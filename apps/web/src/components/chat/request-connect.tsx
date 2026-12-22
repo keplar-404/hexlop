@@ -4,6 +4,7 @@ import type { Interaction } from "eve/events";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { connectApp } from "@/lib/connect-app";
 import type { Answer } from "./open-requests";
 
 export function SignIn({ request: { request } }: { request: Interaction }) {
@@ -75,12 +76,7 @@ export function ConnectApp({
 
 	async function connect() {
 		setBusy(true);
-		const res = await api.api.me.apps[":slug"].connect
-			.$post({ param: { slug }, json: { returnTo: window.location.pathname } })
-			.catch(() => undefined);
-		const link = res?.ok ? (await res.json()).url : null;
-		if (link) window.location.href = link;
-		else setBusy(false);
+		if (!(await connectApp(slug))) setBusy(false);
 	}
 
 	if (!app || app.connected) return null;

@@ -1,7 +1,6 @@
 "use client";
 import { MessageSquareTextIcon } from "lucide-react";
-import { useContext, useEffect, useRef, useState } from "react";
-import { BotAvatar, usePetted } from "@/components/bot-avatar";
+import { useEffect, useRef, useState } from "react";
 import {
 	Trace,
 	TraceCollapsible,
@@ -11,66 +10,13 @@ import {
 	TraceLine,
 	TraceTitle,
 } from "@/components/ui/trace";
-import { ChatFace, useChatAvatarRef } from "@/lib/avatar";
 import { useManualOpen } from "@/lib/chat-ui";
 import { clock, useElapsed } from "./message-time";
+import { ReasoningRow } from "./reasoning-row";
 import type { Step } from "./split-turn";
+import { faceState, StepFace } from "./step-face";
 import { SubagentRow } from "./subagents";
-import { ReasoningRow, ToolRow } from "./tool-row";
-
-// The agent itself shows what it's doing: live only while the turn runs or waits.
-export function StepFace({
-	state,
-}: {
-	state: "idle" | "thinking" | "working" | "waiting" | "blocked" | "done";
-}) {
-	const chatId = useContext(ChatFace);
-	const avatar = useChatAvatarRef(chatId);
-	const [petted, pet] = usePetted();
-	// Always live: it acts out the turn's state, looking straight out (it doesn't follow the cursor).
-	// ponytail: one live face per turn; the shared loop pauses off-screen ones.
-	return (
-		<span className="contents" {...pet}>
-			<BotAvatar
-				chatId={chatId ?? "new"}
-				avatar={avatar}
-				size={44}
-				live
-				lookAt={LOOK_AHEAD}
-				state={state}
-				mood={petted || state === "done" ? "happy" : undefined}
-			/>
-		</span>
-	);
-}
-
-const LOOK_AHEAD = { x: 0, y: 0 };
-
-// What the face acts out: the last step decides while the turn runs.
-function faceState(
-	steps: Step[],
-	running: boolean,
-	waiting: boolean,
-	justDone: boolean,
-	failed: boolean,
-	answered: boolean,
-) {
-	if (waiting) return "waiting";
-	// The turn itself errored (e.g. the model was rate-limited): never the happy face.
-	if (failed && !running) return "blocked";
-	const tools = steps.filter((p) => p.type === "tool");
-	if (running) {
-		const last = steps.filter((p) => p.type !== "text").at(-1);
-		return last?.type === "tool" &&
-			!("output" in last && last.output) &&
-			!last.error
-			? "working"
-			: "thinking";
-	}
-	// A failed step the agent recovered from isn't a failed turn.
-	if (!answered && tools.some((p) => p.error)) return "blocked";
-	return justDone ? "done" : "idle";
-}
+import { ToolRow } from "./tool-row";
 
 export function Steps({
 	id,

@@ -1,21 +1,17 @@
 "use client";
 
-import { cn } from "cn";
-import { RefreshCwIcon, SearchIcon } from "lucide-react";
+import { RefreshCwIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { clearApps, getApps } from "@/components/chat/prompt-sources";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api";
-import { type App, AppView, details } from "./app-view";
-import { Rows, SectionHead } from "./layout";
-
-type Status = "all" | "connected";
-const STATUSES: { id: Status; label: string }[] = [
-	{ id: "all", label: "All" },
-	{ id: "connected", label: "Connected" },
-];
+import { connectApp } from "@/lib/connect-app";
+import { type App, details } from "./app-details";
+import { AppFilter, type Status } from "./app-filter";
+import { AppRow } from "./app-row";
+import { AppView } from "./app-view";
+import { Empty, Loading, Rows, SearchBox, SectionHead } from "./layout";
 
 export function AppsSettings() {
 	const [q, setQ] = useState("");
@@ -51,13 +47,9 @@ export function AppsSettings() {
 
 	async function connect(slug: string) {
 		setBusy(slug);
-		const res = await api.api.me.apps[":slug"].connect
-			.$post({ param: { slug }, json: { returnTo: window.location.pathname } })
-			.catch(() => undefined);
+		if (await connectApp(slug)) return;
 		setBusy(undefined);
-		const url = res?.ok ? (await res.json()).url : null;
-		if (!url) return toast.error("Could not start connecting.");
-		window.location.href = url;
+		toast.error("Could not start connecting.");
 	}
 
 	async function disconnect(slug: string) {
@@ -118,106 +110,27 @@ export function AppsSettings() {
 				assistant asks in a chat.
 			</SectionHead>
 			<div className="mb-3 flex flex-wrap items-center gap-2">
-				<div className="relative min-w-48 flex-1">
-					<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-					<Input
-						value={q}
-						onChange={(e) => setQ(e.target.value)}
-						placeholder="Search 1,800+ apps"
-						aria-label="Search apps"
-						className="h-9 pl-8"
-					/>
-				</div>
-				<div
-					role="radiogroup"
-					aria-label="Show"
-					className="flex h-9 items-center gap-0.5 rounded-lg border bg-muted/40 p-0.5"
-				>
-					{STATUSES.map((s) => (
-						// biome-ignore lint/a11y/useSemanticElements: a segmented control
-						<button
-							key={s.id}
-							type="button"
-							role="radio"
-							aria-checked={status === s.id}
-							onClick={() => setStatus(s.id)}
-							className={cn(
-								"h-full rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
-								status === s.id &&
-									"bg-background text-foreground shadow-xs ring-1 ring-border",
-							)}
-						>
-							{s.label}
-							{s.id === "connected" && connected !== undefined && (
-								<span className="ml-1.5 rounded-full bg-primary/15 px-1.5 text-[10px] text-primary tabular-nums">
-									{connected}
-								</span>
-							)}
-						</button>
-					))}
-				</div>
+				<SearchBox
+					value={q}
+					onChange={setQ}
+					placeholder="Search 1,800+ apps"
+					label="Search apps"
+					className="relative min-w-48 flex-1"
+				/>
+				<AppFilter value={status} onChange={setStatus} connected={connected} />
 			</div>
 			<Rows>
-				{apps === undefined && (
-					<p className="px-4 py-3.5 text-sm text-muted-foreground shimmer">
-						Loading apps…
-					</p>
-				)}
-				{apps?.length === 0 && (
-					<p className="px-4 py-6 text-center text-sm text-muted-foreground">
-						{empty}
-					</p>
-				)}
+				{apps === undefined && <Loading>Loading apps…</Loading>}
+				{apps?.length === 0 && <Empty>{empty}</Empty>}
 				{apps?.map((app) => (
-					<div key={app.slug} className="flex items-center gap-3 px-4 py-2.5">
-						<button
-							type="button"
-							onClick={() => setOpen(app.slug)}
-							aria-label={`${app.name} details`}
-							className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-						>
-							<span className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-background">
-								{/* biome-ignore lint/performance/noImgElement: tiny remote logo */}
-								<img src={app.logo} alt="" loading="lazy" className="size-5" />
-							</span>
-							<div className="flex min-w-0 flex-1 flex-col">
-								<span className="truncate text-sm font-medium">{app.name}</span>
-								<span
-									className={cn(
-										"flex items-center gap-1.5 text-xs",
-										app.connected
-											? "text-emerald-600 dark:text-emerald-400"
-											: "text-muted-foreground",
-									)}
-								>
-									{app.connected && (
-										<span className="size-1.5 rounded-full bg-current" />
-									)}
-									{app.connected ? "Connected" : "Not connected"}
-								</span>
-							</div>
-						</button>
-						{app.connected ? (
-							<Button
-								variant="ghost"
-								size="sm"
-								className="text-muted-foreground hover:text-destructive"
-								disabled={busy === app.slug}
-								onClick={() => void disconnect(app.slug)}
-							>
-								Disconnect
-							</Button>
-						) : (
-							<Button
-								variant="outline"
-								size="sm"
-								disabled={busy === app.slug}
-								onClick={() => void connect(app.slug)}
-							>
-								Connect
-							</Button>
-						)}
-					</div>
+					<AppRow
+						key={app.slug}
+						app={app}
+						busy={busy === app.slug}
+						onOpen={() => setOpen(app.slug)}
+						onConnect={() => void connect(app.slug)}
+						onDisconnect={() => void disconnect(app.slug)}
+					/>
 				))}
 			</Rows>
 			{cursor !== null && (

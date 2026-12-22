@@ -7,9 +7,7 @@ import {
 	SettingsIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { type Section, SettingsDialog } from "@/components/settings-dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { SettingsDialog } from "@/components/settings-dialog";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -26,39 +24,22 @@ import {
 	SidebarMenuItem,
 	useSidebar,
 } from "@/components/ui/sidebar";
+import { useSettingsOpener } from "@/components/use-settings-opener";
+import { type User, UserAvatar } from "@/components/user-avatar";
 import { UsageGlance } from "@/features/credits/glance";
 import { PlanBadge } from "@/features/credits/plan-badge";
-import { OPEN_SETTINGS, takePendingSettings } from "@/features/credits/usage";
 import { authClient, forgetToken } from "@/lib/auth-client";
 import { clearChatCache } from "@/lib/chat-cache";
 
-export function NavUser({
-	user,
-}: {
-	user: { name: string; email: string; image?: string | null };
-}) {
+export function NavUser({ user }: { user: User }) {
 	const { isMobile } = useSidebar();
 	const router = useRouter();
-	const [settingsOpen, setSettingsOpen] = useState(false);
-	const [start, setStart] = useState<Section>("account");
-	const openSettings = (s: Section) => () => {
-		setStart(s);
-		setSettingsOpen(true);
-	};
-	useEffect(() => {
-		const on = (e: Event) => {
-			e.preventDefault(); // handled: openSettings needn't open the phone sidebar
-			setStart((e as CustomEvent<Section>).detail);
-			setSettingsOpen(true);
-		};
-		const pending = takePendingSettings();
-		if (pending) {
-			setStart(pending as Section);
-			setSettingsOpen(true);
-		}
-		window.addEventListener(OPEN_SETTINGS, on);
-		return () => window.removeEventListener(OPEN_SETTINGS, on);
-	}, []);
+	const {
+		open: settingsOpen,
+		setOpen: setSettingsOpen,
+		start,
+		openSettings,
+	} = useSettingsOpener();
 	const logOut = async () => {
 		await clearChatCache();
 		sessionStorage.clear(); // saved usage and file links belong to this account
@@ -67,23 +48,7 @@ export function NavUser({
 		router.push("/login");
 		router.refresh();
 	};
-	const initials = user.name
-		.split(" ")
-		.map((w) => w[0])
-		.join("")
-		.slice(0, 2)
-		.toUpperCase();
-	const avatar = (
-		<Avatar>
-			<AvatarImage
-				src={user.image ?? undefined}
-				alt={user.name}
-				// Google profile photos refuse requests that send a referrer.
-				referrerPolicy="no-referrer"
-			/>
-			<AvatarFallback>{initials}</AvatarFallback>
-		</Avatar>
-	);
+	const avatar = <UserAvatar user={user} />;
 	const who = (
 		<div className="grid flex-1 text-left text-sm leading-tight">
 			<span className="truncate font-medium">{user.name}</span>

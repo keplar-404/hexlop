@@ -3,8 +3,6 @@
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { SavedChat } from "@/components/chat/saved-chat";
-import { when } from "@/components/chat-row-parts";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Glide } from "@/components/ui/glide";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -18,9 +16,7 @@ import { cn } from "@/lib/utils";
 import { CreateRoutineDialog } from "./create-dialog";
 import { useAgentRuns, useRoutines } from "./data";
 import { RoutinePage } from "./routine-page";
-import { RoutineTile } from "./routine-tile";
-import { Spark, STATUS } from "./run-card";
-import { describeTiming, type Repeat } from "./timing";
+import { RoutineRow } from "./routine-row";
 
 type Filter = "all" | "active" | "paused";
 
@@ -42,6 +38,9 @@ export function AgentRoutines() {
 			</p>
 		);
 	const mine = data?.routines.filter((r) => r.agentId === agentId) ?? [];
+	const shown = mine.filter(
+		(r) => filter === "all" || (filter === "active") === r.enabled,
+	);
 	if (picked && mine.some((r) => r.id === picked))
 		return (
 			// Own key per routine: a fresh element, so the slide replays each time.
@@ -95,67 +94,18 @@ export function AgentRoutines() {
 					</TabsList>
 				</Tabs>
 			)}
-			{mine.length > 0 &&
-				!mine.some((r) =>
-					filter === "all" ? true : (filter === "active") === r.enabled,
-				) && (
-					<p className="py-10 text-center text-xs text-muted-foreground/70">
-						No {filter} routines
-					</p>
-				)}
-			{mine
-				.filter((r) =>
-					filter === "all" ? true : (filter === "active") === r.enabled,
-				)
-				.map((r) => {
-					const own = runs?.filter((x) => x.routineId === r.id) ?? [];
-					const last = own[0];
-					return (
-						<button
-							key={r.id}
-							type="button"
-							onClick={() => pickRoutine(r.id)}
-							className="flex w-full min-w-0 items-start gap-3 rounded-xl border bg-card p-3 text-left transition-colors hover:border-foreground/15 hover:bg-muted/40"
-						>
-							<RoutineTile r={r} />
-							<span className="flex min-w-0 flex-1 flex-col gap-1">
-								<span className="flex items-center gap-2">
-									<span className="truncate font-medium">{r.name}</span>
-									<Badge variant="outline" className="ml-auto shrink-0 gap-1.5">
-										<span
-											className={cn(
-												"size-1.5 rounded-full",
-												r.enabled ? "bg-emerald-500" : "bg-amber-500",
-											)}
-										/>
-										{r.enabled ? "Active" : "Paused"}
-									</Badge>
-								</span>
-								<span className="truncate text-xs text-muted-foreground">
-									{describeTiming({
-										startAt: r.startAt,
-										repeat: r.repeat as Repeat,
-										app: r.app,
-									})}
-								</span>
-								<span className="flex min-w-0 items-center gap-2">
-									<Badge
-										variant="secondary"
-										className="min-w-0 max-w-full truncate font-normal"
-									>
-										{last
-											? `Last run ${when(last.startedAt)} · ${STATUS[last.status]}`
-											: r.lastRun
-												? `Last run ${when(r.lastRun)}`
-												: "No runs yet"}
-									</Badge>
-									{r.needs > 0 && <Badge>{r.needs} waiting approval</Badge>}
-									<Spark runs={own} />
-								</span>
-							</span>
-						</button>
-					);
-				})}
+			{mine.length > 0 && !shown.length && (
+				<p className="py-10 text-center text-xs text-muted-foreground/70">
+					No {filter} routines
+				</p>
+			)}
+			{shown.map((r) => (
+				<RoutineRow
+					key={r.id}
+					r={r}
+					runs={runs?.filter((x) => x.routineId === r.id) ?? []}
+				/>
+			))}
 			<CreateRoutineDialog
 				open={open}
 				onOpenChange={setOpen}

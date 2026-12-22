@@ -1,6 +1,9 @@
 "use client";
 
+import { cn } from "cn";
+import { SearchIcon } from "lucide-react";
 import { DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 export function SectionHead({
 	title,
@@ -48,5 +51,70 @@ export function Row({
 			</div>
 			{children}
 		</div>
+	);
+}
+
+// A search field with its icon, as used above settings lists.
+export function SearchBox({
+	value,
+	onChange,
+	placeholder,
+	label,
+	className = "relative mb-3",
+}: {
+	value: string;
+	onChange: (value: string) => void;
+	placeholder: string;
+	label: string;
+	className?: string;
+}) {
+	return (
+		<div className={className}>
+			<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+			<Input
+				value={value}
+				onChange={(e) => onChange(e.target.value)}
+				placeholder={placeholder}
+				aria-label={label}
+				className="h-9 pl-8"
+			/>
+		</div>
+	);
+}
+
+// A row's status line: green with a dot when on.
+export function StatusText({
+	on,
+	children,
+}: {
+	on: boolean;
+	children: React.ReactNode;
+}) {
+	return (
+		<span
+			className={cn(
+				"flex items-center gap-1.5 text-xs",
+				on ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
+			)}
+		>
+			{on && <span className="size-1.5 rounded-full bg-current" />}
+			{children}
+		</span>
+	);
+}
+
+// A list's placeholder rows: still loading, or nothing to show.
+export function Loading({ children }: { children: React.ReactNode }) {
+	return (
+		<p className="px-4 py-3.5 text-sm text-muted-foreground shimmer">
+			{children}
+		</p>
+	);
+}
+export function Empty({ children }: { children: React.ReactNode }) {
+	return (
+		<p className="px-4 py-6 text-center text-sm text-muted-foreground">
+			{children}
+		</p>
 	);
 }

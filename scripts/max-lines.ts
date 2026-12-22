@@ -12,7 +12,7 @@ for (const dir of ["apps", "packages"])
 			!/node_modules|\.next|\.eve|\.d\.ts$/.test(f) &&
 			!EXEMPT.some((r) => r.test(f.replaceAll("\\", "/")))
 		) {
-			const lines = (await Bun.file(f).text()).split("\n").length;
+			const lines = (await Bun.file(f).text()).trimEnd().split("\n").length;
 			if (lines > MAX) over.push(`${lines}\t${f}`);
 		}
 if (over.length) {

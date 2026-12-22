@@ -1,8 +1,7 @@
 "use client";
 
 import { AS_MEMBER } from "@repo/shared/groups-input";
-import { agentCallActivity } from "eve/client";
-import type { EveMessage, EveToolPart, UseEveAgentReturn } from "eve/react";
+import type { EveToolPart } from "eve/react";
 import { BotIcon, LoaderCircleIcon, MessageSquareTextIcon } from "lucide-react";
 import { Streamdown } from "streamdown";
 import { Badge } from "@/components/ui/badge";
@@ -16,54 +15,10 @@ import {
 	TraceTitle,
 } from "@/components/ui/trace";
 import { useManualOpen } from "@/lib/chat-ui";
+import { RUNNING } from "./message-time";
 import { splitTurn } from "./split-turn";
+import { childMessages, STATUS, statusOf } from "./subagent-status";
 import { useSource } from "./subagent-store";
-
-type Status = "working" | "done" | "failed" | "waiting" | "cancelled";
-const STATUS: Record<
-	Status,
-	{ label: string; variant: "secondary" | "outline" | "destructive" }
-> = {
-	working: { label: "Working", variant: "secondary" },
-	waiting: { label: "Needs you", variant: "outline" },
-	done: { label: "Done", variant: "outline" },
-	failed: { label: "Failed", variant: "destructive" },
-	cancelled: { label: "Cancelled", variant: "outline" },
-};
-
-function statusOf(part: EveToolPart, running: boolean): Status {
-	if (part.state === "failed" || part.state === "rejected") return "failed";
-	if (part.state === "cancelled") return "cancelled";
-	if (part.interaction?.status === "open") return "waiting";
-	return running ? "working" : "done";
-}
-
-function childMessages(
-	agent: UseEveAgentReturn | undefined,
-	callId: string,
-): EveMessage[] {
-	if (!agent) return [];
-	const activity = agentCallActivity(agent, callId);
-	if (activity.status !== "linked") return [];
-	return activity.sessions.flatMap(({ sessionId, turns }) => {
-		const observed = agent.agents[sessionId]?.observation;
-		if (!observed || observed.status === "not-followed") return [];
-		const turnIds = new Set(turns.map((t) => t.turnId));
-		return observed.conversation.messages.filter(
-			(m) =>
-				m.role === "assistant" &&
-				(turnIds.size === 0 || turnIds.has(String(m.metadata?.turnId))),
-		);
-	});
-}
-
-const RUNNING = new Set([
-	"streaming",
-	"requested",
-	"approval",
-	"running",
-	"blocked",
-]);
 
 export function SubagentRow({
 	part,

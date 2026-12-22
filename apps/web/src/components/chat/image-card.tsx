@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { DotLoader } from "./dot-loader";
-import { link, linkNow } from "./file-card";
+import { link, linkNow } from "./file-links";
 import { ImageViewer } from "./image-viewer";
 
 export const FRAME = "relative overflow-hidden rounded-xl border bg-card";

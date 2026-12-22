@@ -9,7 +9,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { link } from "./file-card";
+import { link } from "./file-links";
 import { clock, download, type Media } from "./media-card";
 
 const BAR =

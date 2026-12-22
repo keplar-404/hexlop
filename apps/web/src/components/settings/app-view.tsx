@@ -1,53 +1,18 @@
 "use client";
 
-import { ArrowLeftIcon, SearchIcon } from "lucide-react";
+import { ArrowLeftIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DialogDescription } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
 	Item,
 	ItemContent,
 	ItemDescription,
 	ItemTitle,
 } from "@/components/ui/item";
-import { api } from "@/lib/api";
-import { Rows } from "./layout";
-
-export type App = {
-	slug: string;
-	name: string;
-	logo?: string;
-	connected: boolean;
-};
-
-type AppDetails = {
-	slug: string;
-	name: string;
-	logo: string | null;
-	description: string;
-	connected: boolean;
-	tools: { slug: string; name: string; description: string }[];
-};
-
-// Per page load; the backend caches the same data a day for everyone.
-export const details = new Map<string, Promise<AppDetails>>();
-
-function getDetails(slug: string) {
-	let p = details.get(slug);
-	if (!p) {
-		p = api.api.me.apps[":slug"].details
-			.$get({ param: { slug } })
-			.then(async (r) => {
-				if (!r.ok) throw new Error(String(r.status));
-				return (await r.json()) as AppDetails;
-			});
-		details.set(slug, p);
-		p.catch(() => details.delete(slug));
-	}
-	return p;
-}
+import { type AppDetails, getDetails } from "./app-details";
+import { Empty, Rows, SearchBox } from "./layout";
 
 export function AppView({
 	slug,
@@ -135,21 +100,17 @@ export function AppView({
 					<p className="mb-2 flex items-center gap-2 text-sm font-medium">
 						Tools <Badge variant="secondary">{app.tools.length}</Badge>
 					</p>
-					<div className="relative mb-3">
-						<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-						<Input
-							value={q}
-							onChange={(e) => setQ(e.target.value)}
-							placeholder={`Search ${app.tools.length} tools`}
-							aria-label="Search tools"
-							className="h-9 pl-8"
-						/>
-					</div>
+					<SearchBox
+						value={q}
+						onChange={setQ}
+						placeholder={`Search ${app.tools.length} tools`}
+						label="Search tools"
+					/>
 					<Rows>
 						{tools?.length === 0 && (
-							<p className="px-4 py-6 text-center text-sm text-muted-foreground">
+							<Empty>
 								{q ? `No tools match “${q}”.` : "No tools listed for this app."}
-							</p>
+							</Empty>
 						)}
 						{tools?.map((t) => (
 							<Item key={t.slug} size="sm" className="rounded-none border-0">

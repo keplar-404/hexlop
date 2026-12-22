@@ -6,7 +6,7 @@ import { Streamdown } from "streamdown";
 import { AssistantMessage } from "@/components/chat/messages";
 import { useSavedChat } from "@/components/chat/saved-chat";
 import { startOrder } from "@/components/chat/split-turn";
-import { StepFace } from "@/components/chat/steps";
+import { StepFace } from "@/components/chat/step-face";
 import { UserMessage } from "@/components/chat/user-message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent } from "@/components/ui/message";

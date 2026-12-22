@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 import { API_URL, api } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 
-import { Rows, SectionHead } from "./layout";
+import { Empty, Loading, Rows, SectionHead } from "./layout";
+import { type Problem, SkillProblems } from "./skill-problems";
 
 type Skill = { name: string; description: string };
-type Problem = { file: string; issue: string };
 
 export function SkillsSettings() {
 	const [skills, setSkills] = useState<Skill[]>();
@@ -105,37 +105,11 @@ export function SkillsSettings() {
 				className="hidden"
 				onChange={reset}
 			/>
-			{problems.length > 0 && (
-				<div
-					role="alert"
-					className="mb-4 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
-				>
-					<p className="mb-2 font-medium text-destructive">
-						Nothing was uploaded. Fix these and try again:
-					</p>
-					<ul className="flex flex-col gap-1">
-						{problems.map((p, i) => (
-							// biome-ignore lint/suspicious/noArrayIndexKey: a fixed list
-							<li key={i}>
-								{p.file && (
-									<code className="mr-1.5 font-mono text-xs">{p.file}</code>
-								)}
-								{p.issue}
-							</li>
-						))}
-					</ul>
-				</div>
-			)}
+			<SkillProblems problems={problems} />
 			<Rows>
-				{skills === undefined && (
-					<p className="px-4 py-3.5 text-sm text-muted-foreground shimmer">
-						Loading skills…
-					</p>
-				)}
+				{skills === undefined && <Loading>Loading skills…</Loading>}
 				{skills?.length === 0 && (
-					<p className="px-4 py-6 text-center text-sm text-muted-foreground">
-						No skills yet. Upload a .zip or a SKILL.md.
-					</p>
+					<Empty>No skills yet. Upload a .zip or a SKILL.md.</Empty>
 				)}
 				{skills?.map((s) => (
 					<div key={s.name} className="flex items-center gap-3 px-4 py-3">

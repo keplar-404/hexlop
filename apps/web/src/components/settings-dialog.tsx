@@ -26,9 +26,8 @@ import { SkillsSettings } from "@/components/settings/skills";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Glide } from "@/components/ui/glide";
 import { Separator } from "@/components/ui/separator";
+import type { User } from "@/components/user-avatar";
 import { PlanSettings } from "@/features/credits/plan";
-
-type User = { name: string; email: string; image?: string | null };
 
 // Add a section to GROUPS and a case below.
 const GROUPS = [
