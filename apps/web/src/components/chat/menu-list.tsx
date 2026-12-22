@@ -12,7 +12,7 @@ export function MenuList({
 	search,
 	status,
 	onEnd,
-	footer,
+	at,
 	query,
 }: {
 	rows: Row[];
@@ -21,7 +21,8 @@ export function MenuList({
 	search: React.ReactNode;
 	status?: string;
 	onEnd: () => void;
-	footer: string;
+	// The @ menu (apps), not the / menu (commands).
+	at: boolean;
 	query: string;
 }) {
 	const { refs, list, glide, active, hovered, glideTo } = useMenuNav({
@@ -116,7 +117,9 @@ export function MenuList({
 				</p>
 			)}
 			<p className="mt-1 border-t px-2 pt-1.5 pb-1 text-[11px] text-muted-foreground">
-				{footer}
+				{at
+					? "Connected apps first. Search to find any other app"
+					: "Type to search commands"}
 			</p>
 		</div>
 	);

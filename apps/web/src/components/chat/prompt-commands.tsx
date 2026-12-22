@@ -8,13 +8,17 @@ import {
 	ImageIcon,
 	LanguagesIcon,
 	LightbulbIcon,
+	ListChecksIcon,
 	ListCollapseIcon,
+	MessageCircleQuestionIcon,
 	MusicIcon,
 	PenLineIcon,
 	SearchIcon,
+	SparklesIcon,
 	VideoIcon,
+	ZapIcon,
 } from "lucide-react";
-import { skillNames } from "./prompt-sources";
+import { type Row, type Skill, skillNames } from "./prompt-sources";
 
 export type Command = {
 	name: string;
@@ -80,4 +84,53 @@ export function tokenOf(draft: string) {
 				start: m.index + m[1].length,
 			}
 		: null;
+}
+
+const MODES = [
+	{
+		id: "ask",
+		desc: "Ask before changing anything",
+		icon: <MessageCircleQuestionIcon />,
+	},
+	{ id: "plan", desc: "Only plan, web reading only", icon: <ListChecksIcon /> },
+	{ id: "full", desc: "Act without asking", icon: <ZapIcon /> },
+];
+
+// The / menu: modes, commands and skills. Nothing more after a solo command.
+export function slashRows(o: {
+	query: string;
+	before: string;
+	skills: Skill[];
+	write: (name: string) => void;
+	mode: (m: string) => () => void;
+}): Row[] {
+	const used = commandsIn(o.before);
+	if (used.some((c) => c.solo)) return [];
+	const rows: Row[] = [
+		...MODES.map((m) => ({
+			key: `/${m.id}`,
+			name: `/${m.id}`,
+			desc: m.desc,
+			icon: m.icon,
+			section: "Modes",
+			run: o.mode(m.id),
+		})),
+		...COMMANDS.filter((c) => !c.solo || !used.length).map((c) => ({
+			key: c.name,
+			name: c.name,
+			desc: c.desc,
+			icon: c.icon,
+			section: c.solo ? "Actions" : "Commands",
+			run: () => o.write(c.name),
+		})),
+		...o.skills.map((k) => ({
+			key: `skill:${k.name}`,
+			name: `/${k.name}`,
+			desc: k.description,
+			icon: <SparklesIcon />,
+			section: "Skills",
+			run: () => o.write(`/${k.name}`),
+		})),
+	];
+	return rows.filter((r) => r.name.slice(1).toLowerCase().startsWith(o.query));
 }

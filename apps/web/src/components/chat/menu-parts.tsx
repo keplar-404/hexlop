@@ -1,5 +1,6 @@
 "use client";
 
+import { SearchIcon } from "lucide-react";
 import { useState } from "react";
 import { connectApp } from "@/lib/connect-app";
 import { cn } from "@/lib/utils";
@@ -43,5 +44,37 @@ export function AppConnect({ app }: { app: NonNullable<Row["app"]> }) {
 		>
 			{connecting ? "Connecting…" : "Connect"}
 		</span>
+	);
+}
+
+// The @ menu's app search box. Its keys go to the menu like the prompt's.
+export function AppSearch({
+	value,
+	onChange,
+	onKeyDown,
+	autoFocus,
+}: {
+	value: string;
+	onChange: (v: string) => void;
+	onKeyDown: (e: React.KeyboardEvent) => boolean;
+	autoFocus: boolean;
+}) {
+	return (
+		<label className="relative mx-1 mb-1 flex items-center">
+			<SearchIcon className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground" />
+			<input
+				value={value}
+				onChange={(e) => onChange(e.target.value)}
+				onKeyDown={(e) => {
+					if (onKeyDown(e)) e.preventDefault();
+				}}
+				onMouseDown={(e) => e.stopPropagation()}
+				// biome-ignore lint/a11y/noAutofocus: the menu was just opened for this
+				autoFocus={autoFocus}
+				placeholder="Search 1,800+ apps"
+				aria-label="Search apps"
+				className="h-8 w-full rounded-md border bg-transparent pr-2 pl-7 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+			/>
+		</label>
 	);
 }
