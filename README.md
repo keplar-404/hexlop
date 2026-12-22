@@ -15,7 +15,7 @@ K4 is a personal team of AI agents. You sign in to an Admin agent, create named 
   - **Full:** the agent acts without asking.
 - **Web search** with cited sources (Firecrawl).
 - **Memory you control.** The agent saves your preferences and lasting facts on its own and uses them in every chat. You can view and edit them in **Settings → Memory**. Memory is stored in Postgres, so it follows your account to any device.
-- **Your apps.** 1,800+ apps through Composio (Gmail, Sheets, Slack, ...) and your own MCP servers, picked with `@`.
+- **Your apps.** 2,500+ apps through Composio (Gmail, Sheets, Slack, ...) and your own MCP servers, picked with `@`.
 - **Skills.** Upload a folder or zip and call it with `/`.
 - **Cloud computer.** Each user gets an E2B desktop with a live view, browser, shell and terminal.
 - **Files.** Attachments and agent outputs stored in Cloudflare R2, with previews.

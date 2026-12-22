@@ -3,7 +3,7 @@
 > For navigation, see [README.md](./README.md).
 # 07 - Connectors & Integrations: Composio Apps and Custom MCP Servers
 
-Scope: how K4 lets the agent use the signed-in user's third-party apps (Gmail, Slack, GitHub, ... ~1,800+ via Composio) and the user's own remote MCP servers ("Custom connectors"). Everything below was read in code; where code and older docs could differ, code wins. Env var *names* only; no secret values were read.
+Scope: how K4 lets the agent use the signed-in user's third-party apps (Gmail, Slack, GitHub, ... 2,500+ via Composio) and the user's own remote MCP servers ("Custom connectors"). Everything below was read in code; where code and older docs could differ, code wins. Env var *names* only; no secret values were read.
 
 ---
 
