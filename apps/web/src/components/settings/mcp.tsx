@@ -6,7 +6,7 @@ import {
 	clearMcp,
 	getMcp,
 	type McpServer,
-} from "@/components/chat/prompt-menu";
+} from "@/components/chat/prompt-sources";
 import {
 	Form,
 	FormInput,

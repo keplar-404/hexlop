@@ -5,13 +5,8 @@ import { CheckIcon } from "lucide-react";
 import { useEffect } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-	CancelPlan,
-	PackAction,
-	PlanAction,
-	PlanChange,
-	PlanNote,
-} from "@/features/billing/billing"; // billing module
+import { PackAction, PlanChange, PlanNote } from "@/features/billing/billing";
+import { CancelPlan, PlanAction } from "@/features/billing/plan-actions"; // billing module
 import { Blocks, Dots } from "./dots";
 import { Extra } from "./extra";
 import { day, KINDS } from "./glance";

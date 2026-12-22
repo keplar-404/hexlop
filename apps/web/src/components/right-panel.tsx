@@ -1,6 +1,4 @@
 "use client";
-
-import { typeOf } from "@repo/shared/files";
 import {
 	ChevronLeftIcon,
 	ChevronRightIcon,
@@ -9,7 +7,6 @@ import {
 	FileIcon,
 	FolderIcon,
 	HistoryIcon,
-	LoaderCircleIcon,
 	MonitorIcon,
 	PlusIcon,
 	SquareTerminalIcon,
@@ -17,38 +14,26 @@ import {
 } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { toast } from "sonner";
-import { FileCard } from "@/components/chat/file-card";
 import { ComputerPanel } from "@/components/computer-panel";
 import { Button } from "@/components/ui/button";
-import {
-	Empty,
-	EmptyDescription,
-	EmptyHeader,
-	EmptyMedia,
-	EmptyTitle,
-} from "@/components/ui/empty";
 import { Glide, glideSurface } from "@/components/ui/glide";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AgentRoutines, RunPanel } from "@/features/routines/agent-routines";
-import {
-	RoutineEditPanel,
-	RoutineStartCard,
-} from "@/features/routines/edit-panel";
-import { API_URL, api } from "@/lib/api";
-import { getToken } from "@/lib/auth-client";
+import { RoutineEditPanel } from "@/features/routines/edit-panel";
+import { RoutineStartCard } from "@/features/routines/routine-note";
 import {
 	closePanelTab,
 	movePanelTab,
 	openPanelTab,
 	setPanelTab,
-	useChatId,
 	useOpenFiles,
 	usePanelTab,
 	usePanelTabs,
 } from "@/lib/chat-ui";
 import { cn } from "@/lib/utils";
+import { Files } from "./panel-files";
+import { Terminal } from "./panel-terminal";
 
 const TOOLS = {
 	computer: {
@@ -321,138 +306,5 @@ export function RightPanel() {
 				</TabsContent>
 			))}
 		</Tabs>
-	);
-}
-
-type File = { key: string; name: string; size: number; at: string };
-
-const FRESH_MS = 60_000;
-const lists = new Map<string, { files: File[]; at: number }>();
-
-function Files() {
-	const chatId = useChatId();
-	const [files, setFiles] = useState<File[]>();
-	useEffect(() => {
-		if (!chatId) return;
-		const hit = lists.get(chatId);
-		setFiles(hit?.files);
-		if (hit && Date.now() - hit.at < FRESH_MS) return;
-		api.api.files.list
-			.$get({ query: { chatId } })
-			.then((r) => (r.ok ? r.json() : Promise.reject()))
-			.then((d) => {
-				lists.set(chatId, { files: d.files, at: Date.now() });
-				setFiles(d.files);
-			})
-			.catch(() => toast.error("Could not load files."));
-	}, [chatId]);
-
-	async function remove(key: string) {
-		const r = await api.api.files.$delete({ query: { key } });
-		if (!r.ok) return toast.error("Could not delete the file.");
-		const left = files?.filter((x) => x.key !== key) ?? [];
-		if (chatId) lists.set(chatId, { files: left, at: Date.now() });
-		setFiles(left);
-	}
-
-	if (!chatId || files?.length === 0)
-		return (
-			<Empty className="h-full">
-				<EmptyHeader>
-					<EmptyMedia variant="icon">
-						<FolderIcon />
-					</EmptyMedia>
-					<EmptyTitle>No files yet</EmptyTitle>
-					<EmptyDescription>
-						Files you attach and files the agent shares in this chat show here.
-					</EmptyDescription>
-				</EmptyHeader>
-			</Empty>
-		);
-	return (
-		<div className="flex flex-col gap-2">
-			{files?.map((f) => (
-				<FileCard
-					key={f.key}
-					file={{ ...f, type: typeOf(f.name) }}
-					onDelete={() => void remove(f.key)}
-				/>
-			))}
-		</div>
-	);
-}
-
-// Loaded in the effect: xterm needs the DOM, so it can't run on the server.
-// shortcut: size fixed at connect, send pty resizes if needed.
-function Terminal() {
-	const ref = useRef<HTMLDivElement>(null);
-	// Connecting until the shell sends its first output (the prompt).
-	const [ready, setReady] = useState(false);
-	useEffect(() => {
-		const el = ref.current;
-		if (!el) return;
-		let ws: WebSocket | undefined;
-		let term: import("@xterm/xterm").Terminal | undefined;
-		let gone = false;
-		void (async () => {
-			const [{ Terminal: Xterm }, { FitAddon }, { AttachAddon }] =
-				await Promise.all([
-					import("@xterm/xterm"),
-					import("@xterm/addon-fit"),
-					import("@xterm/addon-attach"),
-					import("@xterm/xterm/css/xterm.css"),
-				]);
-			if (gone) return;
-			const css = getComputedStyle(el);
-			term = new Xterm({
-				cursorBlink: true,
-				fontSize: 12,
-				theme: { background: css.backgroundColor, foreground: css.color },
-			});
-			const fit = new FitAddon();
-			term.loadAddon(fit);
-			term.open(el);
-			fit.fit();
-			const t = term;
-			ws = new WebSocket(`${API_URL.replace(/^http/, "ws")}/api/terminal`);
-			ws.binaryType = "arraybuffer";
-			ws.addEventListener("message", () => setReady(true), { once: true });
-			ws.onopen = async () => {
-				ws?.send(
-					JSON.stringify({
-						token: await getToken(),
-						cols: t.cols,
-						rows: t.rows,
-					}),
-				);
-				if (ws) t.loadAddon(new AttachAddon(ws));
-			};
-			ws.onclose = () => {
-				setReady(true);
-				t.write("\r\n[disconnected: reopen the tab to reconnect]\r\n");
-			};
-		})();
-		return () => {
-			gone = true;
-			ws?.close();
-			term?.dispose();
-		};
-	}, []);
-	return (
-		<div className="relative h-full">
-			<div
-				ref={ref}
-				className="h-full bg-sidebar p-2 text-sidebar-foreground"
-			/>
-			{!ready && (
-				<div
-					role="status"
-					className="absolute inset-0 flex items-center justify-center gap-2 bg-sidebar text-sm text-muted-foreground"
-				>
-					<LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
-					Terminal is connecting…
-				</div>
-			)}
-		</div>
 	);
 }

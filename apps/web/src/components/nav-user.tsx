@@ -26,7 +26,8 @@ import {
 	SidebarMenuItem,
 	useSidebar,
 } from "@/components/ui/sidebar";
-import { PlanBadge, UsageGlance } from "@/features/credits/glance";
+import { UsageGlance } from "@/features/credits/glance";
+import { PlanBadge } from "@/features/credits/plan-badge";
 import { OPEN_SETTINGS, takePendingSettings } from "@/features/credits/usage";
 import { authClient, forgetToken } from "@/lib/auth-client";
 import { clearChatCache } from "@/lib/chat-cache";

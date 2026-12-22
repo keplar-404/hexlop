@@ -1,27 +1,16 @@
 "use client";
 
 import { cn } from "cn";
-import {
-	ExternalLinkIcon,
-	PlugIcon,
-	SearchIcon,
-	Trash2Icon,
-} from "lucide-react";
+import { PlugIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import {
-	Form,
-	type FormValues,
-	SubmitButton,
-	useFormValues,
-} from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { api } from "@/lib/api";
 import { changeProviders, getProviders, type Provider } from "@/lib/providers";
 
 import { Rows, SectionHead } from "./layout";
+import { ProviderForm } from "./provider-form";
 
 // AI providers section: secrets are never sent back.
 export function ProvidersSettings() {
@@ -158,172 +147,6 @@ export function ProvidersSettings() {
 					</div>
 				))}
 			</Rows>
-		</>
-	);
-}
-
-function ProviderForm({
-	provider: p,
-	onClose,
-	onSaved,
-}: {
-	provider: Provider;
-	onClose: () => void;
-	onSaved: () => void;
-}) {
-	const [error, setError] = useState<{ text: string; field?: string }>();
-
-	async function save(values: FormValues) {
-		const id = p.id === "custom" ? `custom-${values.name?.trim() ?? ""}` : p.id;
-		const res = await api.api.me.providers[":id"]
-			.$put({ param: { id }, json: { values } })
-			.catch(() => undefined);
-		if (res?.ok) {
-			// The form's reset drops the secrets from the page.
-			toast.success(`${p.name} saved. Its models are in the model picker.`);
-			return onSaved();
-		}
-		const body = (await res?.json().catch(() => null)) as {
-			error?: string;
-			field?: string;
-		} | null;
-		setError({
-			text: body?.error ?? "Could not save. Check your connection.",
-			field: body?.field,
-		});
-		return false;
-	}
-
-	return (
-		<Form
-			action={save}
-			defaults={Object.fromEntries(
-				p.fields.map((f) => {
-					const v = p.saved?.config[f.name];
-					return [f.name, Array.isArray(v) ? v.join(", ") : String(v ?? "")];
-				}),
-			)}
-			className={cn(
-				"flex flex-col gap-3 pl-12",
-				p.fields.length === 1 &&
-					"sm:flex-row sm:flex-wrap sm:items-end [&>:first-child]:sm:min-w-48 [&>:first-child]:sm:flex-1",
-			)}
-		>
-			<ProviderFields provider={p} error={error} setError={setError} />
-			{error && (
-				<p role="alert" className="text-xs text-destructive">
-					{error.text}
-				</p>
-			)}
-			<div className="flex flex-wrap items-center gap-2">
-				<SubmitButton size="sm">Save</SubmitButton>
-				<Button type="button" variant="ghost" size="sm" onClick={onClose}>
-					Cancel
-				</Button>
-				{p.doc && (
-					<a
-						href={p.doc}
-						target="_blank"
-						rel="noreferrer"
-						className="ml-auto flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-					>
-						{p.name} docs
-						<ExternalLinkIcon className="size-3" />
-					</a>
-				)}
-			</div>
-		</Form>
-	);
-}
-
-function ProviderFields({
-	provider: p,
-	error,
-	setError,
-}: {
-	provider: Provider;
-	error?: { text: string; field?: string };
-	setError: (e: { text: string; field?: string }) => void;
-}) {
-	const values = useFormValues();
-	return (
-		<>
-			{p.fields.map((f, i) => {
-				const id = `pf-${p.id}-${f.name}`;
-				const bad = error?.field === f.name;
-				return (
-					<div key={f.name} className="flex flex-col gap-1.5">
-						<label htmlFor={id} className="text-xs font-medium">
-							{f.label}
-							{f.optional && (
-								<span className="font-normal text-muted-foreground">
-									{" "}
-									(optional)
-								</span>
-							)}
-						</label>
-						{f.type === "json" ? (
-							<>
-								<Textarea
-									id={id}
-									name={f.name}
-									defaultValue={values[f.name]}
-									placeholder='{"type": "service_account", …}'
-									spellCheck={false}
-									aria-invalid={bad}
-									className="h-24 resize-none font-mono text-xs"
-								/>
-								<input
-									type="file"
-									accept="application/json,.json"
-									aria-label={`Upload ${f.label}`}
-									className="text-xs text-muted-foreground file:mr-2 file:rounded-md file:border file:bg-background file:px-2 file:py-1 file:text-xs"
-									onChange={async (e) => {
-										// Read in the browser; the file itself is never uploaded anywhere.
-										const box = e.target.form?.elements.namedItem(f.name);
-										const file = e.target.files?.[0];
-										e.target.value = "";
-										if (!file) return;
-										if (file.size > 20_000)
-											return setError({
-												text: "That file is too big.",
-												field: f.name,
-											});
-										if (box instanceof HTMLTextAreaElement)
-											box.value = await file.text();
-									}}
-								/>
-							</>
-						) : (
-							<Input
-								id={id}
-								autoFocus={i === 0}
-								type={
-									f.type === "secret"
-										? "password"
-										: f.type === "number"
-											? "number"
-											: "text"
-								}
-								inputMode={f.type === "number" ? "numeric" : undefined}
-								autoComplete={f.type === "secret" ? "new-password" : "off"}
-								spellCheck={false}
-								name={f.name}
-								defaultValue={values[f.name]}
-								placeholder={
-									f.type === "secret" && p.saved
-										? "Enter it again to save changes"
-										: f.placeholder
-								}
-								// A saved custom endpoint keeps its name (it is its id).
-								readOnly={f.name === "name" && p.kind === "custom" && !!p.saved}
-								aria-invalid={bad}
-								className={cn("h-8", f.type === "secret" && "font-mono")}
-							/>
-						)}
-					</div>
-				);
-			})}
 		</>
 	);
 }

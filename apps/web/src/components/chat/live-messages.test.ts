@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { liveMessages } from "./chat";
+import { liveMessages } from "./chat-view";
 
 const msgs = [
 	{ id: "a", metadata: { imported: true } },

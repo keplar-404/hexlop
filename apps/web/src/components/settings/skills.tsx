@@ -3,7 +3,7 @@
 import { Trash2Icon, UploadIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { clearSkills } from "@/components/chat/prompt-menu";
+import { clearSkills } from "@/components/chat/prompt-sources";
 import { Button } from "@/components/ui/button";
 import { API_URL, api } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";

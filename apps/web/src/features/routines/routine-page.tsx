@@ -52,7 +52,8 @@ import {
 	refreshRoutines,
 	useRoutine,
 } from "./data";
-import { editRoutine, RoutineEditPanel, useEditRoutine } from "./edit-panel";
+import { RoutineEditPanel } from "./edit-panel";
+import { editRoutine, useEditRoutine } from "./routine-current";
 import { RoutineTile } from "./routine-tile";
 import { RunsChart } from "./runs-chart";
 import { startTestRun } from "./start-run";

@@ -4,8 +4,8 @@ import { PlusIcon, SquarePenIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { GroupStack } from "@/components/bot-avatar";
-import { GroupTint, StatusLine, when } from "@/components/chat-history";
+import { GroupTint, StatusLine, when } from "@/components/chat-row-parts";
+import { GroupStack } from "@/components/group-stack";
 import {
 	ContextMenu,
 	ContextMenuContent,

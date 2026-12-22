@@ -10,7 +10,7 @@ import {
 	visionModels,
 } from "@repo/shared/models";
 import { models } from "@repo/shared/models-list";
-import { ClientError, type ClientSessionState } from "eve/client";
+import type { ClientSessionState } from "eve/client";
 import { activeTurn, openInteractions } from "eve/events";
 import {
 	type EveMessage,
@@ -29,24 +29,22 @@ import {
 } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BotAvatar, GroupStack } from "@/components/bot-avatar";
+import { BotAvatar } from "@/components/bot-avatar";
 import { MessagesSkeleton } from "@/components/chat/chat-skeleton";
 import { ChatStats } from "@/components/chat/chat-stats";
-import {
-	AssistantMessage,
-	PendingAssistant,
-	RUNNING,
-	UserMessage,
-	withCommands,
-} from "@/components/chat/messages";
+import { RUNNING } from "@/components/chat/message-time";
+import { AssistantMessage, PendingAssistant } from "@/components/chat/messages";
 import { ModelStudio } from "@/components/chat/model-studio";
 import { OpenRequests } from "@/components/chat/open-requests";
 import { PastSessions } from "@/components/chat/past-sessions";
 import { defaultMode, ModePicker } from "@/components/chat/pickers";
-import { commandsIn, usePromptMenu } from "@/components/chat/prompt-menu";
+import { commandsIn } from "@/components/chat/prompt-commands";
+import { usePromptMenu } from "@/components/chat/prompt-menu";
 import { startOrder } from "@/components/chat/split-turn";
-import { useSubagents } from "@/components/chat/subagents";
+import { useSubagents } from "@/components/chat/subagent-store";
+import { UserMessage, withCommands } from "@/components/chat/user-message";
 import { useDictation } from "@/components/chat/voice";
+import { GroupStack } from "@/components/group-stack";
 import {
 	Attachment,
 	AttachmentAction,
@@ -78,16 +76,15 @@ import {
 	MessageScrollerItem,
 	MessageScrollerProvider,
 	MessageScrollerViewport,
-	useMessageScrollerScrollable,
 } from "@/components/ui/message-scroller";
 import { refreshUsage } from "@/features/credits/usage";
 import { useGroups } from "@/features/groups/data";
-import { RunCard } from "@/features/routines/agent-routines";
 import {
 	refreshAgentRuns,
 	refreshRoutines,
 	useAgentRuns,
 } from "@/features/routines/data";
+import { RunCard } from "@/features/routines/run-card";
 import {
 	api,
 	notifyAttention,
@@ -111,141 +108,15 @@ import {
 } from "@/lib/chat-ui";
 import { modelIn, useOwnModels } from "@/lib/providers";
 import { cn } from "@/lib/utils";
-
-const SUGGESTIONS = [
-	"Search the web for this week's top AI news.",
-	"What can you do?",
-	"Set up a routine that sends me a morning briefing.",
-];
-
-// The user's own clock (their time zone) picks the greeting.
-const greeting = () => {
-	const h = new Date().getHours();
-	return h < 5
-		? "Good evening"
-		: h < 12
-			? "Good morning"
-			: h < 17
-				? "Good afternoon"
-				: "Good evening";
-};
-
-// Native method: Next patches history.replaceState and would navigate.
-const setUrl = (path: string) =>
-	History.prototype.replaceState.call(
-		window.history,
-		window.history.state,
-		"",
-		path,
-	);
-
-const MODES = ["ask", "plan", "full"];
-
-function useStored(key: string, initial: string, ok: (v: string) => boolean) {
-	const [value, setValue] = useState(initial);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: read once per key on mount (`ok` is new each render)
-	useEffect(() => {
-		try {
-			const saved = localStorage.getItem(key);
-			if (saved && ok(saved)) setValue(saved);
-		} catch {}
-	}, [key]);
-	const set = (v: string) => {
-		setValue(v);
-		try {
-			localStorage.setItem(key, v);
-		} catch {}
-	};
-	return [value, set] as const;
-}
-
-const DEAD = new Set([
-	"session_expired",
-	"session_stranded",
-	"session_not_active",
-]);
-function isDeadSession(error: unknown) {
-	if (ClientError.is(error) && error.status === 404) return true;
-	// eve dev leaves runs from its previous start dormant; sends to them fail with 500.
-	if (
-		process.env.NODE_ENV === "development" &&
-		ClientError.is(error) &&
-		error.status === 500
-	)
-		return true;
-	const code = (error as { code?: unknown } | undefined)?.code;
-	return typeof code === "string" && DEAD.has(code);
-}
-
-async function saveSession(id: string, eveSessionId: string) {
-	for (let i = 0; i < 3; i++) {
-		try {
-			const res = await api.api.chats[":id"].$patch({
-				param: { id },
-				json: { eveSessionId },
-			});
-			if (res.ok) return true;
-		} catch {}
-		await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
-	}
-	return false;
-}
-
-// Loading a finished chat replays every helper's stream (hundreds of renders in a group):
-// follow only helpers opened after load, unless a turn was still running.
-// shortcut: an old helper continued later (same task) shows no live steps until its reply lands.
-export function followNew(events?: unknown[]) {
-	const list = (events ?? []) as {
-		type: string;
-		data?: { sessionId?: string };
-	}[];
-	const count = (t: string) => list.filter((e) => e.type === t).length;
-	if (count("turn.started") > count("turn.settled")) return true;
-	const old = new Set(
-		list.flatMap((e) =>
-			e.type === "child.opened" && e.data?.sessionId ? [e.data.sessionId] : [],
-		),
-	);
-	return old.size
-		? ({ sessionId }: { sessionId: string }) => !old.has(sessionId)
-		: true;
-}
-
-// The text-only copy (metadata.imported) is hidden once earlier turns are drawn in full.
-export function liveMessages<M extends { metadata?: unknown }>(
-	messages: readonly M[],
-	earlierShown: boolean,
-) {
-	return earlierShown
-		? messages.filter((m) => !(m.metadata as { imported?: boolean })?.imported)
-		: messages;
-}
-
-const PAGE = 20;
-function OlderMessages({
-	hidden,
-	onMore,
-}: {
-	hidden: number;
-	onMore: () => void;
-}) {
-	const { start } = useMessageScrollerScrollable();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: load when the top is reached
-	useEffect(() => {
-		if (hidden > 0 && !start) onMore();
-	}, [hidden, start]);
-	if (hidden === 0) return null;
-	return (
-		<Button
-			variant="outline"
-			size="xs"
-			className="absolute top-2 left-1/2 z-10 -translate-x-1/2"
-			onClick={onMore}
-		>
-			Show {Math.min(hidden, PAGE)} earlier messages
-		</Button>
-	);
-}
+import { isDeadSession, saveSession, setUrl, useStored } from "./chat-session";
+import {
+	followNew,
+	greeting,
+	liveMessages,
+	MODES,
+	SUGGESTIONS,
+} from "./chat-view";
+import { OlderMessages, PAGE } from "./older-messages";
 
 export function Chat({
 	chatId: savedChatId,

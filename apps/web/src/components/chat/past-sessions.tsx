@@ -3,8 +3,9 @@
 // like any turn: steps, images, videos and shared files. Read only: they never stream.
 import { type UseEveAgentOptions, useEveAgent } from "eve/react";
 import { useEffect, useMemo, useState } from "react";
-import { AssistantMessage, UserMessage } from "@/components/chat/messages";
+import { AssistantMessage } from "@/components/chat/messages";
 import { startOrder } from "@/components/chat/split-turn";
+import { UserMessage } from "@/components/chat/user-message";
 import { MessageScrollerItem } from "@/components/ui/message-scroller";
 import { api } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
