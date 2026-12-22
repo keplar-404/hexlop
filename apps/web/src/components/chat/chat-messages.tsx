@@ -19,6 +19,7 @@ import type { GroupItem } from "@/features/groups/data";
 import type { AgentRun } from "@/features/routines/data";
 import { RunCard } from "@/features/routines/run-card";
 import { ChatFace } from "@/lib/avatar";
+import { placeRuns } from "./chat-rows";
 
 type Order = ReturnType<typeof startOrder>;
 export type ChatRow = readonly [EveMessage, Order, string, boolean];
@@ -67,27 +68,16 @@ export function ChatMessages({
 			) ?? { id: group.admin ?? chatId ?? "new", name: "Admin" }
 		);
 	};
-	// Each run sits before the first message that came after it (turn times from the events).
-	const turnAt = new Map<string, number>();
-	for (const e of events) {
-		const t = (e.data as { turnId?: unknown } | undefined)?.turnId;
-		if (typeof t === "string" && !turnAt.has(t))
-			turnAt.set(t, Date.parse(e.meta.at));
-	}
-	// A message without a turn time (user messages, earlier sessions) takes the one before it.
-	let last = Number.NEGATIVE_INFINITY;
-	const rowAt = rows.slice(hidden).map(([m]) => {
-		const t = m.metadata?.turnId ? turnAt.get(m.metadata.turnId) : undefined;
-		if (t !== undefined) last = t;
-		return last;
-	});
-	const runsBefore = new Map<number, typeof runs>();
-	for (const run of [...(runs ?? [])].reverse()) {
-		const at = Date.parse(run.startedAt);
-		let i = rowAt.findIndex((t) => t > at);
-		if (i < 0) i = rowAt.length;
-		runsBefore.set(i, [...(runsBefore.get(i) ?? []), run]);
-	}
+	const runsBefore = placeRuns(rows.slice(hidden), runs, events);
+	// The runs that go before row i.
+	const runItems = (i: number) =>
+		runsBefore.get(i)?.map((run) => (
+			<MessageScrollerItem key={run.id} messageId={run.id}>
+				<ChatFace value={chatId}>
+					<RunCard run={run} />
+				</ChatFace>
+			</MessageScrollerItem>
+		));
 	return (
 		<MessageScroller>
 			<MessageScrollerViewport className="[scrollbar-width:auto]!">
@@ -100,13 +90,7 @@ export function ChatMessages({
 					)}
 					{rows.slice(hidden).map(([m, o, key, ended], i) => (
 						<Fragment key={key}>
-							{runsBefore.get(i)?.map((run) => (
-								<MessageScrollerItem key={run.id} messageId={run.id}>
-									<ChatFace value={chatId}>
-										<RunCard run={run} />
-									</ChatFace>
-								</MessageScrollerItem>
-							))}
+							{runItems(i)}
 							<MessageScrollerItem messageId={key}>
 								{m.role === "user" ? (
 									<UserMessage message={m} />
@@ -131,13 +115,7 @@ export function ChatMessages({
 							</MessageScrollerItem>
 						</Fragment>
 					))}
-					{runsBefore.get(rows.length - hidden)?.map((run) => (
-						<MessageScrollerItem key={run.id} messageId={run.id}>
-							<ChatFace value={chatId}>
-								<RunCard run={run} />
-							</ChatFace>
-						</MessageScrollerItem>
-					))}
+					{runItems(rows.length - hidden)}
 					{busy && live.at(-1)?.role === "user" && (
 						<MessageScrollerItem messageId="pending">
 							<ChatFace value={speakerAfter(live.at(-1))?.id ?? chatId}>

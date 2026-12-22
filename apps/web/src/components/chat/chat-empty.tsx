@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BotAvatar } from "@/components/bot-avatar";
 import { GroupStack } from "@/components/group-stack";
+import { Button } from "@/components/ui/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -12,7 +13,7 @@ import {
 } from "@/components/ui/empty";
 import type { GroupItem } from "@/features/groups/data";
 import { getCachedList } from "@/lib/chat-cache";
-import { greeting } from "./chat-view";
+import { greeting, SUGGESTIONS } from "./chat-view";
 
 // A new or empty chat: the agent (or the group) greets the user.
 export function ChatEmpty({
@@ -63,5 +64,24 @@ export function ChatEmpty({
 				</EmptyDescription>
 			</EmptyHeader>
 		</Empty>
+	);
+}
+
+// Starter prompts under an empty chat.
+export function Suggestions({ onPick }: { onPick: (s: string) => void }) {
+	return (
+		<div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap">
+			{SUGGESTIONS.map((s) => (
+				<Button
+					key={s}
+					variant="outline"
+					size="sm"
+					className="shrink-0"
+					onClick={() => onPick(s)}
+				>
+					{s}
+				</Button>
+			))}
+		</div>
 	);
 }
