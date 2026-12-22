@@ -1,6 +1,6 @@
-import type { ClientSessionState } from "eve/client";
+"use client";
 
-("use client");
+import type { ClientSessionState } from "eve/client";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
