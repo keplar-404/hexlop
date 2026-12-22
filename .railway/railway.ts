@@ -21,7 +21,7 @@ export default defineRailway((ctx) => {
 		source,
 		build: {
 			buildCommand: "true",
-			watchPatterns: ["apps/backend/**", "packages/**", "bun.lock"],
+			watchPatterns: ["apps/backend/**", "packages/**", "package.json", "bun.lock"],
 		},
 		start: "bun apps/backend/src/server.ts",
 		healthcheck: "/",
@@ -33,7 +33,7 @@ export default defineRailway((ctx) => {
 		source,
 		build: {
 			buildCommand: "cd apps/ai-agent && bun run build && cd ../web && bun run build",
-			watchPatterns: ["apps/web/**", "apps/ai-agent/**", "packages/**", "bun.lock"],
+			watchPatterns: ["apps/web/**", "apps/ai-agent/**", "packages/**", "package.json", "bun.lock"],
 		},
 		start: "cd apps/web && bun run start",
 		healthcheck: "/eve/v1/health",
