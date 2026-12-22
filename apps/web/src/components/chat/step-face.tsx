@@ -1,7 +1,8 @@
 "use client";
 
 import { useContext } from "react";
-import { BotAvatar, usePetted } from "@/components/bot-avatar";
+import { usePetted } from "@/components/avatar-hooks";
+import { BotAvatar } from "@/components/bot-avatar";
 import { ChatFace, useChatAvatarRef } from "@/lib/avatar";
 import type { Step } from "./split-turn";
 

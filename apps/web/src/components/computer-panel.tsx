@@ -11,7 +11,8 @@ import {
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { BotAvatar, usePetted } from "@/components/bot-avatar";
+import { usePetted } from "@/components/avatar-hooks";
+import { BotAvatar } from "@/components/bot-avatar";
 import { RUNNING } from "@/components/chat/message-time";
 import { useMemberScreens } from "@/components/chat/subagent-store";
 import { ToolRow } from "@/components/chat/tool-row";

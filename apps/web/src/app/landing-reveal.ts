@@ -14,7 +14,7 @@ export type Fx = {
 
 // Sections fade up as they scroll in, cards one after another; the hero shows on a timer.
 export function reveals({ root, reduced, offs }: Fx) {
-	// 0. More of the page fades up as it scrolls in, cards one after another.
+	// More of the page fades up as it scrolls in, cards one after another.
 	if (!reduced)
 		for (const group of root.querySelectorAll<HTMLElement>(
 			".section-header-center, .bento-grid, .control-list, .pricing-grid, .faq-frame, .footer-grid",
@@ -30,7 +30,7 @@ export function reveals({ root, reduced, offs }: Fx) {
 			});
 		}
 
-	// 1. Reveals
+	// Reveals
 	const reveals = root.querySelectorAll<HTMLElement>(".reveal-up");
 	const heroApp = root.querySelector<HTMLElement>("#hero-app");
 	if (reduced) {
