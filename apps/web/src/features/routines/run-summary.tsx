@@ -4,7 +4,7 @@ import { type UseEveAgentOptions, useEveAgent } from "eve/react";
 import { useMemo } from "react";
 import { Streamdown } from "streamdown";
 import { AssistantMessage } from "@/components/chat/messages";
-import { useSavedChat } from "@/components/chat/saved-chat";
+import { useSavedChat } from "@/components/chat/saved-chat-data";
 import { startOrder } from "@/components/chat/split-turn";
 import { StepFace } from "@/components/chat/step-face";
 import { UserMessage } from "@/components/chat/user-message";

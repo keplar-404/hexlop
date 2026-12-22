@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { CONTACT } from "./legal-page";
 
 // Every link goes somewhere real: a section of the home page, the app, or a policy page.
 export function LandingFooter({ signedIn }: { signedIn: boolean }) {
@@ -99,3 +98,6 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
 		</footer>
 	);
 }
+
+// ponytail: placeholder contact address; set the real one before launch.
+export const CONTACT = "support@hexlop.example";
