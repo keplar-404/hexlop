@@ -426,7 +426,7 @@ Each file default-exports an eve tool. Tools that touch the computer, files, med
 | Budget prompt (200k, 400k, ...) | Implemented | `agent.ts` `limits.sessionUsage` | Per chat, not per user (own comment) |
 | Web search | Implemented | `tools/web_search.ts` | Firecrawl key required; 8k chars/page |
 | `web_fetch` | Unknown | Named in `PLAN_TOOLS` and `page-text.ts` but no file defines it; presumably eve's built-in | Not verifiable from tracked code |
-| Connected apps (Composio, 1,000+ apps) | Implemented | `connections/apps.ts`, `tools/connect_app.ts` | Sandbox disabled; hidden in Plan |
+| Connected apps (Composio, 2,500+ apps) | Implemented | `connections/apps.ts`, `tools/connect_app.ts` | Sandbox disabled; hidden in Plan |
 | Custom MCP connectors | Implemented | `instructions/mcp.ts`, `tools/use_connector.ts` | Network call for tool lists on each use; `dangerouslySkipVersionCheck` |
 | Cloud computer: shell | Implemented | `tools/computer_shell.ts`, `lib/computer.ts` | Max 600 s; output trimmed |
 | Cloud computer: browser (simple + advanced) | Implemented | `tools/browser.ts`, `tools/computer_browser.ts`, `lib/browser.ts`, `skills/browser-use` | 4 parallel slots; 80 numbered elements; shared cookie jar |

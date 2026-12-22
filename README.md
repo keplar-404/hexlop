@@ -15,7 +15,7 @@ K4 is a personal team of AI agents. You sign in to an Admin agent, create named 
   - **Full:** the agent acts without asking.
 - **Web search** with cited sources (Firecrawl).
 - **Memory you control.** The agent saves your preferences and lasting facts on its own and uses them in every chat. You can view and edit them in **Settings → Memory**. Memory is stored in Postgres, so it follows your account to any device.
-- **Your apps.** 1,800+ apps through Composio (Gmail, Sheets, Slack, ...) and your own MCP servers, picked with `@`.
+- **Your apps.** 2,500+ apps through Composio (Gmail, Sheets, Slack, ...) and your own MCP servers, picked with `@`.
 - **Skills.** Upload a folder or zip and call it with `/`.
 - **Cloud computer.** Each user gets an E2B desktop with a live view, browser, shell and terminal.
 - **Files.** Attachments and agent outputs stored in Cloudflare R2, with previews.
@@ -39,16 +39,21 @@ Sign-in uses **Neon Auth** (Managed Better Auth). The browser sends a short-live
 
 ## Getting started
 
-**Prerequisites:** Bun 1.4, a Neon project with Postgres and Neon Auth enabled (Console → Auth), and API keys for OpenRouter and Firecrawl.
+**Prerequisites:** Bun 1.4, a Neon project with Postgres and Neon Auth enabled (Console → Auth), and an OpenRouter API key.
+
+**Environment.** [`.env.example`](.env.example) at the root has every variable, in three blocks. Copy each block into its own file:
+
+| File | Block |
+| --- | --- |
+| `apps/backend/.env` | 1. backend |
+| `apps/ai-agent/.env` | 2. agent |
+| `apps/web/.env` | 3. web |
+
+The dev server needs only the variables marked `[dev]`: the Neon addresses and auth URLs, `OPENROUTER_API_KEY`, `PROVIDER_KEY_SECRET` and `NEON_AUTH_COOKIE_SECRET`. The ones marked `[opt]` (Composio, E2B, R2, Firecrawl, Whop, Redis, Sentry) can stay empty; only that feature is off (apps, cloud computer, file uploads, web search, payments; without Redis, rate limits are per process).
 
 ```sh
 bun install
-
-# Environment: copy each .env.example and fill it in (`neon env pull` fills most of it)
-#   apps/backend/.env   apps/ai-agent/.env   apps/web/.env.local
-
-cd apps/backend && bun run db:migrate && cd -              # app tables
-
+cd apps/backend && bun run db:migrate && cd -   # app tables
 bun run dev
 ```
 

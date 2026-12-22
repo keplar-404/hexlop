@@ -65,6 +65,7 @@ Last checked against code: 2026-12-12.
 | 57 | Needs-you inbox missed waiting groups | **Fixed** 2026-12-22 (Greptile, PR #2) | Groups with `attention` are listed and counted. | `apps/web/src/components/needs-you.tsx` |
 | 58 | Composio's webhook never reached the agent (sign-in redirect, then 404) | **Fixed** 2026-12-22 | `withEve` forwards only `/eve/v1/*`; `next.config.ts` forwards `/routines/events` to the same agent address and `proxy.ts` lets it past sign-in. Checked: an unsigned POST now gets the agent's 401. | `apps/web/next.config.ts`, `apps/web/src/proxy.ts` |
 | 59 | Live agent never answered: workflow step callbacks went to the sign-in page | **Fixed** 2026-12-22 | `WORKFLOW_LOCAL_BASE_URL` is the public site, but `withEve` forwards only `/eve/v1/*` and the proxy redirected `/.well-known/workflow/*` to `/login` (eve: "session starts but never responds behind a proxy"). `next.config.ts` forwards it to the agent; `proxy.ts` lets it past sign-in; eve checks the calls. | `apps/web/next.config.ts`, `apps/web/src/proxy.ts` |
+| 60 | A Composio error (bad key, outage) failed the whole chat turn | **Fixed** 2026-12-22 | `connections/apps.ts` catches a failed session create, logs it and returns no app connection, so the turn runs without app tools; the next turn retries. Seen live: a key missing `session_management: write` printed a 403 in chat. |
 
 ## Still open (minor)
 

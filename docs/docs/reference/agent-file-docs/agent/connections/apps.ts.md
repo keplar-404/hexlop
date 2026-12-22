@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/connections/apps.ts
 
-The eve **dynamic connection** that gives the K4 agent the signed-in user's own apps through Composio Platform. For each chat it creates (once, memoized) a Composio session for the user's Neon Auth id, and connects to that session's MCP server so the model can search for and run actions in Gmail, Slack, Notion, GitHub and 1,000+ other apps, plus the custom MCP servers the user added in Settings.
+The eve **dynamic connection** that gives the K4 agent the signed-in user's own apps through Composio Platform. For each chat it creates (once, memoized) a Composio session for the user's Neon Auth id, and connects to that session's MCP server so the model can search for and run actions in Gmail, Slack, Notion, GitHub and 2,500+ other apps, plus the custom MCP servers the user added in Settings.
 
 ## Features
 
