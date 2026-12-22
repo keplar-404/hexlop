@@ -1,3 +1,4 @@
+import { ownChat } from "@repo/shared/own-chat";
 import { routineRun } from "@repo/shared/routines";
 import { chat } from "@repo/shared/schema";
 import { and, eq, isNull } from "drizzle-orm";
@@ -24,7 +25,7 @@ export default defineChannel({
 			await db()
 				.update(chat)
 				.set({ eveSessionId: delivery.sessionId })
-				.where(and(eq(chat.id, run.chatId), eq(chat.userId, userId)));
+				.where(ownChat(run.chatId, userId));
 		return delivery;
 	},
 });

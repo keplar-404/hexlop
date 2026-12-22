@@ -9,12 +9,12 @@ import {
 	MAX_FILE_BYTES,
 	ownsKey,
 } from "@repo/shared/files";
+import { ownChat } from "@repo/shared/own-chat";
 import { deleteFile, listFiles } from "@repo/shared/r2";
 import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
 import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
 import { isReplay } from "@repo/shared/replay";
 import { chat } from "@repo/shared/schema";
-import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "./auth";
@@ -51,7 +51,7 @@ export const files = new Hono<Env>()
 				: await db
 						.select({ id: chat.id })
 						.from(chat)
-						.where(and(eq(chat.id, chatId), eq(chat.userId, userId)));
+						.where(ownChat(chatId, userId));
 			if (!own) return c.json({ error: "Not found" }, 404);
 			// Storage cap: at most UPLOAD_MB_PER_DAY signed per user per day (counted by declared size,
 			// which the signed upload enforces), so one account can't fill the bucket.
@@ -139,7 +139,7 @@ export const files = new Hono<Env>()
 				: await db
 						.select({ session: chat.eveSessionId })
 						.from(chat)
-						.where(and(eq(chat.id, chatId), eq(chat.userId, c.get("user").id)));
+						.where(ownChat(chatId, c.get("user").id));
 			if (own?.session)
 				// Not awaited: waking a paused computer takes seconds; the R2 delete is done.
 				void runOnComputer(db, c.get("user").id, own.session, REMOVE, {

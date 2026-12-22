@@ -1,5 +1,5 @@
-import { baseUrlError } from "./provider-check";
 import type { CatalogProvider } from "./providers";
+import { baseUrlError } from "./public-url";
 
 // ---- Provider form fields
 

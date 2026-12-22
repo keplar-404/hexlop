@@ -1,5 +1,6 @@
-import { and, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Db } from "./db";
+import { ownChat } from "./own-chat";
 import { agentMemory, chat } from "./schema";
 
 export const MAX_MEMORY_CHARS = 8_000;
@@ -35,7 +36,7 @@ export async function readChatMemory(db: Db, userId: string, chatId: string) {
 	const [row] = await db
 		.select({ memory: chat.memory })
 		.from(chat)
-		.where(and(eq(chat.id, chatId), eq(chat.userId, userId)));
+		.where(ownChat(chatId, userId));
 	return row?.memory ?? "";
 }
 
@@ -50,7 +51,7 @@ export async function replaceChatMemory(
 		.update(chat)
 		// Keep updatedAt: a memory save must not move the chat up the sidebar.
 		.set({ memory: clean, updatedAt: sql`${chat.updatedAt}` })
-		.where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
+		.where(ownChat(chatId, userId))
 		.returning({ id: chat.id });
 	return row ? clean : null;
 }

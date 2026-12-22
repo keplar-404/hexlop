@@ -1,4 +1,3 @@
-import { isIP } from "node:net";
 import {
 	type Config,
 	fieldsOf,
@@ -9,26 +8,6 @@ import {
 	VAR,
 } from "./provider-fields";
 import type { CatalogProvider } from "./providers";
-
-export function baseUrlError(raw: string): string | null {
-	let url: URL;
-	try {
-		url = new URL(raw);
-	} catch {
-		return "That isn't a URL.";
-	}
-	if (url.protocol !== "https:") return "Use an https:// URL.";
-	if (url.username || url.password || url.search || url.hash)
-		return "Use the plain base URL, with no key, query or #.";
-	const host = url.hostname.replace(/^\[|\]$/g, "");
-	if (
-		isIP(host) ||
-		/^localhost$|\.(localhost|local|internal|lan|home|corp)$/i.test(host) ||
-		!host.includes(".")
-	)
-		return "Use the server's public domain name.";
-	return null;
-}
 
 function serviceAccount(raw: string) {
 	if (raw.length > 20_000) return null;

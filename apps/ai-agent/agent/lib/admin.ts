@@ -1,5 +1,5 @@
+import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
-import { and, eq } from "drizzle-orm";
 import { type DynamicToolEntry, defineDynamic } from "eve/tools";
 import { appUserId, db } from "./db";
 import { notInPlan } from "./mode";
@@ -27,7 +27,7 @@ export async function adminUser(auth: Auth | null | undefined) {
 		const [row] = await db()
 			.select({ admin: chat.admin })
 			.from(chat)
-			.where(and(eq(chat.id, chatId), eq(chat.userId, userId)))
+			.where(ownChat(chatId, userId))
 			.limit(1);
 		admin = !!row?.admin;
 		rememberAdmin(userId, chatId, admin);

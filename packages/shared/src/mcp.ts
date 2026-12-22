@@ -1,5 +1,6 @@
 import { and, eq, ne, notInArray } from "drizzle-orm";
 import type { Db } from "./db";
+import { httpsUrl } from "./public-url";
 import { userMcp } from "./schema-user";
 
 export const MCP_NAME = /^[a-z][a-z0-9-]{1,29}$/;
@@ -18,13 +19,8 @@ export const pickedMcp = (raw: unknown): string[] =>
 		: [];
 
 export function mcpUrlError(raw: string): string | null {
-	let url: URL;
-	try {
-		url = new URL(raw);
-	} catch {
-		return "That isn't a URL.";
-	}
-	if (url.protocol !== "https:") return "Use an https:// URL.";
+	const url = httpsUrl(raw);
+	if (typeof url === "string") return url;
 	if (url.username || url.password || /key|token|secret/i.test(url.search))
 		return "Don't put a key in the URL: choose API key, and you'll enter it when you connect.";
 	if (/^(localhost|[\d.]+|\[.*\])$/.test(url.hostname))

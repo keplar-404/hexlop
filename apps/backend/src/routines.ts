@@ -1,5 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { wipeRuns } from "@repo/shared/chat-wipe";
+import { ownChat } from "@repo/shared/own-chat";
 import { overLimit } from "@repo/shared/rate-limit";
 import {
 	capRefusal,
@@ -28,7 +29,8 @@ import {
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "./auth";
-import { endSession, inTx, statusSql } from "./chats";
+import { endSession, inTx } from "./chat-delete";
+import { statusSql } from "./chat-events";
 import { db } from "./db";
 import { composio } from "./me";
 import { fields } from "./routine-fields";
@@ -357,7 +359,7 @@ export const routines = new Hono<Env>()
 			await db
 				.update(chat)
 				.set({ eveSessionId: sessionId })
-				.where(and(eq(chat.id, run.chatId), eq(chat.userId, userId)));
+				.where(ownChat(run.chatId, userId));
 			return c.json({ ok: true }, 200);
 		},
 	)

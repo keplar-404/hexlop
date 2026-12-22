@@ -4,12 +4,13 @@ import { zValidator } from "@hono/zod-validator";
 import { wipeChat } from "@repo/shared/chat-wipe";
 import { agentGroup, groupMember, MAX_GROUPS } from "@repo/shared/groups";
 import { newGroup } from "@repo/shared/groups-input";
+import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
 import { and, count, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser, webUrl } from "./auth";
-import { attentionSql, statusSql } from "./chats";
+import { attentionSql, statusSql } from "./chat-events";
 import { db } from "./db";
 
 const eveUrl = process.env.EVE_URL ?? webUrl;
@@ -72,10 +73,7 @@ export const groups = new Hono<Env>()
 				})
 				.from(groupMember)
 				// Own chats only: a member title never leaks across users.
-				.innerJoin(
-					chat,
-					and(eq(chat.id, groupMember.chatId), eq(chat.userId, userId)),
-				)
+				.innerJoin(chat, ownChat(groupMember.chatId, userId))
 				.where(eq(groupMember.userId, userId)),
 			// The Admin leads every group: its face goes first.
 			db
@@ -151,10 +149,7 @@ export const groups = new Hono<Env>()
 				400,
 			);
 		await db.transaction(async (tx) => {
-			await tx
-				.update(chat)
-				.set({ title: name })
-				.where(and(eq(chat.id, id), eq(chat.userId, userId)));
+			await tx.update(chat).set({ title: name }).where(ownChat(id, userId));
 			await tx.delete(groupMember).where(eq(groupMember.groupId, id));
 			await tx
 				.insert(groupMember)
