@@ -3,7 +3,7 @@
 import { LoaderCircleIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BotAvatar } from "@/components/bot-avatar";
 import { Crown } from "@/components/group-stack";
 import {
@@ -15,112 +15,19 @@ import {
 	SidebarMenuSkeleton,
 } from "@/components/ui/sidebar";
 import { AgentMenu } from "@/features/agents/edit-agent";
-import { api, CHAT_ATTENTION, CHAT_STATUS, CHATS_CHANGED } from "@/lib/api";
-import { setChatAvatars } from "@/lib/avatar";
-import {
-	dropCachedChat,
-	forgetChatCheck,
-	getCachedList,
-	putCachedList,
-} from "@/lib/chat-cache";
+import { api } from "@/lib/api";
+import { dropCachedChat, forgetChatCheck } from "@/lib/chat-cache";
 import { matchesSearch, useSidebarSearch } from "@/lib/chat-ui";
 import { cn } from "@/lib/utils";
+import { type Chat, useChatList } from "./chat-list";
 import { AgentTint, StatusLine, when } from "./chat-row-parts";
-
-type Chat = {
-	id: string;
-	title: string;
-	admin?: boolean;
-	avatar?: string | null;
-	updatedAt?: string;
-	blurb?: string | null;
-	attention?: number;
-	status?: string | null;
-};
 
 export function ChatHistory() {
 	const search = useSidebarSearch();
-	const [chats, setChats] = useState<Chat[]>([]);
-	const [loading, setLoading] = useState(true);
+	const { chats, setChats, loading } = useChatList();
 	const [deleting, setDeleting] = useState<ReadonlySet<string>>(new Set());
 	const pathname = usePathname();
 	const router = useRouter();
-
-	useEffect(() => {
-		let fresh = false;
-		void getCachedList().then((list) => {
-			if (list && !fresh) {
-				setChats(list);
-				setLoading(false);
-			}
-		});
-		const load = async () => {
-			const res = await api.api.chats.$get().catch(() => undefined);
-			if (res?.ok) {
-				fresh = true;
-				setChats((await res.json()).chats);
-			}
-			setLoading(false);
-		};
-		void load();
-		const changed = (e: Event) => {
-			const created = (e as CustomEvent<Chat | undefined>).detail;
-			if (!created) return void load();
-			setChats((c) => [created, ...c.filter((x) => x.id !== created.id)]);
-		};
-		const attention = (e: Event) => {
-			const { id, n } = (e as CustomEvent<{ id: string; n: number }>).detail;
-			setChats((c) => c.map((x) => (x.id === id ? { ...x, attention: n } : x)));
-		};
-		const status = (e: Event) => {
-			const d = (
-				e as CustomEvent<{ id: string; status: string; updatedAt: string }>
-			).detail;
-			setChats((c) =>
-				c.map((x) =>
-					x.id === d.id
-						? { ...x, status: d.status, updatedAt: d.updatedAt }
-						: x,
-				),
-			);
-		};
-		window.addEventListener(CHATS_CHANGED, changed);
-		window.addEventListener(CHAT_ATTENTION, attention);
-		window.addEventListener(CHAT_STATUS, status);
-		return () => {
-			window.removeEventListener(CHATS_CHANGED, changed);
-			window.removeEventListener(CHAT_ATTENTION, attention);
-			window.removeEventListener(CHAT_STATUS, status);
-		};
-	}, []);
-
-	useEffect(() => {
-		setChatAvatars(chats);
-		if (!loading)
-			void putCachedList(
-				chats.map(
-					({
-						id,
-						title,
-						admin,
-						avatar,
-						updatedAt,
-						blurb,
-						attention,
-						status,
-					}) => ({
-						id,
-						title,
-						admin,
-						avatar,
-						updatedAt,
-						blurb,
-						attention,
-						status,
-					}),
-				),
-			);
-	}, [chats, loading]);
 
 	async function remove(chat: Chat) {
 		setDeleting((s) => new Set(s).add(chat.id));

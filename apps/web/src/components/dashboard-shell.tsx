@@ -1,23 +1,15 @@
 "use client";
 
-import { PanelRightIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePanelRef } from "react-resizable-panels";
 import { RightPanel } from "@/components/right-panel";
-import { Button } from "@/components/ui/button";
 import {
 	ResizableHandle,
 	ResizablePanel,
 	ResizablePanelGroup,
 } from "@/components/ui/resizable";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
 	openPanelTab,
@@ -27,15 +19,11 @@ import {
 	useViewFile,
 } from "@/lib/chat-ui";
 import { cn } from "@/lib/utils";
+import { usePanelDrag } from "./panel-drag";
+import { PanelSheet } from "./panel-sheet";
+import { PanelToggle, usePanelKeys } from "./panel-toggle";
 
 // Right panel only collapses, so the chat's eve stream never remounts.
-// Ctrl+Alt + D/F/R open Computer, Files, Routines (by physical key: Option changes e.key on a Mac).
-const TOOL_KEYS: Record<string, string> = {
-	KeyD: "computer",
-	KeyF: "files",
-	KeyR: "routines",
-};
-
 export function DashboardShell({ children }: { children: React.ReactNode }) {
 	const panel = usePanelRef();
 	const [open, setOpen] = useState(false);
@@ -77,27 +65,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 		setMobileOpen(false);
 	}, [home, panel]);
 	const shown = isMobile ? mobileOpen : open;
-	// No width animation while dragging the handle: it would lag behind the pointer.
-	const [dragging, setDragging] = useState(false);
-	// A ref too: the panel library may keep an older onResize that sees stale state.
-	const draggingRef = useRef(false);
-	useEffect(() => {
-		draggingRef.current = dragging;
-		if (!dragging) return;
-		const up = () => setDragging(false);
-		window.addEventListener("pointerup", up);
-		return () => window.removeEventListener("pointerup", up);
-	}, [dragging]);
-	// The handle can miss a drag's pointerdown, leaving `width` stale (content wider than the panel).
-	// Every pointerup reads the panel's settled size, so the kept width always matches it.
-	useEffect(() => {
-		const up = () => {
-			const s = panel.current?.getSize().asPercentage ?? 0;
-			if (s > 0) setWidth(s);
-		};
-		window.addEventListener("pointerup", up);
-		return () => window.removeEventListener("pointerup", up);
-	}, [panel]);
+	const { dragging, draggingRef, start } = usePanelDrag(panel, setWidth);
 	const toggle = () => {
 		if (isMobile) return setMobileOpen((o) => !o);
 		// onResize can miss these, so the open state is set here too.
@@ -108,31 +76,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 		panel.current?.collapse();
 		setOpen(false);
 	};
-	// Ctrl+Alt (⌃⌥ on a Mac) + B toggles the panel; + D/F/R and Ctrl+` open a tool in it. Browsers and
-	// operating systems leave Ctrl+Alt+letter/digit alone, unlike Ctrl+D/P/O. Here, not in the
-	// panel, so it works while the panel is closed.
-	const keys = useRef({ toggle, shown, home });
-	keys.current = { toggle, shown, home };
-	useEffect(() => {
-		const onKey = (e: KeyboardEvent) => {
-			if (!e.ctrlKey || e.metaKey || e.getModifierState("AltGraph")) return;
-			const { toggle, shown, home } = keys.current;
-			if (home) return;
-			// Ctrl+` or Ctrl+~ (with Shift): Terminal, like VS Code. The rest need Alt too.
-			const tool =
-				e.code === "Backquote" && !e.altKey
-					? "terminal"
-					: e.altKey
-						? TOOL_KEYS[e.code]
-						: undefined;
-			if (!tool && !(e.altKey && e.code === "KeyB")) return;
-			e.preventDefault();
-			if (tool) openPanelTab(tool);
-			if (!tool || !shown) toggle();
-		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, []);
+	usePanelKeys({ toggle, shown, home });
 
 	return (
 		<>
@@ -152,37 +96,14 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 					<div className="flex h-full flex-col">
 						<header className="flex h-16 shrink-0 items-center gap-2 px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
 							<SidebarTrigger className="-ml-1" />
-							{!home && (
-								<Tooltip>
-									<TooltipTrigger
-										render={
-											<Button
-												variant="ghost"
-												size="icon-sm"
-												className="ml-auto -mr-1"
-												aria-label={shown ? "Close panel" : "Open panel"}
-												aria-pressed={shown}
-												onClick={toggle}
-											/>
-										}
-									>
-										<PanelRightIcon />
-									</TooltipTrigger>
-									<TooltipContent>
-										{shown ? "Close panel" : "Open panel"} · Ctrl Alt B
-									</TooltipContent>
-								</Tooltip>
-							)}
+							{!home && <PanelToggle shown={shown} onClick={toggle} />}
 						</header>
 						<div className="min-h-0 flex-1">{children}</div>
 					</div>
 				</ResizablePanel>
 				<ResizableHandle
 					className={open && !isMobile ? undefined : "hidden"}
-					onPointerDown={() => {
-						draggingRef.current = true;
-						setDragging(true);
-					}}
+					onPointerDown={start}
 				/>
 				<ResizablePanel
 					id="right"
@@ -217,15 +138,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 				</ResizablePanel>
 			</ResizablePanelGroup>
 			{isMobile && (
-				<Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-					<SheetContent
-						side="right"
-						className="gap-0 bg-sidebar p-0 pt-12 data-[side=right]:w-full data-[side=right]:sm:max-w-none"
-					>
-						<SheetTitle className="sr-only">Side panel</SheetTitle>
-						{mobileOpen && <RightPanel />}
-					</SheetContent>
-				</Sheet>
+				<PanelSheet open={mobileOpen} onOpenChange={setMobileOpen} />
 			)}
 		</>
 	);
