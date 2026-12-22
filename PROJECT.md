@@ -116,16 +116,16 @@ Turborepo monorepo (bun workspaces): Next.js web UI, Hono API backend, Neon Auth
 
 ## 3. Not done yet
 
-24. Credits: an image model picked outside `mediaModels` pays the dearest listed price. The live view's noVNC stream may auto-resume a computer paused by the idle timer without a K4 connect, so that time is unbilled: check with E2B. A crash mid-turn drops that turn's chat charge (summed in memory).
+24. Credits: an image model picked outside `mediaModels` pays the dearest listed price. A crash mid-turn drops that turn's chat charge (summed in memory).
 
 1. `FIRECRAWL_API_KEY` must be set: keyless Firecrawl is refused from some networks.
 2. Production setup: HTTPS, deploy targets. Login is Google-only (no email provider, so no email/password). See the deploy checklist in section 4.
-4. The live-view URL carries the VNC password as a query parameter (`apps/backend/src/computer.ts`), so it can land in browser history. The signed stream token already limits access to one screen for 15 minutes.
-5. No CI workflow. No tests for chat, files, skills or computer routes, or the web chat beyond part ordering.
-6. The default `openrouter/free` router is unreliable: replies can be filtered or rate-limited upstream. Errors show above the prompt box; pick another model to retry.
+4. The live-view URL carries the VNC password in its #fragment (2026-12-22), so it never reaches E2B's proxy or a Referer; it can still sit in the browser's history for that frame. The signed stream token limits access to one screen for 15 minutes.
+5. No tests for chat, files, skills or computer routes, or the web chat beyond part ordering. CI (`.github/workflows/ci.yml`) runs Biome, all four typechecks and every package's tests, with no secrets.
+6. Free models are rate-limited upstream (429s are common). The default is `nvidia/nemotron-3.5-super-vl:free` (reads images; passed every tool-call test on 2026-12-22); `openrouter/free` stays as an option. Errors show above the prompt box; pick another model to retry.
 7. Tool input schemas must avoid `z.tuple` (array-form `items` is rejected by some OpenRouter providers).
-8. `startOrder(agent.events)` scans every event on each render. Cache it by event count if very long chats get slow.
-9. Markdown images in replies show "[Image blocked]" (Streamdown's URL allowlist).
+8. Fixed 2026-12-22: `startOrder` scans only new events while a reply streams (`split-turn.ts`, test `start-order.test.ts`).
+9. Markdown images from the web (https) show in replies. Paths on the agent's computer and `data:` images show "[Image blocked]": the instructions tell the agent to `share_file` those instead.
 10. Plan mode allows `web_fetch`, `ask_question` and the skill tools besides `web_search`, and eve's own `eve__*` tools.
 11. Part order after a refresh: chats opened from saved events have no token deltas, so a thinking part can show below the calls it led to. Fix: also save each part's first `content.delta`, or order by run.
 12. Agent runs are not in Neon (chat history is: `agent_event`): `eve dev` keeps them in `apps/ai-agent/.eve/`, Vercel uses Vercel Workflow (`retention: 0` + 7-day idle timeout keep it to active sessions). The old Postgres world used up the 5 GB free network transfer in one day. In dev, restarting `eve dev` leaves old sessions dormant (send fails with 500); the chat reseeds a new session from Neon history on the next message.

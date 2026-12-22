@@ -18,4 +18,5 @@ jobs:
       - run: cd apps/backend && bunx tsc --noEmit
       - run: cd apps/ai-agent && bunx tsc --noEmit
       - run: cd packages/shared && bunx tsc --noEmit
+      # No secrets here: tests that need a real database skip themselves.
       - run: bun run test

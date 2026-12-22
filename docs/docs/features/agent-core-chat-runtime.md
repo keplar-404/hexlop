@@ -142,7 +142,7 @@ Channel (attributes), approval policy, routines (`routineGate`), helpers (`helpe
 Provider secrets stay sealed in the session store; decrypted per call. BYOK requires a neon-auth principal. Unknown model ids fall back to the free default (cannot select arbitrary OpenRouter models).
 
 ### 11 Errors / edge cases / limits
-- Unknown `attrs.model` -> `models[0]` (the free router).
+- Unknown `attrs.model` -> `models[0]` (Nemotron 3.5 VL free, since 2026-12-22).
 - `attrs.reasoning` not supported by model -> model's default effort.
 - Errors for BYOK misconfig are thrown from the dynamic model function and surface as run errors (web shows `agent.error.message` under the failed turn in `chat.tsx`).
 - Budget comment in code: "per chat, not per user per day; add a per-user spend limit before launch" (shortcut acknowledged).

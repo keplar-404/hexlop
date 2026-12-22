@@ -22,6 +22,18 @@ export type ModelOption = {
 
 export const models: ModelOption[] = [
 	{
+		// The default (models[0]): answered every tool-call test on 2026-12-22 and reads images.
+		// The free router handed each message to a different model; the other free ones were rate-limited.
+		id: "nvidia/nemotron-3.5-super-vl:free",
+		price: [0, 0, 0],
+		contextWindow: 1_000_000,
+		name: "Nemotron 3.5 VL (free)",
+		description: "Free model that reads images",
+		provider: "NVIDIA",
+		via: "OpenRouter",
+		efforts: [],
+	},
+	{
 		id: "openrouter/free",
 		price: [0, 0, 0],
 		// Routes to smaller models too: stay conservative.
@@ -46,17 +58,7 @@ export const models: ModelOption[] = [
 		efforts: [],
 		vision: false,
 	},
-	{
-		id: "nvidia/nemotron-3-ultra-550b-a55b:free",
-		price: [0, 0, 0],
-		contextWindow: 1_000_000,
-		name: "Nemotron 3 Ultra (free)",
-		description: "Free large model, text only",
-		provider: "NVIDIA",
-		via: "OpenRouter",
-		efforts: [],
-		vision: false,
-	},
+
 	{
 		id: "prime-intellect/intellect-4:free",
 		price: [0, 0, 0],
@@ -78,16 +80,7 @@ export const models: ModelOption[] = [
 		via: "OpenRouter",
 		efforts: [],
 	},
-	{
-		id: "nvidia/nemotron-3.5-super-vl:free",
-		price: [0, 0, 0],
-		contextWindow: 1_000_000,
-		name: "Nemotron 3.5 VL (free)",
-		description: "Free model that reads images",
-		provider: "NVIDIA",
-		via: "OpenRouter",
-		efforts: [],
-	},
+
 	{
 		id: "anthropic/claude-sonnet-5.5",
 		price: [2, 10, 0.1],

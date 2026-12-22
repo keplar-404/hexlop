@@ -31,10 +31,11 @@ export const myComputer = new Hono<Env>()
 			url.searchParams.set("autoconnect", "true");
 			url.searchParams.set("resize", "scale");
 			url.searchParams.set("path", `websockify?token=${token}`);
-			url.searchParams.set("password", streamPassword);
 			// noVNC reconnects by itself (with the same token, valid 15 minutes).
 			url.searchParams.set("reconnect", "true");
 			url.searchParams.set("reconnect_delay", "1000");
+			// In the #fragment (noVNC reads both): never sent to E2B's proxy or in a Referer.
+			url.hash = `password=${encodeURIComponent(streamPassword)}`;
 			const { startedAt } = await sbx.getInfo();
 			return c.json(
 				{

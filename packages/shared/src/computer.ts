@@ -172,7 +172,9 @@ async function create(db: Db, userId: string) {
 	const sbx = await Sandbox.create(COMPUTER_TEMPLATE, {
 		resolution: [1280, 800],
 		timeoutMs: IDLE_MS,
-		lifecycle: { onTimeout: "pause", autoResume: true },
+		// No autoResume: traffic to its URL (the live view) would wake it without a credit hold.
+		// Every wake goes through userDesktop (prepayComputer), which resumes it with connect().
+		lifecycle: { onTimeout: "pause", autoResume: false },
 		// Public: the firewall and stream token are the locks.
 		network: { allowPublicTraffic: true },
 		metadata: { userId },

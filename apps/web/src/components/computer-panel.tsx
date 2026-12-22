@@ -73,6 +73,25 @@ export function ComputerPanel() {
 			.then((d) => d?.on && turnOn())
 			.catch(() => {});
 	}, []);
+	// The idle timer pauses it (the open stream no longer wakes it, so it can't run unbilled):
+	// show it off instead of a dead stream. Status checks don't wake it.
+	useEffect(() => {
+		if (paused || busy) return;
+		const t = setInterval(() => {
+			api.api.me.computer.status
+				.$get()
+				.then((r) => (r.ok ? r.json() : null))
+				.then((d) => {
+					if (d && !d.on) {
+						setPaused(true);
+						setControl(false);
+						setViews({});
+					}
+				})
+				.catch(() => {});
+		}, 60_000);
+		return () => clearInterval(t);
+	}, [paused, busy]);
 	useEffect(() => {
 		if (!expanded) return;
 		const onKey = (e: KeyboardEvent) =>

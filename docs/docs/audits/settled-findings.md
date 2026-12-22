@@ -14,7 +14,7 @@ Last checked against code: 2026-12-12.
 | 6 | One cookie jar shared by all agents of a user | By design | A login made by one agent reaches every agent of the same user. Per user computer, never across users. | `apps/ai-agent/agent/lib/browser.ts` |
 | 7 | Admin-tool and agent-tool rate limits are in memory | By design | No Neon write per call, so a looping model can't cost DB writes. Per instance only. | `tools/*_agent.ts` |
 | 8 | `create_agent` check-then-insert race | Known, accepted | Marked `shortcut` in code. | `tools/create_agent.ts` |
-| 9 | VNC password in the live-view URL, no paid-model spend limit, no CI, few route tests, in-memory caches per instance | Known limits | Listed in `PROJECT.md` section 3. | `PROJECT.md` |
+| 9 | VNC password in the live-view URL (now in the #fragment, 2026-12-22), no paid-model spend limit, few route tests, in-memory caches per instance | Known limits | Listed in `PROJECT.md` section 3. | `PROJECT.md` |
 | 10 | Group members run as helpers of the group chat, not as their own sessions | By design | Reuses the chat UI, cache, right panel and helper rows. Members keep a group memory through `taskId`; member-to-member messages are relayed by the Admin. The helper's memory tools write to the group chat's memory, not the member's. | `apps/ai-agent/agent/instructions/group.ts` |
 | 11 | A group host is told its name is the chat title (`instructions/chat.ts`) | By design, overridden | `instructions/group.ts` says the host is "Admin" and to ignore that line, so `chat.ts` stays untouched. | `apps/ai-agent/agent/instructions/group.ts` |
 | 12 | Deleting a group or member chat from Recent leaves `user_group`/`user_group_member` rows (hidden group still counted toward `MAX_GROUPS`) | **Fixed** | The chat delete route drops the group rows in the same transaction. | `apps/backend/src/chats.ts` |
@@ -49,6 +49,9 @@ Last checked against code: 2026-12-12.
 | 41 | Backend SSRF through a BYOK base URL; NUL bytes → 500; another user's session id → 500 | **Fixed** | Shared `publicFetch`; NUL refused with 400; foreign sessions 404. | `packages/shared/src/public-fetch.ts`, `apps/backend/src/index.ts`, `chats.ts` |
 | 42 | Remaining `bun audit` advisories (`tar`, `minimatch`, `esbuild`) | Accepted | E2B SDK paths for untrusted archives/patterns are not used; `esbuild` is dev-only. `undici` is forced to a fixed version. | root `package.json` |
 | 43 | Every page renders per request (no static pages) | By design | The root layout reads the CSP nonce, so Next.js can stamp it on its scripts; a static page would carry no nonce and be blocked. | `apps/web/src/app/layout.tsx`, `src/proxy.ts` |
+| 44 | Live view auto-resumes a paused computer without a credit hold | **Fixed** 2026-12-22 | New computers are made with `autoResume: false`; every wake goes through `userDesktop` (`prepayComputer`). The panel checks status each minute and shows "Off" when the idle timer pauses it. Computers made before keep `autoResume` until recreated; their runs are still billed by the E2B webhook. | `packages/shared/src/computer.ts`, `apps/web/src/components/computer-panel.tsx` |
+| 45 | "Images blocked in replies" | **Fixed / by design** 2026-12-22 | Streamdown 2.7.1 allows every https image. Only computer paths and `data:` images are blocked; the agent is told to `share_file` those. | `apps/ai-agent/agent/instructions.md` |
+| 46 | `startOrder` rescans every event on each render | **Fixed** 2026-12-22 | Scans only new events while the list grows. | `apps/web/src/components/chat/split-turn.ts` |
 
 ## Still open (minor)
 

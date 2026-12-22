@@ -13,7 +13,7 @@ test("unknown model falls back to the free default", () => {
 });
 
 test("every model has a real context window", () => {
-	expect(findModel(defaultModelId).contextWindow).toBe(128_000);
+	expect(findModel(defaultModelId).contextWindow).toBe(1_000_000);
 	expect(findModel("anthropic/claude-sonnet-5.5").contextWindow).toBe(
 		1_000_000,
 	);
