@@ -42,7 +42,7 @@ export const PERKS = {
 };
 // Real limits from the product (PROJECT.md); keep in step when they change.
 export const STATS = [
-	["1,800+", "apps to connect"],
+	["2,500+", "apps to connect"],
 	["~50", "model providers"],
 	["1,000", "free credits every month"],
 	["24/7", "agents that work while you sleep"],

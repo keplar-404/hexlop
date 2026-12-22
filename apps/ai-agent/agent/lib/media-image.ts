@@ -1,7 +1,7 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import {
+	imagePrice,
 	isImageModelId,
-	mediaModels,
 	pickMediaModel,
 } from "@repo/shared/models";
 import { parseMediaRef } from "@repo/shared/provider-media";
@@ -91,10 +91,7 @@ export async function makeImage(ctx: Ctx, userId: string, input: Input) {
 	const from = await read();
 	if (from && "error" in from) return from;
 	if (await overQuota(userId, "image", 1)) return { error: DAILY };
-	// ponytail: a picked model outside mediaModels pays the dearest default price.
-	const price =
-		mediaModels.image.find((m) => m.id === imageModel)?.price ??
-		Math.max(...mediaModels.image.map((m) => m.price));
+	const price = imagePrice(imageModel);
 	const hold = await holdMedia(userId, price);
 	if (!hold) return { error: NO_CREDITS };
 	try {

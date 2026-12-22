@@ -11,7 +11,14 @@ import { type App, details } from "./app-details";
 import { AppFilter, type Status } from "./app-filter";
 import { AppRow } from "./app-row";
 import { AppView } from "./app-view";
-import { Empty, Loading, Rows, SearchBox, SectionHead } from "./layout";
+import {
+	Empty,
+	Loading,
+	LoadMore,
+	Rows,
+	SearchBox,
+	SectionHead,
+} from "./layout";
 
 export function AppsSettings() {
 	const [q, setQ] = useState("");
@@ -113,7 +120,7 @@ export function AppsSettings() {
 				<SearchBox
 					value={q}
 					onChange={setQ}
-					placeholder="Search 1,800+ apps"
+					placeholder="Search 2,500+ apps"
 					label="Search apps"
 					className="relative min-w-48 flex-1"
 				/>
@@ -134,13 +141,7 @@ export function AppsSettings() {
 				))}
 			</Rows>
 			{cursor !== null && (
-				<Button
-					variant="ghost"
-					className="mt-3 self-center"
-					onClick={() => void load(cursor)}
-				>
-					Show more apps
-				</Button>
+				<LoadMore key={cursor} onLoad={() => void load(cursor)} />
 			)}
 		</>
 	);

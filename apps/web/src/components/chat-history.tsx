@@ -21,6 +21,7 @@ import { matchesSearch, useSidebarSearch } from "@/lib/chat-ui";
 import { cn } from "@/lib/utils";
 import { type Chat, useChatList } from "./chat-list";
 import { AgentTint, StatusLine, when } from "./chat-row-parts";
+import { NeedsYou } from "./needs-you";
 
 export function ChatHistory() {
 	const search = useSidebarSearch();
@@ -111,6 +112,7 @@ export function ChatHistory() {
 	const shown = chats.filter((c) => matchesSearch(search, c.title, c.blurb));
 	return (
 		<SidebarGroup>
+			<NeedsYou chats={chats} />
 			<SidebarGroupLabel className="text-[11px] tracking-wider uppercase">
 				Agents
 			</SidebarGroupLabel>

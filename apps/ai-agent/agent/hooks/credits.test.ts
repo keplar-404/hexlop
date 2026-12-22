@@ -6,11 +6,15 @@ let failures = 0;
 const paid: string[] = [];
 
 mock.module("eve/hooks", () => ({ defineHook: (h: unknown) => h }));
+mock.module("eve/events", () => ({
+	call: (_v: unknown, id: string) => ({ name: id, input: {} }),
+}));
 mock.module("../lib/db", () => ({ db: () => ({}) }));
 mock.module("../lib/credits", () => ({
 	CHUNK: 50,
 	holdOwner: (s: string, t: string) => `chat:${s}:${t}`,
 	payerOf: () => "u1",
+	toolCredits: (name: string) => (name === "web_search" ? 10 : 0),
 	turnCredits: {
 		get: () => state,
 		update: (f: (s: typeof state) => typeof state) => {
@@ -76,4 +80,18 @@ test("still down at the next turn: it fails before any model call", async () => 
 	);
 	expect(paid).toEqual([]);
 	expect((state.due as { owner: string }).owner).toBe("chat:s:t1");
+});
+
+test("a web search adds its credits to the turn's bill", async () => {
+	await on["turn.started"]({}, ctx("t1"));
+	await on["usage.recorded"]({ data: { kind: "model", usage: {} } }, ctx("t1"));
+	await on["call.started"](
+		{ data: { callId: "web_search" } },
+		{ ...ctx("t1"), view: {} },
+	);
+	await on["call.started"](
+		{ data: { callId: "bash" } },
+		{ ...ctx("t1"), view: {} },
+	);
+	expect(state.spent).toBe(17);
 });

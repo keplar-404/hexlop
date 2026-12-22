@@ -1,4 +1,5 @@
 import { pickMediaModel, videoModelId } from "@repo/shared/models";
+import { fitVideo } from "@repo/shared/video-fit";
 import type { WorkflowStepToolContext } from "eve/tools";
 import type { Input } from "../tools/video";
 import { appUserId } from "./db";
@@ -6,9 +7,7 @@ import { saveBytes } from "./files";
 import { holdMedia, NO_CREDITS, openrouter, overQuota } from "./media";
 
 export const POLLS = 80;
-
 type Failed = { error: string };
-
 // Return errors, don't throw: a retried submit pays for a second video.
 export async function submit(
 	ctx: WorkflowStepToolContext,
@@ -29,6 +28,7 @@ export async function submit(
 		ctx.session.auth.current?.attributes.video,
 	);
 	if (own) {
+		input = fitVideo(own.model, input);
 		const key = await ownKey(userId);
 		if (typeof key !== "string") return key;
 		try {
@@ -61,6 +61,7 @@ export async function submit(
 		ctx.session.auth.current?.attributes.video,
 	);
 	const m = pickMediaModel("video", picked.success ? picked.data : input.model);
+	input = fitVideo(m.id, input);
 	const usd = input.seconds * m.price[input.resolution];
 	const hold = await holdMedia(userId, usd);
 	if (!hold) return { error: NO_CREDITS };

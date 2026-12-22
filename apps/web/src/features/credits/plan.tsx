@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { CancelPlan } from "@/features/billing/cancel-plan"; // billing module
 import { PlanCards } from "./plan-cards";
 import { Purchases } from "./plan-history";
@@ -31,7 +32,15 @@ export function PlanSettings({
 				Manage your subscription, credit usage and billing history.
 			</Head>
 			{!usage ? (
-				<p className="text-sm text-muted-foreground">Loading…</p>
+				<div className="flex flex-col gap-7" aria-busy>
+					<Skeleton className="h-40 rounded-xl" />
+					<div className="grid gap-3 sm:grid-cols-3">
+						<Skeleton className="h-56 rounded-xl" />
+						<Skeleton className="h-56 rounded-xl" />
+						<Skeleton className="h-56 rounded-xl" />
+					</div>
+					<Skeleton className="h-28 rounded-xl" />
+				</div>
 			) : (
 				<div className="flex flex-col gap-7">
 					<section>

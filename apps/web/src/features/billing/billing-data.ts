@@ -56,15 +56,18 @@ export const date = (iso?: string | null) =>
 			})
 		: "the end of this period";
 
-// Goes to the checkout URL a billing request returned, or shows its error.
+// Goes to the checkout URL a billing request returned (true), or shows its error (false).
 export async function toCheckout(r: Response | undefined) {
 	const body = (await r?.json().catch(() => null)) as {
 		url?: string;
 		error?: string;
 	} | null;
-	if (!r?.ok || !body?.url)
-		return void toast.error(body?.error ?? "Could not open the checkout.");
+	if (!r?.ok || !body?.url) {
+		toast.error(body?.error ?? "Could not open the checkout.");
+		return false;
+	}
 	window.location.assign(body.url); // same tab
+	return true;
 }
 
 export const goToCheckout = async (item: "standard" | "premium" | "pack") =>

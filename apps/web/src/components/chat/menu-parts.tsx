@@ -71,7 +71,7 @@ export function AppSearch({
 				onMouseDown={(e) => e.stopPropagation()}
 				// biome-ignore lint/a11y/noAutofocus: the menu was just opened for this
 				autoFocus={autoFocus}
-				placeholder="Search 1,800+ apps"
+				placeholder="Search 2,500+ apps"
 				aria-label="Search apps"
 				className="h-8 w-full rounded-md border bg-transparent pr-2 pl-7 text-sm outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
 			/>

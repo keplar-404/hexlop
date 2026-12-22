@@ -26,7 +26,9 @@ export const billingPayment = pgTable(
 		cents: integer("cents").notNull(),
 		credits: integer("credits").notNull(),
 		refundedCents: integer("refunded_cents").notNull().default(0),
-		// paid | disputed | dispute_lost: a disputed buyer can't check out again.
+		// The provider's promo code id when one was used: each code once per user (billing-apply.ts).
+		promo: text("promo"),
+		// paid | disputed | dispute_lost | underpaid | promo_reused: a disputed buyer can't check out again.
 		status: text("status").notNull().default("paid"),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 	},

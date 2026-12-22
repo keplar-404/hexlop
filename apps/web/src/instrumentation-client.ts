@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
-// Dev-only demo data (src/demo). Delete this import together with the src/demo folder to remove it.
+// Demo data (src/demo), switched on in Settings by its owner. Delete this import, the folder and its
+// switch in components/settings/account.tsx to remove it.
 import "./demo";
 
 // Browser errors. No NEXT_PUBLIC_SENTRY_DSN (local dev) = no-op.

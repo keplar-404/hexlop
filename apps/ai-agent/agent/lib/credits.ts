@@ -25,3 +25,12 @@ type Auth = Parameters<typeof appUserId>[0];
 // The active caller pays; a helper's or routine's session falls back to who started it.
 export const payerOf = (auth: { current: Auth; initiator: Auth }) =>
 	appUserId(auth.current) ?? appUserId(auth.initiator);
+
+// Tools we pay for per call, in credits at about 2x cost; added to the turn's bill (hooks/credits.ts).
+// Firecrawl search ≈ $0.002-0.005 (more with page content); a Composio action ≈ $0.00015.
+export function toolCredits(name: string, input: unknown) {
+	if (name === "web_search")
+		return (input as { scrape?: boolean } | null)?.scrape ? 30 : 10;
+	if (name.endsWith("COMPOSIO_MULTI_EXECUTE_TOOL")) return 1;
+	return 0;
+}

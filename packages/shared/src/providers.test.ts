@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { defaultModelId } from "./models";
+import { defaultModelId, mediaModels } from "./models";
 import { decryptKey, encryptKey } from "./provider-keys";
 import { ownMedia, parseMediaRef } from "./provider-media";
 import {
@@ -92,7 +92,7 @@ test("your-key media refs pass only for allowed providers and models", () => {
 	expect(openai).toBe("byok:openai/gpt-image-2");
 	expect(parseMediaRef("vision", "byok:custom-x/llama")).toBeNull();
 	expect(parseMediaRef("vision", 42)).toBeNull();
-	expect(ownMedia(["openrouter"]).video).toHaveLength(4);
+	expect(ownMedia(["openrouter"]).video).toHaveLength(mediaModels.video.length);
 	expect(ownMedia([]).liveImage).toBeNull();
 });
 

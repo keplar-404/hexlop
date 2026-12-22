@@ -32,12 +32,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 
 		test("usage tags purchases by reason and keeps users apart", async () => {
 			const [a, , c] = users;
-			const ua = await usage(a);
+			const ua = await usage(a, "/purchases");
 			expect(ua.purchases.map((p: { reason: string }) => p.reason)).toEqual([
 				"pack",
 			]);
-			expect(ua.plan).toBe("basic");
-			const uc = await usage(c);
+			expect((await usage(a)).plan).toBe("basic");
+			expect((await usage(a)).bought).toBeGreaterThan(0);
+			const uc = await usage(c, "/purchases");
 			expect(
 				new Set(uc.purchases.map((p: { reason: string }) => p.reason)),
 			).toEqual(new Set(["pack", "plan"]));

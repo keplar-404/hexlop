@@ -240,7 +240,8 @@ Turns a submitted `{values}` form into `{secret, config, hint}` or an error with
   - `text`: via `RULES[name]` (`region` AWS pattern; `location` GCP pattern; `project` GCP project id pattern; `resourceName` single DNS label; `name` `^[a-z][a-z0-9-]{1,29}$`; `baseURL` -> `baseUrlError`), otherwise (template vars) `VAR = /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/` ("Not a valid value.") so values can't contain `/`, `?`, `#`, `@`, etc.
 - Vertex post-check: `project` required and valid.
 - `baseUrlError(raw)`: must parse, be `https:`, have no username/password/query/hash, host not an IP literal, not `localhost` or `.localhost/.local/.internal/.lan/.home/.corp`, and must contain a dot. (Form-level only; the runtime guard is Feature 7.)
-- `hint`: `…` + last 4 chars of `apiKey` (or `secretAccessKey`); otherwise `config.project`, `config.name` or `"saved"`.
+- `hint`: `…` + last 4 chars of `apiKey` (or `secretAccessKey`); otherwise `config.project`, `config.name` or `"saved"`. Stored but no longer shown in Settings (2026-12-22): the row says "Saved", "Saved · key works" or "Not valid".
+- **Test** (2026-12-22): `POST /api/me/providers/:id/test` (`apps/backend/src/providers-test.ts`, 30/hour per user) decrypts the key and runs `checkKey` (`packages/shared/src/live-models.ts`): OpenRouter's `/api/v1/key`, else the provider's model list; 401/403 → `invalid`, other kinds → `unknown`. Returns `{status}` only.
 - `fillUrl(url, config)`: replaces `${VAR}` with the config value (re-validated against `VAR`; throws `Missing <k>`).
 - There is no live call to the provider to test a key; "validation" is format-only. A wrong key fails at first chat use.
 

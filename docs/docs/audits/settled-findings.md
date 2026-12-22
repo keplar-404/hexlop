@@ -53,6 +53,8 @@ Last checked against code: 2026-12-12.
 | 45 | "Images blocked in replies" | **Fixed / by design** 2026-12-22 | Streamdown 2.7.1 allows every https image. Only computer paths and `data:` images are blocked; the agent is told to `share_file` those. | `apps/ai-agent/agent/instructions.md` |
 | 46 | `startOrder` rescans every event on each render | **Fixed** 2026-12-22 | Scans only new events while the list grows. | `apps/web/src/components/chat/split-turn.ts` |
 | 47 | Generated media and steps vanish from earlier turns after a session ends (idle timeout) | **Fixed** 2026-12-22 | eve history imports text only. `chat.past_sessions` (migration 0033) keeps the replaced session ids; `GET /api/chats/:id/past` serves their events; `past-sessions.tsx` draws them read only. Clear/delete wipe every session's events. Chats whose sessions were replaced before this have no link and stay text-only. | `apps/backend/src/chats.ts`, `apps/web/src/components/chat/past-sessions.tsx`, `packages/shared/src/chat-wipe.ts` |
+| 48 | Free (`:free`) image models charged 120 credits | **Fixed** 2026-12-22 | `imagePrice(id)` is 0 for `:free` ids and the listed price otherwise (dearest listed price for unlisted ids, by design). | `packages/shared/src/models.ts`, `apps/ai-agent/agent/lib/media-image.ts` |
+| 49 | A promo code (e.g. ALPHA) could be used again by the same user on a new Whop account | **Fixed** 2026-12-22 | `billing_payment.promo` is stored; a second paid payment with the same code for the same user is recorded as `promo_reused`, grants nothing and cancels that subscription. Needs migration `0034_billing_promo`. | `packages/shared/src/billing-apply.ts` |
 
 ## Still open (minor)
 

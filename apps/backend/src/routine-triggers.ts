@@ -1,6 +1,6 @@
 // Module: routines started by a Composio trigger (events arrive in apps/ai-agent/agent/channels/routine-events.ts).
 import { zValidator } from "@hono/zod-validator";
-import { overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
+import { overLimit } from "@repo/shared/rate-limit";
 import {
 	capRefusal,
 	ownAgent,
@@ -13,6 +13,7 @@ import { z } from "zod";
 import { type Env, requireUser } from "./auth";
 import { cached, composio, DAY, store } from "./composio";
 import { db } from "./db";
+import { limited } from "./redis";
 import { fields } from "./routine-fields";
 
 type Types = { slug: string; name: string; config: unknown }[];
@@ -27,7 +28,7 @@ export const routineTriggers = new Hono<Env>()
 			z.object({ app: z.string().regex(/^[a-z0-9_-]{1,60}$/) }),
 		),
 		async (c) => {
-			if (overLimitInMemory(`trigger-types:${c.get("user").id}`, 30, 60_000))
+			if (await limited(`trigger-types:${c.get("user").id}`, 30, 60_000))
 				return c.json({ error: "Too many requests" }, 429);
 			const { app } = c.req.valid("query");
 			const hit = await cached<Types>(`triggers:${app}`);

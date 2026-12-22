@@ -97,8 +97,8 @@ export function BentoMedia() {
 				</div>
 				<h3 className="bento-title">Makes things</h3>
 				<p className="bento-desc">
-					Images in mixed aspect ratios, video, music, voice, and documents,
-					ready to share or download.
+					Images, short videos, music, voiceovers, slides and documents, made on
+					the model you pick and ready to share or download.
 				</p>
 			</article>
 

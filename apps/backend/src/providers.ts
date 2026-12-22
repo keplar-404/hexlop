@@ -18,6 +18,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "./auth";
 import { db } from "./db";
+import { providersTest } from "./providers-test";
 
 const MAX_PER_USER = 60;
 const idParam = zValidator(
@@ -37,6 +38,7 @@ export const providers = new Hono<Env>()
 		await next();
 		c.header("Cache-Control", "no-store");
 	})
+	.route("/", providersTest)
 	.get("/", async (c) => {
 		const rows = await db
 			.select({

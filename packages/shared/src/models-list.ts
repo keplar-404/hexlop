@@ -1,6 +1,8 @@
 import type { ModelOption } from "./models";
+import catalog from "./models-catalog.json";
 
-export const models: ModelOption[] = [
+// Hand-picked: free models first (models[0] is the default), then ones with tuned efforts and copy.
+const picked: ModelOption[] = [
 	{
 		// The default (models[0]): answered every tool-call test on 2026-12-22 and reads images.
 		// The free router handed each message to a different model; the other free ones were rate-limited.
@@ -107,17 +109,6 @@ export const models: ModelOption[] = [
 		defaultEffort: "medium",
 	},
 	{
-		id: "google/gemini-3.8-flash",
-		price: [0.825, 4.125, 0.083],
-		contextWindow: 1_048_576,
-		name: "Gemini 3.8 Flash",
-		description: "Fast with a huge context window",
-		provider: "Google",
-		via: "OpenRouter",
-		efforts: ["low", "medium", "high"],
-		defaultEffort: "medium",
-	},
-	{
 		id: "z-ai/glm-5.3-prime",
 		price: [1.68, 5.28, 0.336],
 		contextWindow: 1_000_000,
@@ -140,4 +131,17 @@ export const models: ModelOption[] = [
 		efforts: ["none", "low", "high"],
 		defaultEffort: "high",
 	},
+];
+
+// The rest from OpenRouter per lab (bun scripts/sync-models.ts), each pinned to one provider.
+// A hand-picked one takes its pinned provider, price and context from there too.
+const synced = catalog as ModelOption[];
+export const models: ModelOption[] = [
+	...picked.map((m) => {
+		const s = synced.find((c) => c.id === m.id);
+		if (!s) return m;
+		const { endpoint, host, price, contextWindow } = s;
+		return { ...m, endpoint, host, price, contextWindow };
+	}),
+	...synced.filter((c) => !picked.some((m) => m.id === c.id)),
 ];

@@ -1,7 +1,7 @@
 "use client";
 // Billing module (web): checkout buttons (Upgrade only: no downgrades), cancel with a clear confirm, and the
 // landing back from the provider's checkout. Credits only move when the provider's webhook arrives.
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { openSettings, type Usage } from "@/features/credits/usage";
@@ -13,28 +13,20 @@ import {
 	refresh,
 	useBilling,
 } from "./billing-data";
+import { CheckoutButton } from "./checkout-button";
 import { ChangeButton } from "./plan-actions";
 
 export function PackAction() {
 	const billing = useBilling();
-	const [busy, setBusy] = useState(false);
 	if (!billing) return <Button size="sm" className="w-full" disabled />;
 	if (!billing.ready) return <Buy item="pack" label="Buy" quiet />;
 	return (
-		<Button
-			size="sm"
+		<CheckoutButton
+			label="Buy"
 			variant="outline"
-			disabled={busy || billing.blocked}
-			onClick={async () => {
-				if (busy) return;
-				setBusy(true);
-				await goToCheckout("pack");
-				setBusy(false);
-			}}
-			className="w-full cursor-pointer"
-		>
-			{busy ? "Opening…" : "Buy"}
-		</Button>
+			disabled={billing.blocked}
+			go={() => goToCheckout("pack")}
+		/>
 	);
 }
 

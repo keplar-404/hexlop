@@ -113,7 +113,7 @@ export function BentoApps() {
 				</div>
 				<h3 className="bento-title">Works in your apps</h3>
 				<p className="bento-desc">
-					Gmail, Slack, Sheets, Notion, GitHub, Calendar and 1,000+ more,
+					Gmail, Slack, Sheets, Notion, GitHub, Calendar and 2,500+ more,
 					through secure connections. Your passwords never touch Hexlop.
 				</p>
 			</article>

@@ -1,10 +1,12 @@
 "use client";
 
 import { cn } from "cn";
-import { LogOutIcon, MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
+import { LogOutIcon } from "lucide-react";
 import { useTheme } from "next-themes";
+import { THEMES } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { type User, UserAvatar } from "@/components/user-avatar";
+import { DEMO_OWNER, demoOn, toggleDemo } from "@/demo";
 
 import { Row, Rows, SectionHead } from "./layout";
 
@@ -36,6 +38,20 @@ export function AccountSettings({
 				<Row label="Email" hint="The address you sign in with">
 					<span className="text-sm text-muted-foreground">{user.email}</span>
 				</Row>
+				{user.email === DEMO_OWNER && (
+					<Row
+						label="Demo data"
+						hint="A made-up workspace, read only. Only you see this switch."
+					>
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => void toggleDemo()}
+						>
+							{demoOn() ? "Turn off" : "Turn on"}
+						</Button>
+					</Row>
+				)}
 				<Row
 					label="Log out"
 					hint="Also clears this browser's copy of your chats"
@@ -50,26 +66,21 @@ export function AccountSettings({
 	);
 }
 
-const THEMES = [
-	{ id: "light", label: "Light", icon: SunIcon },
-	{ id: "dark", label: "Dark", icon: MoonIcon },
-	{ id: "system", label: "System", icon: MonitorIcon },
-] as const;
-
 export function AppearanceSettings() {
-	const { theme = "system", setTheme } = useTheme();
+	const { theme, setTheme } = useTheme();
+	const now = THEMES.some((t) => t.id === theme) ? theme : "ember";
 	return (
 		<>
 			<SectionHead title="Appearance">
-				How the app looks on this device.
+				The app is dark. Pick its color on this device.
 			</SectionHead>
 			<Rows>
 				<div className="flex flex-col gap-3 px-4 py-4">
-					<span className="text-sm font-medium">Theme</span>
+					<span className="text-sm font-medium">Color theme</span>
 					<div
 						role="radiogroup"
-						aria-label="Theme"
-						className="grid grid-cols-3 gap-3"
+						aria-label="Color theme"
+						className="grid grid-cols-5 gap-3"
 					>
 						{THEMES.map((t) => (
 							// biome-ignore lint/a11y/useSemanticElements: a card-sized radio, not a bare input
@@ -77,45 +88,19 @@ export function AppearanceSettings() {
 								key={t.id}
 								type="button"
 								role="radio"
-								aria-checked={theme === t.id}
+								aria-checked={now === t.id}
 								onClick={() => setTheme(t.id)}
 								className={cn(
-									"flex flex-col gap-2 rounded-lg border p-2 text-left transition-colors hover:bg-accent/50",
-									theme === t.id && "border-primary ring-2 ring-primary/30",
+									"flex flex-col items-center gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-accent/50",
+									now === t.id && "border-primary ring-2 ring-primary/30",
 								)}
 							>
 								<span
 									aria-hidden
-									className={cn(
-										"flex h-16 overflow-hidden rounded-md border",
-										t.id === "light" && "bg-white",
-										t.id === "dark" && "bg-neutral-900",
-										t.id === "system" &&
-											"bg-[linear-gradient(135deg,white_50%,var(--color-neutral-900)_50%)]",
-									)}
-								>
-									<span
-										className={cn(
-											"w-1/4 border-r",
-											t.id === "dark"
-												? "border-white/10 bg-neutral-800"
-												: "border-black/5 bg-neutral-100",
-										)}
-									/>
-									<span className="flex flex-1 flex-col justify-end gap-1 p-1.5">
-										<span className="h-1.5 w-2/3 rounded-full bg-primary/70" />
-										<span
-											className={cn(
-												"h-1.5 w-1/2 rounded-full",
-												t.id === "dark" ? "bg-white/20" : "bg-black/10",
-											)}
-										/>
-									</span>
-								</span>
-								<span className="flex items-center gap-1.5 text-sm [&_svg]:size-3.5">
-									<t.icon />
-									{t.label}
-								</span>
+									className="size-8 rounded-full"
+									style={{ background: t.color }}
+								/>
+								{t.label}
 							</button>
 						))}
 					</div>

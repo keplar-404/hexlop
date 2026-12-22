@@ -54,14 +54,14 @@ function AssistantMessageView({
 					<span className="text-xs font-medium text-muted-foreground">
 						{m.name}
 					</span>
-					<Streamdown className="min-w-0 text-sm leading-relaxed">
+					<Streamdown className="min-w-0 text-base leading-7">
 						{m.text}
 					</Streamdown>
 				</div>
 			))}
 			{reply && (
 				<Streamdown
-					className="min-w-0 text-sm leading-relaxed"
+					className="min-w-0 text-base leading-7"
 					isAnimating={streaming}
 				>
 					{reply}

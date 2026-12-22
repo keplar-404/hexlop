@@ -19,6 +19,7 @@ import { routineChart } from "./routine-chart";
 import { routineDetail } from "./routine-detail";
 import { routineEdit } from "./routine-edit";
 import { fields } from "./routine-fields";
+import { routineInbox } from "./routine-inbox";
 import { fillTriggerApps } from "./routine-trigger-sync";
 
 export const routines = new Hono<Env>()
@@ -115,6 +116,7 @@ export const routines = new Hono<Env>()
 		if (typeof row === "string") return c.json({ error: row }, 409);
 		return c.json({ id: row.id }, 201);
 	})
+	.route("/", routineInbox) // before routineDetail's "/:id"
 	.route("/", routineChart)
 	.route("/", routineDetail)
 	.route("/", routineEdit)

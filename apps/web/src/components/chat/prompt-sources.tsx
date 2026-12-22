@@ -2,6 +2,7 @@
 
 import { BlocksIcon } from "lucide-react";
 import { api } from "@/lib/api";
+import { dropApps, saveApps, savedApps } from "@/lib/apps-store";
 
 export type App = {
 	slug: string;
@@ -44,7 +45,10 @@ type AppsPage = { connected: App[]; apps: App[]; cursor: number | null };
 
 const pages = new Map<string, Promise<AppsPage>>();
 
-export const clearApps = () => pages.clear();
+export const clearApps = () => {
+	pages.clear();
+	dropApps();
+};
 
 export function getApps(
 	{ q, cursor, status }: AppsQuery = {},
@@ -55,8 +59,9 @@ export function getApps(
 		cursor ?? 0,
 		status ?? "all",
 	]);
-	if (refresh) pages.clear();
-	let page = pages.get(key);
+	if (refresh) clearApps();
+	const saved = savedApps<AppsPage>(key);
+	let page = pages.get(key) ?? (saved && Promise.resolve(saved));
 	if (!page) {
 		page = api.api.me.apps.all
 			.$get({
@@ -69,7 +74,9 @@ export function getApps(
 			})
 			.then(async (r) => {
 				if (!r.ok) throw new Error(String(r.status));
-				return (await r.json()) as AppsPage;
+				const p = (await r.json()) as AppsPage;
+				saveApps(key, p);
+				return p;
 			});
 		pages.set(key, page);
 		page.catch(() => pages.delete(key));
@@ -126,10 +133,7 @@ export const loadConnected = () =>
 		.catch(() => [] as App[]);
 
 export const searchApps = (q: string, cursor?: number) =>
-	getApps({ q, cursor }).then(({ apps, cursor: next }) => ({
-		apps,
-		cursor: next,
-	}));
+	getApps({ q, cursor }).then(({ apps, cursor }) => ({ apps, cursor }));
 
 export const appIcon = (a: Pick<App, "logo">) =>
 	a.logo ? (

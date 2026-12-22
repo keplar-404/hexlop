@@ -2,11 +2,12 @@ import { zValidator } from "@hono/zod-validator";
 import { billingBlocked, latestSubscription } from "@repo/shared/billing";
 import { applyEvent } from "@repo/shared/billing-apply";
 import { PLANS } from "@repo/shared/credits";
-import { overLimitInMemory } from "@repo/shared/rate-limit";
+
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "../auth";
 import { db } from "../db";
+import { limited } from "../redis";
 import { provider } from "./provider";
 import { off, RETURN, raw } from "./routes-lib";
 
@@ -22,7 +23,7 @@ export const billingChange = new Hono<Env>()
 		async (c) => {
 			if (!provider.ready()) return c.json(off, 404);
 			const userId = c.get("user").id;
-			if (overLimitInMemory(`plan-change:${userId}`, 10, 60_000))
+			if (await limited(`plan-change:${userId}`, 10, 60_000))
 				return c.json({ error: "Too many requests" }, 429);
 			const { plan } = c.req.valid("json");
 			const sub = await latestSubscription(db, userId);

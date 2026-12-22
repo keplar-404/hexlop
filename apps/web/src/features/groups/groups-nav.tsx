@@ -49,6 +49,11 @@ export function GroupsNav() {
 						<SidebarMenuSkeleton />
 					</SidebarMenuItem>
 				)}
+				{list?.length === 0 && (
+					<SidebarMenuItem className="px-2.5 py-1.5 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+						No groups yet. Press + to put agents in one chat.
+					</SidebarMenuItem>
+				)}
 				{shown?.map((g) => {
 					const href = `/dashboard/chat/${g.id}`;
 					return (

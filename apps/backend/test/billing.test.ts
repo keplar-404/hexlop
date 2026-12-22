@@ -58,5 +58,24 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			expect(c.plan).toBe("standard");
 			expect(c.monthly).toBe(25_000);
 		});
+
+		test("the same promo code a second time grants nothing and cancels", async () => {
+			const u = newUser();
+			const use = (n: number) =>
+				applyEvent(db, P, {
+					type: "paid",
+					paymentId: `promo${n}-${u}`,
+					subscriptionId: `ps${n}-${u}`,
+					userId: u,
+					item: "premium",
+					reason: "new",
+					cents: 0,
+					promo: "promo_again",
+				});
+			await use(1);
+			const follow = await use(2);
+			expect(follow.cancelSubscription).toBe(`${P}:ps2-${u}`);
+			expect((await credits(db, u)).monthly).toBe(70_000);
+		});
 	},
 );

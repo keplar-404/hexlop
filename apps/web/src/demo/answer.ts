@@ -59,6 +59,12 @@ export function answer(
 				admin: d.agents[0].id,
 			})),
 		});
-	if (path === "/api/files/list") return json({ files: [] });
+	if (path === "/api/files/list")
+		return json({ files: d.filesOf(q.get("chatId") ?? "") });
+	// A demo file's link: the public file itself.
+	if (path === "/api/files") {
+		const m = d.MEDIA[q.get("key") ?? ""];
+		return m ? json({ url: m.url }) : json({ error: "Not found" }, 404);
+	}
 	return routineAnswer(d, path, parts, q, needs);
 }

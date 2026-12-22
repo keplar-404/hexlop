@@ -8,12 +8,13 @@ import {
 } from "@repo/shared/billing";
 import { applyEvent } from "@repo/shared/billing-apply";
 import { credits } from "@repo/shared/credits";
-import { overLimitInMemory } from "@repo/shared/rate-limit";
+
 import { utc } from "@repo/shared/time";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "../auth";
 import { db } from "../db";
+import { limited } from "../redis";
 import { billingChange } from "./change";
 import { provider } from "./provider";
 import { off, RETURN, raw } from "./routes-lib";
@@ -56,7 +57,7 @@ export const billing = new Hono<Env>()
 		async (c) => {
 			if (!provider.ready()) return c.json(off, 404);
 			const userId = c.get("user").id;
-			if (overLimitInMemory(`checkout:${userId}`, 10, 60_000))
+			if (await limited(`checkout:${userId}`, 10, 60_000))
 				return c.json({ error: "Too many requests" }, 429);
 			if (await billingBlocked(db, userId))
 				return c.json(

@@ -1,4 +1,11 @@
-import { defineRailway, github, project, service, volume } from "railway/iac";
+import {
+	defineRailway,
+	github,
+	project,
+	redis,
+	service,
+	volume,
+} from "railway/iac";
 
 // Environment -> the branch it auto-deploys from.
 const BRANCH: Record<string, string> = {
@@ -18,6 +25,11 @@ export default defineRailway((ctx) => {
 	// The agent's sessions (eve's local Workflow world). One replica only: two would run steps twice.
 	const sessions = volume("agent-sessions", { region: REGION, sizeMB: 500 });
 
+	// Shared by backend replicas: rate limits and the job queue (apps/backend/src/redis.ts, jobs.ts).
+	// Backend reads it as REDIS_URL = ${{Redis.REDIS_URL}} (set with the CLI, like every variable).
+	const cache = redis("Redis", { region: REGION });
+
+	// Railway balances requests across replicas; per-process state is in Redis.
 	const backend = service("backend", {
 		source,
 		build: {
@@ -31,10 +43,11 @@ export default defineRailway((ctx) => {
 		},
 		start: "bun apps/backend/src/server.ts",
 		healthcheck: "/",
-		replicas: { [REGION]: 1 },
+		replicas: { [REGION]: 2 },
 	});
 
 	// `next start` also runs the built agent (eve/next), so build the agent first.
+	// One replica: the agent's local Workflow world lives on its volume (never a Postgres world).
 	const web = service("web", {
 		source,
 		build: {
@@ -64,6 +77,6 @@ export default defineRailway((ctx) => {
 	// Secrets live in Railway (set with the CLI), never in this file.
 	return project("k4", {
 		variables: { managed: false },
-		resources: [backend, web, sessions],
+		resources: [backend, web, sessions, cache],
 	});
 });

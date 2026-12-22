@@ -40,12 +40,15 @@ export function useChatSend({
 	// One send at a time: a ref, since state lags a fast double Enter.
 	const sending = useRef(false);
 	const [pending, setPending] = useState<string>();
-	async function send(text: string) {
+	// The model of the last message sent: a failed turn names it and offers a retry.
+	const [sentWith, setSentWith] = useState<string>();
+	// route "any": this one message may go to any provider, not only the model's pinned one.
+	async function send(text: string, extra?: { route: "any" }) {
 		if (!text.trim() || resuming || sending.current) return;
 		sending.current = true;
 		setPending(pendingLabel(text));
 		try {
-			await sendNow(text);
+			await sendNow(text, dead, undefined, undefined, extra);
 		} finally {
 			sending.current = false;
 			setPending(undefined);
@@ -57,6 +60,7 @@ export function useChatSend({
 		dead_ = dead,
 		picked?: string[],
 		pickedChats?: string[],
+		extra?: { route: "any" },
 	) {
 		if (isCompact(text)) {
 			setInput("");
@@ -97,6 +101,7 @@ export function useChatSend({
 			const inline =
 				!picks.textOnly &&
 				!(file?.type === "application/pdf" && picks.current.pdf === false);
+			setSentWith(picks.model);
 			await agent.send(withFile(t, file, inline), {
 				clientContext: {
 					model: picks.model,
@@ -110,15 +115,17 @@ export function useChatSend({
 					...(chats.length ? { chats } : {}),
 					...(reseed ? { reseed } : {}),
 					chat: chatIdRef.current,
+					...extra,
 				},
 			});
 			if (file) setUpload(undefined);
 		} catch (error) {
 			// Session gone (other PC or restart): retry once in a new seeded session.
-			if (!reseed && isDeadSession(error)) return sendNow(t, true, mcp, chats);
+			if (!reseed && isDeadSession(error))
+				return sendNow(t, true, mcp, chats, extra);
 			setInput(t);
 		}
 	}
 
-	return { send, pending };
+	return { send, pending, sentWith };
 }

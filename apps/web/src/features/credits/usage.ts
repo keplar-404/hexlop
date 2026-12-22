@@ -13,13 +13,9 @@ export type Usage = {
 	periodEnd: string;
 	// This period; `today` = the last 24 hours of it.
 	spent: { reason: Kind; used: number; today: number }[];
-	// Plan and pack purchases, newest first.
-	purchases: {
-		reason: string;
-		delta: number;
-		note: string | null;
-		at: string;
-	}[];
+	// Credits bought in packs, and when the last purchase landed (the history refetches on change).
+	bought: number;
+	lastPurchase: string | null;
 	plans: Record<
 		Usage["plan"],
 		{ name: string; price: number; credits: number }
@@ -32,7 +28,7 @@ const EVENT = "k4:usage";
 const FRESH_MS = 60_000;
 // Last read, per tab: a refresh shows it at once while the fresh read runs.
 // Tab-scoped (not localStorage) so another account in this browser never sees it after the tab closes.
-const SAVED = "k4.usage";
+const SAVED = "k4.usage.v2"; // v2: bought + lastPurchase replace the purchase list
 const saved = (): Usage | null => {
 	try {
 		return JSON.parse(sessionStorage.getItem(SAVED) ?? "null");

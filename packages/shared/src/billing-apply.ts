@@ -94,6 +94,25 @@ async function applyPaid(
 				on conflict (id) do nothing`);
 		return {};
 	}
+	// A promo code (ALPHA: first month free) works once per user, even from a second provider account:
+	// a repeat is recorded, grants nothing, and its subscription is cancelled.
+	if (e.promo) {
+		const used = rowsOf(
+			await db.execute(sql`
+				select 1 from billing_payment where user_id = ${userId} and promo = ${e.promo}
+				and id <> ${id(e.paymentId)} and status <> 'promo_reused' limit 1`),
+		);
+		if (used.length) {
+			console.warn("billing: promo reused", e.paymentId, e.promo);
+			await db.execute(sql`
+				insert into billing_payment (id, user_id, item, cents, credits, status, promo)
+				values (${id(e.paymentId)}, ${userId}, ${item}, ${e.cents}, 0, 'promo_reused', ${e.promo})
+				on conflict (id) do nothing`);
+			return e.subscriptionId
+				? { cancelSubscription: id(e.subscriptionId) }
+				: {};
+		}
+	}
 	let n: number;
 	if (item === "pack") n = PACK.credits;
 	else n = PLANS[item].credits;
@@ -108,8 +127,8 @@ async function applyPaid(
 						period_end = ${e.periodEnd ? at(e.periodEnd) : sql`now() + interval '1 month'`}`;
 	await db.execute(sql`
 			with p as (
-				insert into billing_payment (id, user_id, item, cents, credits)
-				values (${id(e.paymentId)}, ${userId}, ${item}, ${e.cents}, ${n})
+				insert into billing_payment (id, user_id, item, cents, credits, promo)
+				values (${id(e.paymentId)}, ${userId}, ${item}, ${e.cents}, ${n}, ${e.promo ?? null})
 				on conflict (id) do nothing returning 1
 			), l as (
 				insert into credit_ledger (id, user_id, delta, reason, note)

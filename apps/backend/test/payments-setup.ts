@@ -52,10 +52,10 @@ export async function paymentsSetup() {
 		};
 		return r.rows;
 	};
-	const usage = async (u: string) =>
+	const usage = async (u: string, path = "") =>
 		(
 			await server.fetch(
-				new Request("http://api.test/api/me/usage", {
+				new Request(`http://api.test/api/me/usage${path}`, {
 					headers: { authorization: `Bearer ${await tokenFor(u)}` },
 				}),
 			)

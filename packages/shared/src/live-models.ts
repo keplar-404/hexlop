@@ -25,13 +25,14 @@ const NOT_CHAT =
 const ID = /^[\w.:@/-]{1,200}$/;
 const MAX = 500;
 
-export async function liveModels(
+// The provider's list request with the user's key, or null when it has none we can make.
+function listRequest(
 	p: CatalogProvider,
 	secret: Record<string, string>,
 	config: Config,
-): Promise<string[]> {
+) {
 	const key = secret.apiKey;
-	if (!key || (p.kind !== "key" && p.kind !== "template")) return [];
+	if (!key || (p.kind !== "key" && p.kind !== "template")) return null;
 	let url: string;
 	let headers: Record<string, string> = { authorization: `Bearer ${key}` };
 	if (p.npm === "@ai-sdk/google") {
@@ -40,15 +41,45 @@ export async function liveModels(
 		headers = { "x-goog-api-key": key };
 	} else {
 		const base = p.api ? fillUrl(p.api, config) : BASE[p.npm];
-		if (!base?.startsWith("https://")) return [];
+		if (!base?.startsWith("https://")) return null;
 		url = `${base.replace(/\/+$/, "")}/models`;
 		if (p.npm === "@ai-sdk/anthropic")
 			headers = { "x-api-key": key, "anthropic-version": "2023-06-01" };
 		if (p.npm === "@ai-sdk/cohere") url += "?endpoint=chat&page_size=1000";
 	}
-	// The base URL is the user's: only public addresses, pinned at connect time (no SSRF).
+	return { url, headers };
+}
+
+// Settings' Test button: does the provider accept this key? OpenRouter lists models for anyone,
+// so its key is checked on /key. "unknown": no plain check for this kind (Bedrock, Vertex, Azure…).
+export async function checkKey(
+	p: CatalogProvider,
+	secret: Record<string, string>,
+	config: Config,
+): Promise<"valid" | "invalid" | "unknown"> {
+	const req = listRequest(p, secret, config);
+	if (!req) return "unknown";
+	const url =
+		p.id === "openrouter" ? "https://openrouter.ai/api/v1/key" : req.url;
 	const res = await publicFetch(url, {
-		headers,
+		headers: req.headers,
+		signal: AbortSignal.timeout(8_000),
+	}).catch(() => null);
+	if (!res) return "unknown";
+	if (res.ok) return "valid";
+	return res.status === 401 || res.status === 403 ? "invalid" : "unknown";
+}
+
+export async function liveModels(
+	p: CatalogProvider,
+	secret: Record<string, string>,
+	config: Config,
+): Promise<string[]> {
+	const req = listRequest(p, secret, config);
+	if (!req) return [];
+	// The base URL is the user's: only public addresses, pinned at connect time (no SSRF).
+	const res = await publicFetch(req.url, {
+		headers: req.headers,
 		signal: AbortSignal.timeout(8_000),
 	});
 	if (!res.ok) return [];

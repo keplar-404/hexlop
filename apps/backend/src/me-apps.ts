@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
+import { overLimit } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, webUrl } from "./auth";
@@ -19,6 +19,7 @@ import {
 	toolkitDetails,
 } from "./composio-catalog";
 import { db } from "./db";
+import { limited } from "./redis";
 
 export const meApps = new Hono<Env>()
 	.get(
@@ -35,10 +36,10 @@ export const meApps = new Hono<Env>()
 		async (c) => {
 			const userId = c.get("user").id;
 			const { q, cursor = 0, refresh, status = "all" } = c.req.valid("query");
-			if (overLimitInMemory(`apps-list:${userId}`, 60, 60_000))
+			if (await limited(`apps-list:${userId}`, 60, 60_000))
 				return c.json(tooMany, 429);
 			const fresh =
-				!!refresh && !overLimitInMemory(`apps-refresh:${userId}`, 5, 60_000);
+				!!refresh && !(await limited(`apps-refresh:${userId}`, 5, 60_000));
 			const [catalog, on] = await Promise.all([
 				catalogFor(userId),
 				connectedSlugs(userId, fresh),
@@ -68,7 +69,7 @@ export const meApps = new Hono<Env>()
 		const want = c.req.valid("param").slug;
 		if (await othersCustom(userId, want))
 			return c.json({ error: "Not found" }, 404);
-		if (overLimitInMemory(`apps-one:${userId}`, 30, 60_000))
+		if (await limited(`apps-one:${userId}`, 30, 60_000))
 			return c.json(tooMany, 429);
 		const [catalog, on] = await Promise.all([
 			catalogFor(userId),
@@ -102,7 +103,7 @@ export const meApps = new Hono<Env>()
 		const want = c.req.valid("param").slug;
 		if (!/^[a-z0-9_-]+$/i.test(want) || (await othersCustom(userId, want)))
 			return c.json({ error: "Not found" }, 404);
-		if (overLimitInMemory(`apps-details:${userId}`, 30, 60_000))
+		if (await limited(`apps-details:${userId}`, 30, 60_000))
 			return c.json(tooMany, 429);
 		const [details, on] = await Promise.all([
 			toolkitDetails(want.toLowerCase()).catch(() => null),

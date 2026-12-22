@@ -28,6 +28,8 @@ import { useSettingsOpener } from "@/components/use-settings-opener";
 import { type User, UserAvatar } from "@/components/user-avatar";
 import { UsageGlance } from "@/features/credits/glance";
 import { PlanBadge } from "@/features/credits/plan-badge";
+import { PURCHASES } from "@/features/credits/plan-history";
+import { dropApps } from "@/lib/apps-store";
 import { authClient, forgetToken } from "@/lib/auth-client";
 import { clearChatCache } from "@/lib/chat-cache";
 
@@ -43,6 +45,8 @@ export function NavUser({ user }: { user: User }) {
 	const logOut = async () => {
 		await clearChatCache();
 		sessionStorage.clear(); // saved usage and file links belong to this account
+		dropApps();
+		localStorage.removeItem(PURCHASES);
 		await authClient.signOut();
 		forgetToken();
 		router.push("/login");

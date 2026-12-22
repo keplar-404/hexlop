@@ -54,6 +54,14 @@ const lobeSlug: Record<string, string> = {
 	qwen: "qwen",
 	Krea: "krea",
 	krea: "krea",
+	Meta: "meta",
+	"meta-llama": "meta",
+};
+
+// Brands neither set has: their own mark, in public/logos/ (from the company's site).
+const LOCAL: Record<string, string> = {
+	"Prime Intellect": "/logos/prime-intellect.png",
+	"prime-intellect": "/logos/prime-intellect.png",
 };
 
 const LOBE = "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons";
@@ -75,9 +83,10 @@ export function ProviderLogo({ provider }: { provider: string }) {
 		// biome-ignore lint/performance/noImgElement: tiny remote provider mark
 		<img
 			src={
-				lobe
+				LOCAL[provider] ??
+				(lobe
 					? `${LOBE}/${lobe}.svg`
-					: `https://models.dev/logos/${logoSlug[provider] ?? provider.toLowerCase()}.svg`
+					: `https://models.dev/logos/${logoSlug[provider] ?? provider.toLowerCase()}.svg`)
 			}
 			alt=""
 			className="size-3.5 shrink-0 dark:invert"

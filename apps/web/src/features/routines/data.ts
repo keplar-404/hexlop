@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { refreshDrafts } from "./inbox";
 import { idb, json, load, useEntry, useStore } from "./routine-store";
 
 export type ListRes = Awaited<
@@ -74,8 +75,10 @@ export const useAgentRuns = (agentId: string | undefined) =>
 export const refreshAgentRuns = (agentId: string) =>
 	void load(`runs:${agentId}`, () => fetchRuns(agentId), true);
 
+// Also the "Needs you" inbox: a routine change can add or end drafts.
 export function refreshRoutines(id?: string) {
 	void load("list", fetchList, true);
+	refreshDrafts();
 	if (id) void load(`routine:${id}`, () => fetchPage(id), true);
 }
 

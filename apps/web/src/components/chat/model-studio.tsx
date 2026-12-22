@@ -5,13 +5,18 @@
 // cost and capability marks, a search box on top.
 import type { Effort } from "@repo/shared/models";
 import { models } from "@repo/shared/models-list";
-import { ChevronDownIcon, EyeIcon, ImageIcon } from "lucide-react";
+import {
+	ChevronDownIcon,
+	EyeIcon,
+	ImageIcon,
+	MessageSquareTextIcon,
+	VideoIcon,
+} from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { MediaPicker } from "./media-picker";
 import { Picker } from "./model-picker";
 import { useModelRows } from "./model-rows";
 import { effortNames } from "./pickers";
-import { ProviderLogo } from "./provider-logo";
 
 export function ModelStudio({
 	model,
@@ -52,7 +57,7 @@ export function ModelStudio({
 				search="Search models"
 				trigger={
 					<>
-						<ProviderLogo provider={m.provider} />
+						<MessageSquareTextIcon className="size-3.5" />
 						<span className="min-w-0 truncate text-left @[30rem]:w-16">
 							{m.name}
 						</span>
@@ -116,13 +121,14 @@ export function ModelStudio({
 				rows={imageRows}
 				value={image}
 				onChange={onImage}
-				icon={imageRows.some((r) => r.id === image) ? undefined : <ImageIcon />}
+				icon={<ImageIcon className="size-3.5" />}
 			/>
 			<MediaPicker
 				kind="Video"
 				rows={videoRows}
 				value={video}
 				onChange={onVideo}
+				icon={<VideoIcon className="size-3.5" />}
 			/>
 		</>
 	);

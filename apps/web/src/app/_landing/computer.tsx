@@ -25,8 +25,9 @@ export function Computer() {
 						<span className="pill-label">COMPUTER</span>
 						<h2 className="section-heading">Watch it work</h2>
 						<p className="section-sub">
-							Every agent works on its own Linux desktop with Chrome and
-							LibreOffice. You see its screen live, right next to the chat.
+							Every agent works on its own screen of your Linux computer, with
+							Chrome, LibreOffice, GIMP and a terminal installed. You see it
+							live, right next to the chat.
 						</p>
 						<ul className="groups-points">
 							<li>
@@ -38,8 +39,8 @@ export function Computer() {
 								can use it.
 							</li>
 							<li>
-								<strong>Up to 4 agent desktops</strong> run at once, plus a root
-								terminal on your computer.
+								<strong>Apps and files are shared</strong>: every agent uses the
+								same installed apps and a shared folder, plus a root terminal.
 							</li>
 							<li>
 								<strong>It pauses when idle</strong>, and nothing is billed

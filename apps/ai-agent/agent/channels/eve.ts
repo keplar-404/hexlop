@@ -42,6 +42,7 @@ export default eveChannel({
 			tz,
 			chat: chatId,
 			chats,
+			route,
 			...rest
 		} = sent as Record<string, unknown>;
 		const zone = typeof tz === "string" && validTimezone(tz) ? tz : undefined;
@@ -88,6 +89,8 @@ export default eveChannel({
 							: {}),
 					mcp: pickedMcp(mcp),
 					...(effort ? { reasoning: effort } : {}),
+					// One retry after the pinned provider failed: OpenRouter may use any provider.
+					...(route === "any" ? { route: "any" } : {}),
 					...(zone ? { tz: zone } : {}),
 					...(groupChat ? { chat: groupChat } : {}),
 					...(speaker ? { speaker } : {}),

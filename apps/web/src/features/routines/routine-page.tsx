@@ -137,10 +137,13 @@ export function RoutinePage({
 				onBack={onBack}
 			/>
 			<RoutineStats stats={stats} runs={runs} />
-
 			{runs.length > 0 && <RunsChart id={id} />}
 
-			<RoutineNeeds id={id} approvals={approvals} showRun={showRun} />
+			<RoutineNeeds
+				approvals={approvals}
+				showRun={(a) => showRun(a.chatId)}
+				onDecided={() => refreshRoutines(id)}
+			/>
 			<RoutineRuns id={id} runs={runs} inPanel={inPanel} showRun={showRun} />
 		</div>
 	);

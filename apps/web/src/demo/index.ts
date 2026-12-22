@@ -1,8 +1,7 @@
 "use client";
 
-// Demo mode (development only): fills the app with made-up data, read only.
-// Separate from the app: loaded only by src/instrumentation-client.ts. To remove it, delete this
-// folder and that file; no app file refers to it.
+// Demo mode: fills the app with made-up data, read only. Only the owner gets its switch (Settings >
+// Account). Loaded by src/instrumentation-client.ts; the switch is the one app file that refers to it.
 // It wraps window.fetch while switched on: backend reads come from ./data, every write is refused.
 
 import { toast } from "sonner";
@@ -12,9 +11,10 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8787";
 
 const KEY = "k4.demo";
 export const demoOn = () =>
-	process.env.NODE_ENV === "development" &&
-	typeof window !== "undefined" &&
-	localStorage.getItem(KEY) === "1";
+	typeof window !== "undefined" && localStorage.getItem(KEY) === "1";
+
+// Whose Settings show the switch.
+export const DEMO_OWNER = "shehubhossen8@gmail.com";
 
 import { answer } from "./answer";
 import { type Data, json } from "./json";
@@ -86,45 +86,18 @@ if (demoOn()) {
 	};
 }
 
-// Dev-only switch, bottom right: a plain button added to the page (no app component).
 // Switching clears the browser's cached copies and reloads, so demo data never mixes with real data.
-if (process.env.NODE_ENV === "development" && typeof window !== "undefined") {
-	const add = () => {
-		const on = demoOn();
-		const b = document.createElement("button");
-		b.type = "button";
-		b.textContent = on ? "Demo data · read-only" : "Demo data";
-		b.style.cssText = [
-			"position:fixed",
-			"right:64px",
-			"bottom:16px",
-			"z-index:2147483000",
-			"padding:6px 14px",
-			"border-radius:9999px",
-			"font:500 13px/1.2 Inter,system-ui,sans-serif",
-			"cursor:pointer",
-			"box-shadow:0 4px 12px rgb(0 0 0 / .4)",
-			on
-				? "background:var(--primary,#ea580c);color:var(--primary-foreground,#fff);border:0"
-				: "background:var(--background,#0a0a0a);color:var(--foreground,#f5f5f5);border:1px solid var(--border,#333)",
-		].join(";");
-		b.onclick = async () => {
-			if (on) localStorage.removeItem(KEY);
-			else localStorage.setItem(KEY, "1");
-			await Promise.all(
-				["k4-routines", "k4-chats"].map(
-					(name) =>
-						new Promise((r) => {
-							const req = indexedDB.deleteDatabase(name);
-							req.onsuccess = req.onerror = req.onblocked = r;
-						}),
-				),
-			);
-			location.reload();
-		};
-		document.body.append(b);
-	};
-	if (document.readyState === "loading")
-		document.addEventListener("DOMContentLoaded", add);
-	else add();
+export async function toggleDemo() {
+	if (demoOn()) localStorage.removeItem(KEY);
+	else localStorage.setItem(KEY, "1");
+	await Promise.all(
+		["k4-routines", "k4-chats"].map(
+			(name) =>
+				new Promise((r) => {
+					const req = indexedDB.deleteDatabase(name);
+					req.onsuccess = req.onerror = req.onblocked = r;
+				}),
+		),
+	);
+	location.reload();
 }

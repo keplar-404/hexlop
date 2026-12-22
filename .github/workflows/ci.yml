@@ -16,7 +16,7 @@ jobs:
       # Source files stay at 150 lines max (AGENTS.md, "File size").
       - run: bun run max-lines
       # A "use client" below an import is a plain expression to Next (every page 500s); Biome rewrites it as ("use client").
-      - run: "! grep -rn --include=*.ts --include=*.tsx '^(\"use client\")' apps packages"
+      - run: '! grep -rn --include=*.ts --include=*.tsx ''^("use client")'' apps packages'
       # Every package's `typecheck` script (web runs `next typegen` first: route types aren't checked in).
       - run: bun run typecheck
       # No secrets here: tests that need a real database skip themselves.

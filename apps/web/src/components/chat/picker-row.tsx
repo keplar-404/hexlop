@@ -36,7 +36,7 @@ const CAPS: Record<Cap, { icon: typeof EyeIcon; label: string; tint: string }> =
 		},
 	};
 
-// One model in a picker: logo, name, cost, note and capability marks.
+// One model in a picker: logo, name, a Free badge, the whole note (it wraps) and capability marks.
 export function PickerRow({
 	r,
 	on,
@@ -53,6 +53,7 @@ export function PickerRow({
 			type="button"
 			data-model
 			aria-pressed={on}
+			title={r.note ? `${r.name}: ${r.note}` : r.name}
 			onClick={onChoose}
 			onKeyDown={onKeyDown}
 			className={cn(
@@ -86,7 +87,7 @@ export function PickerRow({
 					)}
 				</span>
 				{r.note && (
-					<span className="block truncate text-xs text-muted-foreground">
+					<span className="block text-xs text-pretty text-muted-foreground">
 						{r.note}
 					</span>
 				)}

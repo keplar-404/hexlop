@@ -8,7 +8,7 @@ export function BentoAgent() {
 					<div className="bento-linux">
 						<div className="bento-linux-top">
 							<span>Hexlop Linux</span>
-							<span>Chrome · LibreOffice</span>
+							<span>Chrome · Office · GIMP</span>
 						</div>
 						<div className="bento-linux-win">
 							<div className="bento-chrome-bar">
@@ -27,8 +27,9 @@ export function BentoAgent() {
 				</div>
 				<h3 className="bento-title">Every agent has its own computer</h3>
 				<p className="bento-desc">
-					A real Linux desktop with Chrome. They browse, write code, fill forms,
-					and use LibreOffice.
+					A real Linux desktop with the apps a normal computer has: Chrome,
+					LibreOffice, GIMP, a terminal and files. They browse, write code, fill
+					forms and make documents.
 				</p>
 			</article>
 

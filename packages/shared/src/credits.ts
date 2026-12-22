@@ -12,9 +12,10 @@ export const PLANS = {
 } as const;
 export type Plan = keyof typeof PLANS;
 export const PACK = { credits: 10_000, price: 10 };
-export const VOICE_MARKUP = 1;
-// E2B k4-desktop (4 vCPU, 8 GB) costs $0.33/h; 10/min = $0.60/h.
-export const COMPUTER_PER_MIN = 10;
+// Every rate is at least 2x cost: Premium sells a credit for ~$0.00069 after fees, and OpenRouter adds 5.5%.
+export const VOICE_MARKUP = 2;
+// E2B k4-desktop (4 vCPU, 8 GB) costs $0.33/h; 15/min sells for $0.62-0.85/h.
+export const COMPUTER_PER_MIN = 15;
 
 export const userCredit = pgTable("user_credit", {
 	userId: text("user_id").primaryKey(),

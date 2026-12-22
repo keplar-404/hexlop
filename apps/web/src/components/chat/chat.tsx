@@ -19,6 +19,7 @@ import { useUpload } from "./chat-upload";
 import { Composer } from "./composer";
 import { PAGE } from "./older-messages";
 import { usePrompt } from "./prompt-box";
+import { TurnError } from "./turn-error";
 import { useChatSend } from "./use-chat-send";
 
 export function Chat({
@@ -65,7 +66,7 @@ export function Chat({
 	const { input, setInput, menu } = prompt;
 	useToolWatch(agent.messages, embedded);
 
-	const { send, pending } = useChatSend({
+	const sent = useChatSend({
 		chat,
 		rowsOf,
 		picks,
@@ -115,32 +116,31 @@ export function Chat({
 					</div>
 
 					{!busy && !resuming && empty && (
-						<Suggestions onPick={(s) => void send(s)} />
+						<Suggestions onPick={(s) => void sent.send(s)} />
 					)}
 
 					{agent.error && !busy && !dead && (
-						<p role="alert" className="text-sm text-destructive">
-							{agent.error.message}
-						</p>
+						<TurnError agent={agent} picks={picks} sent={sent} />
 					)}
 
 					{!resuming && !dead && (
 						<OpenRequests
 							view={agent.view}
+							chatId={savedChatId}
 							onAnswer={(answers) => agent.respond(answers).catch(answerFailed)}
 						/>
 					)}
 
 					<Composer
 						hidden={embedded}
-						onSend={() => void send(input)}
+						onSend={() => void sent.send(input)}
 						onStop={() => void agent.cancel()}
 						prompt={prompt}
 						files={files}
 						picks={picks}
 						running={running}
 						resuming={resuming}
-						pending={pending}
+						pending={sent.pending}
 						view={agent.view}
 					/>
 				</div>

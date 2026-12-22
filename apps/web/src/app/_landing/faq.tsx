@@ -13,7 +13,7 @@ const QA: [string, string][] = [
 	],
 	[
 		"What can the cloud computer do?",
-		"Each agent gets its own Linux desktop with Chrome and LibreOffice. They browse, write code, fill forms and run scripts. You can watch live, take control with one click, and open a root terminal on your computer.",
+		"Each agent gets its own screen on a real Linux desktop with the usual apps installed: Chrome, LibreOffice, GIMP, a terminal and a file manager. They browse, write code, fill forms and run scripts. You can watch live, take control with one click, and open a root terminal on your computer.",
 	],
 	[
 		"What happens when I run out of credits?",

@@ -11,6 +11,9 @@ export type ModelOption = {
 	description: string;
 	provider: string;
 	via: string;
+	/** OpenRouter provider slug the calls are pinned to; its display name. */
+	endpoint?: string;
+	host?: string;
 	efforts: Effort[];
 	defaultEffort?: Effort;
 	contextWindow: number;
@@ -86,12 +89,41 @@ export const mediaModels = {
 			name: "Grok Imagine Video Lite",
 			price: { "480p": 0.02, "720p": 0.03, "1080p": 0.14 },
 		},
+		// Newer (OpenRouter, 2026-12-22): per-second prices, all three resolutions, 2–15 s.
+		{
+			id: "x-ai/grok-imagine-video-1.5",
+			name: "Grok Imagine Video 1.5",
+			price: { "480p": 0.08, "720p": 0.14, "1080p": 0.25 },
+		},
+		{
+			id: "alibaba/happywan",
+			name: "HappyWan",
+			price: { "480p": 0.05, "720p": 0.1, "1080p": 0.2 },
+		},
+		{
+			id: "alibaba/happywan-prime",
+			name: "HappyWan Prime",
+			price: { "480p": 0.068, "720p": 0.14, "1080p": 0.28 },
+		},
+		{
+			id: "alibaba/wan-3.0-prime",
+			name: "Wan 3.0 Prime",
+			price: { "480p": 0.068, "720p": 0.14, "1080p": 0.28 },
+		},
 	],
 	music: [
 		{ id: "google/lyria-3-clip-preview", price: 0.04 },
 		{ id: "google/lyria-3-pro-preview", price: 0.08 },
 	],
 };
+
+// USD for one image: listed models their price, free ones 0, any other the dearest listed price
+// (shortcut: a flat ceiling, real per-model prices if image use grows).
+export const imagePrice = (id: string) =>
+	id.endsWith(":free")
+		? 0
+		: (mediaModels.image.find((m) => m.id === id)?.price ??
+			Math.max(...mediaModels.image.map((m) => m.price)));
 
 // Only priced models: the price list sets what the user pays, so no other id is accepted.
 export const videoModelId = z.enum(

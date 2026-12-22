@@ -4,7 +4,7 @@ Status: **Implemented** (2026-12-15). Real payments are not built yet: upgrade a
 
 ## Model
 
-- 1 credit = $0.001 of real cost × markup. Chat 1.25×, media 1.5×, prompt-bar voice typing 1×.
+- 1 credit = $0.001 of real cost × markup. Chat 2×, media 2×, prompt-bar voice typing 2× (2026-12-22; before: 1.25×, 1.5×, 1×, which lost money on Standard and Premium).
 - Plans (`PLANS` in `packages/shared/src/credits.ts`): Basic free 1,000/mo, Standard $20 25,000/mo, Premium $50 70,000/mo. Pack: 10,000 credits for $10 (`PACK`).
 - `user_credit` row per user: `plan`, `monthly` (this period's plan credits, spent first), `extra` (bought, never expire, may dip below 0), `period_end`, `computer_paid_until`. Made on first read; on read once `period_end` passes (no cron), Basic refills. A paid plan is renewed only by a payment (Payments below); with none 2 days after `period_end` the user falls back to Basic (1,000).
 - `credit_ledger`: one row per change; the id is the idempotency key, so a retried charge changes nothing.
@@ -15,7 +15,7 @@ Status: **Implemented** (2026-12-15). Real payments are not built yet: upgrade a
 | Use | Price source | Where charged |
 |---|---|---|
 | Chat tokens | `price` on each built-in model in `models.ts` (required); own-key (`byok:`) and free models cost 0 | `apps/ai-agent/agent/hooks/credits.ts`, one charge per turn |
-| Computer | 10 credits/min (E2B 4 vCPU/8 GB ≈ $0.33/h), billed by the second | While it runs, `prepayComputer` (in `userDesktop`, `terminalComputer`, terminal keep-alive) holds each 10-minute window's credits (owner `computer:<user>`, refuses at `available` ≤ 0). `billComputer` (`packages/shared/src/computer.ts`) charges each E2B `paused`/`killed` event's `execution_time` once (ledger id `computer:<event id>`, note "Ns on the computer"), only events after `computer_paid_until` (now "billed up to"), then frees the holds when the computer is off. It runs on E2B's lifecycle webhook (`POST /api/computer/webhook`, `apps/backend/src/computer-webhook.ts`: checks `e2b-signature` against `E2B_WEBHOOK_SECRET`, finds the sandbox's owner, bills at once, idle timeouts included), 5 s after a pause from the app, on the next start, and on the plan page. Without the webhook registered, an idle timeout waits for one of the others (E2B keeps events 7 days). |
+| Computer | 15 credits/min (E2B 4 vCPU/8 GB ≈ $0.33/h), billed by the second | While it runs, `prepayComputer` (in `userDesktop`, `terminalComputer`, terminal keep-alive) holds each 10-minute window's credits (owner `computer:<user>`, refuses at `available` ≤ 0). `billComputer` (`packages/shared/src/computer.ts`) charges each E2B `paused`/`killed` event's `execution_time` once (ledger id `computer:<event id>`, note "Ns on the computer"), only events after `computer_paid_until` (now "billed up to"), then frees the holds when the computer is off. It runs on E2B's lifecycle webhook (`POST /api/computer/webhook`, `apps/backend/src/computer-webhook.ts`: checks `e2b-signature` against `E2B_WEBHOOK_SECRET`, finds the sandbox's owner, bills at once, idle timeouts included), 5 s after a pause from the app, on the next start, and on the plan page. Without the webhook registered, an idle timeout waits for one of the others (E2B keeps events 7 days). |
 | Image, speech, music, transcribe, video | `price` on each `mediaModels` entry (per image, character, second, song; video per second by resolution) | `holdMedia` in `apps/ai-agent/agent/lib/media.ts`: holds the cost first (refused if not there), pays after the call works, frees on failure; video once per job id |
 | Vision (`view_file`), visual replay | OpenRouter's real `usage.cost` | same |
 | Voice typing | Whisper cost price | `apps/backend/src/transcribe.ts` |
@@ -24,11 +24,13 @@ Add a built-in model: one entry with its `price` in `models.ts` (`models` or `me
 
 ## API
 
-`GET /api/me/usage` → plan, monthly, extra, left, grant, periodEnd, `spent` (per kind this period, plus `today` = last 24 h), `purchases` (every positive ledger row, newest first), plans, pack.
+`GET /api/me/usage` → plan, monthly, extra, left, grant, periodEnd, `spent` (per kind this period, plus `today` = last 24 h), `bought` (pack credits, pack refunds taken off), `lastPurchase` (time of the newest purchase or refund), plans, pack.
+
+`GET /api/me/usage/purchases` → `purchases` (every positive or refund ledger row, newest first). The web keeps it in `localStorage` (`k4.purchases`) with the `lastPurchase` it is current for and reads it again only when that changes.
 
 ## Web (`apps/web/src/features/credits/`)
 
-- `usage.ts`: one cached read shared by every view; refetched only when shown and over a minute old.
+- `usage.ts`: one cached read shared by every view; refetched only when shown and over a minute old. Settings > Plan & usage shows skeletons until it arrives; the purchase list has its own skeleton.
 - User card: plan badge, a ring that fills as plan credits are used, and a quick-glance popover (two-row dot meter, per-kind block meters, refill date, "See all").
 - Settings > Plan & usage: usage card (orange = earlier this period, white = last 24 hours), Extra credits bar (only after a purchase; credits and dollars used/left), plan cards (Premium has the `.orbit-border` light in `globals.css`), pack, scrollable purchase history.
 - Computer panel: shows the 402 message with "See plans".
@@ -37,8 +39,8 @@ Add a built-in model: one entry with its `price` in `models.ts` (`models` or `me
 ## Known gaps
 
 - No payments (Whop later); purchases only appear once they write positive ledger rows.
-- An image model picked outside `mediaModels` pays the dearest listed image price.
-- The live view may wake a paused computer without a K4 connect (unbilled); a crash mid-turn drops that turn's chat charge.
+- An image model picked outside `mediaModels` pays the dearest listed image price (free `:free` image models cost 0: `imagePrice`, fixed 2026-12-22).
+- A crash mid-turn drops that turn's chat charge. (The live view can no longer wake a paused computer: computers are made with `autoResume: false`, and every run is billed from E2B's events.)
 
 ## Remove
 

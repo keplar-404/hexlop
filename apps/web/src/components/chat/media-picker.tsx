@@ -4,9 +4,8 @@ import { ChevronDownIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Picker } from "./model-picker";
 import type { Row } from "./picker-row";
-import { ProviderLogo } from "./provider-logo";
 
-// A vision, image or video model picker: the picked model's logo (or `icon`) and name.
+// A vision, image or video model picker: an icon for its kind and the picked model's name.
 export function MediaPicker({
 	kind,
 	rows,
@@ -19,7 +18,7 @@ export function MediaPicker({
 	rows: Row[];
 	value: string;
 	onChange: (v: string) => void;
-	icon?: React.ReactNode;
+	icon: React.ReactNode;
 	wide?: boolean;
 }) {
 	const row = rows.find((r) => r.id === value);
@@ -33,7 +32,7 @@ export function MediaPicker({
 			search={`Search ${kind.toLowerCase()} models`}
 			trigger={
 				<>
-					{icon ?? (row ? <ProviderLogo provider={row.logo} /> : null)}
+					{icon}
 					<span
 						className={cn(
 							"hidden w-16 truncate text-left",

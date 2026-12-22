@@ -1,7 +1,8 @@
 "use client";
 
 import { cn } from "cn";
-import { SearchIcon } from "lucide-react";
+import { LoaderCircleIcon, SearchIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
@@ -83,21 +84,28 @@ export function SearchBox({
 }
 
 // A row's status line: green with a dot when on.
+// Green with a dot when on; red with a dot when bad (a refused key).
 export function StatusText({
 	on,
+	bad,
 	children,
 }: {
 	on: boolean;
+	bad?: boolean;
 	children: React.ReactNode;
 }) {
 	return (
 		<span
 			className={cn(
 				"flex items-center gap-1.5 text-xs",
-				on ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground",
+				bad
+					? "text-destructive"
+					: on
+						? "text-emerald-600 dark:text-emerald-400"
+						: "text-muted-foreground",
 			)}
 		>
-			{on && <span className="size-1.5 rounded-full bg-current" />}
+			{(on || bad) && <span className="size-1.5 rounded-full bg-current" />}
 			{children}
 		</span>
 	);
@@ -116,5 +124,25 @@ export function Empty({ children }: { children: React.ReactNode }) {
 		<p className="px-4 py-6 text-center text-sm text-muted-foreground">
 			{children}
 		</p>
+	);
+}
+
+// End-of-list spinner: loads the next page once seen. Key it by the cursor.
+export function LoadMore({ onLoad }: { onLoad: () => void }) {
+	const ref = useRef<HTMLDivElement>(null);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs once per page (keyed)
+	useEffect(() => {
+		const io = new IntersectionObserver(([e]) => {
+			if (!e?.isIntersecting) return;
+			io.disconnect();
+			onLoad();
+		});
+		if (ref.current) io.observe(ref.current);
+		return () => io.disconnect();
+	}, []);
+	return (
+		<div ref={ref} className="flex justify-center py-3">
+			<LoaderCircleIcon className="size-4 animate-spin text-muted-foreground" />
+		</div>
 	);
 }

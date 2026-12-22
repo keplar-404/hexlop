@@ -61,8 +61,19 @@ export const agentModel: Extract<
 			...(model.id.startsWith("anthropic/")
 				? { cache_control: { type: "ephemeral" as const } }
 				: {}),
-			// session_id pins one provider so its prompt cache stays warm.
-			extraBody: { session_id: ctx.session.id },
+			extraBody: {
+				// session_id keeps one provider so its prompt cache stays warm.
+				session_id: ctx.session.id,
+				// Pinned to the model's provider; others only when the user chose to retry elsewhere.
+				...(model.endpoint
+					? {
+							provider: {
+								order: [model.endpoint],
+								allow_fallbacks: attrs.route === "any",
+							},
+						}
+					: {}),
+			},
 		}),
 		reasoning: pickEffort(model, attrs.reasoning) ?? "provider-default",
 		modelContextWindowTokens: model.contextWindow,

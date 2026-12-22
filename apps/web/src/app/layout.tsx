@@ -28,7 +28,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 			suppressHydrationWarning
 			lang="en"
 			className={cn(
-				"h-full",
+				"dark h-full", // dark only; the color theme is data-theme
 				"antialiased",
 				"font-sans",
 				inter.variable,

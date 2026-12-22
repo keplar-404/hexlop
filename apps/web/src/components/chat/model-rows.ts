@@ -1,5 +1,9 @@
-import type { ModelOption } from "@repo/shared/models";
-import { mediaModels, visionModels } from "@repo/shared/models";
+import {
+	creditsLabel,
+	mediaCredits,
+	messageCredits,
+} from "@repo/shared/credit-rates";
+import { imagePrice, mediaModels, visionModels } from "@repo/shared/models";
 import { models } from "@repo/shared/models-list";
 import { useEffect, useState } from "react";
 import { useOwnMedia, useOwnModels } from "@/lib/providers";
@@ -19,25 +23,36 @@ export function useModelRows() {
 	const chatRows: Row[] = chatAll.map((x) => ({
 		id: x.id,
 		name: x.name,
-		note: x.description,
+		// Which provider runs it (calls are pinned there, lib/model.ts) and what a message costs.
+		note: [
+			x.description,
+			x.host && `on ${x.host}`,
+			x.id.startsWith("byok:")
+				? "on your key, no credits"
+				: isFree(x.price) || creditsLabel(messageCredits(x.price), "a message"),
+		]
+			.filter((p) => typeof p === "string")
+			.join(" · "),
 		group: x.id.startsWith("byok:") ? `byok:${x.via}` : x.provider,
 		logo: x.provider,
-		cost: tier(x),
+		cost: isFree(x.price) ? "Free" : undefined,
 		caps: [
 			...(x.vision === false ? [] : (["vision"] as const)),
 			...(x.efforts.length ? (["reasoning"] as const) : []),
 		],
 	}));
 	const visionRows: Row[] = visionModels
-		.map((x) => ({
-			id: x.id,
-			name: x.name,
-			note: "Reads images for a text-only chat model",
-			group: labOf(x.id),
-			logo: labOf(x.id),
-			cost: x.id.endsWith(":free") ? "Free" : "$",
-			caps: ["vision"] as Cap[],
-		}))
+		.map(
+			(x): Row => ({
+				id: x.id,
+				name: x.name,
+				note: "Reads images for a text-only chat model",
+				group: labOf(x.id),
+				logo: labOf(x.id),
+				cost: x.id.endsWith(":free") ? "Free" : undefined,
+				caps: ["vision"] as Cap[],
+			}),
+		)
 		.concat(
 			// The user's own chat models that read images.
 			own
@@ -48,14 +63,17 @@ export function useModelRows() {
 					note: "Reads images, on your key",
 					group: `byok:${x.via}`,
 					logo: x.provider,
-					cost: "Your key",
 					caps: ["vision"],
 				})),
 		);
 	const imageRows: Row[] = images.map((x) => ({
 		id: x.id,
 		name: x.name,
-		note: x.id,
+		// What the agent charges for it (imagePrice).
+		note: imagePrice(x.id)
+			? `${mediaCredits(imagePrice(x.id))} credits an image`
+			: "No credits",
+		cost: x.id.endsWith(":free") ? "Free" : undefined,
 		group: x.lab,
 		logo: labOf(x.id),
 		caps: x.edit ? (["edits"] as Cap[]) : [],
@@ -66,7 +84,6 @@ export function useModelRows() {
 		note: "Runs on your key",
 		group: `byok:${x.provider}`,
 		logo: labOf(x.id.slice(5)),
-		cost: "Your key",
 		caps: [] as Cap[],
 	});
 	imageRows.push(
@@ -88,7 +105,7 @@ export function useModelRows() {
 		.map((x) => ({
 			id: x.id,
 			name: x.name,
-			note: `$${x.price["480p"]}/s at 480p · $${x.price["1080p"]}/s at 1080p`,
+			note: `${mediaCredits(x.price["480p"])} credits a second at 480p, ${mediaCredits(x.price["1080p"])} at 1080p`,
 			group: labOf(x.id),
 			logo: labOf(x.id),
 			caps: [] as Cap[],
@@ -99,10 +116,4 @@ export function useModelRows() {
 
 const labOf = (id: string) => id.split("/")[0];
 
-// Input price per million tokens → $ tiers, like T3's.
-const tier = (m: ModelOption) => {
-	const p = m.price[0];
-	if (m.id.startsWith("byok:")) return "Your key";
-	if (p === 0) return "Free";
-	return p < 0.5 ? "$" : p < 2 ? "$$" : "$$$";
-};
+const isFree = (p: [number, number, number]) => p[0] + p[1] === 0;

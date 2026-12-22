@@ -25,8 +25,8 @@ export function Groups() {
 									shares out the work.
 								</li>
 								<li>
-									<strong>Every reply</strong> carries the face of the agent who
-									wrote it.
+									<strong>You always know who answered</strong>: each reply
+									shows the agent's name and avatar.
 								</li>
 								<li>
 									<strong>Groups run routines</strong> too, acting as the whole

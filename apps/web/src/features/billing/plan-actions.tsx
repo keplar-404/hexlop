@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,46 +21,32 @@ import {
 	toCheckout,
 	useBilling,
 } from "./billing-data";
+import { CheckoutButton } from "./checkout-button";
 
 // A plan card's button: Upgrade, for plans above the current one only (no downgrades: cancel instead).
 // Straight to the checkout, which shows the price: the full price, and a new month starts.
 export function PlanAction({ target, usage }: { target: Plan; usage: Usage }) {
 	const billing = useBilling();
-	const [busy, setBusy] = useState(false);
-	const going = useRef(false); // a double click fires before `busy` re-renders
 	if (!billing) return <Button size="sm" className="w-full" disabled />;
 	const sub = billing.subscription;
 	const now = sub?.plan ?? usage.plan;
 	if (usage.plans[target].price <= usage.plans[now].price) return null;
 	if (!billing.ready) return <Buy item={target} label="Upgrade" />;
-
-	async function act() {
-		if (going.current) return;
-		going.current = true;
-		setBusy(true);
-		try {
-			if (!sub)
-				return void (await goToCheckout(target as "standard" | "premium"));
-			await toCheckout(
-				await api.api.billing.change
-					.$post({ json: { plan: target } })
-					.catch(() => undefined),
-			);
-		} finally {
-			going.current = false;
-			setBusy(false);
-		}
-	}
 	return (
-		<Button
-			size="sm"
+		<CheckoutButton
+			label="Upgrade"
 			variant="secondary"
-			disabled={busy || billing.blocked}
-			onClick={() => void act()}
-			className="w-full cursor-pointer"
-		>
-			{busy ? "Opening checkout…" : "Upgrade"}
-		</Button>
+			disabled={billing.blocked}
+			go={async () =>
+				sub
+					? toCheckout(
+							await api.api.billing.change
+								.$post({ json: { plan: target } })
+								.catch(() => undefined),
+						)
+					: goToCheckout(target as "standard" | "premium")
+			}
+		/>
 	);
 }
 

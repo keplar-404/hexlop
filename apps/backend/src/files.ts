@@ -5,7 +5,7 @@ import { chatPrefix, cleanFileName, ownsKey } from "@repo/shared/files";
 import { ownChat } from "@repo/shared/own-chat";
 import { deleteFile, listFiles } from "@repo/shared/r2";
 import { presignDownload } from "@repo/shared/r2-sign";
-import { overLimitInMemory } from "@repo/shared/rate-limit";
+
 import { isReplay } from "@repo/shared/replay";
 import { chat } from "@repo/shared/schema";
 import { Hono } from "hono";
@@ -13,6 +13,7 @@ import { z } from "zod";
 import { type Env, requireUser } from "./auth";
 import { db } from "./db";
 import { fileUpload } from "./file-upload";
+import { limited } from "./redis";
 
 const last = (key: string) => decodeURIComponent(key.split("/").pop() ?? "");
 const nameOf = (key: string) => cleanFileName(last(key)) ?? "file";
@@ -57,7 +58,7 @@ export const files = new Hono<Env>()
 		async (c) => {
 			const userId = c.get("user").id;
 			// Each list is a paid R2 call; counted in memory.
-			if (overLimitInMemory(`files-list:${userId}`, 20, 60_000))
+			if (await limited(`files-list:${userId}`, 20, 60_000))
 				return c.json({ error: "Too many requests" }, 429);
 			const prefix = chatPrefix(userId, c.req.valid("query").chatId);
 			const files = (await listFiles(prefix)).map((f) => ({

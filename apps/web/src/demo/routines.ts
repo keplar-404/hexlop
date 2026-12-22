@@ -45,6 +45,15 @@ export function routineAnswer(
 				app: r.app,
 			})),
 		});
+	if (path === "/api/routines/approvals")
+		return json({
+			approvals: d.approvals.map((a) => ({
+				...a,
+				routineId: d.routines[a.routine].id,
+				routineName: d.routines[a.routine].name,
+				agentId: d.routines[a.routine].agentId,
+			})),
+		});
 	if (parts[1] === "routines" && parts[2] === "agent") {
 		const agentId = parts[3];
 		return json({

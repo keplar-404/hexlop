@@ -6,6 +6,8 @@ import type { UseEveAgentReturn } from "eve/react";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useAgentDrafts } from "@/features/routines/agent-drafts";
+import { ApprovalStack, type StackItem } from "./approval-stack";
 import { Approval } from "./request-approval";
 import { ConnectApp, SignIn } from "./request-connect";
 import { Question } from "./request-question";
@@ -13,16 +15,19 @@ import { Question } from "./request-question";
 type Answers = Parameters<UseEveAgentReturn["respond"]>[0];
 export type Answer = (answers: Answers) => Promise<unknown> | undefined;
 
+// What the chat waits on: its open requests, and its routines' drafts (`chatId`).
 export function OpenRequests({
 	view,
 	onAnswer,
+	chatId,
 }: {
 	view: SessionView;
 	onAnswer: Answer;
+	chatId?: string;
 }) {
 	const [at, setAt] = useState(0);
 	const open = openInteractions(view);
-	if (open.length === 0) return null;
+	const drafts = useAgentDrafts(chatId);
 	const isQuestion = (i: Interaction) =>
 		i.call?.name !== "connect_app" &&
 		!(i.request.kind === "approval" && i.request.options?.length) &&
@@ -31,17 +36,37 @@ export function OpenRequests({
 	const questions = open.filter(isQuestion);
 	const shown = Math.min(at, questions.length - 1);
 	const q = questions[shown];
+	// Approvals, sign-ins and routine drafts share one stack; questions step through below.
+	const cards: StackItem[] = [
+		...open.flatMap((i): StackItem[] => {
+			const label = i.request.title ?? i.request.prompt;
+			if (i.call?.name === "connect_app")
+				return [
+					{
+						key: i.interactionId,
+						label,
+						node: <ConnectApp request={i} onAnswer={onAnswer} />,
+					},
+				];
+			if (i.request.kind === "approval" && i.request.options?.length)
+				return [
+					{
+						key: i.interactionId,
+						label,
+						node: <Approval request={i} onAnswer={onAnswer} />,
+					},
+				];
+			if (i.request.kind === "sign-in")
+				return [{ key: i.interactionId, label, node: <SignIn request={i} /> }];
+			return [];
+		}),
+		...drafts.items,
+	];
+	if (!cards.length && !q) return drafts.dialog;
 	return (
 		<div className="flex min-w-0 flex-col gap-2">
-			{open.map((i) =>
-				i.call?.name === "connect_app" ? (
-					<ConnectApp key={i.interactionId} request={i} onAnswer={onAnswer} />
-				) : i.request.kind === "approval" && i.request.options?.length ? (
-					<Approval key={i.interactionId} request={i} onAnswer={onAnswer} />
-				) : i.request.kind === "sign-in" ? (
-					<SignIn key={i.interactionId} request={i} />
-				) : null,
-			)}
+			<ApprovalStack items={cards} />
+			{drafts.dialog}
 			{q && (
 				<Question
 					key={q.interactionId}
