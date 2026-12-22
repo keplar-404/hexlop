@@ -5,7 +5,7 @@ import { routesSetup } from "./routes-setup";
 describe.skipIf(!process.env.TEST_DATABASE_URL)(
 	"routes (TEST_DATABASE_URL)",
 	async () => {
-		const { cleanup, db, chat, userProviderKey, inArray, users, as } =
+		const { cleanup, db, userProviderKey, inArray, users, as } =
 			await routesSetup();
 		afterAll(cleanup);
 
