@@ -1,18 +1,14 @@
 import { MAX_NOTES, routine } from "@repo/shared/routines";
 import { and, eq } from "drizzle-orm";
-import { defineDynamic, defineTool } from "eve/tools";
+import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { db } from "./db";
-import { forgetRoutineRun, routineRunOf } from "./routine";
+import { forgetRoutineRun } from "./routine";
+import { insideRuns } from "./routine-tools";
 
 export const notesTool = (field: "steps" | "autoOk", description: string) =>
-	defineDynamic(async (ctx) => {
-		if (!ctx.turn) return null;
-		const found = await ctx.memo(`routine:${ctx.turn.id}`, () =>
-			routineRunOf(ctx.session),
-		);
-		if (!found) return null;
-		return defineTool({
+	insideRuns((found, sessionId) =>
+		defineTool({
 			description,
 			inputSchema: z.object({ text: z.string().min(1).max(MAX_NOTES) }),
 			async execute({ text }) {
@@ -25,8 +21,8 @@ export const notesTool = (field: "steps" | "autoOk", description: string) =>
 							eq(routine.userId, found.run.userId),
 						),
 					);
-				forgetRoutineRun(ctx.session.id);
+				forgetRoutineRun(sessionId);
 				return { saved: true };
 			},
-		});
-	});
+		}),
+	);

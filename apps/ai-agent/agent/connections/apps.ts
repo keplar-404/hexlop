@@ -1,3 +1,4 @@
+import { setCapped } from "@repo/shared/capped";
 import { hiddenCustom } from "@repo/shared/mcp";
 import { defineDynamic, defineMcpClientConnection } from "eve/connections";
 import { appUserId, db } from "../lib/db";
@@ -30,9 +31,12 @@ export default defineDynamic(async (ctx) => {
 			sandbox: { enable: false },
 			...(hidden.length ? { toolkits: { disable: hidden } } : {}),
 		});
-		if (sessions.size >= MAX_SESSIONS)
-			sessions.delete(sessions.keys().next().value ?? "");
-		sessions.set(key, { url: session.mcp.url, at: Date.now() });
+		setCapped(
+			sessions,
+			key,
+			{ url: session.mcp.url, at: Date.now() },
+			MAX_SESSIONS,
+		);
 		return { url: session.mcp.url };
 	});
 	return defineMcpClientConnection({

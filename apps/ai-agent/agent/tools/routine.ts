@@ -2,11 +2,11 @@ import { capRefusal } from "@repo/shared/routine-queries";
 import { nextRun, validStart, validTimezone } from "@repo/shared/routine-time";
 import { REPEATS, routine } from "@repo/shared/routines";
 import { and, eq } from "drizzle-orm";
-import { defineDynamic, defineTool } from "eve/tools";
+import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { appUserId, db } from "../lib/db";
-import { notInPlan } from "../lib/mode";
-import { newRoutineOwner, routineRunOf } from "../lib/routine";
+import { newRoutineOwner } from "../lib/routine";
+import { outsideRuns } from "../lib/routine-tools";
 import { startRun } from "../lib/start-run";
 
 const tool = defineTool({
@@ -130,11 +130,4 @@ const tool = defineTool({
 });
 
 // Hidden in routine runs and Plan mode; shares the routine tools' memo key.
-export default defineDynamic(async (ctx) => {
-	if (ctx.session.parent || !notInPlan(tool)(ctx)) return null;
-	if (!ctx.turn) return tool;
-	const run = await ctx.memo(`routine:${ctx.turn.id}`, () =>
-		routineRunOf(ctx.session),
-	);
-	return run ? null : tool;
-});
+export default outsideRuns(tool);

@@ -13,7 +13,9 @@ import { and, eq } from "drizzle-orm";
 import { onComputer } from "./computer";
 import { appUserId, db } from "./db";
 
-type Ctx = Parameters<typeof onComputer>[0] & { abortSignal?: AbortSignal };
+export type Ctx = Parameters<typeof onComputer>[0] & {
+	abortSignal?: AbortSignal;
+};
 export type SavedFile = {
 	key: string;
 	name: string;

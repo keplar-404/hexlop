@@ -3,14 +3,11 @@ import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
 import { defineDynamic, defineInstructions } from "eve/instructions";
 import { db } from "../lib/db";
-import { routineRunOf } from "../lib/routine";
+import { turnRun } from "../lib/routine-tools";
 
 export default defineDynamic(async (ctx) => {
-	if (!ctx.turn) return null;
-	const found = await ctx.memo(`routine:${ctx.turn.id}`, () =>
-		routineRunOf(ctx.session),
-	);
-	if (!found) return null;
+	const found = await turnRun(ctx);
+	if (!found || !ctx.turn) return null;
 	const r = found.routine;
 	// The run acts as the routine's agent: the user's own chat only (same user as the run).
 	const agentId = r.agentId;

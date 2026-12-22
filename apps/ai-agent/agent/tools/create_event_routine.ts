@@ -1,13 +1,13 @@
+import { outsideRuns } from "../lib/routine-tools";
 // Trigger module: an agent makes event routines for itself. Same steps as apps/backend/src/routine-triggers.ts POST.
 
 import { validTimezone } from "@repo/shared/routine-time";
 import { routineTrigger, triggerApp } from "@repo/shared/routine-triggers";
 import { routine } from "@repo/shared/routines";
-import { defineDynamic, defineTool } from "eve/tools";
+import { defineTool } from "eve/tools";
 import { z } from "zod";
 import { appUserId, httpDb } from "../lib/db";
-import { notInPlan } from "../lib/mode";
-import { newRoutineOwner, routineRunOf } from "../lib/routine";
+import { newRoutineOwner } from "../lib/routine";
 
 const tool = defineTool({
 	description:
@@ -96,11 +96,4 @@ const tool = defineTool({
 });
 
 // Any agent's own chat; hidden in helpers, routine runs and Plan mode (shares the routine memo key).
-export default defineDynamic(async (ctx) => {
-	if (ctx.session.parent || !notInPlan(tool)(ctx)) return null;
-	if (!ctx.turn) return tool;
-	const run = await ctx.memo(`routine:${ctx.turn.id}`, () =>
-		routineRunOf(ctx.session),
-	);
-	return run ? null : tool;
-});
+export default outsideRuns(tool);

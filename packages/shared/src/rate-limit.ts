@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { setCapped } from "./capped";
 import type { Db } from "./db";
 import { rateLimit } from "./schema";
 
@@ -34,11 +35,7 @@ export function overLimitInMemory(key: string, max: number, windowMs: number) {
 	const w = windows.get(key);
 	if (!w || now - w.start >= windowMs) {
 		windows.delete(key);
-		if (windows.size >= MAX_KEYS) {
-			const oldest = windows.keys().next().value;
-			if (oldest !== undefined) windows.delete(oldest);
-		}
-		windows.set(key, { count: 1, start: now });
+		setCapped(windows, key, { count: 1, start: now }, MAX_KEYS);
 		return false;
 	}
 	w.count += 1;

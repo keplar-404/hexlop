@@ -1,3 +1,4 @@
+import { setCapped } from "./capped";
 import { agentName, userDesktop } from "./computer";
 import type { Desktop } from "./computer-stream";
 import type { Db } from "./db";
@@ -26,11 +27,7 @@ export async function warmDesktop(db: Db, userId: string, via: string) {
 		agents: hit?.agents ?? new Map<string, number>(),
 	};
 	warm.delete(userId);
-	if (warm.size >= MAX_WARM) {
-		const oldest = warm.keys().next().value;
-		if (oldest !== undefined) warm.delete(oldest);
-	}
-	warm.set(userId, entry);
+	setCapped(warm, userId, entry, MAX_WARM);
 	return entry;
 }
 

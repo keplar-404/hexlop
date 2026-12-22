@@ -69,16 +69,9 @@ const ADAPTERS: Record<string, Make> = {
 			secretAccessKey: need(c.secret.secretAccessKey, "secret access key"),
 		})(m.id),
 	"@ai-sdk/google-vertex": async (_p, m, c) =>
-		(await import("@ai-sdk/google-vertex")).createGoogleVertex({
-			project: need(String(c.config.project ?? ""), "project"),
-			location: need(String(c.config.location ?? ""), "location"),
-			googleAuthOptions: {
-				credentials: {
-					client_email: need(c.secret.client_email, "service account"),
-					private_key: need(c.secret.private_key, "service account"),
-				},
-			},
-		})(m.id),
+		(await import("@ai-sdk/google-vertex")).createGoogleVertex(
+			vertexSettings(c),
+		)(m.id),
 	"@ai-sdk/azure": async (_p, m, c) =>
 		(await import("@ai-sdk/azure")).createAzure({
 			resourceName: need(String(c.config.resourceName ?? ""), "resource name"),
@@ -94,18 +87,23 @@ function need<T>(v: T | undefined, what: string): T {
 	return v;
 }
 
+// Vertex settings, shared by Gemini and Claude on Vertex.
+const vertexSettings = (c: Creds) => ({
+	project: need(String(c.config.project ?? ""), "project"),
+	location: need(String(c.config.location ?? ""), "location"),
+	googleAuthOptions: {
+		credentials: {
+			client_email: need(c.secret.client_email, "service account"),
+			private_key: need(c.secret.private_key, "service account"),
+		},
+	},
+});
+
 // Claude on Vertex: Vertex's own credentials, Anthropic's API.
 const vertexAnthropic: Make = async (_p, m, c) =>
-	(await import("@ai-sdk/google-vertex/anthropic")).createVertexAnthropic({
-		project: need(String(c.config.project ?? ""), "project"),
-		location: need(String(c.config.location ?? ""), "location"),
-		googleAuthOptions: {
-			credentials: {
-				client_email: need(c.secret.client_email, "service account"),
-				private_key: need(c.secret.private_key, "service account"),
-			},
-		},
-	})(m.id);
+	(await import("@ai-sdk/google-vertex/anthropic")).createVertexAnthropic(
+		vertexSettings(c),
+	)(m.id);
 
 export function userModel(p: CatalogProvider, m: CatalogModel, creds: Creds) {
 	if (m.npm === "@ai-sdk/google-vertex/anthropic")
