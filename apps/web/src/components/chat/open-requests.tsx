@@ -26,7 +26,9 @@ export function OpenRequests({
 	chatId?: string;
 }) {
 	const [at, setAt] = useState(0);
-	const open = openInteractions(view);
+	// One step can ask several approvals; eve resumes once all are answered. An answered one
+	// stays open until then (with its `answer`), so skip it and the next comes to the front.
+	const open = openInteractions(view).filter((i) => !i.answer);
 	const drafts = useAgentDrafts(chatId);
 	const isQuestion = (i: Interaction) =>
 		i.call?.name !== "connect_app" &&
