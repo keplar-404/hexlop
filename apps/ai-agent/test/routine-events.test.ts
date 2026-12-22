@@ -25,3 +25,27 @@ test("unsigned event is refused", async () => {
 	);
 	expect(res.status).toBe(401);
 });
+
+// No Content-Length (a stream): the cap counts the bytes read.
+test("an oversized body without Content-Length is refused", async () => {
+	process.env.COMPOSIO_WEBHOOK_SECRET = "test-secret";
+	const route = (
+		channel as unknown as {
+			routes: { handler: (r: Request, c: unknown) => Promise<Response> }[];
+		}
+	).routes[0];
+	const big = new Uint8Array(64 * 1024);
+	let sent = 0;
+	const body = new ReadableStream({
+		pull(c) {
+			if (sent++ < 10) c.enqueue(big);
+			else c.close();
+		},
+	});
+	const res = await route.handler(
+		new Request("http://x/routines/events", { method: "POST", body }),
+		{ to: () => {}, waitUntil: () => {} },
+	);
+	expect(res.status).toBe(413);
+	expect(sent).toBeLessThan(10);
+});

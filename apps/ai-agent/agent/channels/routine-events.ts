@@ -7,6 +7,21 @@ import { defineChannel, POST } from "eve/channels";
 import { db } from "../lib/db";
 import { startRun } from "../lib/start-run";
 
+const MAX_BODY = 256 * 1024;
+
+// The body, or null once it passes `max` bytes (stops reading there).
+async function readCapped(request: Request, max: number) {
+	if (Number(request.headers.get("content-length") ?? 0) > max) return null;
+	const chunks: Uint8Array[] = [];
+	let size = 0;
+	for await (const chunk of request.body ?? []) {
+		size += chunk.byteLength;
+		if (size > max) return null;
+		chunks.push(chunk);
+	}
+	return Buffer.concat(chunks);
+}
+
 // shortcut: repeats are dropped per server copy for 5 min (the signature's max age); share it if we run many copies.
 const seen = new Map<string, number>();
 
@@ -15,12 +30,22 @@ export default defineChannel({
 		POST("/routines/events", async (request, { to, waitUntil }) => {
 			const secret = process.env.COMPOSIO_WEBHOOK_SECRET;
 			if (!secret) return new Response(null, { status: 503 });
-			if (Number(request.headers.get("content-length") ?? 0) > 256 * 1024)
-				return new Response(null, { status: 413 });
+			// Public URL: cap the bytes actually read, not the Content-Length a sender may omit.
+			const body = await readCapped(request, MAX_BODY);
+			if (!body) return new Response(null, { status: 413 });
 			const { Composio } = await import("@composio/core");
 			// Signature and age are checked before any database call.
 			const parsed = await new Composio().triggers
-				.parse(request, { verifySecret: secret })
+				.parse(
+					new Request(request.url, {
+						method: "POST",
+						headers: request.headers,
+						body,
+					}),
+					{
+						verifySecret: secret,
+					},
+				)
 				.catch(() => null);
 			if (!parsed) return new Response(null, { status: 401 });
 			const ok = Response.json({ ok: true });
