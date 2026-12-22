@@ -6,12 +6,6 @@ export const MARKUP = 1.25;
 // Media costs more per call than chat; voice typing in the prompt bar costs less.
 export const MEDIA_MARKUP = 1.5;
 
-// Reserves up to `want` credits in one statement and returns how many it got (0 = out of credits).
-// Atomic: the update locks the user's row, so parallel work can't reserve the same credits.
-// Idempotent on `id`: a retried call returns the first result. Frees expired holds on the way.
-// Uses PostgreSQL 18's RETURNING old/new.
-// Ends `owner`'s holds and charges the real cost, in one statement. A repeated key changes nothing.
-// cost 0 only frees the holds. Plan credits go first; bought ones may dip below 0 by the overshoot.
 export type Usage = {
 	inputTokens?: number;
 	outputTokens?: number;

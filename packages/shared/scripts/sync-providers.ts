@@ -7,7 +7,6 @@ import {
 } from "../src/providers";
 import { ALLOW } from "./provider-allow";
 
-// Only npm packages with an adapter in apps/ai-agent/agent/lib/providers.ts are allowed.
 // Per-model packages the agent has adapters for (lib/providers.ts).
 const MODEL_NPM = ["@ai-sdk/google-vertex/anthropic"];
 

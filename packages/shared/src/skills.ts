@@ -11,11 +11,9 @@ export const MAX_DEPTH = 5;
 export const MAX_DESCRIPTION = 1024;
 export type SkillFile = { path: string; bytes: Uint8Array };
 export type SkillFileInfo = { path: string; size: number; type: string };
-// macOS/Windows junk: dropped quietly.
 // Outside u/<user>/c/ so chat file routes can't reach it.
 export const skillPrefix = (userId: string, name: string) =>
 	`u/${encodeURIComponent(userId)}/s/${name}/`;
-// Stops at the size/file caps: zip-bomb guard.
 const brief = { name: userSkill.name, description: userSkill.description };
 
 export const listSkills = (db: Db, userId: string, limit: number) =>

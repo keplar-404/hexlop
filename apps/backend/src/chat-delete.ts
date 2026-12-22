@@ -5,8 +5,9 @@ import { routine, routineRun } from "@repo/shared/routines";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import type { Env } from "./auth";
-import { chatId, eveUrl } from "./chat-fields";
+import { eveUrl } from "./chat-fields";
 import { db } from "./db";
+import { uuidParam as chatId } from "./params";
 
 export const chatDelete = new Hono<Env>()
 	.delete("/:id", chatId, async (c) => {

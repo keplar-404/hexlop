@@ -2,9 +2,6 @@ import { and, eq, sql } from "drizzle-orm";
 import { type Db, rowsOf } from "./db";
 import { MAX_PER_AGENT, MAX_ROUTINES, routine, routineRun } from "./routines";
 
-// ---- Time
-// ---- Queries
-
 export async function runOfSession(db: Db, sessionId: string) {
 	const [row] = await db
 		.select({ run: routineRun, routine })

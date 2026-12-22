@@ -10,11 +10,8 @@ import { userComputer } from "./schema";
 
 export const COMPUTER_TEMPLATE = "k4-desktop";
 export const IDLE_MS = 5 * 60_000;
-// Ports are public (iframes can't send E2B's header), so the computer firewalls itself.
-// Security: only package names reach apt; a plain `apt-get install *` sudo rule allowed -o and local .debs (root RCE).
 export const agentName = (sessionId: string) =>
 	`a${createHash("sha256").update(sessionId).digest("hex").slice(0, 10)}`;
-// Logout also kills x11vnc; this loop brings both back.
 
 async function create(db: Db, userId: string) {
 	// One boot per user at a time: a burst of first connects would each boot a computer before the
@@ -127,13 +124,6 @@ export async function agentDisplay(sbx: Desktop, sessionId: string) {
 	await ensureXfce(sbx, name, `:${n}`).catch(() => {});
 	return n;
 }
-
-// Warm call skips the idle-timer reset; FRESH_MS is far below IDLE_MS.
-// Bills the computer by the second, like E2B bills us: each paused or killed event carries that run's
-// exact length (ms). Charged once per event (keyed by its id) and only after `computer_paid_until`, so runs
-// paid under the old prepaid windows aren't charged again. Holds are freed once it's off.
-// Runs on E2B's lifecycle webhook (apps/backend/src/computer-webhook.ts), a pause from the app, a start,
-// or the plan page; without the webhook an idle timeout waits for one of the others (E2B keeps events 7 days).
 
 export async function streamToken(streamKey: string, vncPort: number) {
 	const { SignJWT } = await import("jose");

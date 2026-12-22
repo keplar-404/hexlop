@@ -12,7 +12,6 @@ export const PLANS = {
 } as const;
 export type Plan = keyof typeof PLANS;
 export const PACK = { credits: 10_000, price: 10 };
-// Media costs more per call than chat; voice typing in the prompt bar costs less.
 export const VOICE_MARKUP = 1;
 // E2B k4-desktop (4 vCPU, 8 GB) costs $0.33/h; 10/min = $0.60/h.
 export const COMPUTER_PER_MIN = 10;
@@ -34,8 +33,6 @@ export const userCredit = pgTable("user_credit", {
 	held: integer("held").notNull().default(0),
 });
 
-// Credits reserved before work whose cost isn't known yet (a turn, a media call).
-// `owner` groups a turn's chunks; a hold past `expiresAt` is freed by the next reserve.
 // Every change, once: the id is the idempotency key.
 export const creditLedger = pgTable(
 	"credit_ledger",
@@ -66,7 +63,6 @@ export const BASIC = PLANS.basic.credits;
 
 // The user's row: made on first use, refilled when the period ended. One round trip.
 // ponytail: a long gap restarts the period from now; Whop's renewal will set periodEnd later.
-// Columns are UTC without a zone: a bare string would parse as local time.
 type Row = {
 	plan: Plan;
 	monthly: number;
@@ -128,16 +124,3 @@ export async function charge(
 			extra = extra - (${cost} - least(greatest(monthly, 0), ${cost}))
 		where user_id = ${userId} and exists (select 1 from l)`);
 }
-
-// Reserves up to `want` credits in one statement and returns how many it got (0 = out of credits).
-// Atomic: the update locks the user's row, so parallel work can't reserve the same credits.
-// Idempotent on `id`: a retried call returns the first result. Frees expired holds on the way.
-// Uses PostgreSQL 18's RETURNING old/new.
-// Ends `owner`'s holds and charges the real cost, in one statement. A repeated key changes nothing.
-// cost 0 only frees the holds. Plan credits go first; bought ones may dip below 0 by the overshoot.
-// Fractional credits for one model answer. The user's own keys and free models cost 0.
-// Whole credits for a media call that cost `usd` (from mediaModels or OpenRouter's usage.cost).
-// Computer time: billed by the second from E2B's own run lengths (billComputer in computer.ts). While it
-// runs, each window of IDLE_MS (E2B keeps it on that long after each connect) holds that window's credits,
-// so a user with none can't start or keep it running. Holds are freed once it's off.
-// `_via` (what woke it) was the old charge's note; runs are now billed from E2B's events.

@@ -95,4 +95,3 @@ export const rateLimit = pgTable("rate_limit", {
 	count: integer("count").notNull(),
 	lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
-// Custom avatar shapes (generated or imported), stored once per user by content id.

@@ -18,9 +18,9 @@ mock.module("../lib/credits", () => ({
 		},
 	},
 }));
-mock.module("@repo/shared/credits", () => ({
+mock.module("@repo/shared/credit-prices", () => ({ tokenCredits: () => 7 }));
+mock.module("@repo/shared/credit-holds", () => ({
 	reserve: async () => 50,
-	tokenCredits: () => 7,
 	settle: async (_db: unknown, _u: string, _o: string, key: string) => {
 		if (failures-- > 0) throw new Error("db down");
 		paid.push(key);

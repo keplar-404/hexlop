@@ -109,10 +109,3 @@ export function slugsIn(input: unknown): string[] {
 				out.push(String((t as { tool_slug: unknown }).tool_slug));
 	return out;
 }
-
-// ---- Time
-// ---- Queries
-// Why a new routine can't be added to this agent, or null. Spam guard: per user and per agent.
-// The database's own cap (migration 0028) refused a parallel insert: its message, else null.
-// A routine's agent: one of the user's own agent or group chats, never a run's chat.
-// A group's routine runs as the group: its Admin hands work to the members.

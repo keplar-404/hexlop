@@ -1,28 +1,18 @@
 // Key prefix `u/<user>/c/<chat>/` is the owner check; no file table.
 import { zValidator } from "@hono/zod-validator";
 import { runOnComputer } from "@repo/shared/computer-run";
-import {
-	ALLOWED_FILE_TYPES,
-	chatPrefix,
-	cleanFileName,
-	fileKey,
-	MAX_FILE_BYTES,
-	ownsKey,
-} from "@repo/shared/files";
+import { chatPrefix, cleanFileName, ownsKey } from "@repo/shared/files";
 import { ownChat } from "@repo/shared/own-chat";
 import { deleteFile, listFiles } from "@repo/shared/r2";
-import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
-import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
+import { presignDownload } from "@repo/shared/r2-sign";
+import { overLimitInMemory } from "@repo/shared/rate-limit";
 import { isReplay } from "@repo/shared/replay";
 import { chat } from "@repo/shared/schema";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "./auth";
 import { db } from "./db";
-
-const SESSION_SECONDS = 7 * 24 * 60 * 60;
-// Counted in MB: the rate-limit counter is a 32-bit integer.
-const UPLOAD_MB_PER_DAY = 2048;
+import { fileUpload } from "./file-upload";
 
 const last = (key: string) => decodeURIComponent(key.split("/").pop() ?? "");
 const nameOf = (key: string) => cleanFileName(last(key)) ?? "file";
@@ -32,55 +22,7 @@ const REMOVE =
 
 export const files = new Hono<Env>()
 	.use(requireUser)
-	.post(
-		"/upload",
-		zValidator(
-			"json",
-			z.object({
-				chatId: z.uuid(),
-				name: z.string().min(1).max(255),
-				type: z.string().refine((t) => ALLOWED_FILE_TYPES.has(t)),
-				size: z.number().int().min(1).max(MAX_FILE_BYTES),
-			}),
-		),
-		async (c) => {
-			const { chatId, type, size } = c.req.valid("json");
-			const userId = c.get("user").id;
-			const [own] = !/^[\w-]{36}$/.test(chatId ?? "")
-				? []
-				: await db
-						.select({ id: chat.id })
-						.from(chat)
-						.where(ownChat(chatId, userId));
-			if (!own) return c.json({ error: "Not found" }, 404);
-			// Storage cap: at most UPLOAD_MB_PER_DAY signed per user per day (counted by declared size,
-			// which the signed upload enforces), so one account can't fill the bucket.
-			if (
-				await overLimit(
-					db,
-					`upload-mb:${userId}`,
-					UPLOAD_MB_PER_DAY,
-					DAY_MS,
-					Math.ceil(size / 1024 ** 2),
-				)
-			)
-				return c.json(
-					{
-						error:
-							"Today's upload allowance (2 GB) is used up. Try again tomorrow.",
-					},
-					429,
-				);
-			const name = cleanFileName(c.req.valid("json").name) ?? "file";
-			const key = fileKey(userId, chatId, name);
-			const [put, read] = await Promise.all([
-				// Signed for this exact size and type, so nothing else can be sent.
-				presignUpload(key, { name, type, size }),
-				presignDownload(key, name, SESSION_SECONDS),
-			]);
-			return c.json({ key, name, put, read }, 200);
-		},
-	)
+	.route("/", fileUpload)
 	.get(
 		"/",
 		zValidator(

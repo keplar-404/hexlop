@@ -5,8 +5,6 @@ import { type Db, rowsOf } from "./db";
 import { userComputer } from "./schema";
 import { utc } from "./time";
 
-// Warm call skips the idle-timer reset; FRESH_MS is far below IDLE_MS.
-
 // The user's computer, if they have one.
 export async function sandboxOf(db: Db, userId: string) {
 	const [row] = await db

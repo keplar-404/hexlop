@@ -7,27 +7,20 @@ import {
 	paymentsWithUse,
 } from "@repo/shared/billing";
 import { applyEvent } from "@repo/shared/billing-apply";
-import { credits, PLANS } from "@repo/shared/credits";
+import { credits } from "@repo/shared/credits";
 import { overLimitInMemory } from "@repo/shared/rate-limit";
 import { utc } from "@repo/shared/time";
 import { Hono } from "hono";
 import { z } from "zod";
-import { type Env, requireUser, webUrl } from "../auth";
+import { type Env, requireUser } from "../auth";
 import { db } from "../db";
+import { billingChange } from "./change";
 import { provider } from "./provider";
+import { off, RETURN, raw } from "./routes-lib";
 
 // Free test credits next to real payments would let anyone skip paying: refuse to start.
 if (process.env.K4_TEST_PAYMENTS === "1" && provider.ready() && provider.live())
 	throw new Error("K4_TEST_PAYMENTS=1 with live payment keys. Turn one off.");
-
-// Providers only send buyers back to https (production). On http://localhost the buyer stays on the
-// provider's success page and comes back by hand; the webhook still adds the credits.
-const RETURN = webUrl.startsWith("https://")
-	? `${webUrl}/dashboard/chat?billing=paid`
-	: undefined;
-// The provider's own id from our `${provider}:${id}` row id.
-const raw = (rowId: string) => rowId.slice(provider.name.length + 1);
-const off = { error: "Payments are off." } as const;
 
 export const billing = new Hono<Env>()
 	.use(requireUser)
@@ -90,60 +83,7 @@ export const billing = new Hono<Env>()
 			return c.json({ url }, 200);
 		},
 	)
-	// Upgrade (a checkout at full price, starts now), cancel at period end, or keep the current plan. No
-	// downgrades: cancel, then buy the lower plan after the period ends.
-	.post(
-		"/change",
-		zValidator(
-			"json",
-			z.object({ plan: z.enum(["basic", "standard", "premium"]) }),
-		),
-		async (c) => {
-			if (!provider.ready()) return c.json(off, 404);
-			const userId = c.get("user").id;
-			if (overLimitInMemory(`plan-change:${userId}`, 10, 60_000))
-				return c.json({ error: "Too many requests" }, 429);
-			const { plan } = c.req.valid("json");
-			const sub = await latestSubscription(db, userId);
-			if (!sub?.active)
-				return plan === "basic"
-					? c.json({ error: "You're on Basic already." }, 409)
-					: c.json({ error: "No plan yet. Buy one first." }, 409);
-			const id = raw(sub.id);
-			let snap: Awaited<ReturnType<typeof provider.cancelAtPeriodEnd>>;
-			let done: "cancelling" | "kept";
-			if (plan === sub.plan) {
-				// "Keep my plan": undo a scheduled switch or cancellation.
-				await provider.scheduleChange(id, null);
-				snap = await provider.cancelAtPeriodEnd(id, false);
-				done = "kept";
-			} else if (plan === "basic") {
-				snap = await provider.cancelAtPeriodEnd(id, true);
-				done = "cancelling";
-			} else if (PLANS[plan].price > PLANS[sub.plan].price) {
-				if (await billingBlocked(db, userId))
-					return c.json(
-						{ error: "Purchases are paused on this account." },
-						403,
-					);
-				const url = await provider
-					.checkout(userId, plan, RETURN, true)
-					.catch((e) => console.error("billing: upgrade checkout failed", e));
-				if (!url)
-					return c.json(
-						{ error: "Could not open the checkout. Try again." },
-						502,
-					);
-				return c.json({ done: "checkout", url }, 200);
-			} else
-				return c.json(
-					{ error: "Plans can't be downgraded. Cancel instead." },
-					409,
-				);
-			await applyEvent(db, provider.name, { ...snap, userId });
-			return c.json({ done, periodEnd: snap.periodEnd }, 200);
-		},
-	)
+	.route("/", billingChange)
 	// Refund review (admins only, ADMIN_USER_IDS=id1,id2): each payment and credits spent since.
 	.get(
 		"/admin/payments",

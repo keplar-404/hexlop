@@ -8,7 +8,10 @@ const EXEMPT = [/\/drizzle\//, /\/components\/ui\//, /\/demo\/data\.ts$/];
 const over: string[] = [];
 for (const dir of ["apps", "packages"])
 	for await (const f of new Glob(`${dir}/**/*.{ts,tsx}`).scan({ dot: false }))
-		if (!/node_modules|\.next|\.eve|\.d\.ts$/.test(f) && !EXEMPT.some((r) => r.test(f.replaceAll("\\", "/")))) {
+		if (
+			!/node_modules|\.next|\.eve|\.d\.ts$/.test(f) &&
+			!EXEMPT.some((r) => r.test(f.replaceAll("\\", "/")))
+		) {
 			const lines = (await Bun.file(f).text()).split("\n").length;
 			if (lines > MAX) over.push(`${lines}\t${f}`);
 		}

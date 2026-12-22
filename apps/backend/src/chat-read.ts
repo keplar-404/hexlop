@@ -5,9 +5,8 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { sessionEvents, toEvents } from "./chat-events";
-
-import { chatId } from "./chat-fields";
 import { db } from "./db";
+import { uuidParam as chatId } from "./params";
 
 export const chatRead = new Hono<Env>()
 	// `after`: only events newer than the browser cache (Neon bills egress).

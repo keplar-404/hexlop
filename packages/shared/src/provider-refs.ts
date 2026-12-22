@@ -63,14 +63,6 @@ export function resolveModel(id: unknown): ModelOption {
 	return hit ? asOption(hit.provider, hit.model) : findModel(id);
 }
 
-// ---- The user's own key for media (vision, images, video)
-// shortcut: image models by hand for the two providers with an AI SDK image API;
-// sync them from models.dev when a third provider needs it.
-// An OpenRouter key runs any OpenRouter image model, and our priced video models.
-// `byok:<provider>/<model>` for a media kind, or null. The one check the channel and
-// the tools share; whether the user saved that provider is checked when it runs.
-// What a user's saved providers add to the image and video pickers.
-
 export function providerModels(p: CatalogProvider, config: Config) {
 	if (!userNamed(p)) {
 		const known = new Set(p.models.map((m) => m.id));

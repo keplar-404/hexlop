@@ -7,8 +7,9 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { ownsAvatar } from "./avatars";
-import { avatar, chatId, instructions } from "./chat-fields";
+import { avatar, instructions } from "./chat-fields";
 import { db } from "./db";
+import { uuidParam as chatId } from "./params";
 
 export const chatPatch = new Hono<Env>().patch(
 	"/:id",

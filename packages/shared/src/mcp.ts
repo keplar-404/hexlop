@@ -61,5 +61,3 @@ export async function slugInUse(db: Db, slug: string) {
 		.limit(1);
 	return !!row;
 }
-
-// ---- Composio Custom MCP API (v3.1); the SDK has no methods for it.
