@@ -21,26 +21,26 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 
 		test("plan: full grant, renewal replaces leftovers (no roll-over)", async () => {
 			const u = newUser();
-			await pay(u, `a-${u}`, "premium", "new", 5000);
+			await pay(u, `a-${u}`, "premium", "new", 9500);
 			await spend(u, 30_000);
-			expect((await credits(db, u)).monthly).toBe(40_000);
-			// Scheduled downgrade lands at renewal: Standard's 25,000, not added on top.
-			await pay(u, `b-${u}`, "standard", "renewal", 2000);
+			expect((await credits(db, u)).monthly).toBe(103_000);
+			// Scheduled downgrade lands at renewal: Standard's 31,250, not added on top.
+			await pay(u, `b-${u}`, "standard", "renewal", 2500);
 			const c = await credits(db, u);
 			expect(c.plan).toBe("standard");
-			expect(c.monthly).toBe(25_000);
+			expect(c.monthly).toBe(31_250);
 		});
 
 		test("upgrade at full price: new grant plus the old plan's leftover", async () => {
 			const u = newUser();
-			await pay(u, `a-${u}`, "standard", "new", 2000);
-			await spend(u, 10_000); // of Standard's 25,000 (it replaced Basic's grant)
-			await pay(u, `b-${u}`, "premium", "upgrade", 5000);
+			await pay(u, `a-${u}`, "standard", "new", 2500);
+			await spend(u, 10_000); // of Standard's 31,250 (it replaced Basic's grant)
+			await pay(u, `b-${u}`, "premium", "upgrade", 9500);
 			const c = await credits(db, u);
 			expect(c.plan).toBe("premium");
-			expect(c.monthly).toBe(70_000 + 15_000);
+			expect(c.monthly).toBe(133_000 + 21_250);
 			await pay(u, `c-${u}`, "premium", "upgrade", 1500); // underpaid: nothing
-			expect((await credits(db, u)).monthly).toBe(70_000 + 15_000);
+			expect((await credits(db, u)).monthly).toBe(133_000 + 21_250);
 		});
 
 		test("one of our promo codes grants the plan at $0", async () => {
@@ -56,7 +56,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			});
 			const c = await credits(db, u);
 			expect(c.plan).toBe("standard");
-			expect(c.monthly).toBe(25_000);
+			expect(c.monthly).toBe(31_250);
 		});
 
 		test("the same promo code a second time grants nothing and cancels", async () => {
@@ -75,7 +75,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			await use(1);
 			const follow = await use(2);
 			expect(follow.cancelSubscription).toBe(`${P}:ps2-${u}`);
-			expect((await credits(db, u)).monthly).toBe(70_000);
+			expect((await credits(db, u)).monthly).toBe(133_000);
 		});
 
 		test("two payments with one promo at once: one is granted, the other cancelled", async () => {
@@ -93,7 +93,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 				});
 			const follows = await Promise.all([use(1), use(2)]);
 			expect(follows.filter((f) => f.cancelSubscription)).toHaveLength(1);
-			expect((await credits(db, u)).monthly).toBe(70_000);
+			expect((await credits(db, u)).monthly).toBe(133_000);
 		});
 
 		test("a renewal that carries the promo is not a reuse", async () => {

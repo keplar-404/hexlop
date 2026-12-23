@@ -1,3 +1,4 @@
+import { PLANS } from "@repo/shared/credits";
 import Link from "next/link";
 import { Face } from "../landing-face";
 
@@ -34,7 +35,8 @@ export function FinalCta({ start }: { start: string }) {
 						</div>
 						<h2 className="final-cta-h2">Meet your first agent</h2>
 						<p className="final-cta-sub">
-							Plans from $10 a month. Your team is ready in a minute.
+							Plans from ${PLANS.starter.price} a month. Your team is ready in a
+							minute.
 						</p>
 						<Link href={start} className="btn btn-black orbit-border cta-orbit">
 							Get started

@@ -1,3 +1,4 @@
+import { PLANS } from "@repo/shared/credits";
 import { AtSign, AudioLines, Brain, KeyRound, Sparkles } from "lucide-react";
 
 // The landing page, from the design in docs (design.html). Styles: css/, script: landing-effects.tsx.
@@ -43,7 +44,7 @@ export const PERKS = {
 export const STATS = [
 	["2,500+", "apps to connect"],
 	["~50", "model providers"],
-	["$10", "a month to start"],
+	[`$${PLANS.starter.price}`, "a month to start"],
 	["24/7", "agents that work while you sleep"],
 ];
 // Only what the other sections don't already show.

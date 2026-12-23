@@ -26,7 +26,7 @@ Hexlop is a personal team of AI agents. You sign in to an Admin agent, create na
 - **Routines.** Each agent can run jobs on a schedule (once, daily, weekdays, weekly, monthly) or when something happens in a connected app (a new email, a GitHub issue, a Stripe payment…). Runs show in the agent's chat and in the right panel's **Routines** tab: a list with status and a 14-day sparkline, a detail view with stats, a runs chart (day, week, month, year or a date range) and a run timeline, and an edit view. Anything that sends, posts or deletes waits as a draft for your approval. See [docs/docs/features/routines-scheduling.md](docs/docs/features/routines-scheduling.md).
 - **Right panel.** A fixed-width side panel next to the chat with browser-style tabs (Computer, Files, Terminal, Routines, Run, opened files): scroll, drag to reorder, middle-click or × to close; **+** opens the start page.
 
-- **Plans and credits.** Starter $10 (10,000 credits a month), Standard $20 (25,000), Premium $50 (70,000), and a pack of 8,000 credits for $10 that never expires. There is no free plan. Payments go through Whop (sandbox only so far). See [docs/docs/features/credits-billing.md](docs/docs/features/credits-billing.md).
+- **Plans and credits.** Starter $15 (15,000 credits a month), Standard $25 (31,250), Premium $95 (133,000), and a pack of 8,000 credits for $10 that never expires. There is no free plan. Payments go through Whop (sandbox only so far). See [docs/docs/features/credits-billing.md](docs/docs/features/credits-billing.md).
 
 ## Architecture
 

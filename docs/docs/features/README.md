@@ -28,6 +28,7 @@ This section consolidates Hexlop feature documentation by product area. Detailed
 | Files, Storage & Media | [files-storage-media.md](./files-storage-media.md) | web, backend, ai-agent, shared | Implemented / Partial |
 | Skills, Browser, Search & Shell | [skills-browser-search-shell.md](./skills-browser-search-shell.md) | web, backend, ai-agent, shared | Implemented / Partial |
 | E2B Computer Infrastructure | [e2b-computer-infrastructure.md](./e2b-computer-infrastructure.md) | backend, ai-agent, shared, web | Implemented (env-dependent) |
+| Tax rates at checkout | [tax-rates.md](./tax-rates.md) | none (Whop works them out) | Snapshot 2026-12-23 |
 | Credits, plans & billing | [credits-billing.md](./credits-billing.md) | web, backend, ai-agent, shared | Implemented (Whop sandbox; no real payments yet) |
 | E2B Computer Agent Tools & UI | [e2b-computer-agent-tools-ui.md](./e2b-computer-agent-tools-ui.md) | ai-agent, web, backend, shared | Implemented (env-dependent) |
 

@@ -82,13 +82,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 				Number(r.monthly),
 				Number(r.extra),
 				Number(r.held),
-			]).toEqual(["standard", 25_000, 8_000, 50]);
+			]).toEqual(["standard", 31_250, 8_000, 50]);
 			const end = new Date(r.period_end).getTime();
 			expect(end - Date.now()).toBeGreaterThan(27 * 86_400_000);
 			// The turn finishes after the switch: it pays from the new plan's credits.
 			await settle(db, c, "turn-1", "chat:turn-1", 40, "chat");
 			r = await row(c);
-			expect([Number(r.monthly), Number(r.held)]).toEqual([24_960, 0]);
+			expect([Number(r.monthly), Number(r.held)]).toEqual([31_210, 0]);
 			expect((await buy(c, "premium")).status).toBe(200);
 			expect((await buy(c, "premium")).status).toBe(200);
 			expect((await buy(c, "basic")).status).toBe(200);
@@ -100,10 +100,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			]);
 			expect((await ledger(c)).map((l) => `${l.reason}:${l.delta}`)).toEqual([
 				"pack:8000",
-				"plan:25000",
+				"plan:31250",
 				"chat:-40",
-				"plan:70000",
-				"plan:70000",
+				"plan:133000",
+				"plan:133000",
 			]);
 		});
 	},

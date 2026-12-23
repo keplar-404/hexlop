@@ -51,7 +51,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 
 		test("chargeback: credits back, Basic, blocked; won restores them", async () => {
 			const u = newUser();
-			await pay(u, `a-${u}`, "premium", "new", 5000);
+			await pay(u, `a-${u}`, "premium", "new", 9500);
 			await applyEvent(db, P, {
 				type: "subscription",
 				subscriptionId: `s-${u}`,
@@ -76,7 +76,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 				paymentId: `a-${u}`,
 			});
 			c = await credits(db, u);
-			expect(c.extra).toBe(70_000);
+			expect(c.extra).toBe(133_000);
 			expect(await billingBlocked(db, u)).toBe(false);
 		});
 
@@ -94,7 +94,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 
 		test("a paid plan with no renewal 2 days after its end falls back to Basic", async () => {
 			const u = newUser();
-			await pay(u, `a-${u}`, "standard", "new", 2000);
+			await pay(u, `a-${u}`, "standard", "new", 2500);
 			await db.execute(
 				sql`update user_credit set period_end = now() - interval '1 day' where user_id = ${u}`,
 			);

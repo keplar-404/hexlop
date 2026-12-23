@@ -1,3 +1,4 @@
+import { PLANS } from "@repo/shared/credits";
 import Image from "next/image";
 import Link from "next/link";
 import { DemoVideo } from "../landing-demo";
@@ -36,7 +37,8 @@ export function Hero({ start }: { start: string }) {
 							<DemoVideo />
 						</div>
 						<p className="hero-micro reveal-up" data-delay="420">
-							From $10 a month · bring your own model keys · cancel any time
+							From ${PLANS.starter.price} a month · bring your own model keys ·
+							cancel any time
 						</p>
 					</div>
 				</div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { planPower } from "@repo/shared/computer-sizes";
-import type { PaidPlan } from "@repo/shared/credits";
+import { type PaidPlan, TAX_NOTE } from "@repo/shared/credits";
 import { cn } from "cn";
 import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,7 @@ export function PlanCards({ usage }: { usage: Usage }) {
 			</div>
 			<p className="mt-3 text-xs text-muted-foreground">
 				Use credits on any feature. On every plan, chat on your own AI keys
-				costs 0 credits.
+				costs 0 credits. {TAX_NOTE}
 			</p>
 			<div className="mt-3 flex items-center justify-between gap-4 rounded-xl border bg-card p-4">
 				<div>

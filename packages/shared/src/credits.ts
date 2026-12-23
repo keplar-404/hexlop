@@ -9,9 +9,9 @@ import { utc } from "./time";
 export const PLANS = {
 	// No plan: signed up, or a plan ended. Stored as "basic" (older rows); never sold or shown as a plan.
 	basic: { name: "No plan", price: 0, credits: 0 },
-	starter: { name: "Starter", price: 10, credits: 10_000 },
-	standard: { name: "Standard", price: 20, credits: 25_000 },
-	premium: { name: "Premium", price: 50, credits: 70_000 },
+	starter: { name: "Starter", price: 15, credits: 15_000 },
+	standard: { name: "Standard", price: 25, credits: 31_250 },
+	premium: { name: "Premium", price: 95, credits: 133_000 },
 } as const;
 export type Plan = keyof typeof PLANS;
 export type PaidPlan = Exclude<Plan, "basic">;
@@ -23,6 +23,9 @@ export const PAID = [
 ] as const satisfies PaidPlan[];
 // Fewer credits per dollar than any plan (they never expire), so a monthly plan is always the better deal.
 export const PACK = { credits: 8_000, price: 10 };
+// Our prices are before tax: the checkout works it out from the buyer's country and adds it (Whop: tax_type "exclusive").
+export const TAX_NOTE =
+	"Prices are before tax. Any tax (VAT, GST) is worked out and added at checkout.";
 // Every rate is at least 2x cost: Premium sells a credit for ~$0.00069 after fees, and OpenRouter adds 5.5%.
 export const VOICE_MARKUP = 2;
 

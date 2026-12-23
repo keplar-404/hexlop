@@ -5,6 +5,12 @@ import type { PaymentProvider } from "../provider";
 import { client, update, VARIANTS } from "./whop-client";
 import { whopEvents } from "./whop-events";
 
+// Pay-later methods cost us 15-25% of a sale, and Whop has no way to pass that on to the buyer.
+const PAY_LATER =
+	"addi affirm afterpay_clearpay alma billie capchase_pay card_installments_three card_installments_six card_installments_twelve claritypay flex_pay klarna klarna_pay_now kriya kueski mondu oney oney_3x oney_4x rechnung scalapay sequra sezzle splitit sunbit tabby tamara zip".split(
+		" ",
+	);
+
 export const whop: PaymentProvider = {
 	name: "whop",
 	ready: () =>
@@ -20,11 +26,24 @@ export const whop: PaymentProvider = {
 	live: () => process.env.WHOP_SANDBOX !== "1",
 
 	async checkout(userId, item, returnUrl, upgrade) {
-		const res = await client().checkoutConfigurations.create({
+		const whopApi = client();
+		// The pack is sold under the plans' product: its tax category decides the buyer's tax, and
+		// without one Whop charges no tax at all in some places (New York, Bangladesh).
+		const productId = async () =>
+			(await whopApi.variants.retrieve({ id: String(VARIANTS().standard) }))
+				.product?.id;
+		const res = await whopApi.checkoutConfigurations.create({
 			account_id: process.env.WHOP_ACCOUNT_ID,
 			...(item === "pack"
 				? {
 						variant: {
+							product_id: await productId(),
+							visibility: "hidden",
+							payment_method_configuration: {
+								enabled: [],
+								disabled: PAY_LATER,
+								include_platform_defaults: true,
+							},
 							billing_type: "one_time",
 							initial_price: PACK.price,
 							currency: "usd",

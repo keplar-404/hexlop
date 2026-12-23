@@ -1,3 +1,4 @@
+import { PLANS } from "@repo/shared/credits";
 import { HOME } from "@repo/shared/paths";
 import Image from "next/image";
 import Link from "next/link";
@@ -62,7 +63,7 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
 							own Linux desktop and acts in your apps.
 						</p>
 						<p className="footer-meta">
-							Plans from $10 a month. Cancel any time.
+							Plans from ${PLANS.starter.price} a month. Cancel any time.
 						</p>
 					</div>
 					{menus.map((m) => (

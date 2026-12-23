@@ -116,6 +116,14 @@
 		/* The links' middle column is empty: without this the buttons slide into it, over the logo. */
 		.nav-pill {
 			grid-template-columns: auto 1fr;
+			gap: 12px;
+		}
+	}
+
+	/* Very narrow phones: the buttons don't fit beside the badge. */
+	@media (max-width: 380px) {
+		.nav-pill .brand-badge {
+			display: none;
 		}
 	}
 }

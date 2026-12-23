@@ -4,7 +4,7 @@ Status: **Configured, not live** (2026-12-23). `.railway/railway.ts` holds the s
 
 ## Go live
 
-1. Whop sandbox: done (Starter $10 monthly variant, `WHOP_STARTER_VARIANT` on `backend`). Real money later: create the same three plans in the live account and replace the `WHOP_*` values, without `WHOP_SANDBOX`. Packs need no Whop product.
+1. Whop sandbox: done (Starter $15 monthly variant, `WHOP_STARTER_VARIANT` on `backend`). Real money later: create the same three plans in the live account and replace the `WHOP_*` values, without `WHOP_SANDBOX`. Put them on one product with tax category `software_business`; the pack uses it too (see Tax in `features/credits-billing.md`).
 2. Merge to `main`. The code also runs on the old setup (web starts the agent itself), so this is safe alone.
 3. Create the empty `agent` service with its variables before anything points at it: `PORT=3000`, and references to web's values (`${{web.NAME}}`) for `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET`, `DATABASE_URL`, `E2B_API_KEY`, `FIRECRAWL_API_KEY`, `NEON_AUTH_JWKS_URL`, `NODE_ENV`, `OPENROUTER_API_KEY`, `PROVIDER_KEY_SECRET`, `R2_ACCESS_KEY_ID`, `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_SECRET_ACCESS_KEY`, `SENTRY_AGENT_DSN`, `WORKFLOW_LOCAL_BASE_URL`.
 4. `railway config plan`, check that nothing is destroyed, then `railway config apply`. The `agent-sessions` disk moves from web to agent, so chat stops for a few minutes: pick a quiet time.

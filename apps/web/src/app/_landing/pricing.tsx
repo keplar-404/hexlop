@@ -1,5 +1,5 @@
 import { planPower } from "@repo/shared/computer-sizes";
-import { PACK, PAID, PLANS } from "@repo/shared/credits";
+import { PACK, PAID, PLANS, TAX_NOTE } from "@repo/shared/credits";
 import Link from "next/link";
 import { FEATURES, PERKS } from "./data";
 
@@ -17,7 +17,7 @@ export function Pricing({ start }: { start: string }) {
 						</h2>
 						<p className="section-sub">
 							Every plan has every feature, and credits work on all of them. On
-							every plan, chat on your own AI keys costs 0 credits.
+							every plan, chat on your own AI keys costs 0 credits. {TAX_NOTE}
 						</p>
 					</div>
 					<div className="pricing-grid">

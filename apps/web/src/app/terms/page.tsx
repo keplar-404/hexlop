@@ -1,3 +1,4 @@
+import { PAID, PLANS } from "@repo/shared/credits";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, Mail } from "../legal-page";
@@ -53,8 +54,8 @@ export default function TermsPage() {
 			<ul>
 				<li>
 					Using agents needs a paid plan or bought credits; there is no free
-					plan. Starter ($10), Standard ($20) and Premium ($50) include credits
-					each month.
+					plan. Each includes credits every month; prices are before tax:{" "}
+					{PAID.map((p) => `${PLANS[p].name} $${PLANS[p].price}`).join(", ")}.
 				</li>
 				<li>
 					Plan credits refill every month and do not roll over. Bought credit
