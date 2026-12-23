@@ -34,7 +34,7 @@ The script was tested against a fake Cloudflare and Railway (2026-12-23), not ye
 | Network floods (layer 4 and below) | Always on, by Railway. |
 | Under Attack Mode | Off; for a real attack only. It blocks everything that isn't a browser: webhooks, the uptime check, and calls from the site to the API while they are on separate `up.railway.app` addresses. `railway waf under-attack enable --service web --duration 1h`. |
 | Railway edge rules | Refused on the trial plan ("not available on your plan"). |
-| Cloudflare: managed rules, scanner block, 200 calls per 10 s per address | Set by `scripts/domain.ts`. |
+| Cloudflare: managed rules, scanner block, 200 calls per 10 s per address | Set by `scripts/domain.ts`; other rules in the zone stay. SSL mode is "full", not "strict" (Railway warns strict fails while a certificate renews), so Cloudflare does not check Railway's certificate. |
 | In the app | Sign-in on every route, per-user limits, signed webhooks, CSP, HTTPS only (HSTS): `security.md`. |
 
 ## Next, when needed

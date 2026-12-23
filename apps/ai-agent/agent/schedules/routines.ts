@@ -38,11 +38,12 @@ export default defineSchedule({
 				.where(and(eq(routine.id, r.id), lte(routine.nextRunAt, now)))
 				.returning({ id: routine.id });
 			if (!claimed) return;
-			waitUntil(
-				startRun(to, r, "schedule").catch((e) =>
-					console.error("routine run failed to start", r.id, e),
-				),
+			// Awaited, so AT_ONCE holds. It ends when the run has started, not when it is done.
+			const started = startRun(to, r, "schedule").catch((e) =>
+				console.error("routine run failed to start", r.id, e),
 			);
+			waitUntil(started);
+			await started;
 		};
 		for (let i = 0; i < due.length; i += AT_ONCE)
 			await Promise.all(due.slice(i, i + AT_ONCE).map(start));

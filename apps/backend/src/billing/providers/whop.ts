@@ -12,8 +12,7 @@ export const whop: PaymentProvider = {
 			process.env.WHOP_API_KEY &&
 			process.env.WHOP_ACCOUNT_ID &&
 			process.env.WHOP_WEBHOOK_SECRET &&
-			process.env.WHOP_STANDARD_VARIANT &&
-			process.env.WHOP_PREMIUM_VARIANT
+			Object.values(VARIANTS()).every(Boolean)
 		),
 
 	live: () => process.env.WHOP_SANDBOX !== "1",

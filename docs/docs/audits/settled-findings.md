@@ -72,6 +72,12 @@ Last checked against code: 2026-12-12.
 | 64 | Own-key chat worked without a plan while any pack credits were left | **Fixed** 2026-12-23 | An own-key turn always needs a paid plan; packs pay only for our models. | `apps/ai-agent/agent/lib/credits.ts`, `lib/model.ts` |
 | 65 | Redis down: the first call hung for about a minute, and after 30 s the client never reconnected | **Fixed** 2026-12-23 | 1 s limit per command, then the Neon or memory fallback; `maxRetries` keeps reconnecting (checked with a 45 s outage, worker included). | `apps/backend/src/redis.ts` |
 | 66 | Old chats show replies without their steps | By design | Steps are deleted after 14 days. A browser that already opened the chat keeps its own copy until sign-out. | `packages/shared/src/chat-steps.ts` |
+| 67 | A Redis outage gives a second day's allowance (uploads, voice, avatars) | **Fixed** 2026-12-23 | Quotas of a day or longer always count in Neon. Shorter ones can still restart in an outage: accepted. | `apps/backend/src/redis.ts` |
+| 68 | A disconnected app shows as connected again after a Redis outage | **Fixed** 2026-12-23 | `forget` clears Redis and Neon. If Redis is down during the disconnect, its copy lasts at most 10 minutes: accepted. | `apps/backend/src/composio.ts` |
+| 69 | Checkout offers a plan whose Whop variant is not set | **Fixed** 2026-12-23 | `ready()` needs the variant of every plan. | `apps/backend/src/billing/providers/whop.ts` |
+| 70 | A routine tick can start 200 runs at once | **Fixed** 2026-12-23 | Each group of 20 waits for its starts. | `apps/ai-agent/agent/schedules/routines.ts` |
+| 71 | The domain script replaces other Cloudflare rules | **Fixed** 2026-12-23 | It adds or updates only its own rules, found by description. | `scripts/domain.ts` |
+| 72 | Cloudflare SSL mode is "full", not "strict" | By design | Railway's docs warn strict fails while a certificate renews. Accepted risk: Cloudflare doesn't check Railway's certificate. | `scripts/domain.ts` |
 
 ## Still open (minor)
 

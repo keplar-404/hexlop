@@ -25,10 +25,13 @@ export const cached = async <T>(key: string) => {
 	return row as { data: T; updatedAt: Date } | undefined;
 };
 
+// Both copies: Neon may still hold one from a moment when Redis was down.
 export const forget = async (userId: string) => {
 	const key = `connected:${userId}`;
-	if ((await viaRedis("DEL", [`cache:${key}`])) === undefined)
-		await db.delete(appCache).where(eq(appCache.key, key));
+	await Promise.all([
+		viaRedis("DEL", [`cache:${key}`]),
+		db.delete(appCache).where(eq(appCache.key, key)),
+	]);
 };
 
 export const tooMany = { error: "Too many requests" } as const;

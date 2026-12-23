@@ -50,6 +50,8 @@ const RULES = {
 	},
 };
 // "full", not "strict": Railway's docs warn that strict fails while a certificate renews.
+// Accepted risk: Cloudflare doesn't check Railway's certificate, so someone in the network between
+// the two could read traffic. Switch to "strict" if Railway drops that warning.
 const SETTINGS = {
 	ssl: "full",
 	always_use_https: "on",
@@ -188,10 +190,26 @@ await record("AAAA", `www.${root}`, "100::", true);
 // 3. Cloudflare's settings and rules
 for (const [name, value] of Object.entries(SETTINGS))
 	await cf("PATCH", `/zones/${zone.id}/settings/${name}`, { value });
-for (const [phase, rule] of Object.entries(RULES))
-	await cf("PUT", `/zones/${zone.id}/rulesets/phases/${phase}/entrypoint`, {
-		rules: [rule],
-	});
+// Only this script's own rules (found by description): any other rule in the zone stays.
+const rulesets = `/zones/${zone.id}/rulesets`;
+const sets = await cf("GET", rulesets);
+for (const [phase, rule] of Object.entries(RULES)) {
+	const set = sets.find(
+		(s: { phase: string; kind: string }) =>
+			s.phase === phase && s.kind === "zone",
+	);
+	if (!set) {
+		const body = { name: "default", kind: "zone", phase, rules: [rule] };
+		await cf("POST", rulesets, body);
+		continue;
+	}
+	const { rules = [] } = await cf("GET", `${rulesets}/${set.id}`);
+	const mine = rules.find(
+		(r: { description?: string }) => r.description === rule.description,
+	);
+	const url = `${rulesets}/${set.id}/rules`;
+	await (mine ? cf("PATCH", `${url}/${mine.id}`, rule) : cf("POST", url, rule));
+}
 if (waiting.length)
 	stop(
 		`Railway is still making certificates for ${waiting.join(", ")} (a few minutes).`,

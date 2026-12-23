@@ -1,4 +1,4 @@
-import { overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
+import { DAY_MS, overLimit, overLimitInMemory } from "@repo/shared/rate-limit";
 import { db } from "./db";
 
 // Bun's built-in client, typed here rather than imported from "bun": the web app imports this
@@ -65,13 +65,14 @@ export async function limited(key: string, max: number, windowMs: number) {
 }
 
 // For quotas that cost us money or storage: without Redis (or with it down) the count moves to
-// Neon instead of this process, so it stays shared.
+// Neon instead of this process, so it stays shared. Daily ones (uploads, voice, avatars) are always
+// in Neon: with two counters, a Redis outage would hand out a second day's allowance.
 export async function quota(
 	key: string,
 	max: number,
 	windowMs: number,
 	by = 1,
 ) {
-	const n = await count(key, windowMs, by);
+	const n = windowMs < DAY_MS ? await count(key, windowMs, by) : undefined;
 	return n === undefined ? overLimit(db, key, max, windowMs, by) : n > max;
 }
