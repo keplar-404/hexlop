@@ -17,6 +17,7 @@ import { ScreenNote } from "./computer-screen-note";
 import { ScreenPicker } from "./computer-screens";
 import { ComputerSteps } from "./computer-steps";
 import { useComputer } from "./use-computer";
+import { useExpanded } from "./use-expanded";
 
 export function ComputerPanel() {
 	const chatId = chatIdOf(usePathname());
@@ -45,11 +46,10 @@ export function ComputerPanel() {
 		control,
 		setControl,
 		paused,
-		expanded,
-		setExpanded,
 		turnOn,
 		pause,
 	} = useComputer({ session, busy, steps });
+	const [expanded, setExpanded] = useExpanded();
 	const url = view?.url;
 	const srcOf = (k: string, u: string) =>
 		control && k === key ? u : `${u}&view_only=true`;

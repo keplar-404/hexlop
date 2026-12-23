@@ -1,6 +1,5 @@
 "use client";
 import { MessageSquareTextIcon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import {
 	Trace,
 	TraceCollapsible,
@@ -40,32 +39,13 @@ export function Steps({
 	const open = manual ?? (running || waiting);
 	const secs = useElapsed(running, id === "pending");
 	const count = steps.filter((p) => p.type !== "text").length;
-	// A short celebration when this turn finishes while you watch.
-	const [justDone, setJustDone] = useState(false);
-	const wasRunning = useRef(running);
-	useEffect(() => {
-		if (wasRunning.current && !running) {
-			setJustDone(true);
-			const t = setTimeout(() => setJustDone(false), 6000);
-			wasRunning.current = running;
-			return () => clearTimeout(t);
-		}
-		wasRunning.current = running;
-	}, [running]);
 	return (
 		<Trace>
 			<TraceCollapsible open={open} onOpenChange={setManual}>
 				{/* The face is outside: only "Steps", the count and the chevron open the rows. */}
 				<div className="flex w-fit max-w-full min-w-0 items-center gap-1">
 					<StepFace
-						state={faceState(
-							steps,
-							running,
-							waiting,
-							justDone,
-							failed,
-							answered,
-						)}
+						state={faceState(steps, running, waiting, failed, answered)}
 					/>
 					<TraceCollapsibleTrigger className="h-7 rounded-full border bg-muted/40 pr-1.5 pl-3 hover:bg-muted">
 						<TraceLine

@@ -37,15 +37,17 @@ export function ComputerHeader({
 }) {
 	const uptime = useUptime(url ? startedAt : undefined);
 	return (
-		<div className="flex h-11 shrink-0 items-center gap-2 px-3 text-xs">
+		<div className="@container flex h-11 shrink-0 items-center gap-2 px-3 text-xs">
 			<span
-				className={`size-2 rounded-full ${url ? "bg-emerald-500 shadow-[0_0_8px] shadow-emerald-500/60" : "bg-muted-foreground"}`}
+				className={`size-2 shrink-0 rounded-full ${url ? "bg-emerald-500 shadow-[0_0_8px] shadow-emerald-500/60" : "bg-muted-foreground"}`}
 				aria-hidden
 			/>
-			<span className="font-semibold text-sm">Cloud Computer</span>
-			<span className="truncate text-muted-foreground">
+			<span className="truncate font-semibold text-sm">Cloud Computer</span>
+			<span className="shrink-0 text-muted-foreground">
 				{url ? "Live" : paused || error ? "Off" : "Starting"}
-				{desktop === "agent" ? " · agent's desktop" : ""}
+				{desktop === "agent" && (
+					<span className="@max-md:hidden"> · agent's desktop</span>
+				)}
 			</span>
 			<span className="ml-auto font-mono text-muted-foreground tabular-nums">
 				{uptime}

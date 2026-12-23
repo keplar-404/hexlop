@@ -65,7 +65,7 @@ export function Allocation({
 		<div className="rounded-xl border bg-card p-4">
 			<fieldset
 				disabled={moving || busy}
-				className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+				className="grid grid-cols-2 gap-3 @2xl:grid-cols-4"
 			>
 				<legend className="sr-only">Computer size</legend>
 				{SIZE_IDS.map((id) => (

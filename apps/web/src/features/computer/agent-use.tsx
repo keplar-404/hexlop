@@ -35,7 +35,7 @@ export function AgentUse({ use }: { use: Use }) {
 			{rows.map((r) => (
 				<div
 					key={r.name}
-					className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_9rem_9rem]"
+					className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 px-4 py-3 @lg:grid-cols-[minmax(0,1fr)_9rem_9rem]"
 				>
 					<div className="flex min-w-0 items-center gap-2.5">
 						<Face chatId={r.chatId} mine={r.name === "user"} />
@@ -80,7 +80,7 @@ function Share({
 	max: number;
 }) {
 	return (
-		<div className="flex flex-col gap-1.5 max-sm:col-span-2">
+		<div className="flex flex-col gap-1.5 @max-lg:col-span-2">
 			<span className="flex justify-between text-xs">
 				<span className="font-mono text-muted-foreground">{label}</span>
 				<span className="font-medium tabular-nums">{text}</span>

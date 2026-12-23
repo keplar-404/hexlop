@@ -5,15 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { connectApp } from "@/lib/connect-app";
+import { AskCard } from "./ask-card";
 import type { Answer } from "./open-requests";
 
 export function SignIn({ request: { request } }: { request: Interaction }) {
 	const s = request.signIn;
 	return (
-		<div className="flex items-center gap-3 rounded-lg border bg-card p-3">
-			<p className="min-w-0 flex-1 text-sm">
-				{s?.instructions ?? request.prompt}
-			</p>
+		<AskCard
+			title="Sign in to carry on"
+			reason={s?.instructions ?? request.prompt}
+		>
 			{s?.url && (
 				<Button
 					size="sm"
@@ -23,7 +24,7 @@ export function SignIn({ request: { request } }: { request: Interaction }) {
 					Sign in
 				</Button>
 			)}
-		</div>
+		</AskCard>
 	);
 }
 
@@ -79,27 +80,41 @@ export function ConnectApp({
 		if (!(await connectApp(slug))) setBusy(false);
 	}
 
-	if (!app || app.connected) return null;
-	const name = app.name;
+	const name = app?.name ?? slug;
+	const logo = app?.logo && (
+		// biome-ignore lint/performance/noImgElement: small remote app logo; white tile keeps dark logos (GitHub) visible
+		<img src={app.logo} className="size-5 rounded bg-white p-0.5" alt="" />
+	);
 	return (
-		<div className="flex items-center gap-3 rounded-lg border bg-card p-3">
-			{app.logo && (
-				// biome-ignore lint/performance/noImgElement: small remote app logo; white tile keeps dark logos (GitHub) visible
-				<img
-					src={app.logo}
-					className="size-8 shrink-0 rounded-md bg-white p-1"
-					alt=""
-				/>
-			)}
-			<p className="min-w-0 flex-1 text-sm">
-				Connect {name} so the assistant can continue.
-			</p>
-			<Button size="sm" disabled={busy} onClick={() => void connect()}>
-				Connect
+		<AskCard
+			title={`Let your agent use ${name}`}
+			reason={`It needs your ${name} account to go on. You sign in at ${name}; your password never comes here.`}
+			busy={
+				app?.connected
+					? `${name} is connected, carrying on…`
+					: busy
+						? `Opening ${name}…`
+						: undefined
+			}
+			evidence={
+				app && {
+					head: "Waiting on",
+					rows: [`${name} account`],
+					chip: (
+						<>
+							{logo}
+							Not connected yet
+						</>
+					),
+				}
+			}
+		>
+			<Button size="sm" onClick={() => void connect()}>
+				Connect {name}
 			</Button>
 			<Button size="sm" variant="outline" onClick={() => answer("cancel")}>
 				Cancel
 			</Button>
-		</div>
+		</AskCard>
 	);
 }

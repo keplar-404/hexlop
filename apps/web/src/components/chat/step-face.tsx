@@ -10,7 +10,7 @@ import type { Step } from "./split-turn";
 export function StepFace({
 	state,
 }: {
-	state: "idle" | "thinking" | "working" | "waiting" | "blocked" | "done";
+	state: "idle" | "thinking" | "working" | "waiting" | "blocked";
 }) {
 	const chatId = useContext(ChatFace);
 	const avatar = useChatAvatarRef(chatId);
@@ -26,7 +26,7 @@ export function StepFace({
 				live
 				lookAt={LOOK_AHEAD}
 				state={state}
-				mood={petted || state === "done" ? "happy" : undefined}
+				mood={petted ? "happy" : undefined}
 			/>
 		</span>
 	);
@@ -39,12 +39,11 @@ export function faceState(
 	steps: Step[],
 	running: boolean,
 	waiting: boolean,
-	justDone: boolean,
 	failed: boolean,
 	answered: boolean,
 ) {
 	if (waiting) return "waiting";
-	// The turn itself errored (e.g. the model was rate-limited): never the happy face.
+	// The turn itself errored (e.g. the model was rate-limited).
 	if (failed && !running) return "blocked";
 	const tools = steps.filter((p) => p.type === "tool");
 	if (running) {
@@ -57,5 +56,5 @@ export function faceState(
 	}
 	// A failed step the agent recovered from isn't a failed turn.
 	if (!answered && tools.some((p) => p.error)) return "blocked";
-	return justDone ? "done" : "idle";
+	return "idle";
 }

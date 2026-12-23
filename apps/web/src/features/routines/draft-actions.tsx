@@ -1,8 +1,9 @@
 "use client";
 
-import { ClipboardCheckIcon, LoaderCircleIcon } from "lucide-react";
+import { ClipboardCheckIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { AskCard } from "@/components/chat/ask-card";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import type { RoutinePage as Page } from "./data";
@@ -62,16 +63,10 @@ export function DraftCard({
 	onOpenRun: () => void;
 }) {
 	return (
-		<div className="flex flex-wrap items-start gap-3 rounded-xl border bg-card p-3.5 shadow-xs">
-			<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-				<ClipboardCheckIcon className="size-4" />
-			</span>
-			<div className="flex min-w-48 flex-1 flex-col gap-0.5">
-				<p className="text-sm font-medium">
-					{a.routineName ? `${a.routineName}: ` : ""}
-					{a.title}
-				</p>
-				<p className="truncate text-sm text-muted-foreground">
+		<AskCard
+			title={a.routineName ? `${a.routineName}: ${a.title}` : a.title}
+			reason={
+				<>
 					{a.summary} · from{" "}
 					<button
 						type="button"
@@ -80,25 +75,29 @@ export function DraftCard({
 					>
 						run of {when(a.createdAt)}
 					</button>
-				</p>
-			</div>
-			<div className="flex shrink-0 gap-2">
-				<Button size="sm" variant="outline" onClick={onReview}>
-					Review
-				</Button>
-				<Button
-					size="sm"
-					variant="ghost"
-					disabled={busy}
-					onClick={() => onDecide("cancel")}
-				>
-					Cancel
-				</Button>
-				<Button size="sm" disabled={busy} onClick={() => onDecide("approve")}>
-					{busy && <LoaderCircleIcon className="animate-spin" />}
-					Approve
-				</Button>
-			</div>
-		</div>
+				</>
+			}
+			busy={busy ? "One moment…" : undefined}
+			evidence={{
+				head: "Draft",
+				rows: a.preview.split("\n").filter(Boolean).slice(0, 3),
+				chip: (
+					<>
+						<ClipboardCheckIcon className="size-3.5 text-primary" />
+						Nothing sent yet
+					</>
+				),
+			}}
+		>
+			<Button size="sm" onClick={() => onDecide("approve")}>
+				Approve
+			</Button>
+			<Button size="sm" variant="outline" onClick={onReview}>
+				Review
+			</Button>
+			<Button size="sm" variant="ghost" onClick={() => onDecide("cancel")}>
+				Cancel
+			</Button>
+		</AskCard>
 	);
 }

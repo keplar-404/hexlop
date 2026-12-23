@@ -21,7 +21,7 @@ export function Live({ use }: { use: Use }) {
 				<Label>Usage</Label>
 				<div className="rounded-xl border bg-card p-5">
 					{n ? (
-						<div className="mb-5 grid gap-6 sm:grid-cols-3">
+						<div className="mb-5 grid gap-6 @lg:grid-cols-3">
 							<Meter icon={CpuIcon} label="CPU" value={n.cpu} max={100}>
 								{n.cpu}%
 							</Meter>

@@ -27,7 +27,7 @@ export function UsageCard({ usage }: { usage: Usage }) {
 					</span>
 				</div>
 				<Dots value={usedOf(usage)} max={usage.grant} count={96} />
-				<div className="mt-5 grid gap-6 sm:grid-cols-3 sm:divide-x [&>*]:sm:pr-6">
+				<div className="mt-5 grid gap-6 @lg:grid-cols-3 @lg:divide-x [&>*]:@lg:pr-6">
 					{KINDS.map((k) => (
 						<div key={k.id} className="flex flex-col gap-2">
 							<div className="flex items-center justify-between text-xs">

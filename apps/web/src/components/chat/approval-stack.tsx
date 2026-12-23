@@ -1,121 +1,102 @@
 "use client";
 
 import { cn } from "cn";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { ChevronUpIcon } from "lucide-react";
+import { StackControls } from "./ask-card";
+import { EASE, slot } from "./stack-motion";
+import { useStack } from "./use-stack";
 
 export type StackItem = { key: string; label: string; node: React.ReactNode };
 
-// Where a waiting card sits behind the front one: peeking out, or fanned up when pointed at.
-const slot = (depth: number, fanned: boolean) =>
-	fanned
-		? `translateY(${depth === 0 ? -34 : -62}px) rotate(${depth === 0 ? -1.6 : 1.8}deg) scale(${depth === 0 ? 0.97 : 0.94})`
-		: `translateY(${-(depth + 1) * 7}px) scale(${1 - (depth + 1) * 0.04}, 1)`;
+const SHOWN = 3;
 
-// Everything a chat waits on (approvals, routine drafts, sign-ins), as one stack: the first in
-// front, the rest peeking out behind. Pointing at the top edge fans them; clicking one brings it
-// forward. "Not now" sends the front card to the back; fold turns the stack into a pill.
+// Everything a chat waits on (approvals, routine drafts, sign-ins) as one stack of real cards.
+// Pointing at the top edge fans the waiting ones up; pressing one flips it to the front.
 export function ApprovalStack({ items }: { items: StackItem[] }) {
-	const [order, setOrder] = useState<string[]>([]);
-	const [fanned, setFanned] = useState(false);
-	const [folded, setFolded] = useState(false);
-	// The user's order wins; new items join at the back, answered ones drop out.
-	const keys = items.map((i) => i.key);
-	const sorted = [
-		...order.filter((k) => keys.includes(k)),
-		...keys.filter((k) => !order.includes(k)),
-	];
-	const byKey = new Map(items.map((i) => [i.key, i]));
-	const front = byKey.get(sorted[0] ?? "");
-	if (!front) return null;
+	const stack = useStack(items.map((i) => i.key));
+	const { sorted, front, fanned, setFanned, folded, fold, cards } = stack;
 	const n = sorted.length;
-	const behind = sorted
-		.slice(1, 3)
-		.flatMap((k) => byKey.get(k) ?? [])
-		.reverse();
-	const toFront = (k: string) => {
-		setOrder([k, ...sorted.filter((x) => x !== k)]);
-		setFanned(false);
-	};
+	if (!n) return null;
+
 	if (folded)
 		return (
 			<button
+				ref={stack.pill}
 				type="button"
-				onClick={() => setFolded(false)}
-				className="inline-flex w-max items-center gap-2 self-start rounded-full border bg-card py-1.5 pr-3.5 pl-2 text-sm font-medium shadow-xs hover:bg-accent"
+				aria-expanded={false}
+				onClick={() => fold(false)}
+				className="inline-flex h-9 w-max items-center gap-2 self-center overflow-hidden rounded-full border bg-card pr-3.5 pl-2 text-sm font-medium whitespace-nowrap shadow-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				<span className="flex size-6 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground tabular-nums">
 					{n}
 				</span>
-				{n === 1 ? "1 waiting for you" : `${n} waiting for you`}
+				waiting for you
 				<ChevronUpIcon className="size-4 text-muted-foreground" />
 			</button>
 		);
 	return (
-		<div
-			className={cn("relative isolate", n > 1 && "pt-4")}
-			onPointerLeave={() => setFanned(false)}
+		<StackControls
+			value={{
+				count: n,
+				notNow: stack.notNow,
+				fan: () => setFanned(!fanned),
+				fold: () => fold(true),
+			}}
 		>
-			{behind.map((b) => {
-				const depth = sorted.indexOf(b.key) - 1;
-				return (
-					<button
-						key={b.key}
-						type="button"
-						aria-label={`Bring forward: ${b.label}`}
-						onClick={() => toFront(b.key)}
-						onPointerEnter={() => setFanned(true)}
-						className="absolute inset-x-0 top-4 bottom-8 origin-bottom overflow-hidden rounded-xl border bg-card px-3.5 pt-2 text-left shadow-sm transition-transform duration-200 ease-out hover:bg-accent"
-						style={{ zIndex: -1 - depth, transform: slot(depth, fanned) }}
-					>
-						<span
-							className={cn(
-								"block truncate text-xs text-muted-foreground transition-opacity",
-								fanned ? "opacity-100" : "opacity-0",
-							)}
-						>
-							{b.label}
-						</span>
-					</button>
-				);
-			})}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: pointing only adds a peek; every card is a button */}
 			<div
+				className={cn("relative isolate w-full self-center", n > 1 && "pt-4")}
 				onPointerMove={(e) => {
-					const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-					if (y < 12) setFanned(true);
-					else if (y > 28) setFanned(false);
+					const top = cards.current.get(front)?.getBoundingClientRect().top;
+					if (top === undefined || e.pointerType === "touch") return;
+					if (e.clientY - top < 12) setFanned(true);
+					else if (e.clientY - top > 24) setFanned(false);
+				}}
+				onPointerLeave={(e) => e.pointerType !== "touch" && setFanned(false)}
+				onKeyDown={(e) => {
+					if (e.key !== "Escape" || e.defaultPrevented) return;
+					e.preventDefault();
+					fold(true);
 				}}
 			>
-				<div
-					key={front.key}
-					className="animate-in fade-in-0 slide-in-from-top-2 duration-300"
-				>
-					{front.node}
-				</div>
-				{n > 1 && (
-					<div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-						<span className="mr-auto pl-1 tabular-nums">
-							1 of {n} waiting · point at the top edge to see the rest
-						</span>
-						<Button
-							size="sm"
-							variant="ghost"
-							onClick={() => setOrder([...sorted.slice(1), sorted[0] ?? ""])}
+				{/* In a fixed order: moving a card in the page would cut its motion short. */}
+				{items.map((item) => {
+					const depth = sorted.indexOf(item.key) - 1;
+					if (depth >= SHOWN - 1) return null;
+					const behind = depth >= 0;
+					return (
+						<div
+							key={item.key}
+							ref={(el) => {
+								if (el) cards.current.set(item.key, el);
+								return () => void cards.current.delete(item.key);
+							}}
+							className={cn(
+								"origin-bottom overflow-hidden rounded-xl border bg-card shadow-md starting:opacity-0 motion-reduce:transition-none",
+								behind ? "absolute inset-x-0 top-4 bottom-0" : "relative",
+							)}
+							style={{
+								zIndex: -1 - depth,
+								transform: behind ? slot(depth, fanned) : undefined,
+								transition: `transform ${fanned ? 220 : 180}ms ${EASE}, opacity 180ms`,
+							}}
 						>
-							Not now
-						</Button>
-						<Button
-							size="icon-sm"
-							variant="ghost"
-							aria-label="Fold"
-							onClick={() => setFolded(true)}
-						>
-							<ChevronDownIcon />
-						</Button>
-					</div>
-				)}
+							<div inert={behind}>{item.node}</div>
+							{behind && (
+								<button
+									type="button"
+									aria-label={`Bring forward: ${item.label}`}
+									onFocus={(e) =>
+										e.target.matches(":focus-visible") && setFanned(true)
+									}
+									onClick={(e) => stack.flip(item.key, depth, e.detail === 0)}
+									className="absolute inset-0 rounded-xl outline-none transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+								/>
+							)}
+						</div>
+					);
+				})}
 			</div>
-		</div>
+		</StackControls>
 	);
 }

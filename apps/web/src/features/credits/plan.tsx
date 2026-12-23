@@ -34,7 +34,7 @@ export function PlanSettings({
 			{!usage ? (
 				<div className="flex flex-col gap-7" aria-busy>
 					<Skeleton className="h-40 rounded-xl" />
-					<div className="grid gap-3 sm:grid-cols-3">
+					<div className="grid gap-3 @lg:grid-cols-3">
 						<Skeleton className="h-56 rounded-xl" />
 						<Skeleton className="h-56 rounded-xl" />
 						<Skeleton className="h-56 rounded-xl" />

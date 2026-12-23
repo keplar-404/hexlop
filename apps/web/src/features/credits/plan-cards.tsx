@@ -22,7 +22,7 @@ export function PlanCards({ usage }: { usage: Usage }) {
 	return (
 		<>
 			<PlanChange usage={usage} />
-			<div className="grid gap-3 sm:grid-cols-3">
+			<div className="grid gap-3 @lg:grid-cols-3">
 				{PLAN_IDS.map((id) => {
 					const p = usage.plans[id];
 					const current = id === usage.plan;

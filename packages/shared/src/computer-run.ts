@@ -2,6 +2,7 @@ import { setCapped } from "./capped";
 import { agentName, userDesktop } from "./computer";
 import { ComputerMoving } from "./computer-boot";
 import type { Desktop } from "./computer-stream";
+import { IDLE_MS, prepayComputer } from "./credit-holds";
 import { OutOfCredits } from "./credits";
 import type { Db } from "./db";
 
@@ -36,6 +37,23 @@ export async function warmDesktop(db: Db, userId: string) {
 	return entry;
 }
 
+// E2B turns the computer off IDLE_MS after the last call that reset its timer, even in the middle
+// of a command. While one runs, each minute is paid for and resets it, so a long step finishes.
+export function keepOn(
+	db: Db,
+	userId: string,
+	sbx: Desktop,
+	everyMs = FRESH_MS,
+) {
+	const t = setInterval(() => {
+		prepayComputer(db, userId, IDLE_MS)
+			.then(() => sbx.setTimeout(IDLE_MS))
+			// Out of credits, or E2B didn't answer: the next minute asks again; until then it runs on.
+			.catch(() => {});
+	}, everyMs);
+	return () => clearInterval(t);
+}
+
 export async function runOnComputer(
 	db: Db,
 	userId: string,
@@ -57,12 +75,14 @@ export async function runOnComputer(
 	const waitUntil = Date.now() + WAIT_MS;
 	for (let attempt = 0; ; ) {
 		let starting = true;
+		let stop = () => {};
 		// Input goes in as a heredoc with a random end marker (no shell quoting).
 		const id = crypto.randomUUID().replaceAll("-", "");
 		const path = `/tmp/hexlop-${id}.sh`;
 		const script = `. /home/${name}/.hexlopenv\n{\n${command}\n} <<'HEXLOP_${id}'\n${opts.stdin ?? ""}\nHEXLOP_${id}\n`;
 		try {
 			const w = await warmDesktop(db, userId);
+			stop = keepOn(db, userId, w.sbx);
 			if ((w.agents.get(name) ?? 0) < Date.now() - FRESH_MS) {
 				await w.sbx.commands.run(`hexlop-agent ${name}`, {
 					user: "root",
@@ -102,6 +122,8 @@ export async function runOnComputer(
 			// Paused, replaced, or connection broke: start over once.
 			warm.delete(userId);
 			if (attempt++ > 0 || opts.signal?.aborted) throw error;
+		} finally {
+			stop();
 		}
 	}
 }

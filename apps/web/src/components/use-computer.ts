@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { COMPUTER_CHANGED } from "@/features/computer/monitor-data";
 import { api } from "@/lib/api";
+import { useKeepOn } from "./computer-keep-on";
 import { usePowerOffWatch } from "./computer-power-off";
 
 type View = { url: string; desktop: string; startedAt: string };
@@ -28,20 +29,23 @@ export function useComputer({
 	// One live view per screen seen, kept connected so switching is instant.
 	// ponytail: hidden screens keep streaming (max 5); drop the oldest if bandwidth matters.
 	const [views, setViews] = useState<Record<string, View>>({});
+	// Off until we know it's on: opening the tab must not start (and bill) the computer.
+	const [paused, setPaused] = useState(true);
+	// Turned off while a view was being fetched: that answer is about a computer that was still on.
+	const asked = useRef(0);
 	const key = session ?? "";
-	const view = views[key];
+	const view = paused ? undefined : views[key];
 	// "" = fine; otherwise why the computer couldn't start.
 	const [error, setError] = useState("");
 	const [control, setControl] = useState(false);
 	const [attempt, setAttempt] = useState(0);
-	// Off until we know it's on: opening the tab must not start (and bill) the computer.
-	const [paused, setPaused] = useState(true);
-	const [expanded, setExpanded] = useState(false);
+	useKeepOn(control);
 	const turnOn = () => {
 		setPaused(false);
 		setAttempt((a) => a + 1);
 	};
 	const off = () => {
+		asked.current++;
 		setPaused(true);
 		setControl(false);
 		setViews({});
@@ -62,13 +66,6 @@ export function useComputer({
 		);
 		return () => clearInterval(t);
 	}, [paused, busy, turningOff]);
-	useEffect(() => {
-		if (!expanded) return;
-		const onKey = (e: KeyboardEvent) =>
-			e.key === "Escape" && setExpanded(false);
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, [expanded]);
 	const retries = useRef(0);
 	// Changed in Settings: the open live views may point at a computer that is off or gone.
 	useEffect(() => {
@@ -93,6 +90,7 @@ export function useComputer({
 		if (view?.desktop === "agent" || (view && !session)) return;
 		let live = true;
 		let timer: ReturnType<typeof setTimeout> | undefined;
+		const mine = asked.current;
 		setError("");
 		api.api.me.computer
 			.$get({ query: session ? { session } : {} })
@@ -104,7 +102,7 @@ export function useComputer({
 					);
 				if (!res.ok) throw new Error("");
 				const next = await res.json();
-				if (!live) return;
+				if (!live || mine !== asked.current) return;
 				setViews((vs) =>
 					vs[key]?.desktop === next.desktop ? vs : { ...vs, [key]: next },
 				);
@@ -142,8 +140,6 @@ export function useComputer({
 		control,
 		setControl,
 		paused,
-		expanded,
-		setExpanded,
 		turnOn,
 		pause,
 	};

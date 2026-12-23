@@ -1,7 +1,6 @@
 "use client";
 import type { EveMessage } from "eve/react";
 import { memo } from "react";
-import { Streamdown } from "streamdown";
 import {
 	Message,
 	MessageContent,
@@ -10,6 +9,7 @@ import {
 import { Actions } from "./message-actions";
 import { MessageMedia } from "./message-media";
 import { isRunning } from "./message-time";
+import { ReplyText } from "./reply-text";
 import { memberReplies, type StartOrder, splitTurn } from "./split-turn";
 import { StepFace } from "./step-face";
 import { Steps } from "./steps";
@@ -54,19 +54,10 @@ function AssistantMessageView({
 					<span className="text-xs font-medium text-muted-foreground">
 						{m.name}
 					</span>
-					<Streamdown className="min-w-0 text-base leading-7">
-						{m.text}
-					</Streamdown>
+					<ReplyText text={m.text} />
 				</div>
 			))}
-			{reply && (
-				<Streamdown
-					className="min-w-0 text-base leading-7"
-					isAnimating={streaming}
-				>
-					{reply}
-				</Streamdown>
-			)}
+			{reply && <ReplyText text={reply} streaming={streaming} />}
 			<MessageMedia parts={message.parts} />
 			{!streaming && copy && (
 				<MessageFooter className="-ml-2 px-0">

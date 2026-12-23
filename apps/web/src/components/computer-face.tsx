@@ -2,7 +2,6 @@
 
 import { defaultRef, parseRef } from "@repo/shared/avatar";
 import type { EveToolPart } from "eve/react";
-import { useEffect, useRef, useState } from "react";
 import { usePetted } from "@/components/avatar-hooks";
 import { FRONT } from "@/components/avatar-paint";
 import { BotAvatar } from "@/components/bot-avatar";
@@ -28,21 +27,6 @@ export function ComputerFace({
 	steps: EveToolPart[];
 }) {
 	const [petted, pet] = usePetted();
-	// The face shows only the computer: booting, just started or finished, in use, waiting.
-	const [cheer, setCheer] = useState(false);
-	const was = useRef({ url: false, busy: false });
-	useEffect(() => {
-		const started = !!url && !was.current.url;
-		const finished = !busy && was.current.busy;
-		was.current = { url: !!url, busy };
-		if (!started && !finished) return;
-		setCheer(true);
-		const t = setTimeout(() => setCheer(false), 6000);
-		return () => {
-			clearTimeout(t);
-			setCheer(false);
-		};
-	}, [url, busy]);
 	// A computer step waiting on an approval or a question (busy is true then too).
 	const asking = steps.some((p) => p.interaction?.status === "open");
 	const face = error
@@ -53,9 +37,7 @@ export function ComputerFace({
 				? "waiting"
 				: busy
 					? "working"
-					: cheer
-						? "done"
-						: "idle";
+					: "idle";
 	// The halo behind the face mirrors the computer.
 	// A faint light from behind the face, in the agent's own color; dimmer while it works,
 	// so it reads as coming from the face. An error stays red.
@@ -94,7 +76,7 @@ export function ComputerFace({
 							asleep={paused}
 							// The computer's state; it looks at you, not the cursor.
 							state={face}
-							mood={petted || face === "done" ? "happy" : undefined}
+							mood={petted ? "happy" : undefined}
 							lookAt={FRONT}
 						/>
 					</span>

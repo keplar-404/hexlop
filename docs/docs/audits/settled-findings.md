@@ -90,6 +90,8 @@ Last checked against code: 2026-12-12.
 | 57 | Connected apps took 37 s when the server had no saved list | **Fixed** 2026-12-23 | Read 1,000 a page (3 s), warmed at server start; an old connections list shows at once and refreshes behind. | `apps/backend/src/composio-catalog.ts`, `composio.ts` |
 | 58 | The Resource monitor trusts a note the browser sends back (computer id, plan, credits) | By design | AES-256-GCM tied to the user, for display only; size changes and charges read Neon. Even with a leaked key, `powerOf` checks the owner label E2B keeps on the computer. | `apps/backend/src/computer-note.ts`, `packages/shared/src/computer-state.ts` |
 | 59 | A server that dies while a computer changes size locks the user out and leaves a second computer | **Fixed** | A 2-minute lock renewed while the copy runs; the next use repairs it. Tested by killing a real server before and after the switch. | `packages/shared/src/computer-move.ts` |
+| 60 | A step longer than 5 minutes was cut off by the computer's idle timer and then ran a second time | **Fixed** | `keepOn` resets and pays for the timer each minute while a command runs. Tested on a real computer with a 455 s step. | `packages/shared/src/computer-run.ts` |
+| 61 | The toast's x looks broken | **Fixed** | The same message could be shown twice, one exactly behind the other; the x now closes every copy and has a bigger target. | `apps/web/src/components/ui/sonner.tsx` |
 
 ## Adding to this file
 

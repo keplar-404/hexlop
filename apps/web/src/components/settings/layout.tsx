@@ -16,14 +16,14 @@ export function SectionHead({
 	action?: React.ReactNode;
 }) {
 	return (
-		<div className="mb-5 flex items-start justify-between gap-4 pr-6">
-			<div className="flex flex-col gap-1">
+		<div className="mb-5 flex flex-col gap-1">
+			<div className="flex min-h-8 items-center justify-between gap-4">
 				<h3 className="flex items-center gap-2 font-heading text-lg font-semibold">
 					{title}
 				</h3>
-				<DialogDescription>{children}</DialogDescription>
+				{action}
 			</div>
-			{action}
+			<DialogDescription className="max-w-prose">{children}</DialogDescription>
 		</div>
 	);
 }

@@ -169,11 +169,10 @@ retrying only `ServiceBusyError` (HTTP 503) after 1 s then 2 s; returns `true` r
 (SDK returns `false` for 409 but the code ignores the return value). `SandboxNotFoundError` (404) is thrown, not caught.
 
 **Idle timer semantics.** The timer is reset by: `create` (`timeoutMs`), `Sandbox.connect` in `userDesktop` (`timeoutMs`), and
-`sbx.setTimeout(IDLE_MS)` from the terminal route (at most once per 60 s while the user types). `runOnComputer`'s warm path
-skips `connect` for 60 s (`FRESH_MS`) - safe because 60 s << 300 s (comment L304-305). Nothing in the repo refreshes the timer
-while the user merely *watches* the live view (the panel calls `GET /api/me/computer` only on mount / chat change /
-agent-busy change / retry, see 3.x). Whether traffic on the public ports or a running command extends E2B's timer is **UNKNOWN**
-(E2B platform behaviour).
+`sbx.setTimeout(IDLE_MS)` from the terminal route (at most once per 60 s while the user types) and from `keepOn` in
+`computer-run.ts` (every 60 s while an agent's command runs; each minute is prepaid, so it stops at 0 credits). `runOnComputer`'s
+warm path skips `connect` for 60 s (`FRESH_MS`) - safe because 60 s << 300 s. So it turns off 4 to 5 minutes after the last step ends.
+Only watching the live view doesn't refresh it; Take control does (`apps/web/src/components/computer-keep-on.ts`).
 
 ### 1.3 Complete user flow
 1. User opens the Computer tab: panel calls `GET /api/me/computer/status` -> `{ on }`. If `on === true` it immediately calls

@@ -65,7 +65,7 @@ export function LoadChart({ history }: { history: Use["history"] }) {
 			</div>
 			<div className="mt-2 flex justify-between pl-10">
 				{[10, 8, 6, 4, 2, 0].map((m) => (
-					<span key={m} className={cn(m % 10 && m !== 4 && "max-sm:hidden")}>
+					<span key={m} className={cn(m % 10 && m !== 4 && "@max-lg:hidden")}>
 						{m ? `${m} min ago` : "Now"}
 					</span>
 				))}

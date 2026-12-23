@@ -72,7 +72,8 @@ export function Picker({
 						size="sm"
 						variant="outline"
 						aria-label={label}
-						className="min-w-0"
+						// The name gives way on a phone, never the icon: Send must stay on screen.
+						className="min-w-9 shrink"
 					/>
 				}
 			>

@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { SettingsIcon } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { getApps } from "@/components/chat/prompt-sources";
 import { AccountSettings } from "@/components/settings/account";
 import { AppsSettings } from "@/components/settings/apps";
@@ -42,9 +42,14 @@ export function SettingsDialog({
 		getApps({ q: "", status: "all" }).catch(() => {});
 	}, [open, start]);
 	useSettingsUrl(open, section);
+	const current = useRef<HTMLButtonElement>(null);
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogContent className="flex h-[min(44rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
+			{/* Focus the open section, not the first: on a phone that also scrolls the strip to it. */}
+			<DialogContent
+				initialFocus={current}
+				className="flex h-[min(44rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl"
+			>
 				<header className="flex h-14 shrink-0 items-center gap-2.5 border-b px-5">
 					<span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
 						<SettingsIcon className="size-4" />
@@ -56,7 +61,7 @@ export function SettingsDialog({
 						aria-label="Settings sections"
 						className="flex shrink-0 flex-col gap-3 border-b bg-muted/30 p-3 md:w-60 md:border-r md:border-b-0"
 					>
-						<div className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
+						<div className="-m-1 flex gap-1 overflow-x-auto p-1 md:flex-col md:overflow-visible">
 							<Glide items="[data-glide-item]" />
 							{GROUPS.map((g, i) => (
 								<Fragment key={g.label}>
@@ -67,6 +72,7 @@ export function SettingsDialog({
 									{g.items.map((s) => (
 										<button
 											key={s.id}
+											ref={section === s.id ? current : undefined}
 											type="button"
 											data-glide-item
 											aria-current={section === s.id ? "page" : undefined}
@@ -85,7 +91,7 @@ export function SettingsDialog({
 							))}
 						</div>
 					</nav>
-					<div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-5 md:p-8">
+					<div className="@container flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-5 md:p-8">
 						{open && section === "account" && (
 							<AccountSettings user={user} onLogOut={onLogOut} />
 						)}
