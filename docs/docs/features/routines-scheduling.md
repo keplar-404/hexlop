@@ -231,7 +231,7 @@ none.
 Automatically start every due routine, once, unattended, as the owning user in Full mode; finalize the run record when the first turn ends.
 
 ### 2. How it works internally
-**`schedules/routines.ts`** (eve `defineSchedule`): `cron: "*/15 * * * *"`, `timezone: "UTC"`. Comment: Vercel Hobby cron limit; runs start up to 15 min after their time ("shortcut: use */5 on Vercel Pro"). On each tick:
+**`schedules/routines.ts`** (eve `defineSchedule`): `cron: "*/15 * * * *"`, `timezone: "UTC"`. Every 15 minutes so Neon can sleep in between; runs start up to 15 min after their time. At most 200 starts per tick, longest overdue first, 20 at a time. On each tick:
 1. `now = new Date()`; select up to `BATCH = 200` routines, longest overdue first, `where enabled = true and next_run_at is not null and next_run_at <= now` (index `user_routine_due_idx`).
 2. For each: **claim** with `update user_routine set next_run_at = nextRun(r, now) where id = r.id and next_run_at <= now returning id`. If no row returned (another dispatcher already moved it) → skip. This is the double-fire prevention: single atomic UPDATE with the due predicate as optimistic lock (no explicit lock table/advisory lock). Note `nextRun(r, now)` is relative to *now*, so a routine that was due many intervals ago produces exactly **one** catch-up run and next_run_at jumps to the next future occurrence (no backlog replay). For `once`, claim sets `next_run_at = null`.
 3. `waitUntil(startRun(to, r, "schedule").catch(console.error))`: runs started concurrently in background for the invocation; failures only logged (no retry, no status update).
@@ -264,7 +264,7 @@ Result visible in `routine-page.tsx` (poll every 4 s while page open, or on focu
 Reads/writes `user_routine.next_run_at`; inserts `chat` + `user_routine_run`; updates `user_routine_run.session_id/status/error/ended_at`, `chat.eve_session_id`. Agent DB access via `lib/db.ts` `db()` = drizzle `neon-http` over `DATABASE_URL` (one-shot queries; no interactive transactions).
 
 ### 7. External
-eve runtime (workflow/schedule host: Vercel cron on Vercel, per the code comment; locally eve dev), Neon Postgres, OpenRouter/user model (via agent.ts model policy; scheduled runs set no `model` attribute → `findModel(undefined)` default, see agent.ts:99; web "Run test" passes `k4.model` from localStorage if set).
+eve runtime (it runs the schedule itself, on Railway and in `eve dev`), Neon Postgres, OpenRouter/user model (via agent.ts model policy; scheduled runs set no `model` attribute → `findModel(undefined)` default, see agent.ts:99; web "Run test" passes `k4.model` from localStorage if set).
 
 ### 8. Connections
 Agent core (#4): `agent.ts` approval policy, `modeOf`, model selection, memory, tools. Chat feature: run chat reopened via `agent_event`. Connectors (#7): Composio connection (`connections/apps.ts`) is built per user id, so scheduled runs use the owner's connected apps.
@@ -607,7 +607,7 @@ A routine can start when a connected app's event happens (new email, new row, ..
 - `agent.ts` approval wiring, `modeOf`, `appUserId`, `channels/eve.ts` clientContext handling.
 
 ### Unknown / not verifiable from code alone
-1. Eve framework semantics: how `from("routine-run:<id>").send()` in `channels/routines.ts` routes, how `schedule.run({to, waitUntil})` hosts on Vercel vs local, whether the schedule fires in `eve dev`, and whether eve's `idempotencyKey` dedupes across retries. Not runtime-tested.
+1. Eve framework semantics: how `from("routine-run:<id>").send()` in `channels/routines.ts` routes, how `schedule.run({to, waitUntil})` is hosted, whether the schedule fires in `eve dev`, and whether eve's `idempotencyKey` dedupes across retries. Not runtime-tested.
 2. Whether the `routine` tool's `nextRunAt: Date` return value actually makes the tool call fail (the earlier FEATURES.md said it does; code returns a `Date`; not run).
 3. Whether the stale-cache `needs_you`→`ok` overwrite in `routine-runs.ts` really occurs (depends on the process/cache lifetime across eve workflow steps).
 4. Whether the `scheduled` run uses the default model (assumed from `findModel(undefined)`; `findModel` implementation not read here, #4's area) and whether scheduled runs honour user-chosen model/effort (no attribute is set for them).
@@ -616,7 +616,7 @@ A routine can start when a connected app's event happens (new email, new row, ..
 7. Whether `userFromBearer`, `deletePrefix`, `assertSessionOwner` behave as their names imply (not read; other areas).
 8. How the right panel/`openPanelTab`/`SavedChat`/`Chat` render (only the call sites were read).
 9. `drizzle-kit` migration state of the live database (only migration SQL and journal entry were seen).
-10. Whether Vercel cron config exists (no `vercel.json` in `apps/ai-agent`; comments mention Vercel Hobby limit; deployment config not inspected).
+10. (Settled: the app is hosted on Railway, not Vercel, so there is no cron config.)
 11. Existing docs under `docs/reference/agent-file-docs/...routine*.md` and `docs/audits/*` mention routines; preserved as reference/historical context.
 
 **Sidebar tile (2026-12-13).** A scheduled routine's tile shows its run time (`09:00`); an event routine's shows the logo of the app it watches on a white tile (`logos.composio.dev/api/<app>`). The app is `user_routine_trigger.app` (migration `0026`), saved on create from the trigger slug (`triggerApp`: `GMAIL_NEW_GMAIL_MESSAGE` -> `gmail`). Rows made earlier are filled once by `fillTriggerApps` (one Composio `listActive` call, from `GET /api/routines`); a trigger Composio no longer has gets `""` and keeps the ⚡ tile.

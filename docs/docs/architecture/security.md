@@ -19,12 +19,14 @@ A map of K4's security controls, with pointers to the detailed docs. Each row wa
 - Validation errors return only `{error: "Invalid request.", fields}`, not zod's full error.
 - Global `onError` returns a JSON 500.
 - CORS preflight cached for 2 hours.
+- Web: a script policy with a fresh nonce per request (`apps/web/src/proxy.ts`), HTTPS only (HSTS), no framing, no `X-Powered-By` (`apps/web/next.config.ts`).
+- Whop, E2B and Composio webhooks are accepted only with a valid signature.
 
 ## Secrets
 
 - BYOK provider keys are sealed with AES-GCM; `PROVIDER_KEY_SECRET_PREVIOUS` supports key rotation, and `bun run providers:reseal` (in `apps/backend`) re-seals stored keys. See [model-providers-byok.md](../features/model-providers-byok.md).
 - Custom provider base URLs go through an SSRF guard (`isPublicHost`, `publicFetch`, `publicLookup` in `apps/ai-agent/agent/lib/providers.ts`).
-- `.env` files are gitignored (`apps/ai-agent/.gitignore`, `apps/backend/.gitignore`); none are tracked.
+- One `.env` in the root for development, gitignored (`.env*`, except `.env.example`). On Railway each service has its own variables.
 
 ## Agent and computer isolation
 
@@ -36,12 +38,12 @@ A map of K4's security controls, with pointers to the detailed docs. Each row wa
 
 ## Rate limits
 
-Limits are per user, except speech-to-text, which also has one global cap (`stt:all`, 60/min). Backend limits marked DB count in Redis when `REDIS_URL` is set (`quota` in `apps/backend/src/redis.ts`), and in Neon without it or when it is down. Daily ones always count in Neon, so an outage never resets them. `overLimit` is a fixed-window counter in the shared `rate_limit` table; `overLimitInMemory` counts in process memory on one instance.
+Limits are per user, except speech-to-text, which also has one global cap (`stt:all`, 300/min). Backend limits marked DB count in Redis when `REDIS_URL` is set (`quota` in `apps/backend/src/redis.ts`), and in Neon without it or when it is down. Daily ones always count in Neon, so an outage never resets them. `overLimit` is a fixed-window counter in the shared `rate_limit` table; `overLimitInMemory` counts in process memory on one instance. Limits marked memory (`limited`) also use Redis when it is there.
 
 | Limit | Value | Counter | Source |
 |---|---|---|---|
 | Chat sends to the agent | 60 / minute (POSTs only) | DB | `agent/channels/eve.ts` |
-| API reads (GET/HEAD) | 240 / minute | memory (per instance) | `backend/src/auth.ts` |
+| API reads (GET/HEAD) | 240 / minute | memory | `backend/src/auth.ts` |
 | API writes | 60 / minute | DB | `backend/src/auth.ts` |
 | Terminal opens | 10 / minute | DB | `backend/src/terminal.ts` |
 | App connect / disconnect | 10 / minute (shared `apps-change` key) | DB | `backend/src/me.ts`, `mcp.ts` |
@@ -52,14 +54,12 @@ Limits are per user, except speech-to-text, which also has one global cap (`stt:
 | Speech-to-text | 30 minutes of audio / day | DB | `backend/src/transcribe.ts` |
 | Media per day | 20 images, 3 videos, 10 music, 30 min speech, 60 min transcription | DB | `agent/lib/media.ts` |
 
-Other caps: at most 60 provider keys per user, 10 routines per user, 20 pending approval drafts per run, 5 concurrent helper sub-agents per chat.
+Other caps: at most 60 provider keys per user, 10 routines per user, 20 pending approval drafts per run, 1 helper at a time per chat (10 in the Admin chat and groups), 500 chats and 2 GB of uploads a day per user.
 
 ## Known weaknesses (from the docs, not re-tested)
 
-- The in-memory read limit is per instance, so the real limit is 240 x instances.
-- There is a per-chat spend guard but no per-user spend limit; a user can open many chats.
-- Signed R2 download URL TTL is doubled and can exceed the SigV4 7-day maximum (suspected bug; [files-storage-media.md](../features/files-storage-media.md)).
-- The routine gate's `needsUser` regex misses some risky verbs (suspected bug; [routines-scheduling.md](../features/routines-scheduling.md)).
+- Without Redis, limits marked memory are per copy, so the real limit is higher with several copies.
+- The routine gate's `needsUser` covers risky verbs only; other app actions run unattended (by design; [settled-findings.md](../audits/settled-findings.md), row 20).
 - An E2B command timeout retry can run a side-effecting command twice (suspected bug; [e2b-computer-infrastructure.md](../features/e2b-computer-infrastructure.md)).
 
 ## Not verifiable from this repository

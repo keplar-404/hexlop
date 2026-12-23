@@ -27,7 +27,7 @@ export default defineRailway((ctx) => {
 	if (!branch)
 		throw new Error(`No branch for environment "${ctx.environment}"`);
 	// checkSuites: wait for GitHub CI (.github/workflows/ci.yml) to pass before deploying.
-	const source = github("keplar-404/k4-bot", { branch, checkSuites: true });
+	const source = github("keplar-404/hexlop", { branch, checkSuites: true });
 
 	// The agent's sessions (eve's local Workflow world). One replica only: two would run steps twice.
 	const sessions = volume("agent-sessions", { region: REGION, sizeMB: 500 });

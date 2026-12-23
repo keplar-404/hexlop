@@ -15,7 +15,7 @@ This section consolidates K4 feature documentation by product area. Detailed doc
 
 | Area | Doc | Primary apps/packages | Status |
 |---|---|---|---|
-| Platform/Auth/DB/Deployment | [platform-auth-database-deployment.md](./platform-auth-database-deployment.md) | web, backend, shared | Implemented / Partial (deployment unknown) |
+| Platform/Auth/DB/Deployment | [platform-auth-database-deployment.md](./platform-auth-database-deployment.md) | web, backend, shared | Implemented (hosted on Railway) |
 | Agent Core & Chat Runtime | [agent-core-chat-runtime.md](./agent-core-chat-runtime.md) | ai-agent, backend, web, shared | Implemented / Partial |
 | Web Chat UI & Shell | [web-chat-ui-shell.md](./web-chat-ui-shell.md) | web | Implemented / Partial |
 | Ask another chat's agent (`@chat`) | [chat-agent-mentions.md](./chat-agent-mentions.md) | web, ai-agent | Implemented |
@@ -28,7 +28,7 @@ This section consolidates K4 feature documentation by product area. Detailed doc
 | Files, Storage & Media | [files-storage-media.md](./files-storage-media.md) | web, backend, ai-agent, shared | Implemented / Partial |
 | Skills, Browser, Search & Shell | [skills-browser-search-shell.md](./skills-browser-search-shell.md) | web, backend, ai-agent, shared | Implemented / Partial |
 | E2B Computer Infrastructure | [e2b-computer-infrastructure.md](./e2b-computer-infrastructure.md) | backend, ai-agent, shared, web | Implemented (env-dependent) |
-| Credits, plans & billing | [credits-billing.md](./credits-billing.md) | web, backend, ai-agent, shared | Implemented (no payments yet) |
+| Credits, plans & billing | [credits-billing.md](./credits-billing.md) | web, backend, ai-agent, shared | Implemented (Whop sandbox; no real payments yet) |
 | E2B Computer Agent Tools & UI | [e2b-computer-agent-tools-ui.md](./e2b-computer-agent-tools-ui.md) | ai-agent, web, backend, shared | Implemented (env-dependent) |
 
 ## Legacy / Cross-Cutting

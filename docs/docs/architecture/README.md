@@ -24,7 +24,7 @@ This section describes K4's architecture as implemented in the repository. It fo
 ## Primary Sources
 
 - [../../../AGENTS.md](../../../AGENTS.md)
-- [../../docs/archive/root-notes/PROJECT.md](../archive/root-notes/PROJECT.md) (historical; verify)
+- [../../../PROJECT.md](../../../PROJECT.md)
 - [../features/README.md](../features/README.md)
 - [../../../apps/web/AGENTS.md](../../../apps/web/AGENTS.md)
 - [../../../apps/backend/](../../../apps/backend/)
@@ -36,7 +36,6 @@ This section describes K4's architecture as implemented in the repository. It fo
 
 ## Known Cross-Cutting Risks
 
-- Signed R2 download URL TTL doubling can exceed SigV4 7-day max (suspected bug; see [../features/files-storage-media.md](../features/files-storage-media.md)).
-- Routine gate `needsUser` regex has known gaps for risky verbs/slugs (suspected bug; see [../features/routines-scheduling.md](../features/routines-scheduling.md)).
+- The routine gate (`needsUser`) is a list of risky verbs, so other app actions run unattended: by design ([settled-findings.md](../audits/settled-findings.md), row 20).
 - E2B command timeout retry can cause double execution for side-effecting commands (suspected bug; see [../features/e2b-computer-infrastructure.md](../features/e2b-computer-infrastructure.md)).
 - Some docs/runtime behaviors are env-dependent (Neon, R2, E2B, Composio, OpenRouter, Firecrawl). Mark unknowns explicitly.

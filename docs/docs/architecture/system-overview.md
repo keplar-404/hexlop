@@ -42,6 +42,8 @@ flowchart TB
 		FC[Firecrawl]
 		CO[Composio]
 		NA[Neon Auth/JWKS]
+		RD[(Redis, optional)]
+		WH[Whop payments]
 	end
 
 	U --> WUI
@@ -64,6 +66,8 @@ flowchart TB
 	Tools --> FC
 	API --> CO
 	Tools --> CO
+	API --> RD
+	API --> WH
 ```
 
 ## Primary Request Flows
@@ -100,6 +104,6 @@ flowchart TB
 
 ## Known Unknowns
 
-- Production deployment topology beyond repo config is not fully documented.
+- Production runs on Railway (`.railway/railway.ts`; what is live and what is only prepared: [scaling.md](./scaling.md)).
 - E2B/Composio/OpenRouter/Firecrawl runtime behavior depends on credentials, plan limits, and external service behavior.
 - Some documented bugs are code-observed/suspected; not runtime-verified in this documentation pass.

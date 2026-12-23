@@ -5,7 +5,7 @@
 
 Scope: how files get into the system (user attachments), how they are stored (Cloudflare R2, no DB table), how the agent reads/views/transfers them, how the agent produces files (image/speech/music/video generation, `share_file`), and how the web app renders them (file cards, right-panel viewer, Files tab).
 
-All statements are from code read in full unless listed under "Verified vs unknown". Paths are relative to the repo root `k4-bot/`.
+All statements are from code read in full unless listed under "Verified vs unknown". Paths are relative to the repo root.
 
 ---
 
@@ -568,7 +568,7 @@ Generate or read media via OpenRouter. Generated files are saved on the computer
 - Input `{kind: image|edit|speech|transcribe|music, prompt<=4000?, path?, fileId?, model<=200?}`; requires an authenticated app user (`"Sign in to use media."`).
 - `openrouter(path, body?, timeoutMs=60s)`: fetch `https://openrouter.ai/api/v1/<path>` with `Authorization: Bearer <OPENROUTER_API_KEY>`; GET without body else POST JSON; up to 3 attempts; retries only on 429/5xx with backoff `1000 * 2^attempt` ms (2 s, then 4 s).
 - **Quotas** (`overQuota` -> `overLimit(db(), "media:<kind>:<userId>", QUOTA[kind], DAY_MS, amount)`: Postgres upsert on `rate_limit` with a 24 h fixed window, counted *before* the call): image 20/day, video 3/day, music 10/day, speech 30*60 = 1800 s/day, transcribe 3600 s/day. Over-limit message: "You reached today's limit for this kind of media. Try again tomorrow." Note the count is incremented even when the call then fails (no refund); `edit` counts under `image`.
-- `image`: needs `prompt`; `generateImage` from `ai` (dynamic import) with `provider.imageModel(pickMediaModel("image", model).id)` via `@openrouter/ai-sdk-provider`; defaults `recraft/recraft-v4.1-flash-v2:free`, alt `bytedance-seed/seedream-5-5`; extension from `image.mediaType`; saved as `image.<ext>`.
+- `image`: needs `prompt`; `generateImage` from `ai` (dynamic import) with `provider.imageModel(pickMediaModel("image", model).id)` via `@openrouter/ai-sdk-provider`; default `google/gemini-3.1-flash-image`, alt `bytedance-seed/seedream-5-5`; a `:free` id is refused on our key; extension from `image.mediaType`; saved as `image.<ext>`.
 - `edit`: `source(ctx, {path,fileId}, 10 MB)`: `viewLink` -> size check ("The file is over 10 MB.") -> fetch bytes (60 s) -> if the source was a computer `path`, delete the temp R2 object (it only passed through R2); then `generateImage` with `prompt: {images:[bytes], text}`.
 - `speech`: quota by `ceil(chars/15)` seconds; POST `audio/speech` `{model: mistralai/voxtral-mini-tts-3-0, input, voice: en_paul_neutral, response_format:"mp3"}`; saved `speech.mp3`.
 - `music`: streamed chat completion with `modalities:["text","audio"]`, `audio:{format:"mp3"}`, `stream:true`, timeout 300 s; parses SSE `data:` lines accumulating base64 `delta.audio.data` chunks and lyrics from `delta.audio.transcript`/`delta.content`; models `google/lyria-3-clip-preview` (default, ~30 s) or `google/lyria-3-pro-preview` (full song); saved `music.mp3`; returns `{...saved, lyrics}`; error "The music model returned no audio." if no chunks.
@@ -624,7 +624,7 @@ Text -> short video through OpenRouter's async video API; paid; saved to `~/Medi
 - `submit` step (`"use step"`): requires user; `overQuota(userId,"video",1)` (3/day; message "You reached today's limit of 3 videos…"); POST `videos` `{model, prompt, duration, resolution, aspect_ratio}`; returns `{id}` or an error object (errors are returned, not thrown, because a retried step would pay for a second video).
 - Loop `POLLS = 80` times: `sleep("15s")` (eve/workflow) then `poll(id)` step (GET `videos/<id>`; throws on non-OK so the step retries — read-only). `completed` -> `save`; `failed` -> `{error: "The video failed: <error>"}`; after 80 polls (20 min) -> "The video took over 20 minutes, so I stopped waiting."
 - `save` step: GET `videos/<id>/content?index=0` (timeout 300 s); type from Content-Type (default video/mp4); `toComputer(ctx, "video.mp4", type, bytes)` (<=100 MB, via temp R2 relay) -> `~/Media`.
-- Models (`mediaModels.video`): `alibaba/wan-3.0` (default, ~$0.05/s at 480p per comment), `bytedance/seedance-2.0-mini`, `google/veo-3.1-lite`, `x-ai/grok-imagine-video-1.5-lite`; no free model.
+- Models (`mediaModels.video`): `alibaba/wan-3.0` (default, ~$0.05/s at 480p per comment), `bytedance/seedance-2.0-mini`, `google/veo-3.1-lite`, `x-ai/grok-imagine-video-1.5-lite`, `x-ai/grok-imagine-video-1.5`, `alibaba/happywan`, `alibaba/happywan-prime`, `alibaba/wan-3.0-prime` (prices per second in `packages/shared/src/models.ts`); no free model.
 
 ### 3 Flow
 Ask-mode confirmation (video is in `WRITE_TOOLS`) -> submit -> poll up to 20 min -> saved in `~/Media` -> `share_file`.

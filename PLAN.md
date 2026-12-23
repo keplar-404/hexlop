@@ -1,5 +1,7 @@
 # Group chats with agents (plan)
 
+> **Old plan, kept for history.** Groups were built on 2026-12-05 in a simpler way: a group is a normal chat with members, hosted by the Admin. How it works now: [docs/docs/features/agent-groups.md](docs/docs/features/agent-groups.md).
+
 ## Done first: per-agent memory
 
 - Each chat agent has its own private note (`chat.memory`, migration `0019`), read at the start of every turn.
