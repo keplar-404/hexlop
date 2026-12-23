@@ -1,7 +1,6 @@
 // Every file is checked before any is saved to R2.
 import { zValidator } from "@hono/zod-validator";
 import { deleteFiles, deletePrefix, listFiles, putFile } from "@repo/shared/r2";
-import { overLimit } from "@repo/shared/rate-limit";
 import { userSkill } from "@repo/shared/schema-user";
 import {
 	checkSkill,
@@ -19,6 +18,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "./auth";
 import { db } from "./db";
+import { quota } from "./redis";
 
 const mine = (userId: string, name: string) =>
 	and(eq(userSkill.userId, userId), eq(userSkill.name, name));
@@ -43,7 +43,7 @@ export const skills = new Hono<Env>()
 	})
 	.post("/", async (c) => {
 		const userId = c.get("user").id;
-		if (await overLimit(db, `skills-upload:${userId}`, 20, 60 * 60_000))
+		if (await quota(`skills-upload:${userId}`, 20, 60 * 60_000))
 			return c.json({ error: "Too many uploads. Try again later." }, 429);
 		const form = await c.req.formData().catch(() => null);
 		const files = form?.getAll("files") ?? [];

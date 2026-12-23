@@ -1,4 +1,4 @@
-// Run: cd packages/shared && bun --env-file=../../apps/ai-agent/.env scripts/computer-template.ts
+// Run: cd packages/shared && bun --env-file=../../.env scripts/computer-template.ts
 import { defaultBuildLogger, Template } from "e2b";
 import { COMPUTER_TEMPLATE } from "../src/computer";
 

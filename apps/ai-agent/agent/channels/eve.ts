@@ -2,7 +2,7 @@ import { soleMention } from "@repo/shared/groups-input";
 import { pickedMcp } from "@repo/shared/mcp";
 import {
 	findVisionModel,
-	isImageModelId,
+	isPlatformImageId,
 	pickEffort,
 	videoModelId,
 } from "@repo/shared/models";
@@ -79,7 +79,7 @@ export default eveChannel({
 					vision: parseMediaRef("vision", vision)
 						? (vision as string)
 						: findVisionModel(vision).id,
-					...(isImageModelId(image) || parseMediaRef("image", image)
+					...(isPlatformImageId(image) || parseMediaRef("image", image)
 						? { image: image as string }
 						: {}),
 					...(videoPick.success

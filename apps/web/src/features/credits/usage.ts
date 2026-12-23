@@ -1,11 +1,12 @@
 "use client";
 // Credits module (web): one cached read of /api/me/usage, shared by the badge,
 // the glance popover and Settings. Refetched only when shown and over a minute old.
+import type { Plan } from "@repo/shared/credits";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
 export type Usage = {
-	plan: "basic" | "standard" | "premium";
+	plan: Plan;
 	monthly: number;
 	extra: number;
 	left: number;

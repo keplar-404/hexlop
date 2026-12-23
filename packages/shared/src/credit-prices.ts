@@ -13,7 +13,7 @@ export type Usage = {
 	costUsd?: number;
 };
 
-// Fractional credits for one model answer. The user's own keys and free models cost 0.
+// Fractional credits for one model answer. The user's own keys cost 0.
 export function tokenCredits(modelRef: unknown, u: Usage) {
 	if (parseRef(modelRef)) return 0;
 	if (u.costUsd !== undefined) return u.costUsd * 1000 * MARKUP;

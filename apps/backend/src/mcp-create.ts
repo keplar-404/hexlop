@@ -1,7 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { ComposioError, ensureToolkit } from "@repo/shared/composio-toolkits";
 import { MAX_MCP_PER_USER, MCP_NAME, mcpUrlError } from "@repo/shared/mcp";
-import { overLimit } from "@repo/shared/rate-limit";
 import { userMcp } from "@repo/shared/schema-user";
 import { and, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -9,6 +8,7 @@ import { z } from "zod";
 import type { Env } from "./auth";
 import { db } from "./db";
 import { connectLink, mine, returnTo, view } from "./mcp-lib";
+import { quota } from "./redis";
 
 export const mcpCreate = new Hono<Env>().post(
 	"/",
@@ -28,7 +28,7 @@ export const mcpCreate = new Hono<Env>().post(
 	async (c) => {
 		const userId = c.get("user").id;
 		const { name, url, auth, header } = c.req.valid("json");
-		if (await overLimit(db, `mcp-add:${userId}`, 10, 60 * 60_000))
+		if (await quota(`mcp-add:${userId}`, 10, 60 * 60_000))
 			return c.json({ error: "Too many tries. Try again later." }, 429);
 		// Header names are letters and dashes; keys have digits or are long.
 		if (header && !/^[A-Za-z][A-Za-z-]{0,39}$/.test(header))

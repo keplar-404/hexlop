@@ -15,10 +15,10 @@ K4 uses Neon Postgres with Drizzle ORM. The app schema lives in `packages/shared
 | Table | Purpose | Key fields | Notes |
 |---|---|---|---|
 | `chat` | Chat = agent: name, instructions, own memory, eve session linkage | `id`, `user_id`, `title`, `instructions`, `admin`, `memory`, `eve_session_id` | Indexed by `user_id`. `instructions` (0017, max 4000 via API); `admin` (0018, unique partial index `chat_one_admin_idx`: one Admin chat per user); `memory` (0019, text, default `''`, max 8000). See [../features/admin-chat-agents-memory.md](../features/admin-chat-agents-memory.md). |
-| `agent_event` | Persisted eve stream events | `session_id`, `line`, `index`, `user_id`, `type`, `scope`, `data` | PK `(session_id,line,index)`. |
+| `agent_event` | Persisted eve stream events; steps older than 14 days are deleted daily | `session_id`, `line`, `index`, `user_id`, `type`, `scope`, `data` | PK `(session_id,line,index)`. |
 | `agent_memory` | Per-user memory text | `user_id`, `content`, `updated_at` | One row per user. |
 | `user_computer` | Per-user E2B computer metadata | `user_id`, `sandbox_id`, `stream_password`, `stream_key` | `stream_key` nullable for legacy rows. |
-| `app_cache` | Composio catalog/connected cache | `key`, `data`, `updated_at` | Shared catalog and per-user connected cache keys. |
+| `app_cache` | Composio catalog/connected cache (used only without Redis) | `key`, `data`, `updated_at` | Shared catalog and per-user connected cache keys. |
 | `rate_limit` | DB-backed counters | `key`, `count`, `last_request` | Used by `overLimit`. |
 | `user_skill` | Uploaded skill metadata | `user_id`, `name`, `description`, `prefix`, `files` | Files stored in R2 under prefix. |
 | `user_mcp` | Custom MCP connectors | `user_id`, `name`, `url`, `slug`, `auth` | Slug indexed; shared toolkit caveats on free plan. |

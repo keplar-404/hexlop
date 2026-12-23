@@ -47,11 +47,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			const r = await row(a);
 			expect([r.plan, Number(r.monthly), Number(r.extra)]).toEqual([
 				"basic",
-				1000,
+				0,
 				10_000,
 			]);
 			expect(await ledger(a)).toEqual([
-				{ reason: "pack", delta: 10_000, note: "Credit pack (test)" },
+				{ reason: "pack", delta: 10_000, note: "Credit pack" },
 			]);
 		});
 
@@ -95,7 +95,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			r = await row(c);
 			expect([r.plan, Number(r.monthly), Number(r.extra)]).toEqual([
 				"basic",
-				1000,
+				0,
 				10_000,
 			]);
 			expect((await ledger(c)).map((l) => `${l.reason}:${l.delta}`)).toEqual([
@@ -104,7 +104,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 				"chat:-40",
 				"plan:70000",
 				"plan:70000",
-				"plan:1000",
 			]);
 		});
 	},

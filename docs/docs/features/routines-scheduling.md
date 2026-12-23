@@ -232,7 +232,7 @@ Automatically start every due routine, once, unattended, as the owning user in F
 
 ### 2. How it works internally
 **`schedules/routines.ts`** (eve `defineSchedule`): `cron: "*/15 * * * *"`, `timezone: "UTC"`. Comment: Vercel Hobby cron limit; runs start up to 15 min after their time ("shortcut: use */5 on Vercel Pro"). On each tick:
-1. `now = new Date()`; select up to `BATCH = 25` routines `where enabled = true and next_run_at is not null and next_run_at <= now` (index `user_routine_due_idx`).
+1. `now = new Date()`; select up to `BATCH = 200` routines, longest overdue first, `where enabled = true and next_run_at is not null and next_run_at <= now` (index `user_routine_due_idx`).
 2. For each: **claim** with `update user_routine set next_run_at = nextRun(r, now) where id = r.id and next_run_at <= now returning id`. If no row returned (another dispatcher already moved it) → skip. This is the double-fire prevention: single atomic UPDATE with the due predicate as optimistic lock (no explicit lock table/advisory lock). Note `nextRun(r, now)` is relative to *now*, so a routine that was due many intervals ago produces exactly **one** catch-up run and next_run_at jumps to the next future occurrence (no backlog replay). For `once`, claim sets `next_run_at = null`.
 3. `waitUntil(startRun(to, r, "schedule").catch(console.error))`: runs started concurrently in background for the invocation; failures only logged (no retry, no status update).
 
@@ -276,7 +276,7 @@ eve ^1.0.0-rc.18 (`eve/schedules`, `eve/channels`, `eve/hooks`, `eve/events`), d
 Scheduled run is created by the server with the owner's principal id directly in `auth` (no token); trust comes from the routine row's `userId`. Mode forced to `full`. The gate (Feature 5) is the unattended safety. `idempotencyKey` prevents duplicate delivery per run id.
 
 ### 11. Edge cases / limitations
-- Granularity 15 min; runs start up to 15 min late. Batch cap 25 per tick (remaining due rows are picked up next tick, 15 min later).
+- Granularity 15 min; runs start up to 15 min late. Batch cap 200 per tick, 20 at a time (remaining due rows are picked up next tick, 15 min later).
 - **No retry / missed-run recovery**: next_run_at is advanced *before* the session starts; if `startRun` throws, only `console.error` runs; the occurrence is lost and an orphan `running` run row (no session) may remain.
 - Server downtime longer than an interval: one catch-up run, not N.
 - Hook keeps `needs_you`: the status is decided inside the update (`case when status = 'running' then 'ok'`), not from the 60-second `routineRunOf` cache (fixed 2026-12-09).

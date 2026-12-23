@@ -53,16 +53,17 @@ export default function TermsPage() {
 			<h2>6. Plans, credits and payments</h2>
 			<ul>
 				<li>
-					The Basic plan is free with 1,000 credits a month. Standard ($20) and
-					Premium ($50) include more credits each month.
+					Using agents needs a paid plan or bought credits; there is no free
+					plan. Starter ($10), Standard ($20) and Premium ($50) include credits
+					each month.
 				</li>
 				<li>
 					Plan credits refill every month and do not roll over. Bought credit
 					packs do not expire and are used after your plan's credits.
 				</li>
 				<li>
-					Chat on your own model keys costs no credits; the cloud computer and
-					media always use credits.
+					With a plan, chat on your own model keys costs no credits; the cloud
+					computer and media always use credits.
 				</li>
 				<li>
 					When you run out, agents stop until your credits refill or you add
@@ -81,8 +82,8 @@ export default function TermsPage() {
 				</li>
 				<li>
 					Plans can't be downgraded. You can cancel at any time; your plan and
-					its credits stay until the end of the billing period, then you move to
-					the free Basic plan. Payments already made are not refunded.
+					its credits stay until the end of the billing period, then your plan
+					ends. Payments already made are not refunded.
 				</li>
 				<li>
 					Credit packs and plan payments are not refundable once their credits
@@ -92,7 +93,7 @@ export default function TermsPage() {
 					can't make new purchases.
 				</li>
 				<li>
-					If a renewal payment fails, you move to Basic until a payment goes
+					If a renewal payment fails, your plan ends until a payment goes
 					through.
 				</li>
 			</ul>

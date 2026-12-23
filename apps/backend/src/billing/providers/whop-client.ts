@@ -10,6 +10,7 @@ export const client = () =>
 	new WhopClient({ token: process.env.WHOP_API_KEY, environment: env() });
 
 export const VARIANTS = () => ({
+	starter: process.env.WHOP_STARTER_VARIANT,
 	standard: process.env.WHOP_STANDARD_VARIANT,
 	premium: process.env.WHOP_PREMIUM_VARIANT,
 });

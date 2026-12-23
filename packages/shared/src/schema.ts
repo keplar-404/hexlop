@@ -62,6 +62,10 @@ export const agentEvent = pgTable(
 		index("agent_event_interaction_idx")
 			.on(t.sessionId, sql`(${t.data}->>'interactionId')`)
 			.where(sql`${t.type} in ('interaction.opened', 'interaction.settled')`),
+		// One row per model call: finds the sessions whose old steps are due (chat-steps.ts).
+		index("agent_event_steps_idx")
+			.on(t.createdAt)
+			.where(sql`${t.type} = 'model.started'`),
 	],
 );
 

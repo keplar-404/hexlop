@@ -75,11 +75,11 @@ try {
 	const [c4] =
 		await s`select plan, monthly, granted from user_credit where user_id = ${ender}`;
 	check(
-		"G1 ended plan: Basic with 1,000 left of 1,000",
+		"G1 ended plan: no plan, 0 credits",
 		r4.status === 200 &&
 			c4.plan === "basic" &&
-			c4.monthly === 1000 &&
-			c4.granted === 1000,
+			c4.monthly === 0 &&
+			c4.granted === 0,
 		`${r4.status} ${JSON.stringify(c4)}`,
 	);
 	await s`delete from billing_subscription where user_id = ${ender}`;

@@ -2,7 +2,9 @@ import { defineConfig } from "drizzle-kit";
 
 // Neon: migrations use the direct (unpooled) connection.
 if (!process.env.DATABASE_URL_UNPOOLED) {
-	throw new Error("DATABASE_URL_UNPOOLED is not set in .env file");
+	throw new Error(
+		"DATABASE_URL_UNPOOLED is not set: fill the root .env and run `bun run db:migrate` in the root",
+	);
 }
 
 export default defineConfig({

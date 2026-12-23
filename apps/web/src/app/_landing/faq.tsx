@@ -1,11 +1,11 @@
 const QA: [string, string][] = [
 	[
 		"What is a credit?",
-		"Credits pay for what your agents use: model replies, images, video, music and the cloud computer. Plans refill every month, and chat on your own API keys costs 0 credits.",
+		"Credits pay for what your agents use: model replies, images, video, music and the cloud computer. Plans refill every month, and on any plan, chat on your own API keys costs 0 credits.",
 	],
 	[
 		"Can I use my own model keys?",
-		"Yes. Plug in your own API keys from OpenRouter, Anthropic, OpenAI, Google Gemini, DeepSeek, Mistral, or ≈50 supported providers. Chat using your own keys costs 0 credits.",
+		"Yes. Plug in your own API keys from OpenRouter, Anthropic, OpenAI, Google Gemini, DeepSeek, Mistral, or ≈50 supported providers. On any plan, chat using your own keys costs 0 credits.",
 	],
 	[
 		"Is my data safe?",
@@ -17,7 +17,7 @@ const QA: [string, string][] = [
 	],
 	[
 		"What happens when I run out of credits?",
-		"Agents stop until your plan refills next month, or add a pack of 10,000 credits for $10. Chat on your own API keys keeps working at 0 credits.",
+		"Agents stop until your plan refills next month, or add a pack of 10,000 credits for $10. On a plan, chat on your own API keys keeps working at 0 credits.",
 	],
 	[
 		"Can agents act without asking me?",

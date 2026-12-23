@@ -9,7 +9,7 @@ This is the eve schedule that runs routines. Every 15 minutes it reads the routi
 
 ## What's inside
 
-- `BATCH = 25`: the most due routines handled in one tick.
+- `BATCH = 200`: the most due routines handled in one tick.
 - `default export`: the result of `defineSchedule({...})`:
   - `cron: "*/15 * * * *"`, `timezone: "UTC"`: runs every 15 minutes (the limit on Vercel Hobby).
   - `run({ to, waitUntil })`: the job itself. `to` is eve's handle for sending a message to an agent. `waitUntil` keeps background promises alive after `run` returns. It returns nothing.
@@ -38,7 +38,6 @@ TypeScript, the eve framework (schedules), Drizzle ORM on Postgres (Neon), and c
 **Problems:**
 - Lines 32-42: a failed start loses the run. `nextRunAt` moves forward before `startRun` runs. If `startRun` throws (a DB error in `createRun` or a send failure), the error is only logged (line 40) and that occurrence never runs or retries. Nothing records the failure for the user, unless `createRun` already wrote a row.
 - Line 35: the claim `WHERE` does not check `enabled` again. If a user pauses a routine between the select and the update, one more run can still start. The window is small.
-- Lines 18-28: there is no `orderBy(routine.nextRunAt)`. When more than 25 routines are due, the rows picked are arbitrary, so the oldest ones may wait for a later tick. Each tick is still bounded, so it drains in the end.
 - The claim uses `nextRun(r, now)`. Missed occurrences (for example after downtime) collapse into a single run rather than catching up. This looks intended, but it is not documented.
 
 **Rating: 4/5.** The logic is correct, small and safe against concurrent runs. One point is taken off because a failed start silently drops that run.
@@ -46,5 +45,5 @@ TypeScript, the eve framework (schedules), Drizzle ORM on Postgres (Neon), and c
 ## Notes
 
 - Runs can start up to 15 minutes after their set time. The header comment suggests `*/5` on Vercel Pro.
-- At most 25 routines start per tick. With the product limit of 10 routines per user, a large user base could build a backlog.
+- At most 200 routines start per tick, longest overdue first. With the product limit of 10 routines per user, a large user base could build a backlog.
 - `startRun` is not awaited (fire and forget through `waitUntil`), so the schedule can finish before the runs are created.

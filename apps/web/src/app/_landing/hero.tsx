@@ -31,12 +31,12 @@ export function Hero({ start }: { start: string }) {
 						</p>
 						<div className="hero-ctas reveal-up" data-delay="360">
 							<Link href={start} className="btn btn-white">
-								Get started free
+								Get started
 							</Link>
 							<DemoVideo />
 						</div>
 						<p className="hero-micro reveal-up" data-delay="420">
-							Free plan · 1,000 credits a month · no card
+							From $10 a month · bring your own model keys · cancel any time
 						</p>
 					</div>
 				</div>

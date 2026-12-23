@@ -139,7 +139,7 @@ Channel (attributes), approval policy, routines (`routineGate`), helpers (`helpe
 `eve ^1.0.0-rc.18`, `ai ^7.0.181`, `@openrouter/ai-sdk-provider ^3.1.0`, `drizzle-orm ^0.45.4`, `@neondatabase/serverless ^1.2.1`, `zod 4.6.7` (all from `apps/ai-agent/package.json`).
 
 ### 10 Security
-Provider secrets stay sealed in the session store; decrypted per call. BYOK requires a neon-auth principal. Unknown model ids fall back to the free default (cannot select arbitrary OpenRouter models).
+Provider secrets stay sealed in the session store; decrypted per call. BYOK requires a neon-auth principal. Unknown model ids fall back to the default (cannot select arbitrary OpenRouter models).
 
 ### 11 Errors / edge cases / limits
 - Unknown `attrs.model` -> `models[0]` (Nemotron 3.5 VL free, since 2026-12-22).
@@ -439,7 +439,7 @@ A chat = one eve session; sessions end after 2 idle days and their run data is d
 
 ### 2 How it works
 - **Where state lives:**
-  - *History* (every message and step): Neon `agent_event`, written by the persist hook; `chat.eve_session_id` points at the current session. This is what reopening a chat, or opening it on another device, reads.
+  - *History* (every message, and 14 days of steps: `schedules/cleanup.ts` deletes older ones with `deleteOldSteps`, keeping `model.requested`, because eve hangs each reply on it): Neon `agent_event`, written by the persist hook; `chat.eve_session_id` points at the current session. This is what reopening a chat, or opening it on another device, reads.
   - *Run* (eve's live program: current step, timers, pending approvals): not in Neon. `eve dev` keeps it in `apps/ai-agent/.eve/.workflow-data`; production keeps it in Vercel Workflow. It is only needed to continue a session that is still alive.
   - The Postgres Workflow World stored runs in Neon, but its worker polled the database nonstop, kept Neon awake and used up the free network transfer. Removed in `eeedc09` (2026-11-18). A lost run costs nothing permanent: the next message reseeds from Neon history.
 - **Run storage growth (production):** Vercel Workflow holds only live sessions, not every user. `retention: 0` asks Workflow to delete a run's data when it ends, and `sessionTimeoutMs` ends idle sessions after 7 days, so stored runs scale with users active in the last 7 days. Long-term growth is in Neon `agent_event`. Cost is driven by Workflow steps/events per turn, not storage. `retention` is experimental in eve (no compatibility promise).

@@ -2,7 +2,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { deleteToolkit } from "@repo/shared/composio-toolkits";
 import { MCP_NAME, slugInUse } from "@repo/shared/mcp";
-import { overLimit } from "@repo/shared/rate-limit";
 import { userMcp } from "@repo/shared/schema-user";
 import { desc, eq } from "drizzle-orm";
 import { Hono } from "hono";
@@ -12,6 +11,7 @@ import { composio, connectedSlugs, forget } from "./composio";
 import { db } from "./db";
 import { mcpCreate } from "./mcp-create";
 import { connectLink, mine, returnTo, view } from "./mcp-lib";
+import { quota } from "./redis";
 
 const nameParam = zValidator(
 	"param",
@@ -39,7 +39,7 @@ export const mcp = new Hono<Env>()
 		zValidator("json", z.object({ returnTo })),
 		async (c) => {
 			const userId = c.get("user").id;
-			if (await overLimit(db, `apps-change:${userId}`, 10, 60_000))
+			if (await quota(`apps-change:${userId}`, 10, 60_000))
 				return c.json({ error: "Too many requests" }, 429);
 			const [row] = await db
 				.select()

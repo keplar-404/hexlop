@@ -13,7 +13,7 @@ test("zone-less timestamps from Postgres are UTC", () => {
 	);
 });
 
-test("tokens cost model price × 2 per $0.001; own keys and free models cost 0", () => {
+test("tokens cost model price × 2 per $0.001; own keys cost 0", () => {
 	const m = "anthropic/claude-sonnet-5.5"; // $2 in, $10 out, $0.10 cached per M
 	expect(tokenCredits(m, { inputTokens: 1_000_000 })).toBeCloseTo(4000);
 	expect(tokenCredits(m, { outputTokens: 1_000_000 })).toBeCloseTo(20_000);
@@ -21,7 +21,9 @@ test("tokens cost model price × 2 per $0.001; own keys and free models cost 0",
 	expect(
 		tokenCredits(m, { inputTokens: 1_000_000, cacheReadTokens: 1_000_000 }),
 	).toBeCloseTo(200);
-	expect(tokenCredits("openrouter/free", { inputTokens: 1e6 })).toBe(0);
+	expect(
+		tokenCredits("byok:openrouter/openrouter/free", { inputTokens: 1e6 }),
+	).toBe(0);
 	expect(tokenCredits("byok:openai/gpt-4o", { inputTokens: 1e6 })).toBe(0);
 	// The provider's reported cost wins (a fallback host may price differently); own keys stay free.
 	expect(tokenCredits(m, { inputTokens: 1e6, costUsd: 3 })).toBeCloseTo(6000);

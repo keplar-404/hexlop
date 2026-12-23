@@ -14,6 +14,7 @@ const CSP = [
 const nextConfig: NextConfig = {
 	// No cacheComponents: Next.js #94750 breaks hydration on some chat loads.
 	reactCompiler: true,
+	poweredByHeader: false,
 	// Dev only: open `next dev` through a tunnel (checkout redirects, webhooks).
 	allowedDevOrigins: ["*.trycloudflare.com", "*.ngrok-free.dev"],
 	// Config redirect: redirect() in a page throws during the prerender check.
@@ -34,6 +35,8 @@ const nextConfig: NextConfig = {
 				headers: [
 					{ key: "Content-Security-Policy", value: CSP },
 					{ key: "X-Content-Type-Options", value: "nosniff" },
+					// Browsers use https only, for a year (ignored on http://localhost).
+					{ key: "Strict-Transport-Security", value: "max-age=31536000" },
 					{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 				],
 			},
@@ -61,11 +64,17 @@ const withAgent: typeof eve = async (...args) => {
 			beforeFiles: { source: string; destination: string }[];
 		};
 		const agent = new URL(r.beforeFiles[0].destination).origin;
+		// On Railway the agent is its own service (EVE_NEXT_PRODUCTION_ORIGIN). eve expects a proxy there
+		// that strips this prefix; the agent is reached directly, so it is dropped here.
+		const eveRoutes = r.beforeFiles.map((x) => ({
+			...x,
+			destination: x.destination.replace("/_eve_internal/eve/", "/"),
+		}));
 		// Workflow step callbacks (WORKFLOW_LOCAL_BASE_URL is this site) and Composio's webhook.
 		const own = ["/.well-known/workflow/:path*", "/routines/events"].map(
 			(p) => ({ source: p, destination: agent + p }),
 		);
-		return { ...r, beforeFiles: [...r.beforeFiles, ...own] };
+		return { ...r, beforeFiles: [...eveRoutes, ...own] };
 	};
 	return config;
 };

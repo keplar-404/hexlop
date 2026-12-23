@@ -1,5 +1,5 @@
 // Checks credit holds against the real database with a throwaway user (deleted after): parallel reserves, retries, expiry, overshoot.
-// Run: bun --env-file=.env scripts/check-credit-holds.ts
+// Run: bun --env-file=../../.env scripts/check-credit-holds.ts
 
 import { reserve, settle } from "@repo/shared/credit-holds";
 import { credits } from "@repo/shared/credits";

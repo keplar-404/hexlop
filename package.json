@@ -3,7 +3,10 @@
 	"private": true,
 	"scripts": {
 		"build": "turbo run build",
-		"dev": "turbo run dev",
+		"dev": "bun --env-file=.env run turbo run dev --env-mode=loose",
+		"dev:tui": "bun --env-file=../../.env run --cwd apps/ai-agent dev:tui",
+		"db:migrate": "bun --env-file=.env run --filter backend db:migrate",
+		"db:generate": "bun --env-file=.env run --filter backend db:generate",
 		"format": "biome format --write .",
 		"check": "biome check .",
 		"check:fix": "biome check --write .",
@@ -11,7 +14,7 @@
 		"format:check": "biome format .",
 		"ci": "biome ci .",
 		"migrate": "biome migrate --write",
-		"test": "turbo run test",
+		"test": "bun --env-file=.env run turbo run test --env-mode=loose",
 		"typecheck": "turbo run typecheck",
 		"max-lines": "bun scripts/max-lines.ts"
 	},

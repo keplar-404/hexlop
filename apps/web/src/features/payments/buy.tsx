@@ -1,13 +1,14 @@
 "use client";
 // Test payments module (web): a Buy button that adds the credits at once, no money moves.
 // Delete this folder and put <Soon /> back in features/credits/plan.tsx to remove it.
+import type { Plan } from "@repo/shared/credits";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { refreshUsage } from "@/features/credits/usage";
 import { api } from "@/lib/api";
 
-type Item = "basic" | "standard" | "premium" | "pack";
+type Item = Plan | "pack";
 
 export function Buy({
 	item,
@@ -33,7 +34,7 @@ export function Buy({
 		if (!r?.ok)
 			return toast.error(
 				r?.status === 404
-					? "Test payments are off. Set K4_TEST_PAYMENTS=1 in apps/backend/.env."
+					? "Test payments are off. Set K4_TEST_PAYMENTS=1 in the root .env."
 					: "Could not add the credits.",
 			);
 		toast.success("Credits added (test payment).");

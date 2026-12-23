@@ -2,12 +2,12 @@
 
 import { mediaCredits } from "@repo/shared/credit-prices";
 import { charge, VOICE_MARKUP } from "@repo/shared/credits";
-import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
+import { DAY_MS } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { type Env, requireUser } from "./auth";
 import { db } from "./db";
-import { limited } from "./redis";
+import { limited, quota } from "./redis";
 
 const MODEL = "openai/whisper-large-v3-turbo";
 const USD_PER_SECOND = 0.00000333;
@@ -38,7 +38,7 @@ export const transcribe = new Hono<Env>().use(requireUser).post(
 		if (audio.byteLength === 0) return c.json({ text: "" }, 200);
 		// shortcut: length estimated at 4 KB a second (opus); decode it if quotas must be exact.
 		const seconds = Math.ceil(audio.byteLength / 4000);
-		if (await overLimit(db, `stt-day:${userId}`, 30 * 60, DAY_MS, seconds))
+		if (await quota(`stt-day:${userId}`, 30 * 60, DAY_MS, seconds))
 			return c.json({ error: "Today's voice limit is used up." }, 429);
 		const res = await fetch(
 			"https://openrouter.ai/api/v1/audio/transcriptions",

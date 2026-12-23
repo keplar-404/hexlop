@@ -1,4 +1,4 @@
-import { PACK, PLANS } from "@repo/shared/credits";
+import { PACK, PAID, PLANS } from "@repo/shared/credits";
 import Link from "next/link";
 import { FEATURES, PERKS } from "./data";
 
@@ -12,7 +12,7 @@ export function Pricing({ start }: { start: string }) {
 					<div className="section-header-center">
 						<span className="pill-label">PRICING</span>
 						<h2 className="section-heading">
-							Start free, upgrade when you need more
+							Bring your own keys, or use ours
 						</h2>
 						<p className="section-sub">
 							Every plan has every feature. Plans differ only in credits. Chat
@@ -20,7 +20,7 @@ export function Pricing({ start }: { start: string }) {
 						</p>
 					</div>
 					<div className="pricing-grid">
-						{(Object.keys(PLANS) as (keyof typeof PLANS)[]).map((id) => {
+						{PAID.map((id) => {
 							const p = PLANS[id];
 							return (
 								<article
@@ -29,8 +29,8 @@ export function Pricing({ start }: { start: string }) {
 								>
 									<p className="plan-name">{p.name}</p>
 									<p className="plan-price">
-										{p.price ? `$${p.price}` : "Free"}
-										{p.price > 0 && <span> / mo</span>}
+										${p.price}
+										<span> / mo</span>
 									</p>
 									<p className="plan-credits">
 										{p.credits.toLocaleString("en-US")} credits / mo
@@ -48,7 +48,7 @@ export function Pricing({ start }: { start: string }) {
 										href={start}
 										className={`btn plan-btn ${id === "premium" ? "btn-orange" : "btn-secondary"}`}
 									>
-										{p.price ? `Choose ${p.name}` : "Start free"}
+										Choose {p.name}
 									</Link>
 								</article>
 							);

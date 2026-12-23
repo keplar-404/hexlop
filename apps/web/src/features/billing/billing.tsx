@@ -48,7 +48,7 @@ export function PlanChange({ usage }: { usage: Usage }) {
 	if (!sub || !(sub.cancelAtPeriodEnd || sub.scheduledPlan)) return null;
 	const now = usage.plans[sub.plan].name;
 	const next = sub.cancelAtPeriodEnd
-		? "Basic (free)"
+		? "no plan"
 		: usage.plans[sub.scheduledPlan as Plan].name;
 	return (
 		<div className="mb-3 flex items-center justify-between gap-4 rounded-xl border border-primary/30 bg-primary/5 p-4">

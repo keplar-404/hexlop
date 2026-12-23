@@ -1,5 +1,6 @@
 "use client";
 
+import type { PaidPlan } from "@repo/shared/credits";
 import { cn } from "cn";
 import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,11 +8,13 @@ import { PackAction, PlanChange, PlanNote } from "@/features/billing/billing";
 import { PlanAction } from "@/features/billing/plan-actions";
 import type { Usage } from "./usage";
 
-const PERKS: Record<Usage["plan"], string> = {
-	basic: "Try every feature",
+const PERKS: Record<PaidPlan, string> = {
+	starter: "Bring your own model keys",
 	standard: "For daily work with agents and the computer",
 	premium: "For heavy computer and media use",
 };
+
+const PLAN_IDS = Object.keys(PERKS) as PaidPlan[];
 
 // Plan & usage: the plans with their prices and Upgrade buttons, and the credit pack.
 export function PlanCards({ usage }: { usage: Usage }) {
@@ -19,7 +22,7 @@ export function PlanCards({ usage }: { usage: Usage }) {
 		<>
 			<PlanChange usage={usage} />
 			<div className="grid gap-3 sm:grid-cols-3">
-				{(Object.keys(usage.plans) as Usage["plan"][]).map((id) => {
+				{PLAN_IDS.map((id) => {
 					const p = usage.plans[id];
 					const current = id === usage.plan;
 					return (
@@ -33,13 +36,11 @@ export function PlanCards({ usage }: { usage: Usage }) {
 						>
 							<p className="text-sm font-medium">{p.name}</p>
 							<p className="text-2xl font-semibold">
-								{p.price ? `$${p.price}` : "Free"}
-								{p.price > 0 && (
-									<span className="text-sm font-normal text-muted-foreground">
-										{" "}
-										/ mo
-									</span>
-								)}
+								${p.price}
+								<span className="text-sm font-normal text-muted-foreground">
+									{" "}
+									/ mo
+								</span>
 							</p>
 							<p className="text-xs text-muted-foreground">
 								{p.credits.toLocaleString()} credits / mo

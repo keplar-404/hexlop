@@ -41,7 +41,7 @@ export function UsageGlance() {
 	const [open, setOpen] = useState(false);
 	if (!usage) return null;
 	// Fills as credits are used, like the meters.
-	const share = Math.max(0, Math.min(1, usedOf(usage) / usage.grant));
+	const share = Math.max(0, Math.min(1, usedOf(usage) / (usage.grant || 1)));
 	const low = usage.left <= usage.grant * 0.1;
 	return (
 		<Popover

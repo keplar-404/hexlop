@@ -18,6 +18,7 @@ This section describes K4's architecture as implemented in the repository. It fo
 | [database-architecture.md](./database-architecture.md) | Schema, ownership model, migrations, storage boundaries. |
 | [agent-architecture.md](./agent-architecture.md) | Eve agent runtime, channels, tools, hooks, approvals, routines, memory. |
 | [security.md](./security.md) | Auth, hardening, secrets, isolation, rate limits, known weaknesses. |
+| [scaling.md](./scaling.md) | Railway setup for growth: go-live steps, undo, what to add when. |
 | [integrations.md](./integrations.md) | Neon, R2, E2B, OpenRouter/BYOK, Composio, Firecrawl integrations and caveats. |
 
 ## Primary Sources

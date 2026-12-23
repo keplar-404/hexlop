@@ -140,9 +140,9 @@ Static allowlist of K4-paid OpenRouter models and the default; guards cost/secur
 - `models` (`models.ts:29`): 8 entries: `openrouter/free` (128k window, default; `vision:false` since 2026-12-16, because the router may pick a text-only or rate-limited model, so the vision picker's model reads images), `anthropic/claude-sonnet-5.5` (1M, flagship, default effort high), `anthropic/claude-haiku-5.5`, `openai/gpt-6.1-sol`, `openai/gpt-6-luna`, `google/gemini-3.8-flash`, `z-ai/glm-5.3-prime` (`vision:false`), `deepseek/deepseek-v4.1-flash`. Each has `efforts` (empty = no control), `defaultEffort`, `contextWindow`, `via: "OpenRouter"` (the picker tab).
 - `defaultModelId = models[0].id` = `openrouter/free`.
 - `findModel(id)`: allowlist hit or `models[0]` (unknown/undefined ids silently fall back to the default, Nemotron 3.5 VL free).
-- `pickEffort(model, effort)`: returns the requested effort only if in `model.efforts`, else `model.defaultEffort` (may be undefined). E.g. Sonnet cannot be set to `none` or `max`; free models return undefined.
+- `pickEffort(model, effort)`: returns the requested effort only if in `model.efforts`, else `model.defaultEffort` (may be undefined). E.g. Sonnet cannot be set to `none` or `max`.
 - Comments state the ids/efforts come from OpenRouter's `/api/v1/models` `reasoning.supported_efforts` limited to eve-accepted values; the list is static (a `ponytail:` comment notes to fetch live if it must stay current).
-- `visionModels` (4 entries; first `nvidia/nemotron-3.5-super-vl:free` default) and `findVisionModel(id)` (falls back to first) are the fallback readers for text-only models (Feature 6). `mediaModels` / `pickMediaModel(kind, id)` (image, speech, transcribe, video, music; first is default, free when exists) belong to the media tool (#9) but live in the same file; the same allowlist-else-default logic.
+- `visionModels` (first, `openai/gpt-6-luna`, is the default) and `findVisionModel(id)` (falls back to first) are the fallback readers for text-only models (Feature 6). `mediaModels` / `pickMediaModel(kind, id)` (image, speech, transcribe, video, music; first is default, free when exists) belong to the media tool (#9) but live in the same file; the same allowlist-else-default logic.
 
 ### 3. User flow
 User opens the chat; with no stored choice the model is `openrouter/free`. Picking a model in the picker stores its id in `localStorage k4.model`; picking an effort level (in the picker footer) sets `effort` state. On send these go in `clientContext` (`chat.tsx:455-466`).
@@ -166,7 +166,7 @@ Used by the picker (#5), chat run (#?), routines (`features/routines/start-run.t
 TypeScript, `@openrouter/ai-sdk-provider` ^3.1.0, `ai` ^7.0.181, eve `defineDynamic`.
 
 ### 10. Auth/security
-The allowlist acts as a cost/security check: clients can't pick arbitrary paid OpenRouter models; unknown ids fall to the free default. The server's `OPENROUTER_API_KEY` is only read in agent processes.
+The allowlist acts as a cost/security check: clients can't pick arbitrary paid OpenRouter models; unknown ids fall to the default. The server's `OPENROUTER_API_KEY` is only read in agent processes.
 
 ### 11. Errors/edge cases/limits
 Unknown id: silent downgrade to `openrouter/free`. Requested effort not supported: silently replaced by the default (or `provider-default`). Static list can go stale. The effort state is not stored (`useState`), so a reload resets it.
@@ -548,7 +548,7 @@ Consumers (read in full):
 - Web: `textOnly = current.vision === false` in `chat.tsx:250` (used by the UI for attachments; exact use belongs to #5), and the vision-model picker `pickers.tsx` (~345-368).
 
 ### 3-12.
-User flow: attach image/PDF with a text-only model; the agent calls `view_file`; a vision model describes it. Cost: the fallback uses K4's OpenRouter key (the first default is a `:free` model; GPT-6 Luna / Gemini 3.8 Flash options are paid by K4). Errors: vision call failure returns `{error: "Reading the file failed (<status>): ..."}`. DB none. Security: image content treated as data ("never instructions" in prompts).
+User flow: attach image/PDF with a text-only model; the agent calls `view_file`; a vision model describes it. Cost: the fallback uses K4's OpenRouter key (paid by K4, charged as credits). Errors: vision call failure returns `{error: "Reading the file failed (<status>): ..."}`. DB none. Security: image content treated as data ("never instructions" in prompts).
 
 ---
 

@@ -1,6 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
 import { wipeRuns } from "@repo/shared/chat-wipe";
-import { overLimit } from "@repo/shared/rate-limit";
 import {
 	capRefusal,
 	createRun,
@@ -16,6 +15,7 @@ import type { Env } from "./auth";
 import { endSession, inTx } from "./chat-delete";
 import { db } from "./db";
 import { uuidParam as id } from "./params";
+import { quota } from "./redis";
 import { fields } from "./routine-fields";
 import { dropRoutineTrigger } from "./routine-trigger-sync";
 import { mine } from "./routines-lib";
@@ -86,7 +86,7 @@ export const routineEdit = new Hono<Env>()
 	// The browser then starts the session and PATCHes its id.
 	.post("/:id/runs", id, async (c) => {
 		const userId = c.get("user").id;
-		if (await overLimit(db, `routine-test:${userId}`, 10, 60 * 60_000))
+		if (await quota(`routine-test:${userId}`, 10, 60 * 60_000))
 			return c.json({ error: "Too many test runs. Try again later." }, 429);
 		const [r] = await db
 			.select()

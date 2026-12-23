@@ -1,7 +1,7 @@
 import { zValidator } from "@hono/zod-validator";
 import { billingBlocked, latestSubscription } from "@repo/shared/billing";
 import { applyEvent } from "@repo/shared/billing-apply";
-import { PLANS } from "@repo/shared/credits";
+import { PAID, PLANS } from "@repo/shared/credits";
 
 import { Hono } from "hono";
 import { z } from "zod";
@@ -16,10 +16,7 @@ export const billingChange = new Hono<Env>()
 	// downgrades: cancel, then buy the lower plan after the period ends.
 	.post(
 		"/change",
-		zValidator(
-			"json",
-			z.object({ plan: z.enum(["basic", "standard", "premium"]) }),
-		),
+		zValidator("json", z.object({ plan: z.enum(["basic", ...PAID]) })),
 		async (c) => {
 			if (!provider.ready()) return c.json(off, 404);
 			const userId = c.get("user").id;
@@ -29,7 +26,7 @@ export const billingChange = new Hono<Env>()
 			const sub = await latestSubscription(db, userId);
 			if (!sub?.active)
 				return plan === "basic"
-					? c.json({ error: "You're on Basic already." }, 409)
+					? c.json({ error: "You have no plan to cancel." }, 409)
 					: c.json({ error: "No plan yet. Buy one first." }, 409);
 			const id = raw(sub.id);
 			let snap: Awaited<ReturnType<typeof provider.cancelAtPeriodEnd>>;

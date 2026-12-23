@@ -1,7 +1,7 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import {
 	imagePrice,
-	isImageModelId,
+	isPlatformImageId,
 	pickMediaModel,
 } from "@repo/shared/models";
 import { parseMediaRef } from "@repo/shared/provider-media";
@@ -80,7 +80,7 @@ export async function makeImage(ctx: Ctx, userId: string, input: Input) {
 		return save(image);
 	}
 	const imageModel =
-		isImageModelId(picked) && (await isImageModel(picked))
+		isPlatformImageId(picked) && (await isImageModel(picked))
 			? picked
 			: pickMediaModel("image", model).id;
 	// Check before reading the file or counting the quota.

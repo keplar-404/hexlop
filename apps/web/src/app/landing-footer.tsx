@@ -66,7 +66,7 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
 							own Linux desktop and acts in your apps.
 						</p>
 						<p className="footer-meta">
-							Free plan with 1,000 credits a month. No card needed.
+							Plans from $10 a month. Cancel any time.
 						</p>
 					</div>
 					{menus.map((m) => (

@@ -387,7 +387,7 @@ Choose which model answers, reasoning level, permission mode, and the image-read
 - `ModelPicker` (pickers.tsx:99): `Popover` listing `models` (from `@repo/shared/models`, built-in, "via" = gateway, e.g. OpenRouter) plus `useOwnModels()` (BYOK ids prefixed `byok:`; tab `byok:<via>`, with a key icon). Tabs per gateway, search box (Enter picks first match), models grouped by lab (`provider`), each row: provider logo (`https://models.dev/logos/<slug>.svg`, `logoSlug` map for odd names, hidden on error), name, flagship sparkle, context window (`1M`/`128K`). Footer: description, "Text only" when `vision === false`, and a `ToggleGroup` of reasoning levels (`none Off, minimal, low, medium, high, xhigh "Extra high"`; default marked with a dot). Choosing a model resets effort to its default (`onModel` in chat.tsx sets `effort` undefined) and closes unless the model has efforts (stays open for level pick); picking a level closes. Trigger shows logo, name (truncated), effort name (hidden on small screens). `ModelPicker` and `ImagePicker` filter their lists only while open (`shown = !open ? [] : …`): `Chat` re-renders on every stream event, and filtering the closed image list cost about 6 ms each time.
 - `VideoPicker` (pickers.tsx): dropdown of `mediaModels.video` (name, logo, $/s at 480p), stored as `k4.video`, sent as `clientContext.video`. Only ids in the priced list pass (`videoModelId`, checked in chat.tsx, the eve channel and the video tool), so a client can't pick an unpriced model.
 - `ModePicker`: dropdown radio: Ask / Plan / Full (icons MessageCircleQuestion / ListChecks / Zap); persisted `k4.mode`; default `ask` (`defaultMode`). Semantics from the `/` menu descriptions: ask = ask before changing anything, plan = only plan with web reading only, full = act without asking. Enforcement is agent-side.
-- `VisionPicker`: shown only when `current.vision === false`; dropdown of `visionModels` (first default is `nvidia/nemotron-3.5-super-vl:free`; others include `google/gemma-4-31b-it:free`, `openai/gpt-6-luna`); persisted `k4.vision`.
+- `VisionPicker`: shown only when `current.vision === false`; dropdown of `visionModels` (first, `openai/gpt-6-luna`, is the default); persisted `k4.vision`.
 - `defaultModelId = models[0].id`; `ChatStats` uses `current.contextWindow`.
 ### 3 Flow: click trigger -> choose -> value stored in `localStorage` (`k4.model`) and sent with every message.
 ### 4 Components: `Popover`, `Tabs`, `ToggleGroup`, `DropdownMenu*`, `Glide`, `InputGroupButton`.
@@ -396,7 +396,7 @@ Choose which model answers, reasoning level, permission mode, and the image-read
 ### 7 External: model gateways (OpenRouter and 50 providers per git log "50 model provider added"), models.dev logos.
 ### 8 Connections: Settings > Model providers; agent `resolveModel` / `pickEffort` / `findVisionModel`; sweep animation.
 ### 9 Tech: Base UI popover/tabs/toggle-group.
-### 10 Security: key presence is checked on the agent (comment in chat.tsx: a `byok:` model not in the catalog falls back to the free model); secrets never returned to the browser (`providers.ts` comment).
+### 10 Security: key presence is checked on the agent (comment in chat.tsx: a `byok:` model not in the catalog falls back to the default model); secrets never returned to the browser (`providers.ts` comment).
 ### 11 Edge: stored model no longer valid -> default; `ok()` accepts any `byok:` id even if key removed.
 ### 12 Async: none.
 

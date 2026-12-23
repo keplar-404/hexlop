@@ -34,10 +34,10 @@ export function FinalCta({ start }: { start: string }) {
 						</div>
 						<h2 className="final-cta-h2">Meet your first agent</h2>
 						<p className="final-cta-sub">
-							Free to start. Your team is ready in a minute.
+							Plans from $10 a month. Your team is ready in a minute.
 						</p>
 						<Link href={start} className="btn btn-black orbit-border cta-orbit">
-							Get started free
+							Get started
 						</Link>
 					</div>
 				</div>

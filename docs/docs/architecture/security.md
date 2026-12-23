@@ -36,7 +36,7 @@ A map of K4's security controls, with pointers to the detailed docs. Each row wa
 
 ## Rate limits
 
-Limits are per user, except speech-to-text, which also has one global cap (`stt:all`, 60/min). `overLimit` is a fixed-window counter in the shared `rate_limit` table; `overLimitInMemory` counts in process memory on one instance.
+Limits are per user, except speech-to-text, which also has one global cap (`stt:all`, 60/min). Backend limits marked DB count in Redis when `REDIS_URL` is set (`quota` in `apps/backend/src/redis.ts`), and in Neon without it or when it is down. `overLimit` is a fixed-window counter in the shared `rate_limit` table; `overLimitInMemory` counts in process memory on one instance.
 
 | Limit | Value | Counter | Source |
 |---|---|---|---|

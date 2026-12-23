@@ -7,7 +7,7 @@ import {
 	paymentsWithUse,
 } from "@repo/shared/billing";
 import { applyEvent } from "@repo/shared/billing-apply";
-import { credits } from "@repo/shared/credits";
+import { credits, PAID } from "@repo/shared/credits";
 
 import { utc } from "@repo/shared/time";
 import { Hono } from "hono";
@@ -50,10 +50,7 @@ export const billing = new Hono<Env>()
 	// Buy a pack, or a first plan. Plan changes go through /change.
 	.post(
 		"/checkout",
-		zValidator(
-			"json",
-			z.object({ item: z.enum(["standard", "premium", "pack"]) }),
-		),
+		zValidator("json", z.object({ item: z.enum([...PAID, "pack"]) })),
 		async (c) => {
 			if (!provider.ready()) return c.json(off, 404);
 			const userId = c.get("user").id;

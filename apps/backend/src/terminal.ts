@@ -3,7 +3,6 @@ import { userFromBearer } from "@repo/shared/auth";
 import { IDLE_MS } from "@repo/shared/computer";
 import { prepayComputer } from "@repo/shared/credit-holds";
 import { OutOfCredits } from "@repo/shared/credits";
-import { overLimit } from "@repo/shared/rate-limit";
 import { terminalComputer } from "@repo/shared/terminal";
 import { Hono } from "hono";
 import { upgradeWebSocket } from "hono/bun";
@@ -11,6 +10,7 @@ import type { WSContext } from "hono/ws";
 import { z } from "zod";
 import { allowedOrigin } from "./auth";
 import { db } from "./db";
+import { quota } from "./redis";
 
 const Hello = z.object({
 	token: z.string().min(1).max(8192),
@@ -32,8 +32,7 @@ async function open(hello: string, ws: WSContext) {
 		return null;
 	}
 	const user = await userFromBearer(`Bearer ${parsed.token}`);
-	if (!user || (await overLimit(db, `terminal:${user.id}`, 10, 60_000)))
-		return null;
+	if (!user || (await quota(`terminal:${user.id}`, 10, 60_000))) return null;
 	// Also reboots a computer shut down from inside (`poweroff`).
 	const sbx = await terminalComputer(db, user.id, "Terminal");
 	const pty = await sbx.pty.create({

@@ -1,5 +1,6 @@
 "use client";
 
+import type { PaidPlan } from "@repo/shared/credits";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { refreshUsage, type Usage } from "@/features/credits/usage";
@@ -70,7 +71,7 @@ export async function toCheckout(r: Response | undefined) {
 	return true;
 }
 
-export const goToCheckout = async (item: "standard" | "premium" | "pack") =>
+export const goToCheckout = async (item: PaidPlan | "pack") =>
 	toCheckout(
 		await api.api.billing.checkout
 			.$post({ json: { item } })

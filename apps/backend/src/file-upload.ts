@@ -7,13 +7,14 @@ import {
 } from "@repo/shared/files";
 import { ownChat } from "@repo/shared/own-chat";
 import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
-import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
+import { DAY_MS } from "@repo/shared/rate-limit";
 import { chat } from "@repo/shared/schema";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { db } from "./db";
 import { SESSION_SECONDS, UPLOAD_MB_PER_DAY } from "./files-lib";
+import { quota } from "./redis";
 
 export const fileUpload = new Hono<Env>().post(
 	"/upload",
@@ -39,8 +40,7 @@ export const fileUpload = new Hono<Env>().post(
 		// Storage cap: at most UPLOAD_MB_PER_DAY signed per user per day (counted by declared size,
 		// which the signed upload enforces), so one account can't fill the bucket.
 		if (
-			await overLimit(
-				db,
+			await quota(
 				`upload-mb:${userId}`,
 				UPLOAD_MB_PER_DAY,
 				DAY_MS,

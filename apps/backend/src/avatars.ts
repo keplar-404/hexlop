@@ -1,6 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import { MAX_USER_AVATARS, parseRef } from "@repo/shared/avatar";
-import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
+import { DAY_MS } from "@repo/shared/rate-limit";
 import { chat } from "@repo/shared/schema";
 import { userAvatar } from "@repo/shared/schema-user";
 import { and, eq, inArray, like } from "drizzle-orm";
@@ -10,6 +10,7 @@ import { type Env, requireUser } from "./auth";
 import { avatarGenerate } from "./avatar-generate";
 import { save } from "./avatars-lib";
 import { db } from "./db";
+import { quota } from "./redis";
 
 const ID = z.string().regex(/^[0-9a-f]{12}$/);
 
@@ -66,7 +67,7 @@ export const avatars = new Hono<Env>()
 		zValidator("json", z.object({ definition: z.unknown() })),
 		async (c) => {
 			const userId = c.get("user").id;
-			if (await overLimit(db, `avatar-save:${userId}`, 60, DAY_MS))
+			if (await quota(`avatar-save:${userId}`, 60, DAY_MS))
 				return c.json({ error: "Too many avatars today." }, 429);
 			const r = await save(userId, c.req.valid("json").definition);
 			if ("errors" in r)

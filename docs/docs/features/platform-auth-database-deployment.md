@@ -645,10 +645,10 @@ How the repo builds, formats and runs; how the three apps connect locally and wh
 
 ### 3 Local dev flow (README + code)
 1. `bun install`.
-2. Create `apps/backend/.env`, `apps/ai-agent/.env`, `apps/web/.env.local`. (README says "copy/fill each app's .env/.env.example as needed"; **no `.env.example` files are tracked in git**: `git ls-files` shows none.) `.env` files exist locally for all three apps; their contents were not read.
-3. `cd apps/backend && bun run db:migrate`.
+2. `cp .env.example .env` in the root and fill it in (one file for all apps, since 2026-12-23).
+3. `bun run db:migrate` in the root.
 4. `bun run dev` at root -> turbo runs web (`next dev`, port 3000) and backend (`bun run --hot src/index.ts`, port `PORT` default 8787). `withEve` in `next.config.ts` starts/reuses `eve dev` for `../ai-agent` and proxies `/eve/v1/*`.
-5. Agent terminal UI: `cd apps/ai-agent && bun run dev:tui` (sets `K4_LOCAL_DEV_AUTH=1`); the former PROJECT.md (now deleted; doc only) said to stop `bun run dev` first so only one agent takes jobs.
+5. Agent terminal UI: `bun run dev:tui` in the root (sets `K4_LOCAL_DEV_AUTH=1`); the former PROJECT.md (now deleted; doc only) said to stop `bun run dev` first so only one agent takes jobs.
 
 ### 4 Deployment topology (what the code implies; no deploy manifests exist in the repo)
 - No Dockerfile, no CI workflow, no `vercel.json`/`wrangler` found in tracked files (`git ls-files` list). `.vercel` is gitignored; `vercel` mentioned in agent comments (Workflow world) and the former PROJECT.md (now deleted; doc only: "Vercel uses Vercel Workflow"). `apps/ai-agent` has `build`/`deploy`/`start` scripts (`eve build`, `eve deploy`, `eve start`).

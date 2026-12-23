@@ -3,7 +3,12 @@ import {
 	mediaCredits,
 	messageCredits,
 } from "@repo/shared/credit-rates";
-import { imagePrice, mediaModels, visionModels } from "@repo/shared/models";
+import {
+	imagePrice,
+	isPlatformImageId,
+	mediaModels,
+	visionModels,
+} from "@repo/shared/models";
 import { models } from "@repo/shared/models-list";
 import { useEffect, useState } from "react";
 import { useOwnMedia, useOwnModels } from "@/lib/providers";
@@ -29,9 +34,9 @@ export function useModelRows() {
 			x.host && `on ${x.host}`,
 			x.id.startsWith("byok:")
 				? "on your key, no credits"
-				: isFree(x.price) || creditsLabel(messageCredits(x.price), "a message"),
+				: creditsLabel(messageCredits(x.price), "a message"),
 		]
-			.filter((p) => typeof p === "string")
+			.filter(Boolean)
 			.join(" · "),
 		group: x.id.startsWith("byok:") ? `byok:${x.via}` : x.provider,
 		logo: x.provider,
@@ -49,7 +54,6 @@ export function useModelRows() {
 				note: "Reads images for a text-only chat model",
 				group: labOf(x.id),
 				logo: labOf(x.id),
-				cost: x.id.endsWith(":free") ? "Free" : undefined,
 				caps: ["vision"] as Cap[],
 			}),
 		)
@@ -66,18 +70,17 @@ export function useModelRows() {
 					caps: ["vision"],
 				})),
 		);
-	const imageRows: Row[] = images.map((x) => ({
-		id: x.id,
-		name: x.name,
-		// What the agent charges for it (imagePrice).
-		note: imagePrice(x.id)
-			? `${mediaCredits(imagePrice(x.id))} credits an image`
-			: "No credits",
-		cost: x.id.endsWith(":free") ? "Free" : undefined,
-		group: x.lab,
-		logo: labOf(x.id),
-		caps: x.edit ? (["edits"] as Cap[]) : [],
-	}));
+	const imageRows: Row[] = images
+		.filter((x) => isPlatformImageId(x.id))
+		.map((x) => ({
+			id: x.id,
+			name: x.name,
+			// What the agent charges for it (imagePrice).
+			note: `${mediaCredits(imagePrice(x.id))} credits an image`,
+			group: x.lab,
+			logo: labOf(x.id),
+			caps: x.edit ? (["edits"] as Cap[]) : [],
+		}));
 	const ownRow = (x: { id: string; name: string; provider: string }) => ({
 		id: x.id,
 		name: x.name,
