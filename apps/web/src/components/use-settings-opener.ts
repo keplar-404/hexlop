@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Section } from "@/components/settings-dialog";
+import type { Section } from "@/components/settings/sections";
 import { OPEN_SETTINGS, takePendingSettings } from "@/features/credits/usage";
 
 // The settings dialog's open state and section; other screens open it with the OPEN_SETTINGS event.

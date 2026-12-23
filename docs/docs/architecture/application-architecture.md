@@ -2,7 +2,7 @@
 
 ## Overview
 
-K4 is split into three runtime apps and shared packages. The web app handles user interaction, the backend handles authenticated API/data operations, and the ai-agent handles model/tool execution.
+Hexlop is split into three runtime apps and shared packages. The web app handles user interaction, the backend handles authenticated API/data operations, and the ai-agent handles model/tool execution.
 
 ## App Responsibilities
 

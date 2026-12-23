@@ -20,9 +20,16 @@ const nextConfig: NextConfig = {
 	// Config redirect: redirect() in a page throws during the prerender check.
 	async redirects() {
 		return [
+			// The addresses used until 2026-12-23: old chats and bookmarks still link to them.
 			{
-				source: "/dashboard",
-				destination: "/dashboard/chat",
+				source: "/dashboard/chat/:id",
+				destination: "/dh/c/:id",
+				permanent: false,
+			},
+			{ source: "/dashboard/chat", destination: "/dh", permanent: false },
+			{
+				source: "/dashboard/:path*",
+				destination: "/dh/:path*",
 				permanent: false,
 			},
 		];
@@ -82,7 +89,7 @@ const withAgent: typeof eve = async (...args) => {
 // Uploads browser source maps (readable stack traces) when SENTRY_AUTH_TOKEN is set, i.e. on Railway.
 export default withSentryConfig(withAgent, {
 	org: "shehub",
-	project: "k4-web",
+	project: "hexlop-web",
 	authToken: process.env.SENTRY_AUTH_TOKEN,
 	silent: !process.env.CI,
 	sourcemaps: { delete: true },

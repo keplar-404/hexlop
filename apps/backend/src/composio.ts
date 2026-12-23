@@ -39,13 +39,21 @@ export const tooMany = { error: "Too many requests" } as const;
 export async function connectedSlugs(userId: string, fresh = false) {
 	const key = `connected:${userId}`;
 	const hit = fresh ? undefined : await cached<string[]>(key);
-	if (hit && Date.now() - hit.updatedAt.getTime() <= CONNECTED_MS)
+	if (hit) {
+		// Old: show it now, read Composio in the background for the next visit.
+		if (Date.now() - hit.updatedAt.getTime() > CONNECTED_MS)
+			void readConnected(userId).catch(() => {});
 		return new Set(hit.data);
-	const data = (await allToolkits(userId, true))
+	}
+	return new Set(await readConnected(userId));
+}
+
+async function readConnected(userId: string) {
+	const data = (await connectedToolkits(userId))
 		.filter((t) => t.connection?.connectedAccount?.id)
 		.map((t) => t.slug);
-	await store(key, data);
-	return new Set(data);
+	await store(`connected:${userId}`, data);
+	return data;
 }
 
 // Lazy, so the app and tests load without COMPOSIO_API_KEY.
@@ -70,12 +78,16 @@ export const store = async (key: string, data: unknown) => {
 };
 
 // Composio returns at most 50 per page.
-export async function allToolkits(userId: string, isConnected?: true) {
+async function connectedToolkits(userId: string) {
 	const session = await appSession(userId);
 	const items = [];
 	let cursor: string | undefined;
 	do {
-		const page = await session.toolkits({ limit: 50, cursor, isConnected });
+		const page = await session.toolkits({
+			limit: 50,
+			cursor,
+			isConnected: true,
+		});
 		items.push(...page.items);
 		cursor = page.cursor;
 	} while (cursor);

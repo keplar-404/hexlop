@@ -1,0 +1,83 @@
+/* Watch it work: the computer section. */
+.landing {
+	.showcase-outer {
+		padding: 0 16px;
+	}
+
+	.showcase-card {
+		margin: 0 auto;
+		background: var(--bg-surface);
+		border: 1px solid var(--border-card);
+		border-radius: 20px;
+		padding: 56px 48px;
+		max-width: 1120px;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 56px;
+		align-items: center;
+	}
+
+	.desktop-mock-wrap {
+		position: relative;
+		margin-bottom: 44px;
+	}
+
+	.desktop-halo {
+		position: absolute;
+		inset: -14px;
+		border-radius: 24px;
+		background: radial-gradient(
+			circle at 50% 45%,
+			rgba(234, 88, 12, 0.28),
+			transparent 72%
+		);
+		filter: blur(22px);
+		pointer-events: none;
+		z-index: 0;
+		opacity: 0.9;
+		transition: opacity 600ms ease;
+	}
+
+	.showcase-copy {
+		max-width: 640px;
+	}
+
+	.showcase-card .desktop-mock-wrap {
+		margin-bottom: 0;
+		order: 2;
+	}
+
+	.showcase-flip .desktop-mock-wrap {
+		order: 0;
+		min-width: 0;
+	}
+
+	#power {
+		margin-top: 24px;
+	}
+
+	.showcase-card .shot-frame {
+		max-width: 560px;
+		margin-left: auto;
+	}
+
+	@media (max-width: 1024px) {
+		.showcase-card {
+			padding: 32px 20px;
+			grid-template-columns: 1fr;
+		}
+
+		.showcase-card .desktop-mock-wrap {
+			order: 0;
+		}
+
+		.showcase-card .shot-frame {
+			margin: 0 auto;
+		}
+	}
+	@media (max-width: 760px) {
+		.showcase-outer {
+			padding: 72px 0;
+		}
+	}
+}

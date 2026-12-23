@@ -1,29 +1,7 @@
 import type { Fx } from "./landing-reveal";
 
-// The hero demo's controls (steps toggle, panel tabs, take control) and the FAQ.
-export function demoControls({ root, on }: Fx) {
-	const toggle = root.querySelector<HTMLElement>("#stepsToggle");
-	const list = root.querySelector<HTMLElement>("#stepsList");
-	if (toggle && list)
-		on(toggle, "click", () => {
-			const collapsed = list.classList.toggle("collapsed");
-			toggle.setAttribute("aria-expanded", String(!collapsed));
-		});
-	const tabs = root.querySelectorAll<HTMLElement>(".right-tab");
-	for (const tab of tabs)
-		on(tab, "click", () => {
-			for (const t of tabs) {
-				t.classList.toggle("active", t === tab);
-				t.setAttribute("aria-selected", String(t === tab));
-			}
-		});
-	const take = root.querySelector<HTMLElement>("#takeControlBtn");
-	if (take)
-		on(take, "click", () => {
-			const active = take.classList.toggle("active");
-			const label = take.querySelector("span");
-			if (label) label.textContent = active ? "In control" : "Take control";
-		});
+// The FAQ: one click opens an answer.
+export function faqToggles({ root, on }: Fx) {
 	for (const q of root.querySelectorAll<HTMLElement>(".faq-q"))
 		on(q, "click", () => {
 			const open = q.closest(".faq-item")?.classList.toggle("open");

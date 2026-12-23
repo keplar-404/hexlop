@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/tools/find_skill.ts
 
-An eve tool that lets the K4 agent search the skills the signed-in user uploaded in Settings > Skills. It matches words against skill names and descriptions and returns up to 10 `{ name, description }` pairs. The agent is then expected to call `load_skill` to read the full skill.
+An eve tool that lets the Hexlop agent search the skills the signed-in user uploaded in Settings > Skills. It matches words against skill names and descriptions and returns up to 10 `{ name, description }` pairs. The agent is then expected to call `load_skill` to read the full skill.
 
 ## Features
 

@@ -1,0 +1,92 @@
+/* Inside the cards: apps, media, playbook. */
+.landing {
+	/* Bento 1: Apps */
+	.apps-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 52px);
+		gap: 10px;
+	}
+
+	.app-tile {
+		width: 52px;
+		height: 52px;
+		border-radius: 10px;
+		background: var(--bg-tile);
+		border: 1px solid var(--border-card);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	/* Bento 5: Media */
+	.media-grid {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 10px;
+		width: 100%;
+	}
+
+	.media-tile {
+		background: var(--bg-tile);
+		border: 1px solid var(--border-card);
+		border-radius: 10px;
+		padding: 10px;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.media-icon {
+		width: 34px;
+		height: 34px;
+		border-radius: 8px;
+		background: var(--bg-surface);
+		border: 1px solid var(--border-strong);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+	}
+
+	.media-label {
+		font-size: 11.5px;
+		font-weight: 500;
+		color: var(--ink-primary);
+	}
+
+	.media-sub {
+		font-size: 10px;
+		color: var(--ink-muted);
+	}
+
+	/* Bento 6: Playbook */
+	.playbook-card {
+		width: 100%;
+		background: var(--bg-surface);
+		border: 1px solid var(--border-strong);
+		border-radius: 10px;
+		padding: 12px 14px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		font-size: 11px;
+	}
+
+	.playbook-line {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--ink-body);
+	}
+
+	.playbook-tag {
+		margin-left: auto;
+		font-family: "Inter", sans-serif;
+		font-size: 10px;
+		color: var(--accent-hover);
+		background: rgba(234, 88, 12, 0.12);
+		border-radius: 4px;
+		padding: 1px 6px;
+	}
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { HOME } from "@repo/shared/paths";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usePanelRef } from "react-resizable-panels";
@@ -56,8 +57,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 	useEffect(() => {
 		if (viewFile || runChat || pickedRoutine) reveal();
 	}, [viewFile, runChat, pickedRoutine, isMobile, panel]);
-	// The empty home (/dashboard/chat): no right panel and no button for it.
-	const home = usePathname() === "/dashboard/chat";
+	// The empty home (also behind Settings opened by its address): no right panel and no button for it.
+	const path = usePathname();
+	const home = path === HOME || path.startsWith(`${HOME}/settings`);
 	useEffect(() => {
 		if (!home) return;
 		panel.current?.collapse();

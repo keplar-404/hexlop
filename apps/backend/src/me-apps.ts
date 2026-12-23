@@ -17,6 +17,7 @@ import {
 	slug,
 	toolkitDetails,
 } from "./composio-catalog";
+import { returnTo } from "./mcp-lib";
 import { limited, quota } from "./redis";
 
 export const meApps = new Hono<Env>()
@@ -39,7 +40,7 @@ export const meApps = new Hono<Env>()
 			const fresh =
 				!!refresh && !(await limited(`apps-refresh:${userId}`, 5, 60_000));
 			const [catalog, on] = await Promise.all([
-				catalogFor(userId),
+				catalogFor(),
 				connectedSlugs(userId, fresh),
 			]);
 			const needle = q?.trim().toLowerCase();
@@ -70,7 +71,7 @@ export const meApps = new Hono<Env>()
 		if (await limited(`apps-one:${userId}`, 30, 60_000))
 			return c.json(tooMany, 429);
 		const [catalog, on] = await Promise.all([
-			catalogFor(userId),
+			catalogFor(),
 			connectedSlugs(userId),
 		]);
 		const hit = catalog.find((a) => a.slug === want);
@@ -110,14 +111,10 @@ export const meApps = new Hono<Env>()
 		if (!details) return c.json({ error: "Not found" }, 404);
 		return c.json({ ...details, connected: on.has(want.toLowerCase()) }, 200);
 	})
-	// returnTo limited to dashboard pages: no open redirect.
 	.post(
 		"/apps/:slug/connect",
 		slug,
-		zValidator(
-			"json",
-			z.object({ returnTo: z.string().regex(/^\/dashboard(\/[\w-]*)*$/) }),
-		),
+		zValidator("json", z.object({ returnTo })),
 		async (c) => {
 			if (await quota(`apps-change:${c.get("user").id}`, 10, 60_000))
 				return c.json(tooMany, 429);

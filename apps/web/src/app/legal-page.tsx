@@ -1,10 +1,13 @@
+import { CONTACT } from "@/lib/contact";
 import { getSession } from "@/lib/session";
 import "./landing.css";
 import { LandingEffects } from "./landing-effects";
 import { LandingFooter } from "./landing-footer";
 import { LandingNav } from "./landing-nav";
 
-export const UPDATED = "December 20, 2026";
+export const UPDATED = "December 23, 2026";
+
+export const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
 
 // The frame of every policy page: the site's nav and footer around one article.
 export async function LegalPage({

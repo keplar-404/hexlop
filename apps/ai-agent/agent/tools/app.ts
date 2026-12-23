@@ -84,7 +84,7 @@ const tool = defineTool({
 		return onComputer(
 			ctx,
 			oneAtATime(
-				`env K4_SESSION=${JSON.stringify(`k4-${ctx.session.id}`)} python3 -`,
+				`env HEXLOP_SESSION=${JSON.stringify(`hexlop-${ctx.session.id}`)} python3 -`,
 			),
 			{
 				stdin: HELPER + ACTION[input.action](input),

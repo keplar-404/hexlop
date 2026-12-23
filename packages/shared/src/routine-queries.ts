@@ -66,10 +66,21 @@ export async function routineCapError(db: Db, userId: string, agentId: string) {
 // The database's own cap (migration 0028) refused a parallel insert: its message, else null.
 export const capRefusal = (e: unknown) => {
 	const m = /routine_cap: ([^\n"]+)/.exec(
-		`${(e as Error)?.message} ${(e as { cause?: Error })?.cause?.message}`,
+		`${(e as Error)?.message}\n${(e as { cause?: Error })?.cause?.message}`,
 	);
 	return m ? m[1] : null;
 };
+
+// A routine insert or update: its row, or the cap's message when the database refused it.
+export const rowOrRefusal = <T>(saved: PromiseLike<T[]>) =>
+	saved.then(
+		([r]) => r,
+		(e: unknown): T | string => {
+			const refusal = capRefusal(e);
+			if (refusal === null) throw e;
+			return refusal;
+		},
+	);
 
 // A routine's agent: one of the user's own agent or group chats, never a run's chat.
 // A group's routine runs as the group: its Admin hands work to the members.

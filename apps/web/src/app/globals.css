@@ -52,7 +52,7 @@
 }
 
 .dark {
-	--brand: #ea580c; /* the color theme: see [data-theme] below */
+	--brand: #ea580c;
 	/* Dark: true black base, neutral gray layers (bg < sidebar < card < hover), deep orange.
 	   Previous charcoal + bright orange theme: docs/design/theme-backup-2026-12-14.css (copy it over this file to revert). */
 	--background: #0a0a0a;
@@ -95,20 +95,6 @@
 	--shadow-lg: 0 20px 44px -12px hsl(0 0% 0% / 0.55);
 	--shadow-xl: 0 28px 60px -16px hsl(0 0% 0% / 0.6);
 	--shadow-2xl: 0 36px 80px -20px hsl(0 0% 0% / 0.7);
-}
-
-/* Color themes (Settings > Appearance): only the brand color changes. */
-[data-theme="ocean"] {
-	--brand: #3b82f6;
-}
-[data-theme="forest"] {
-	--brand: #16a34a;
-}
-[data-theme="violet"] {
-	--brand: #8b5cf6;
-}
-[data-theme="rose"] {
-	--brand: #e11d48;
 }
 
 @theme inline {

@@ -16,7 +16,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			await pay(u, `p-${u}`, "pack", "pack", 1000);
 			await pay(u, `p-${u}`, "pack", "pack", 1000);
 			const c = await credits(db, u);
-			expect(c.extra).toBe(10_000);
+			expect(c.extra).toBe(8_000);
 		});
 
 		test("plan: full grant, renewal replaces leftovers (no roll-over)", async () => {

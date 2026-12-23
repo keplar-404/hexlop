@@ -20,8 +20,14 @@ import { provider } from "./provider";
 import { off, RETURN, raw } from "./routes-lib";
 
 // Free test credits next to real payments would let anyone skip paying: refuse to start.
-if (process.env.K4_TEST_PAYMENTS === "1" && provider.ready() && provider.live())
-	throw new Error("K4_TEST_PAYMENTS=1 with live payment keys. Turn one off.");
+if (
+	process.env.HEXLOP_TEST_PAYMENTS === "1" &&
+	provider.ready() &&
+	provider.live()
+)
+	throw new Error(
+		"HEXLOP_TEST_PAYMENTS=1 with live payment keys. Turn one off.",
+	);
 
 export const billing = new Hono<Env>()
 	.use(requireUser)

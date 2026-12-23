@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/instructions/subagents.md
 
-A short Markdown instruction file (9 lines) that the eve framework adds to the K4 agent's system prompt. It teaches the agent when and how to use the `agent` tool to start "helpers" (parallel copies of itself), how to collect their results, and how to pass files between the main agent and helpers. It also tells a helper how to behave when it is the one receiving a task.
+A short Markdown instruction file (9 lines) that the eve framework adds to the Hexlop agent's system prompt. It teaches the agent when and how to use the `agent` tool to start "helpers" (parallel copies of itself), how to collect their results, and how to pass files between the main agent and helpers. It also tells a helper how to behave when it is the one receiving a task.
 
 ## Features
 
@@ -31,7 +31,7 @@ No code, no exports. One `# Helpers` heading and five bullet rules:
 
 - **Used by**: eve's instruction loader (authored instructions directory).
 - **Enforced by**: `apps/ai-agent/agent/lib/helpers.ts` (`MAX_HELPERS = 1`, `MAX_ADMIN_HELPERS = 10` (Admin chat and groups)), `apps/ai-agent/agent/agent.ts` (permission hook), `apps/ai-agent/agent/lib/files.ts` (share path check).
-- **Tools named**: `agent`, `eve__task_wait`, `eve__task_cancel` (eve built-ins), `share_file`, `download_file` (K4 tools).
+- **Tools named**: `agent`, `eve__task_wait`, `eve__task_cancel` (eve built-ins), `share_file`, `download_file` (Hexlop tools).
 - **Runtime**: the shared folder `/home/shared` on the agent's Linux host, where each chat and helper runs as its own Linux user.
 
 ## Tech stack

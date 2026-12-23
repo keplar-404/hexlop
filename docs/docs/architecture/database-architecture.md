@@ -2,7 +2,7 @@
 
 ## Overview
 
-K4 uses Neon Postgres with Drizzle ORM. The app schema lives in `packages/shared/src/schema.ts`; migrations live in `apps/backend/drizzle`. User identity is owned by Neon Auth (`neon_auth` schema), not by an app user table.
+Hexlop uses Neon Postgres with Drizzle ORM. The app schema lives in `packages/shared/src/schema.ts`; migrations live in `apps/backend/drizzle`. User identity is owned by Neon Auth (`neon_auth` schema), not by an app user table.
 
 ## Data Ownership Model
 

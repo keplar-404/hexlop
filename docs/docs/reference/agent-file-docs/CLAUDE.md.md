@@ -4,7 +4,7 @@ A one-line instruction file for Claude Code inside the eve agent app. It holds n
 
 ## Features
 
-- No product feature. It is developer tooling. It points AI coding assistants at the rules for building the K4 agent (`apps/ai-agent`) with the eve framework.
+- No product feature. It is developer tooling. It points AI coding assistants at the rules for building the Hexlop agent (`apps/ai-agent`) with the eve framework.
 
 ## What's inside
 

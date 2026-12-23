@@ -1,0 +1,78 @@
+/* The last call to action. */
+.landing {
+	.final-cta-outer {
+		padding: 0 16px 40px;
+	}
+
+	.final-cta-card {
+		max-width: 1120px;
+		margin: 0 auto;
+		padding: 84px 32px 76px;
+		text-align: center;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.cta-faces {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-bottom: 24px;
+	}
+
+	.cta-face {
+		display: inline-flex;
+		width: 52px;
+		height: 52px;
+		margin-left: -8px;
+		transition: transform 200ms ease;
+	}
+
+	.cta-face:first-child {
+		margin-left: 0;
+	}
+
+	.cta-face:hover {
+		transform: translateY(-4px);
+		z-index: 2;
+	}
+
+	.final-cta-h2 {
+		font-size: 40px;
+		line-height: 46px;
+		font-weight: 600;
+		letter-spacing: -1.2px;
+		color: #0a0a0a;
+		margin-bottom: 12px;
+	}
+
+	.final-cta-sub {
+		font-size: 15px;
+		line-height: 23px;
+		color: rgba(10, 10, 10, 0.78);
+		margin-bottom: 26px;
+	}
+
+	/* Final call-to-action button: a quick comet around its border. */
+	/* The angle sweeps fast past the short sides and slow past the long ones, so these
+	   keyframes (generated, one stop every ~8px of border) keep the light at one steady speed.
+	   ponytail: corner stops assume this button's ~133×40 size; recompute if it changes. */
+	.cta-orbit::before {
+		--primary: #ffffff;
+		filter: drop-shadow(0 0 3px #fff);
+		animation: ctaOrbit 5.5s linear infinite;
+	}
+
+	/* The platform's orbit ring: the .landing reset would zero its padding. */
+	.orbit-border::before {
+		padding: 2px;
+	}
+
+	@media (max-width: 760px) {
+		.final-cta-h2 {
+			font-size: 30px;
+			line-height: 36px;
+		}
+	}
+}

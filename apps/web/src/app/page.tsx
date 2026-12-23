@@ -1,3 +1,4 @@
+import { HOME } from "@repo/shared/paths";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/session";
 import "./landing.css";
@@ -11,6 +12,7 @@ import { Groups } from "./_landing/groups";
 import { Hero } from "./_landing/hero";
 import { HowItWorks } from "./_landing/how-it-works";
 import { Logos } from "./_landing/logos";
+import { Power } from "./_landing/power";
 import { Pricing } from "./_landing/pricing";
 import { Routines } from "./_landing/routines";
 import { LandingEffects } from "./landing-effects";
@@ -25,7 +27,7 @@ export const metadata: Metadata = {
 
 export default async function Home() {
 	const signedIn = !!(await getSession());
-	const start = signedIn ? "/dashboard" : "/login";
+	const start = signedIn ? HOME : "/login";
 	return (
 		<div className="landing">
 			<LandingNav signedIn={signedIn} />
@@ -37,6 +39,7 @@ export default async function Home() {
 				<Routines />
 				<Groups />
 				<Computer />
+				<Power />
 				<Control />
 				<HowItWorks />
 				<Features />

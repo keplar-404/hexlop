@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/agent.ts
 
-The root configuration of K4's eve agent. It picks the language model for every turn (a built-in OpenRouter model, or a model on the user's own provider key), runs the single approval policy that enforces the Ask / Plan / Full chat modes, routine safety and the helper-agent limit, and sets session lifetime, workflow retention and the token budget prompt.
+The root configuration of Hexlop's eve agent. It picks the language model for every turn (a built-in OpenRouter model, or a model on the user's own provider key), runs the single approval policy that enforces the Ask / Plan / Full chat modes, routine safety and the helper-agent limit, and sets session lifetime, workflow retention and the token budget prompt.
 
 ## Features
 

@@ -1,56 +1,25 @@
 "use client";
 
 import { cn } from "cn";
-import {
-	BrainIcon,
-	CpuIcon,
-	CreditCardIcon,
-	LayoutGridIcon,
-	PaletteIcon,
-	PlugIcon,
-	SettingsIcon,
-	SparklesIcon,
-	UserIcon,
-} from "lucide-react";
+import { SettingsIcon } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
-import {
-	AccountSettings,
-	AppearanceSettings,
-} from "@/components/settings/account";
+import { getApps } from "@/components/chat/prompt-sources";
+import { AccountSettings } from "@/components/settings/account";
 import { AppsSettings } from "@/components/settings/apps";
+import { ContactSettings } from "@/components/settings/contact";
 import { SectionHead } from "@/components/settings/layout";
 import { McpSettings } from "@/components/settings/mcp";
 import { MemorySettings } from "@/components/settings/memory";
 import { ProvidersSettings } from "@/components/settings/providers";
+import { GROUPS, type Section } from "@/components/settings/sections";
+import { useSettingsUrl } from "@/components/settings/settings-url";
 import { SkillsSettings } from "@/components/settings/skills";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Glide } from "@/components/ui/glide";
 import { Separator } from "@/components/ui/separator";
 import type { User } from "@/components/user-avatar";
+import { ResourceMonitor } from "@/features/computer/resource-monitor";
 import { PlanSettings } from "@/features/credits/plan";
-
-// Add a section to GROUPS and a case below.
-const GROUPS = [
-	{
-		label: "You",
-		items: [
-			{ id: "account", label: "Account", icon: UserIcon },
-			{ id: "appearance", label: "Appearance", icon: PaletteIcon },
-			{ id: "plan", label: "Plan & usage", icon: CreditCardIcon },
-		],
-	},
-	{
-		label: "Assistant",
-		items: [
-			{ id: "memory", label: "Memory", icon: BrainIcon },
-			{ id: "apps", label: "Connected apps", icon: LayoutGridIcon },
-			{ id: "skills", label: "Skills", icon: SparklesIcon },
-			{ id: "mcp", label: "Custom connectors", icon: PlugIcon },
-			{ id: "providers", label: "Model providers", icon: CpuIcon },
-		],
-	},
-] as const;
-export type Section = (typeof GROUPS)[number]["items"][number]["id"];
 
 export function SettingsDialog({
 	open,
@@ -67,9 +36,12 @@ export function SettingsDialog({
 }) {
 	const [section, setSection] = useState<Section>(start);
 	useEffect(() => {
-		if (open) setSection(start);
+		if (!open) return;
+		setSection(start);
+		// Read ahead, so Connected apps opens filled.
+		getApps({ q: "", status: "all" }).catch(() => {});
 	}, [open, start]);
-	const groups = GROUPS;
+	useSettingsUrl(open, section);
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="flex h-[min(44rem,calc(100dvh-2rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
@@ -86,7 +58,7 @@ export function SettingsDialog({
 					>
 						<div className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">
 							<Glide items="[data-glide-item]" />
-							{groups.map((g, i) => (
+							{GROUPS.map((g, i) => (
 								<Fragment key={g.label}>
 									{i > 0 && <Separator className="my-2 hidden md:block" />}
 									<p className="hidden px-2.5 pt-1 pb-1 text-[11px] font-medium tracking-wider text-muted-foreground uppercase md:block">
@@ -117,13 +89,16 @@ export function SettingsDialog({
 						{open && section === "account" && (
 							<AccountSettings user={user} onLogOut={onLogOut} />
 						)}
-						{open && section === "appearance" && <AppearanceSettings />}
 						{open && section === "plan" && <PlanSettings Head={SectionHead} />}
 						{open && section === "memory" && <MemorySettings />}
 						{open && section === "apps" && <AppsSettings />}
+						{open && section === "monitor" && (
+							<ResourceMonitor Head={SectionHead} />
+						)}
 						{open && section === "skills" && <SkillsSettings />}
 						{open && section === "mcp" && <McpSettings />}
 						{open && section === "providers" && <ProvidersSettings />}
+						{open && section === "contact" && <ContactSettings />}
 					</div>
 				</div>
 			</DialogContent>

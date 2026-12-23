@@ -1,5 +1,6 @@
 "use client";
 
+import { HOME } from "@repo/shared/paths";
 import type { ClientSessionState } from "eve/client";
 
 import { useRouter } from "next/navigation";
@@ -38,7 +39,7 @@ export function useSavedChat(id: string, quiet = false) {
 				if (quiet) return;
 				clearChatChecks();
 				await dropCachedChat(id);
-				return router.replace("/dashboard/chat?notfound=1");
+				return router.replace(`${HOME}?notfound=1`);
 			}
 			const { body } = res;
 			if (!("chat" in body)) throw new Error("Could not load the chat");

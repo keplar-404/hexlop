@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { mediaCredits, tokenCredits } from "./credit-prices";
-import { VOICE_MARKUP } from "./credits";
+import { PACK, PAID, PLANS, VOICE_MARKUP } from "./credits";
 import { utc } from "./time";
 import { fitVideo } from "./video-fit";
 
@@ -11,6 +11,13 @@ test("zone-less timestamps from Postgres are UTC", () => {
 	expect(utc("2027-01-15T06:56:34Z").toISOString()).toBe(
 		"2027-01-15T06:56:34.000Z",
 	);
+});
+
+test("a plan gives more credits per dollar than the pack, a bigger plan more still", () => {
+	const rates = [PACK, ...PAID.map((p) => PLANS[p])].map(
+		(x) => x.credits / x.price,
+	);
+	expect(rates).toEqual([...new Set(rates)].sort((a, b) => a - b));
 });
 
 test("tokens cost model price × 2 per $0.001; own keys cost 0", () => {

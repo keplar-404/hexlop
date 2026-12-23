@@ -1,4 +1,4 @@
-import { billComputer } from "@repo/shared/computer-power";
+import { billComputer } from "@repo/shared/computer-billing";
 // Credits module: the user's plan, balance and recent spend, in one read.
 import { creditLedger, credits, PACK, PLANS } from "@repo/shared/credits";
 import { and, desc, eq, gte, sql } from "drizzle-orm";

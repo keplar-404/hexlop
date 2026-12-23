@@ -25,7 +25,7 @@ function ReplayFrame({ html }: { html: string }) {
 		let last = performance.now();
 		const onMessage = (e: MessageEvent) => {
 			if (e.source !== ref.current?.contentWindow) return;
-			if (e.data?.k4replay !== "alive") return;
+			if (e.data?.hexlopreplay !== "alive") return;
 			last = performance.now();
 		};
 		window.addEventListener("message", onMessage);
@@ -59,7 +59,7 @@ function ReplayFrame({ html }: { html: string }) {
 			key={run}
 			ref={ref}
 			title="Visual replay"
-			// No allow-same-origin: the page can't reach K4's cookies, storage or DOM.
+			// No allow-same-origin: the page can't reach Hexlop's cookies, storage or DOM.
 			sandbox={scripts ? "allow-scripts" : ""}
 			srcDoc={replayDocument(html, scripts, nonce)}
 			referrerPolicy="no-referrer"

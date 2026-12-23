@@ -1,5 +1,5 @@
 // Test payments module: "buy" a plan or a credit pack with one click, no money moves.
-// Off unless K4_TEST_PAYMENTS=1. Delete this file and its route in index.ts to remove it.
+// Off unless HEXLOP_TEST_PAYMENTS=1. Delete this file and its route in index.ts to remove it.
 // Goes through the same billing rules as a real payment (provider "test").
 import { zValidator } from "@hono/zod-validator";
 import { toBasic } from "@repo/shared/billing";
@@ -18,7 +18,7 @@ export const payments = new Hono<Env>()
 		zValidator("json", z.object({ item: z.enum(["basic", ...PAID, "pack"]) })),
 		async (c) => {
 			// Free credits for anyone who calls it, so never on unless asked for.
-			if (process.env.K4_TEST_PAYMENTS !== "1")
+			if (process.env.HEXLOP_TEST_PAYMENTS !== "1")
 				return c.json({ error: "Test payments are off." }, 404);
 			const userId = c.get("user").id;
 			const { item } = c.req.valid("json");

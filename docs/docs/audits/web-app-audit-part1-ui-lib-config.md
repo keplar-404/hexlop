@@ -163,7 +163,7 @@ A grep for `file.svg`, `globe.svg`, `next.svg` and `window.svg` in `src` returne
 - **Notes.** A comment says it is runtime-only (reads cookies) and must be called inside `<Suspense>`. Used by `app/page.tsx` and `app/dashboard/layout.tsx`.
 
 #### `src/lib/chat-cache.ts`
-- **Purpose.** A per-browser IndexedDB cache (`k4-chats` v1, object store `chats`) of saved chats, so reopening a chat shows it at once and only newer turns are streamed from eve. One user per browser.
+- **Purpose.** A per-browser IndexedDB cache (`hexlop-chats` v1, object store `chats`) of saved chats, so reopening a chat shows it at once and only newer turns are streamed from eve. One user per browser.
 - **Types.** `CachedChat { session: ClientSessionState; events: SessionStreamEvent[] }`, `CachedListItem { id, title }`.
 - **Functions.**
   - `getCachedChat`, `putCachedChat`, `dropCachedChat`, `clearChatCache`, `getCachedList`, `putCachedList`.
@@ -198,7 +198,7 @@ A grep for `file.svg`, `globe.svg`, `next.svg` and `window.svg` in `src` returne
 - **Types.** `Field`, `Provider` (kinds `key | template | bedrock | vertex | azure | custom`; `saved` holds a hint and plain config, "secrets never come back"), plus an internal `State { providers, models }`.
 - **Exports.**
   - `getProviders()` memoises a `GET /api/me/providers` promise and returns empty lists on a non-ok response or an error.
-  - `changeProviders()` clears the memo and dispatches the `k4:providers-changed` event.
+  - `changeProviders()` clears the memo and dispatches the `hexlop:providers-changed` event.
   - `useOwnModels()` is a hook that keeps the connected models fresh by listening for that event.
   - `modelIn(own, id)` looks in the user's models first, then `findModel` from `@repo/shared/models`.
 - **Details.** The `r.json() as State` is an unchecked cast. Failures are swallowed into empty lists, so the UI cannot distinguish "no providers" from "request failed".
@@ -454,7 +454,7 @@ General: all use `data-slot` attributes and the `cn` helper from the `"cn"` pack
 **State management.**
 - zustand (`chat-ui.ts`) for panel, tab, file and busy flags.
 - Module-level singletons for token cache, provider memo and chat-check memo.
-- Window `CustomEvent`s as a pub-sub bus: `chats-changed`, `k4:providers-changed`.
+- Window `CustomEvent`s as a pub-sub bus: `chats-changed`, `hexlop:providers-changed`.
 - Sidebar open state in React state plus a cookie.
 - Server conversation state lives in eve (not in this slice).
 

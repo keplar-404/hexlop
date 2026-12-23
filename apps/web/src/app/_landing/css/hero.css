@@ -1,0 +1,139 @@
+/* The top of the page and its light curtain. */
+.landing {
+	.hero-outer {
+		padding: 24px 16px 0;
+	}
+
+	.curtain-card {
+		position: relative;
+		border-radius: 28px;
+		overflow: hidden;
+		background: linear-gradient(
+			180deg,
+			#ffedd5 0%,
+			#fed7aa 22%,
+			#fdba74 42%,
+			#f97316 66%,
+			#9a3412 84%,
+			#090909 100%
+		);
+	}
+
+	.curtain-canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		display: block;
+		pointer-events: none;
+		z-index: 1;
+	}
+
+	.curtain-reveal {
+		position: relative;
+		z-index: 2;
+	}
+
+	.hero-card {
+		padding: 88px 56px 260px;
+		text-align: center;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.hero-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 12px;
+		font-weight: 500;
+		color: #0a0a0a;
+		background: rgba(10, 10, 10, 0.12);
+		border: 1px solid rgba(10, 10, 10, 0.14);
+		border-radius: 8px;
+		padding: 5px 12px;
+		margin-bottom: 20px;
+	}
+
+	.hero-pill-dot {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--accent);
+	}
+
+	.hero-h1 {
+		font-size: 64px;
+		line-height: 68px;
+		font-weight: 600;
+		letter-spacing: -2.2px;
+		color: #0a0a0a;
+		max-width: 760px;
+		margin-bottom: 20px;
+	}
+
+	.hero-h1 span {
+		display: block;
+	}
+
+	.hero-sub {
+		font-size: 16px;
+		line-height: 24px;
+		color: rgba(10, 10, 10, 0.8);
+		max-width: 580px;
+		margin: 0 auto 28px;
+	}
+
+	.hero-ctas {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		flex-wrap: wrap;
+		margin-bottom: 14px;
+	}
+
+	.hero-micro {
+		font-size: 11.5px;
+		line-height: 16px;
+		color: rgba(10, 10, 10, 0.86);
+		font-weight: 600;
+	}
+
+	.hero-app-wrap {
+		position: relative;
+		z-index: 5;
+		max-width: 1060px;
+		margin: -200px auto 0;
+		padding: 0 16px;
+	}
+
+	.hero-app-wrap .shot-frame {
+		transform-origin: 50% 0;
+		will-change: transform;
+	}
+
+	@media (max-width: 1024px) {
+		.hero-h1 {
+			font-size: 48px;
+			line-height: 52px;
+		}
+	}
+	@media (max-width: 760px) {
+		.hero-outer {
+			padding: 16px 10px 0;
+		}
+
+		.hero-card {
+			border-radius: 20px;
+			padding: 64px 20px 210px;
+		}
+
+		.hero-h1 {
+			font-size: 36px;
+			line-height: 40px;
+			letter-spacing: -1.2px;
+		}
+	}
+}

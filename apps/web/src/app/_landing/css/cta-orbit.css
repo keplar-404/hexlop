@@ -1,0 +1,136 @@
+/* Generated: the light that runs around the last button. */
+
+@keyframes ctaOrbit {
+	0.0% {
+		--orbit: 0deg;
+	}
+	2.4% {
+		--orbit: 22.6deg;
+	}
+	4.8% {
+		--orbit: 39.7deg;
+	}
+	7.2% {
+		--orbit: 51.3deg;
+	}
+	9.6% {
+		--orbit: 59deg;
+	}
+	12.0% {
+		--orbit: 64.3deg;
+	}
+	14.4% {
+		--orbit: 68.1deg;
+	}
+	16.8% {
+		--orbit: 71deg;
+	}
+	19.2% {
+		--orbit: 73.3deg;
+	}
+	21.5% {
+		--orbit: 79.8deg;
+	}
+	23.8% {
+		--orbit: 86.6deg;
+	}
+	26.2% {
+		--orbit: 93.4deg;
+	}
+	28.5% {
+		--orbit: 100.2deg;
+	}
+	30.8% {
+		--orbit: 106.7deg;
+	}
+	33.0% {
+		--orbit: 108.8deg;
+	}
+	35.3% {
+		--orbit: 111.5deg;
+	}
+	37.6% {
+		--orbit: 114.9deg;
+	}
+	39.8% {
+		--orbit: 119.6deg;
+	}
+	42.1% {
+		--orbit: 126.1deg;
+	}
+	44.3% {
+		--orbit: 135.6deg;
+	}
+	46.6% {
+		--orbit: 149.6deg;
+	}
+	48.9% {
+		--orbit: 168.9deg;
+	}
+	51.1% {
+		--orbit: 191.1deg;
+	}
+	53.4% {
+		--orbit: 210.4deg;
+	}
+	55.7% {
+		--orbit: 224.4deg;
+	}
+	57.9% {
+		--orbit: 233.9deg;
+	}
+	60.2% {
+		--orbit: 240.4deg;
+	}
+	62.4% {
+		--orbit: 245.1deg;
+	}
+	64.7% {
+		--orbit: 248.5deg;
+	}
+	67.0% {
+		--orbit: 251.2deg;
+	}
+	69.2% {
+		--orbit: 253.3deg;
+	}
+	71.5% {
+		--orbit: 259.8deg;
+	}
+	73.8% {
+		--orbit: 266.6deg;
+	}
+	76.2% {
+		--orbit: 273.4deg;
+	}
+	78.5% {
+		--orbit: 280.2deg;
+	}
+	80.8% {
+		--orbit: 286.7deg;
+	}
+	83.2% {
+		--orbit: 289deg;
+	}
+	85.6% {
+		--orbit: 291.9deg;
+	}
+	88.0% {
+		--orbit: 295.7deg;
+	}
+	90.4% {
+		--orbit: 301deg;
+	}
+	92.8% {
+		--orbit: 308.7deg;
+	}
+	95.2% {
+		--orbit: 320.3deg;
+	}
+	97.6% {
+		--orbit: 337.4deg;
+	}
+	100.0% {
+		--orbit: 360deg;
+	}
+}

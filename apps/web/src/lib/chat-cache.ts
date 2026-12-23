@@ -13,7 +13,7 @@ function request<T>(
 	op: (s: IDBObjectStore) => IDBRequest,
 ): Promise<T> {
 	return new Promise((resolve, reject) => {
-		const open = indexedDB.open("k4-chats", 1);
+		const open = indexedDB.open("hexlop-chats", 1);
 		open.onupgradeneeded = () => open.result.createObjectStore("chats");
 		open.onerror = () => reject(open.error);
 		open.onsuccess = () => {

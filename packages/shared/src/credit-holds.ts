@@ -1,12 +1,8 @@
 import { sql } from "drizzle-orm";
 import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
-import {
-	BASIC,
-	COMPUTER_PER_MIN,
-	credits,
-	ended,
-	OutOfCredits,
-} from "./credits";
+import { SIZES } from "./computer-sizes";
+import { computerRow } from "./computer-state";
+import { BASIC, credits, ended, OutOfCredits } from "./credits";
 import type { Db } from "./db";
 import { rowsOf } from "./db";
 
@@ -99,24 +95,21 @@ export async function settle(
 export const IDLE_MS = 5 * 60_000;
 export const computerOwner = (userId: string) => `computer:${userId}`;
 
-// `_via` (what woke it) was the old charge's note; runs are now billed from E2B's events.
 // Each window keeps its own hold until billComputer settles the run (time used stays reserved),
 // plus one "next" hold for the window ahead. A call in a window that is already held passes,
 // even at 0 available, since that hold covers it; a new window needs credits left.
-export async function prepayComputer(
-	db: Db,
-	userId: string,
-	idleMs: number,
-	_via: string,
-) {
+export async function prepayComputer(db: Db, userId: string, idleMs: number) {
 	const owner = computerOwner(userId);
 	const id = `computer:${userId}:${Math.floor(Date.now() / idleMs)}`;
 	const held = rowsOf(
 		await db.execute(sql`select 1 from credit_hold where id = ${id}`),
 	);
 	if (held.length) return;
-	if ((await credits(db, userId)).available <= 0) throw new OutOfCredits();
-	const window = Math.ceil(idleMs / 60_000) * COMPUTER_PER_MIN;
+	const me = await credits(db, userId);
+	if (me.available <= 0) throw new OutOfCredits();
+	const pc = await computerRow(db, userId);
+	const { perMin } = SIZES[pc?.size ?? me.computerSize];
+	const window = Math.ceil(idleMs / 60_000) * perMin;
 	const day = 24 * 60 * 60_000;
 	await reserve(db, userId, owner, id, window, day);
 	await reserve(db, userId, owner, `computer:${userId}:next`, window, day);

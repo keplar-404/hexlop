@@ -3,11 +3,11 @@
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useEffect } from "react";
-import { cardGlow, demoControls, scrollMotion } from "./landing-motion";
-import { countUp, type Fx, reveals, timeline } from "./landing-reveal";
+import { cardGlow, faqToggles, scrollMotion } from "./landing-motion";
+import { countUp, type Fx, reveals } from "./landing-reveal";
 
-// The design's script: scroll reveals, the small demo controls, the "How it works" line and the
-// grainy orange curtain canvas. Runs once on the landing page; everything is torn down on leave.
+// The design's script: scroll reveals, the FAQ, the glow on the cards and
+// the two canvases. Runs once on the landing page; everything is torn down on leave.
 export function LandingEffects() {
 	useEffect(() => {
 		const root = document.querySelector<HTMLElement>(".landing");
@@ -27,8 +27,7 @@ export function LandingEffects() {
 		}
 
 		reveals(fx);
-		demoControls(fx);
-		timeline(fx);
+		faqToggles(fx);
 		countUp(fx);
 		cardGlow(fx);
 		scrollMotion(fx);

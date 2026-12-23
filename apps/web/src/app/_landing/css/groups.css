@@ -1,0 +1,109 @@
+/* Agent groups. */
+.landing {
+	.groups-split {
+		display: grid;
+		grid-template-columns: 1fr 1.3fr;
+		align-items: center;
+		gap: 64px;
+	}
+
+	.groups-heading {
+		font-size: 36px;
+		line-height: 42px;
+		font-weight: 600;
+		letter-spacing: -1.1px;
+		margin-bottom: 16px;
+	}
+
+	.groups-points {
+		list-style: none;
+		margin-top: 24px;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		font-size: 14.5px;
+		line-height: 22px;
+		color: var(--ink-body);
+	}
+
+	.groups-points li {
+		padding-left: 18px;
+		position: relative;
+	}
+
+	.groups-points li::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		top: 8px;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--accent);
+	}
+
+	.groups-points strong {
+		color: var(--ink-primary);
+		font-weight: 500;
+	}
+
+	.groups-shots {
+		position: relative;
+		padding-bottom: 56px;
+	}
+
+	.groups-chat {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: 16px;
+		border: 1px solid var(--border-strong);
+		box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+	}
+
+	.groups-new {
+		position: absolute;
+		right: -24px;
+		bottom: 0;
+		width: 46%;
+		height: auto;
+		border-radius: 16px;
+		box-shadow:
+			0 30px 70px rgba(0, 0, 0, 0.8),
+			0 0 0 1px rgba(234, 88, 12, 0.25);
+	}
+
+	@media (max-width: 1024px) {
+		.groups-split {
+			grid-template-columns: 1fr;
+			gap: 48px;
+			justify-items: center;
+			text-align: center;
+		}
+
+		.groups-split .section-sub {
+			margin: 0 auto;
+		}
+
+		.groups-new {
+			right: 0;
+		}
+	}
+	@media (max-width: 760px) {
+		.groups-heading {
+			font-size: 30px;
+			line-height: 36px;
+		}
+
+		.groups-new {
+			position: static;
+			width: 70%;
+			margin: -40px 0 0 auto;
+			display: block;
+		}
+
+		.groups-shots {
+			padding-bottom: 0;
+		}
+	}
+}

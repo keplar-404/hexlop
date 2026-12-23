@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/hooks/helpers.ts
 
-A 13-line eve hook that frees a helper slot once a helper call ends. K4 lets at most 5 helper agents (`agent` tool calls) work at once in a chat. This hook does the release half of that limit: when an `agent` call settles in any way, its call id is removed from the "working" list in `agent/lib/helpers.ts`.
+A 13-line eve hook that frees a helper slot once a helper call ends. Hexlop lets at most 5 helper agents (`agent` tool calls) work at once in a chat. This hook does the release half of that limit: when an `agent` call settles in any way, its call id is removed from the "working" list in `agent/lib/helpers.ts`.
 
 ## Features
 
@@ -17,7 +17,7 @@ A 13-line eve hook that frees a helper slot once a helper call ends. K4 lets at 
 ## How it works
 
 1. The model calls the built-in `agent` tool to start a helper.
-2. The approval policy in `apps/ai-agent/agent/agent.ts` (lines 131-134) calls `helperSlot(ctx.callId)` from `apps/ai-agent/agent/lib/helpers.ts`. If 5 ids are already in the `k4.helpers.working` state, the call is denied. Otherwise the id is added to the list.
+2. The approval policy in `apps/ai-agent/agent/agent.ts` (lines 131-134) calls `helperSlot(ctx.callId)` from `apps/ai-agent/agent/lib/helpers.ts`. If 5 ids are already in the `hexlop.helpers.working` state, the call is denied. Otherwise the id is added to the list.
 3. When the call ends (completed, failed, cancelled or denied), eve records `call.settled`, and this hook runs.
 4. The hook reads the call's current observation from the session view. This is the pattern the eve docs recommend (`docs/concepts/session-views-and-selectors.md`: react to `call.settled`, then read `call(ctx.view, callId)`).
 5. For `agent` calls, `helperDone` removes the id from the working list, which frees a slot for the next helper.

@@ -18,7 +18,7 @@ test("our CSP comes before anything the page writes", () => {
 	expect(doc.startsWith("<!doctype html><meta charset")).toBe(true);
 	expect(doc.indexOf("default-src 'none'")).toBeLessThan(doc.indexOf("<!--"));
 	expect(doc).toContain("script-src 'unsafe-inline'");
-	expect(doc).toContain('k4replay:"alive"');
+	expect(doc).toContain('hexlopreplay:"alive"');
 });
 
 test("no-script mode blocks scripts and sends no heartbeat", () => {

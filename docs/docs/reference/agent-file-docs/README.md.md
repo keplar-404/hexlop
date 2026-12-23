@@ -1,10 +1,10 @@
 # apps/ai-agent/README.md
 
-The stock README that `eve init` created for the `apps/ai-agent` package. It explains how to run the agent locally (`eve dev`), where to edit its instructions and model, and how to deploy it to Vercel (`eve deploy`). It has nothing specific to K4 in it.
+The stock README that `eve init` created for the `apps/ai-agent` package. It explains how to run the agent locally (`eve dev`), where to edit its instructions and model, and how to deploy it to Vercel (`eve deploy`). It has nothing specific to Hexlop in it.
 
 ## Features
 
-- None of K4's product features are implemented here. It is developer onboarding text for the eve agent app that powers K4's chat, tools, skills, routines and subagents.
+- None of Hexlop's product features are implemented here. It is developer onboarding text for the eve agent app that powers Hexlop's chat, tools, skills, routines and subagents.
 
 ## What's inside
 
@@ -35,13 +35,13 @@ Markdown. Refers to the eve agent framework, its CLI, and Vercel hosting.
 
 - Strengths: short, correct, and the commands and paths match the eve scaffold and this repo.
 - Problems (no bugs):
-  - Still the generic template. It does not say this agent is K4's backend AI agent or how it ties into `apps/backend` and `apps/web`.
+  - Still the generic template. It does not say this agent is Hexlop's backend AI agent or how it ties into `apps/backend` and `apps/web`.
   - Lines 15-17 point only to `agent/instructions.md`. This project also has an `agent/instructions/` folder (`skills.ts`, `mcp.ts`, `routine.ts`, `subagents.md`), so a new developer would not know those also shape the prompt.
   - Lists no environment variables (model provider keys, database URL and so on) needed to run `eve dev` in this monorepo.
-- Rating: 3/5. Accurate but generic, with no K4-specific setup or architecture.
+- Rating: 3/5. Accurate but generic, with no Hexlop-specific setup or architecture.
 
 ## Notes
 
 - `eve deploy` deploys straight to production. Run it with care.
 - Running from the "project root" here means `apps/ai-agent`, not the monorepo root.
-- Consider adding a K4 section: what the agent does, its env vars, the extra instruction files, and how the backend talks to it.
+- Consider adding a Hexlop section: what the agent does, its env vars, the extra instruction files, and how the backend talks to it.

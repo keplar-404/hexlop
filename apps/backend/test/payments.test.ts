@@ -33,9 +33,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			])
 				expect((await call(a, body)).status).toBe(400);
 			expect((await call(a, null, "not json")).status).toBe(400);
-			process.env.K4_TEST_PAYMENTS = "0";
+			process.env.HEXLOP_TEST_PAYMENTS = "0";
 			expect((await buy(a, "pack")).status).toBe(404);
-			process.env.K4_TEST_PAYMENTS = "1";
+			process.env.HEXLOP_TEST_PAYMENTS = "1";
 			// Nothing above wrote credits (the user has no row at all yet).
 			expect(await row(a)).toBeUndefined();
 			expect(await ledger(a)).toHaveLength(0);
@@ -48,10 +48,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			expect([r.plan, Number(r.monthly), Number(r.extra)]).toEqual([
 				"basic",
 				0,
-				10_000,
+				8_000,
 			]);
 			expect(await ledger(a)).toEqual([
-				{ reason: "pack", delta: 10_000, note: "Credit pack" },
+				{ reason: "pack", delta: 8_000, note: "Credit pack" },
 			]);
 		});
 
@@ -62,7 +62,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			);
 			const ok = res.filter((r) => r.status === 200).length;
 			expect(ok).toBe(12);
-			expect(Number((await row(b)).extra)).toBe(ok * 10_000);
+			expect(Number((await row(b)).extra)).toBe(ok * 8_000);
 			expect((await ledger(b)).length).toBe(ok);
 		});
 
@@ -82,7 +82,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 				Number(r.monthly),
 				Number(r.extra),
 				Number(r.held),
-			]).toEqual(["standard", 25_000, 10_000, 50]);
+			]).toEqual(["standard", 25_000, 8_000, 50]);
 			const end = new Date(r.period_end).getTime();
 			expect(end - Date.now()).toBeGreaterThan(27 * 86_400_000);
 			// The turn finishes after the switch: it pays from the new plan's credits.
@@ -96,10 +96,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			expect([r.plan, Number(r.monthly), Number(r.extra)]).toEqual([
 				"basic",
 				0,
-				10_000,
+				8_000,
 			]);
 			expect((await ledger(c)).map((l) => `${l.reason}:${l.delta}`)).toEqual([
-				"pack:10000",
+				"pack:8000",
 				"plan:25000",
 				"chat:-40",
 				"plan:70000",

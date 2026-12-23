@@ -1,6 +1,6 @@
 // Run: cd packages/shared && bun --env-file=../../.env scripts/computer-template.ts
 import { defaultBuildLogger, Template } from "e2b";
-import { COMPUTER_TEMPLATE } from "../src/computer";
+import { SIZE_IDS, SIZES, templateOf } from "../src/computer-sizes";
 
 // Ubuntu's chromium is a snap stub (no snapd), so use Google Chrome's .deb.
 const template = Template({ fileContextPath: import.meta.dir })
@@ -25,14 +25,17 @@ const template = Template({ fileContextPath: import.meta.dir })
 		],
 		{ user: "user" },
 	)
-	.copy("k4-agent.sh", "/usr/local/bin/k4-agent", { user: "root", mode: 0o755 })
+	.copy("hexlop-agent.sh", "/usr/local/bin/hexlop-agent", {
+		user: "root",
+		mode: 0o755,
+	})
 	.runCmd(
 		[
 			"install -m 755 /home/user/.local/bin/cua-driver /usr/local/bin/cua-driver",
 			"mkdir -p /opt/uv && UV_TOOL_DIR=/opt/uv/tools UV_TOOL_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_DIR=/opt/uv/python /home/user/.local/bin/uv tool install 'browser-use==1.0.6'",
 			// apt's yt-dlp is too old for today's sites.
 			"UV_TOOL_DIR=/opt/uv/tools UV_TOOL_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_DIR=/opt/uv/python /home/user/.local/bin/uv tool install yt-dlp",
-			"groupadd -f k4 && usermod -aG k4 user && install -d -m 2775 -g k4 /home/shared && ln -sfn /home/shared /home/user/Shared",
+			"groupadd -f hexlop && usermod -aG hexlop user && install -d -m 2775 -g hexlop /home/shared && ln -sfn /home/shared /home/user/Shared",
 			"/usr/local/bin/browser-use --version && /usr/local/bin/cua-driver --version && yt-dlp --version && ffmpeg -version && pdftotext -v",
 		],
 		{ user: "root" },
@@ -48,9 +51,14 @@ const template = Template({ fileContextPath: import.meta.dir })
 		{ user: "root" },
 	);
 
-await Template.build(template, COMPUTER_TEMPLATE, {
-	cpuCount: 4,
-	memoryMB: 8192,
-	onBuildLogs: defaultBuildLogger(),
-});
-console.log(`template ${COMPUTER_TEMPLATE} ready`);
+// One template per size, built together.
+await Promise.all(
+	SIZE_IDS.map(async (size) => {
+		await Template.build(template, templateOf(size), {
+			cpuCount: SIZES[size].cpu,
+			memoryMB: SIZES[size].gb * 1024,
+			onBuildLogs: defaultBuildLogger(),
+		});
+		console.log(`template ${templateOf(size)} ready`);
+	}),
+);

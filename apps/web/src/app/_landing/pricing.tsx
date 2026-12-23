@@ -1,3 +1,4 @@
+import { planPower } from "@repo/shared/computer-sizes";
 import { PACK, PAID, PLANS } from "@repo/shared/credits";
 import Link from "next/link";
 import { FEATURES, PERKS } from "./data";
@@ -15,8 +16,8 @@ export function Pricing({ start }: { start: string }) {
 							Bring your own keys, or use ours
 						</h2>
 						<p className="section-sub">
-							Every plan has every feature. Plans differ only in credits. Chat
-							on your own API keys costs 0 credits.
+							Every plan has every feature, and credits work on all of them. On
+							every plan, chat on your own AI keys costs 0 credits.
 						</p>
 					</div>
 					<div className="pricing-grid">
@@ -37,6 +38,10 @@ export function Pricing({ start }: { start: string }) {
 									</p>
 									<p className="plan-perk">{PERKS[id]}</p>
 									<ul className="plan-list">
+										<li>
+											<span className="plan-check">✓</span>
+											{planPower(id)}
+										</li>
 										{FEATURES.map((f) => (
 											<li key={f}>
 												<span className="plan-check">✓</span>
@@ -61,7 +66,8 @@ export function Pricing({ start }: { start: string }) {
 								${PACK.price}
 							</div>
 							<div className="addon-sub">
-								Bought credits never expire and are used after your plan's.
+								Use them on any feature. They never expire and are used after
+								your plan's. Chat on your own AI keys needs a plan.
 							</div>
 						</div>
 						<Link href={start} className="btn btn-secondary">

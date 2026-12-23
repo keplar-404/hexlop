@@ -50,16 +50,16 @@ Tests of other apps that touch the package: `apps/ai-agent/test/providers.test.t
 
 ### B3. `scripts/computer-template.ts`
 - **Contains**: an E2B template build script (70 lines).
-- **Does**: builds template `COMPUTER_TEMPLATE` (`k4-desktop`, imported from `../src/computer`) with the `e2b` SDK (`Template`, `defaultBuildLogger`). Run manually: `cd packages/shared && bun --env-file=../../apps/ai-agent/.env scripts/computer-template.ts`.
-- **Build steps** (as written): `fromTemplate("desktop")` (Ubuntu 22.04 + XFCE); as root installs Google Chrome from Google's `.deb` (downloaded via `wget` over https, no checksum), plus `gimp ristretto file-roller fonts-noto-core fonts-noto-color-emoji ffmpeg poppler-utils`; as `user` installs Cua Driver via `curl -fsSL https://cua.ai/driver/install.sh | bash`, installs `uv` via `curl ... astral.sh/uv/install.sh | sh`, then `uv tool install 'browser-use==1.0.6'`; copies `k4-agent.sh` to `/usr/local/bin/k4-agent` (mode 755); copies cua-driver to `/usr/local/bin`, installs `browser-use==1.0.6` and unpinned `yt-dlp` into `/opt/uv`; creates group `k4`, `/home/shared` (setgid 2775), symlink `~/Shared`; installs `iptables python3-jwcrypto`. Resources: 4 CPU, 8192 MB.
-- **Relationships**: depends on `src/computer.ts` (template name) and `scripts/k4-agent.sh` (copied). Not consumed by any app.
+- **Does**: builds template `COMPUTER_TEMPLATE` (`hexlop-desktop`, imported from `../src/computer`) with the `e2b` SDK (`Template`, `defaultBuildLogger`). Run manually: `cd packages/shared && bun --env-file=../../apps/ai-agent/.env scripts/computer-template.ts`.
+- **Build steps** (as written): `fromTemplate("desktop")` (Ubuntu 22.04 + XFCE); as root installs Google Chrome from Google's `.deb` (downloaded via `wget` over https, no checksum), plus `gimp ristretto file-roller fonts-noto-core fonts-noto-color-emoji ffmpeg poppler-utils`; as `user` installs Cua Driver via `curl -fsSL https://cua.ai/driver/install.sh | bash`, installs `uv` via `curl ... astral.sh/uv/install.sh | sh`, then `uv tool install 'browser-use==1.0.6'`; copies `hexlop-agent.sh` to `/usr/local/bin/hexlop-agent` (mode 755); copies cua-driver to `/usr/local/bin`, installs `browser-use==1.0.6` and unpinned `yt-dlp` into `/opt/uv`; creates group `hexlop`, `/home/shared` (setgid 2775), symlink `~/Shared`; installs `iptables python3-jwcrypto`. Resources: 4 CPU, 8192 MB.
+- **Relationships**: depends on `src/computer.ts` (template name) and `scripts/hexlop-agent.sh` (copied). Not consumed by any app.
 - **Details**: browser-use is pinned; Cua Driver (installer from a URL, version unspecified) and `yt-dlp` are not pinned. `curl | bash`/`curl | sh` of remote scripts at build time (supply-chain note, F).
 
-### B4. `scripts/k4-agent.sh`
-- **Contains**: Bash script run as root inside the E2B computer (installed as `/usr/local/bin/k4-agent`), 100 lines.
-- **Does**: `k4-agent NAME` creates (once) and starts (if stopped) a per-agent desktop: Linux user `NAME`, X display `:N` (Xvfb 1280x800x24), a fresh D-Bus session, XFCE, x11vnc on port `5900+N`, Chrome with `--remote-debugging-port=9222+N` and its own profile, and `cua-driver serve`. Prints `N`. `k4-agent --peek NAME` prints `N` only if the agent already has a slot.
-- **Key mechanics**: name must match `^a[0-9a-f]{10}$` (exit 2 otherwise); state dir `/var/lib/k4`, serialized with `flock` on `.lock`; slot allocation up to `K4_MAX_AGENTS` (default 4) by scanning `$state/a*`; when full, evicts the least recently used agent that has no running `^bash /tmp/k4-` process (exit 75 "All N agent desktops are busy" if all busy); slot file mtime is touched on every use (LRU). Writes `~/.k4env` (DISPLAY, DBUS address, PATH, `BU_CDP_URL`, `BU_NAME`, telemetry-off env). Home dirs get `chgrp k4` + `chmod 750` so all agents can read each other's homes ("like one shared computer"). Waits up to 60 s for Chrome CDP, the cua-driver socket and the VNC port, else exit 4.
-- **Relationships**: invoked by `src/computer.ts` (`runOnComputer`, `agentDisplay`) and consumed names/locks by `src/agent-users.ts` (`REMOVE` script takes the same lock and uses the same `/var/lib/k4` layout).
+### B4. `scripts/hexlop-agent.sh`
+- **Contains**: Bash script run as root inside the E2B computer (installed as `/usr/local/bin/hexlop-agent`), 100 lines.
+- **Does**: `hexlop-agent NAME` creates (once) and starts (if stopped) a per-agent desktop: Linux user `NAME`, X display `:N` (Xvfb 1280x800x24), a fresh D-Bus session, XFCE, x11vnc on port `5900+N`, Chrome with `--remote-debugging-port=9222+N` and its own profile, and `cua-driver serve`. Prints `N`. `hexlop-agent --peek NAME` prints `N` only if the agent already has a slot.
+- **Key mechanics**: name must match `^a[0-9a-f]{10}$` (exit 2 otherwise); state dir `/var/lib/hexlop`, serialized with `flock` on `.lock`; slot allocation up to `HEXLOP_MAX_AGENTS` (default 4) by scanning `$state/a*`; when full, evicts the least recently used agent that has no running `^bash /tmp/hexlop-` process (exit 75 "All N agent desktops are busy" if all busy); slot file mtime is touched on every use (LRU). Writes `~/.hexlopenv` (DISPLAY, DBUS address, PATH, `BU_CDP_URL`, `BU_NAME`, telemetry-off env). Home dirs get `chgrp hexlop` + `chmod 750` so all agents can read each other's homes ("like one shared computer"). Waits up to 60 s for Chrome CDP, the cua-driver socket and the VNC port, else exit 4.
+- **Relationships**: invoked by `src/computer.ts` (`runOnComputer`, `agentDisplay`) and consumed names/locks by `src/agent-users.ts` (`REMOVE` script takes the same lock and uses the same `/var/lib/hexlop` layout).
 - **Details**: `bg()` starts processes detached with fd 9 (the lock) closed. `up()` uses `pgrep -f` pattern matching (patterns like `"Xvfb :$n "` depend on exact command text). The VNC password file is copied from `/home/user/.vnc/passwd` (same password as the user's desktop).
 
 ### B5. `scripts/sync-providers.ts`
@@ -74,7 +74,7 @@ Tests of other apps that touch the package: `apps/ai-agent/test/providers.test.t
 - **Contains**: cleanup of per-agent Linux users on the user's E2B computer (123 lines).
 - **Exports**: `sessionTree(db, userId, sessionId)`, `removeChatUsers(db, userId, sessionIds)`, `sweepAgentUsers(db, userId, sbx)`, `maybeSweep(db, userId, sbx)`.
 - **Does**:
-  - `REMOVE` is a root Bash script (written to `/tmp/k4-remove.sh` in the sandbox); takes the same flock as `k4-agent.sh`, skips busy users (`pgrep ... '^bash /tmp/k4-'`) and, if `grace>0`, users whose state file or home was modified within the grace minutes; kills processes, deletes X sockets, `userdel -r`.
+  - `REMOVE` is a root Bash script (written to `/tmp/hexlop-remove.sh` in the sandbox); takes the same flock as `hexlop-agent.sh`, skips busy users (`pgrep ... '^bash /tmp/hexlop-'`) and, if `grace>0`, users whose state file or home was modified within the grace minutes; kills processes, deletes X sockets, `userdel -r`.
   - `sessionTree`: recursive CTE over `agent_event` rows of type `child.opened` (`data->>'sessionId'`) to collect a session plus all helper sessions.
   - `removeChatUsers`: if the computer is on (`computerOn`), connects and removes the Linux users for the given sessions (names via `agentName`). Never wakes a paused computer.
   - `sweepAgentUsers`: removes agent users whose session belongs to none of the user's chats (tree from `chat.eve_session_id`), keeping those within `GRACE_MIN = 30`.
@@ -95,18 +95,18 @@ Tests of other apps that touch the package: `apps/ai-agent/test/providers.test.t
 
 ### B9. `src/computer.ts`
 - **Contains**: management of each user's one E2B desktop "computer" (419 lines). Largest TypeScript file.
-- **Exports**: `COMPUTER_TEMPLATE` (`"k4-desktop"`), `IDLE_MS` (5 min), `agentName(sessionId)`, `streamToken(streamKey, vncPort)`, `userDesktop(db, userId)`, `agentDisplay(sbx, sessionId)`, `runOnComputer(db, userId, sessionId, command, opts)`, `computerOn(db, userId)`, `pauseComputer(db, userId)`.
+- **Exports**: `COMPUTER_TEMPLATE` (`"hexlop-desktop"`), `IDLE_MS` (5 min), `agentName(sessionId)`, `streamToken(streamKey, vncPort)`, `userDesktop(db, userId)`, `agentDisplay(sbx, sessionId)`, `runOnComputer(db, userId, sessionId, command, opts)`, `computerOn(db, userId)`, `pauseComputer(db, userId)`.
 - **Does**:
   - `agentName`: `a` + first 10 hex chars of SHA-256 of the session id (matches the `^a[0-9a-f]{10}$` rule in the shell scripts).
   - `userDesktop`: reads `user_computer`; resumes (`Sandbox.connect`, with fallback `onResume:"reboot"` for `GuestUnresponsiveError`) or creates (`Sandbox.create` with `lifecycle:{onTimeout:"pause", autoResume:true}`, `allowPublicTraffic:true`, metadata userId); the row insert uses `onConflictDoNothing` so a concurrent creator wins and the loser kills its sandbox; deletes a row for a sandbox E2B no longer knows (`NotFoundError`) and a legacy row without `streamKey`; up to 3 attempts; then `ensureStream`; schedules `maybeSweep` in the background.
-  - `ensureStream`: ensures Xvfb `:0`, XFCE (`ensureXfce`), x11vnc (VNC password via `x11vnc -storepasswd`), a `k4-keep` watchdog loop (restarts x11vnc/XFCE every 2 s), websockify on port 6080 with `JWTTokenApi` plugin reading `/etc/k4/stream-key`, an iptables firewall (`FIREWALL`), and the `k4-install` sudo helper + sudoers rule (validated with `visudo -cf`, removed if invalid). A sha256 check (`LOCKED`) detects drift of the helper and sudoers files.
+  - `ensureStream`: ensures Xvfb `:0`, XFCE (`ensureXfce`), x11vnc (VNC password via `x11vnc -storepasswd`), a `hexlop-keep` watchdog loop (restarts x11vnc/XFCE every 2 s), websockify on port 6080 with `JWTTokenApi` plugin reading `/etc/hexlop/stream-key`, an iptables firewall (`FIREWALL`), and the `hexlop-install` sudo helper + sudoers rule (validated with `visudo -cf`, removed if invalid). A sha256 check (`LOCKED`) detects drift of the helper and sudoers files.
   - `streamToken`: HS256 JWT `{host:"localhost", port}` expiring in 15 min, signed with the base64url-decoded stream key.
-  - `runOnComputer`: per-process warm cache (`warm` map, up to 50 users, entries fresh for 60 s) to avoid a DB read + connect per call; writes `/tmp/k4-<uuid>.sh` as the agent user containing `. ~/.k4env`, the command, and an optional stdin heredoc with a random terminator; runs it with `cwd /home/<name>`, default timeout 120 s, optional `AbortSignal`; returns `{exitCode, stdout, stderr}` with stdout tail-trimmed to 12,000 and stderr to 4,000 chars; non-zero exit comes back as data. On a non-exit error it drops the cache and retries once.
-  - `agentDisplay`: asks `k4-agent --peek`, then restarts anything stopped (`k4-agent <name>`, `ensureXfce`) and returns the display number or `null`.
+  - `runOnComputer`: per-process warm cache (`warm` map, up to 50 users, entries fresh for 60 s) to avoid a DB read + connect per call; writes `/tmp/hexlop-<uuid>.sh` as the agent user containing `. ~/.hexlopenv`, the command, and an optional stdin heredoc with a random terminator; runs it with `cwd /home/<name>`, default timeout 120 s, optional `AbortSignal`; returns `{exitCode, stdout, stderr}` with stdout tail-trimmed to 12,000 and stderr to 4,000 chars; non-zero exit comes back as data. On a non-exit error it drops the cache and retries once.
+  - `agentDisplay`: asks `hexlop-agent --peek`, then restarts anything stopped (`hexlop-agent <name>`, `ensureXfce`) and returns the display number or `null`.
   - `computerOn`: `Sandbox.getInfo(...).state === "running"` without resuming. `pauseComputer`: `Sandbox.pause` with 3 retries on `ServiceBusyError`.
 - **Dependencies**: `node:crypto`, `drizzle-orm` `eq`, `./db`, `./schema` (`userComputer`), dynamic `@e2b/desktop`, `e2b`, `jose`, `./agent-users`.
 - **Consumers**: `apps/backend/src/computer.ts` (`streamToken`, `userDesktop`, `agentDisplay`, `computerOn`, `pauseComputer`), `apps/backend/src/terminal.ts` (`IDLE_MS`, `userDesktop`), `apps/backend/src/files.ts` and `apps/ai-agent/agent/lib/computer.ts` (`runOnComputer`). `COMPUTER_TEMPLATE` is used only by `scripts/computer-template.ts` (and internally). `agentName` is used by `agent-users.ts`.
-- **Details**: E2B SDK is loaded lazily inside functions so ordinary chat turns never load it. Comments document security reasoning (public port + token + firewall, `k4-install` instead of `apt-get install *` in sudoers).
+- **Details**: E2B SDK is loaded lazily inside functions so ordinary chat turns never load it. Comments document security reasoning (public port + token + firewall, `hexlop-install` instead of `apt-get install *` in sudoers).
 
 ### B10. `src/db.ts`
 - 6 lines. Exports `type Db = PgDatabase<PgQueryResultHKT, typeof schema>`, so both the backend's neon-serverless pool and the agent's neon-http drizzle instance satisfy it. Imported as a type by almost every query module here and by `apps/ai-agent/agent/lib/db.ts`. No runtime code.
@@ -152,7 +152,7 @@ Tests of other apps that touch the package: `apps/ai-agent/test/providers.test.t
 - One test for `memoryFacts` (trim/blank removal, empty input). DB functions untested.
 
 ### B19. `src/models.ts`
-- **Contains**: built-in (OpenRouter-routed, paid by K4) model allowlist and media model lists (177 lines).
+- **Contains**: built-in (OpenRouter-routed, paid by Hexlop) model allowlist and media model lists (177 lines).
 - **Exports**: types `Effort` (`none|minimal|low|medium|high|xhigh`), `ModelOption`; `models` (8 entries: `openrouter/free`, `anthropic/claude-sonnet-5.5` (flagship), `anthropic/claude-haiku-5.5`, `openai/gpt-6.1-sol`, `openai/gpt-6-luna`, `google/gemini-3.8-flash`, `z-ai/glm-5.3-prime` (vision:false), `deepseek/deepseek-v4.1-flash`); `defaultModelId` (= `models[0].id` = `openrouter/free`); `visionModels` (4 entries) and `findVisionModel(id)`; `findModel(id)` (falls back to `models[0]`); `pickEffort(model, effort)` (requested effort if the model supports it, else its default); `mediaModels` (image 2, speech 1 with voice, transcribe 1, video 4, music 2); `pickMediaModel(kind, id?)` (allowlist then first/default).
 - **Details**: header comment says "ponytail: static list". `openrouter/free` is declared with `contextWindow: 128_000` and a comment ("Routes to many models, some smaller than the listed 200k"), while the catalog's OpenRouter entry `openrouter/free` has `contextWindow: 200000` (observed).
 - **Consumers**: web `chat.tsx`, `pickers.tsx`, `lib/providers.ts` (`ModelOption`, `Effort`, `findModel`, `defaultModelId`, `visionModels`); agent `agent.ts` (`findModel`, `pickEffort`), `channels/eve.ts` (`findVisionModel`, `pickEffort`), `tools/media.ts` and `tools/video.ts` (`pickMediaModel`), `tools/view_file.ts` (`findVisionModel`), `mediaModels` in `tools/media.ts`. Also imported by `providers.ts` here.
@@ -267,7 +267,7 @@ Tests of other apps that touch the package: `apps/ai-agent/test/providers.test.t
 - `memory.ts`, `mcp.ts`, `rate-limit.ts`, `skills.ts` → `db.ts`, `schema.ts`.
 - `providers.ts` → `models.ts`, `provider-catalog.json`; `scripts/sync-providers.ts` → `providers.ts` (types and `ADAPTED_NPM`/`EFFORTS`).
 - `r2.ts` → `files.ts`. `files.ts`, `models.ts`, `auth.ts`, `math.ts`, `tools.ts` — leaves.
-- `scripts/computer-template.ts` → `computer.ts` (template name) and copies `scripts/k4-agent.sh`.
+- `scripts/computer-template.ts` → `computer.ts` (template name) and copies `scripts/hexlop-agent.sh`.
 
 **External packages** (from `package.json`): `drizzle-orm` (schema, queries), `jose` (JWT verify in `auth.ts`; JWT signing in `computer.ts`), `@aws-sdk/*` (R2), `e2b` and `@e2b/desktop` (computer), `fflate` (zip), `mathjs` (calculator), `node:crypto`/`node:net` built-ins. Runtime: Bun (tests via `bun test`, scripts via `bun`).
 
@@ -276,7 +276,7 @@ Tests of other apps that touch the package: `apps/ai-agent/test/providers.test.t
 2. Backend and agent write/read the same Postgres tables through `Db` (backend neon-serverless, agent neon-http); every shared query takes a `userId`.
 3. Provider credentials: backend `checkCredentials` → `encryptKey` → `user_provider_key.sealed` (+ plain `config`); agent `decryptKey` → builds AI SDK provider using `ADAPTED_NPM` adapters; model refs `byok:<provider>/<model>` flow through `resolveModel`.
 4. Files: backend/agent create keys with `fileKey`, presign via `r2.presignUpload/Download`; browser/computer talk to R2 directly; `ownsKey`/`chatPrefix` provide ownership by key prefix.
-5. Computer: backend/agent call `userDesktop`/`runOnComputer`; shell scripts inside the sandbox (`k4-agent.sh`) create per-agent users; `agent-users.ts` removes them when chats are deleted or via an hourly sweep.
+5. Computer: backend/agent call `userDesktop`/`runOnComputer`; shell scripts inside the sandbox (`hexlop-agent.sh`) create per-agent users; `agent-users.ts` removes them when chats are deleted or via an hourly sweep.
 6. Routines: schedule dispatcher computes `nextRun`; `createRun` creates chat + run row atomically; agent run finishes, `needsUser` forces approval drafts for risky actions.
 
 **Patterns**:
@@ -314,7 +314,7 @@ Tests of other apps that touch the package: `apps/ai-agent/test/providers.test.t
 
 ## E. Technical Stack
 
-- **Language**: TypeScript (source `.ts` consumed directly), Bash (`k4-agent.sh`, embedded scripts in `computer.ts`/`agent-users.ts`), JSON.
+- **Language**: TypeScript (source `.ts` consumed directly), Bash (`hexlop-agent.sh`, embedded scripts in `computer.ts`/`agent-users.ts`), JSON.
 - **Runtime/test**: Bun (root `devEngines.packageManager` bun 1.4.4; `bun --version` printed 1.4.4 locally); tests with `bun:test`; `@types/bun ^1.3.1` (shared). Root: `typescript 7.0.2` (verified in `node_modules/typescript/package.json`), `@biomejs/biome 2.6.7`, `turbo ^2.11.11`, engines node `26.x`.
 - **Runtime libs** (versions as declared in `packages/shared/package.json`): drizzle-orm ^0.45.4, jose ^6.2.17, mathjs 15.3.0, fflate 0.8.3, e2b ^2.64.0, @e2b/desktop ^2.5.0, @aws-sdk/client-s3 ^3.1171.0, @aws-sdk/s3-request-presigner 3.1171.0. Installed versions: unknown (these packages are hoisted into per-package `node_modules`, not at root; not inspected).
 - **Database**: PostgreSQL via Drizzle (`pg-core`); migrations generated by drizzle-kit in `apps/backend` (`drizzle-kit ^0.31.11`).
@@ -337,13 +337,13 @@ Severity legend: Critical / High / Medium / Low. "Potential risk" = no observed 
 - Why it matters: a DB read leak lets an attacker mint valid stream tokens for any user's computer (public ports) — the stream key is the credential. Process arguments are visible to other local users while the command runs (agents are separate Linux users on the same machine).
 - Recommendation: encrypt both at rest with the existing `encryptKey` pattern (or derive the stream key from a master secret + user id); pass the password via stdin/file.
 
-### F3. `src/computer.ts` `K4_INSTALL` / `SUDOERS` (lines 35-42) — Medium (design risk)
-- Problem: agents may run `sudo k4-install <pkg>`, which executes `apt-get install` as root for any package name matching the regex. Maintainer scripts of installed packages run as root; the image also contains Google's apt source (the Chrome `.deb` adds a repo).
+### F3. `src/computer.ts` `HEXLOP_INSTALL` / `SUDOERS` (lines 35-42) — Medium (design risk)
+- Problem: agents may run `sudo hexlop-install <pkg>`, which executes `apt-get install` as root for any package name matching the regex. Maintainer scripts of installed packages run as root; the image also contains Google's apt source (the Chrome `.deb` adds a repo).
 - Why it matters: it is a deliberate narrowing (the comment explains `apt-get install *` was worse), but remains broad root-equivalent capability for the agent (a model with prompt-injection exposure).
 - Recommendation: restrict to an explicit allowlist of packages or run installs in a user-space prefix; document the residual risk.
 
 ### F4. `src/computer.ts` `runOnComputer` retry (lines 351-382) — Medium (potential risk)
-- Problem: on any non-`CommandExitError` failure (connection break) it re-runs the whole command once. If the command had already started in the sandbox, it can execute twice (the `/tmp/k4-<id>.sh` file is deleted by `rm -f` only at the end of the first run).
+- Problem: on any non-`CommandExitError` failure (connection break) it re-runs the whole command once. If the command had already started in the sandbox, it can execute twice (the `/tmp/hexlop-<id>.sh` file is deleted by `rm -f` only at the end of the first run).
 - Why it matters: agent commands are arbitrary (may send mail, upload, charge). Duplicate execution is possible.
 - Recommendation: only retry before the script file is written/started; or make it idempotent via a marker file.
 
@@ -353,7 +353,7 @@ Severity legend: Critical / High / Medium / Low. "Potential risk" = no observed 
 - Recommendation: move `agentName`/`computerOn` to a small module both import; add `.catch`.
 
 ### F6. `src/computer.ts` large file mixing concerns (shell scripts as TS strings, E2B lifecycle, caching) — Low
-- No unit tests for `computer.ts`, `agent-users.ts`, `k4-agent.sh` or the template script. Behavioural regressions (e.g. LRU eviction, sweep rules, DB races) are untested. Recommendation: extract shell to `.sh` files with shellcheck and add integration tests against a fake `Desktop`.
+- No unit tests for `computer.ts`, `agent-users.ts`, `hexlop-agent.sh` or the template script. Behavioural regressions (e.g. LRU eviction, sweep rules, DB races) are untested. Recommendation: extract shell to `.sh` files with shellcheck and add integration tests against a fake `Desktop`.
 
 ### F7. `src/agent-users.ts` raw SQL with hard-coded names (lines 73-80, 103-110) and `src/routines.ts createRun` (lines 255-262) — Low/Medium
 - Problem: SQL strings reference `agent_event`, `chat`, `user_routine_run` and column names directly, bypassing Drizzle table objects.
@@ -479,7 +479,7 @@ Severity legend: Critical / High / Medium / Low. "Potential risk" = no observed 
 - `packages/shared/package.json`
 - `packages/shared/tsconfig.json`
 - `packages/shared/scripts/computer-template.ts`
-- `packages/shared/scripts/k4-agent.sh`
+- `packages/shared/scripts/hexlop-agent.sh`
 - `packages/shared/scripts/sync-providers.ts`
 - `packages/shared/src/agent-users.ts`
 - `packages/shared/src/auth.ts`

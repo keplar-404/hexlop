@@ -1,22 +1,22 @@
 import { zValidator } from "@hono/zod-validator";
 import { listMcp } from "@repo/shared/mcp";
 import { z } from "zod";
-import { allToolkits, cached, composio, DAY, store } from "./composio";
+import { cached, composio, DAY, store } from "./composio";
 import { db } from "./db";
 
 export type CatalogApp = { slug: string; name: string; logo?: string };
 
 export const APP_PAGE = 20;
 
-export async function catalogFor(userId: string) {
+export async function catalogFor() {
 	if (memCatalog && Date.now() - memCatalog.at < CATALOG_MEM_MS)
 		return memCatalog.data;
 	const catalog = await cached<CatalogApp[]>("catalog");
-	if (!catalog) return (await refreshCatalog(userId)).data;
+	if (!catalog) return (await refreshCatalog()).data;
 	memCatalog = { ...catalog, at: Date.now() };
 	// Stale: serve it now, refresh in the background.
 	if (Date.now() - catalog.updatedAt.getTime() > DAY)
-		void refreshCatalog(userId).catch(() => {});
+		void refreshCatalog().catch(() => {});
 	return catalog.data;
 }
 
@@ -66,7 +66,7 @@ export const slug = zValidator(
 );
 
 // shortcut: per instance; a refresh on another instance shows here within 10 minutes.
-// ~1,900 apps, about 15 s from Composio: one refresh at a time for the whole server.
+// ~2,600 apps, about 3 s from Composio: one refresh at a time for the whole server.
 let refreshing: Promise<{ data: CatalogApp[]; updatedAt: Date }> | undefined;
 
 export const CATALOG_MEM_MS = 10 * 60_000;
@@ -75,13 +75,27 @@ export let memCatalog:
 	| { data: CatalogApp[]; updatedAt: Date; at: number }
 	| undefined;
 
-export const refreshCatalog = (userId: string) => {
-	refreshing ??= allToolkits(userId)
+// The raw client: a session lists 50 apps a page (37 s in all), and the SDK's toolkits.get drops the cursor.
+async function everyApp() {
+	const items: { slug: string; name: string; meta: { logo?: string } }[] = [];
+	let cursor: string | undefined;
+	do {
+		const page = await composio()
+			.getClient()
+			.toolkits.list({ limit: 1000, cursor });
+		items.push(...page.items);
+		cursor = page.next_cursor ?? undefined;
+	} while (cursor);
+	return items;
+}
+
+export const refreshCatalog = () => {
+	refreshing ??= everyApp()
 		.then(async (items) => {
 			const data = items
 				// Custom MCP toolkits are shared on the free plan; users see only theirs.
 				.filter((t) => t.slug !== "composio" && !CUSTOM.test(t.slug))
-				.map((t) => ({ slug: t.slug, name: t.name, logo: t.logo }));
+				.map((t) => ({ slug: t.slug, name: t.name, logo: t.meta.logo }));
 			await store("catalog", data);
 			memCatalog = { data, updatedAt: new Date(), at: Date.now() };
 			return { data, updatedAt: new Date() };

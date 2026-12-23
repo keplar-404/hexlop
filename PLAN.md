@@ -77,7 +77,7 @@
 11. **Web:** `apps/web/src/features/groups/`:
     - The sidebar list replaces the static placeholders in `apps/web/src/components/nav-groups.tsx`, with a "needs you" badge.
     - A New group dialog: name plus 2–6 agents (the admin is always in).
-    - The page `/dashboard/groups/[id]`: a thread with author names and avatars, who each message was for, reply quotes, file cards, and "typing…" while agents work.
+    - The page `/dh/groups/[id]`: a thread with author names and avatars, who each message was for, reply quotes, file cards, and "typing…" while agents work.
     - The composer reuses the prompt bar, with `@` listing the members and `@everyone`.
     - The right panel: Members and Computer.
 12. **Updates and caching:** while an agent is working, the page checks for new messages every 2–3 seconds and stops when all are idle. The thread is cached in IndexedDB like chats, and only messages after the cached one are fetched, to keep Neon calls low.
@@ -91,7 +91,7 @@
 ## Cut from version 1
 
 - Voice chat, reactions, threads, drafts.
-- Other people in a group: K4 has one user per account.
+- Other people in a group: Hexlop has one user per account.
 - Agents messaging each other outside a group.
 
 ## Open questions

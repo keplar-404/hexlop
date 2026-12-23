@@ -3,7 +3,6 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 import { Agentation } from "agentation";
-import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { NonceProvider } from "@/lib/nonce";
 import { cn } from "@/lib/utils";
@@ -28,7 +27,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 			suppressHydrationWarning
 			lang="en"
 			className={cn(
-				"dark h-full", // dark only; the color theme is data-theme
+				"dark h-full", // dark only
 				"antialiased",
 				"font-sans",
 				inter.variable,
@@ -37,11 +36,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
 		>
 			<body className="min-h-full flex flex-col" suppressHydrationWarning>
 				<NonceProvider value={nonce}>
-					<ThemeProvider nonce={nonce}>
-						{children}
-						<Toaster />
-						{process.env.NODE_ENV === "development" && <Agentation />}
-					</ThemeProvider>
+					{children}
+					<Toaster />
+					{process.env.NODE_ENV === "development" && <Agentation />}
 				</NonceProvider>
 			</body>
 		</html>

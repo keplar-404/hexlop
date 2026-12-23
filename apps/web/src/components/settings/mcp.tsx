@@ -7,7 +7,6 @@ import {
 	getMcp,
 	type McpServer,
 } from "@/components/chat/prompt-sources";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { Empty, Loading, Rows, SectionHead } from "./layout";
@@ -45,16 +44,7 @@ export function McpSettings() {
 
 	return (
 		<>
-			<SectionHead
-				title={
-					<>
-						Custom connectors{" "}
-						<Badge className="border-amber-500/40 bg-amber-500/15 text-amber-600 dark:text-amber-400">
-							Test mode
-						</Badge>
-					</>
-				}
-			>
+			<SectionHead title="Custom connectors">
 				Add a remote MCP server (an https:// URL) for an app that isn&apos;t in
 				Connected apps. Its tools come from whoever runs it: add only servers
 				you trust. Composio connects to it for you; API keys and sign-ins are

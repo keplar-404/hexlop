@@ -1,6 +1,6 @@
 export const HELPER = `import json, os, subprocess, sys, time
-SESSION = os.environ["K4_SESSION"]
-STATE = os.path.expanduser("~/.k4-app.json")
+SESSION = os.environ["HEXLOP_SESSION"]
+STATE = os.path.expanduser("~/.hexlop-app.json")
 SKIP = {"Xfdesktop", "Xfce4-panel", "Wrapper-2.0"}
 
 def call(tool, args):

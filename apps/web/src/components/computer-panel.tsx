@@ -1,5 +1,6 @@
 "use client";
 
+import { chatIdOf } from "@repo/shared/paths";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useMemberScreens } from "@/components/chat/subagent-store";
@@ -18,7 +19,7 @@ import { ComputerSteps } from "./computer-steps";
 import { useComputer } from "./use-computer";
 
 export function ComputerPanel() {
-	const chatId = usePathname().match(/^\/dashboard\/chat\/([^/]+)/)?.[1];
+	const chatId = chatIdOf(usePathname());
 	// Group chat: every member gets a tab, and the face is the picked agent's own.
 	const group = useGroups()?.find((g) => g.id === chatId);
 	const screens = useMemberScreens();

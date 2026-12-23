@@ -1,4 +1,4 @@
-import { billComputer } from "@repo/shared/computer-power";
+import { billComputer } from "@repo/shared/computer-billing";
 import { db } from "./db";
 import { newRedis, redis } from "./redis";
 

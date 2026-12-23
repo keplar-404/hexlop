@@ -1,9 +1,11 @@
+import { HOME } from "@repo/shared/paths";
 import Image from "next/image";
 import Link from "next/link";
+import { CONTACT, POLICIES } from "@/lib/contact";
 
 // Every link goes somewhere real: a section of the home page, the app, or a policy page.
 export function LandingFooter({ signedIn }: { signedIn: boolean }) {
-	const start = signedIn ? "/dashboard" : "/login";
+	const start = signedIn ? HOME : "/login";
 	const menus = [
 		{
 			title: "Product",
@@ -37,13 +39,7 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
 		},
 		{
 			title: "Legal",
-			links: [
-				["Privacy policy", "/privacy"],
-				["Terms of service", "/terms"],
-				["Acceptable use", "/acceptable-use"],
-				["Cookie policy", "/cookies"],
-				["Contact", `mailto:${CONTACT}`],
-			],
+			links: [...POLICIES, ["Contact", `mailto:${CONTACT}`]],
 		},
 	];
 	return (
@@ -98,6 +94,3 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
 		</footer>
 	);
 }
-
-// ponytail: placeholder contact address; set the real one before launch.
-export const CONTACT = "support@hexlop.example";

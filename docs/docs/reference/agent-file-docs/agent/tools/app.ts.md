@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/tools/app.ts
 
-The `app` agent tool: a simple, numbered way for the agent (even a small model) to use desktop apps on the user's cloud computer. It runs a small Python helper on the computer that calls Cua Driver, reads a window's accessibility tree as a numbered list, and clicks or types by number. The current window and snapshot are saved in `~/.k4-app.json` in the agent's home, so the numbers stay valid across calls even when a different server instance runs the next call.
+The `app` agent tool: a simple, numbered way for the agent (even a small model) to use desktop apps on the user's cloud computer. It runs a small Python helper on the computer that calls Cua Driver, reads a window's accessibility tree as a numbered list, and clicks or types by number. The current window and snapshot are saved in `~/.hexlop-app.json` in the agent's home, so the numbers stay valid across calls even when a different server instance runs the next call.
 
 ## Features
 
@@ -16,8 +16,8 @@ A Python script string sent to `python3 -` on stdin, before the action code. Con
 
 | Name | What it does |
 |---|---|
-| `SESSION` | Cua Driver session name, from env `K4_SESSION`. |
-| `STATE` | Path of the state file, `~/.k4-app.json`. |
+| `SESSION` | Cua Driver session name, from env `HEXLOP_SESSION`. |
+| `STATE` | Path of the state file, `~/.hexlop-app.json`. |
 | `SKIP` | Window app names to ignore: `Xfdesktop`, `Xfce4-panel`, `Wrapper-2.0` (desktop background and panel). |
 | `call(tool, args)` | Runs `cua-driver call <tool>` with JSON `{session, ...args}` on stdin, 90 s timeout. Returns parsed JSON; if stdout is not JSON, exits with the last 1500 chars of the output (or `<tool> failed`). |
 | `load()` / `save(d)` | Read / write the state file (`{pid, window_id, snapshot}`). `load` returns `{}` on any error. |
@@ -50,9 +50,9 @@ Built with `defineTool` from `eve/tools`.
 ## How it works
 
 1. The model calls `app` with an action. `execute` checks required fields.
-2. It builds the shell command `env K4_SESSION="k4-<session id>" python3 -`, wrapped by `oneAtATime` (`apps/ai-agent/agent/lib/computer.ts`), which adds `flock -w 30` on `/tmp/k4-app-$USER.lock` so only one desktop step per agent runs at a time (exit 75 prints "Another desktop step of yours is still running").
+2. It builds the shell command `env HEXLOP_SESSION="hexlop-<session id>" python3 -`, wrapped by `oneAtATime` (`apps/ai-agent/agent/lib/computer.ts`), which adds `flock -w 30` on `/tmp/hexlop-app-$USER.lock` so only one desktop step per agent runs at a time (exit 75 prints "Another desktop step of yours is still running").
 3. `onComputer` (`apps/ai-agent/agent/lib/computer.ts`) resolves the signed-in user (throws "Sign in to use your computer." otherwise) and calls `runOnComputer` from `@repo/shared/computer`, which runs the command on the user's E2B cloud computer as the chat's Linux user, with `HELPER + ACTION[action]` as stdin, a 120 s timeout and the turn's abort signal.
-4. The Python script calls `cua-driver` for each step, updates `~/.k4-app.json`, and prints the window tree. That printed output is the tool result the model sees.
+4. The Python script calls `cua-driver` for each step, updates `~/.hexlop-app.json`, and prints the window tree. That printed output is the tool result the model sees.
 5. The model picks the next `[number]` from the tree and calls `click` / `type` again; `act` builds the element token from the saved snapshot.
 
 ## Connections

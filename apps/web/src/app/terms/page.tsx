@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CONTACT } from "../landing-footer";
-import { LegalPage } from "../legal-page";
+import { LegalPage, Mail } from "../legal-page";
 
 export const metadata: Metadata = { title: "Terms of service · Hexlop" };
 
@@ -22,7 +21,7 @@ export default function TermsPage() {
 			<ul>
 				<li>You must be at least 16 and give accurate sign-up details.</li>
 				<li>You are responsible for everything done through your account.</li>
-				<li>Keep your password safe and tell us if someone else uses it.</li>
+				<li>Keep your Google sign-in safe; tell us if someone else uses it.</li>
 			</ul>
 
 			<h2>3. Your agents act for you</h2>
@@ -96,6 +95,10 @@ export default function TermsPage() {
 					If a renewal payment fails, your plan ends until a payment goes
 					through.
 				</li>
+				<li>
+					Billing problem? Write to <Mail />. Nothing here takes away refund
+					rights the law gives you.
+				</li>
 			</ul>
 
 			<h2>7. Fair use</h2>
@@ -128,8 +131,7 @@ export default function TermsPage() {
 			<h2>11. Ending your account</h2>
 			<p>
 				You can stop using Hexlop at any time and ask us to delete your account
-				at <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. We may end or suspend
-				accounts that break these terms.
+				at <Mail />. We may end or suspend accounts that break these terms.
 			</p>
 
 			<h2>12. Changes</h2>
@@ -140,8 +142,7 @@ export default function TermsPage() {
 
 			<h2>13. Contact</h2>
 			<p>
-				Questions about these terms: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
-				.
+				Questions about these terms: <Mail />.
 			</p>
 		</LegalPage>
 	);

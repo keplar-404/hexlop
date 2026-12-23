@@ -1,5 +1,6 @@
 "use client";
 
+import { planPower } from "@repo/shared/computer-sizes";
 import type { PaidPlan } from "@repo/shared/credits";
 import { cn } from "cn";
 import { CheckIcon } from "lucide-react";
@@ -9,7 +10,7 @@ import { PlanAction } from "@/features/billing/plan-actions";
 import type { Usage } from "./usage";
 
 const PERKS: Record<PaidPlan, string> = {
-	starter: "Bring your own model keys",
+	starter: "For light use and getting started",
 	standard: "For daily work with agents and the computer",
 	premium: "For heavy computer and media use",
 };
@@ -45,6 +46,7 @@ export function PlanCards({ usage }: { usage: Usage }) {
 							<p className="text-xs text-muted-foreground">
 								{p.credits.toLocaleString()} credits / mo
 							</p>
+							<p className="text-xs text-muted-foreground">{planPower(id)}</p>
 							<p className="mb-3 text-xs text-muted-foreground">{PERKS[id]}</p>
 							<div className="mt-auto">
 								{current && (
@@ -66,6 +68,10 @@ export function PlanCards({ usage }: { usage: Usage }) {
 					);
 				})}
 			</div>
+			<p className="mt-3 text-xs text-muted-foreground">
+				Use credits on any feature. On every plan, chat on your own AI keys
+				costs 0 credits.
+			</p>
 			<div className="mt-3 flex items-center justify-between gap-4 rounded-xl border bg-card p-4">
 				<div>
 					<p className="text-sm font-medium">
@@ -73,7 +79,8 @@ export function PlanCards({ usage }: { usage: Usage }) {
 						{usage.pack.price}
 					</p>
 					<p className="text-xs text-muted-foreground">
-						Bought credits never expire and are used after your plan's.
+						Use them on any feature. They never expire and are used after your
+						plan's.
 					</p>
 				</div>
 				<div className="w-32 shrink-0">

@@ -1,5 +1,6 @@
 "use client";
 
+import { chatPath, HOME } from "@repo/shared/paths";
 import { LoaderCircleIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -43,8 +44,7 @@ export function ChatHistory() {
 		void dropCachedChat(chat.id);
 		forgetChatCheck(chat.id);
 		setChats((c) => c.filter((x) => x.id !== chat.id));
-		if (pathname === `/dashboard/chat/${chat.id}`)
-			router.push("/dashboard/chat");
+		if (pathname === chatPath(chat.id)) router.push(HOME);
 	}
 
 	const row = (chat: Chat) => {
@@ -61,10 +61,10 @@ export function ChatHistory() {
 				>
 					<SidebarMenuButton
 						size="lg"
-						isActive={pathname === `/dashboard/chat/${chat.id}`}
+						isActive={pathname === chatPath(chat.id)}
 						tooltip={chat.title}
-						render={<Link href={`/dashboard/chat/${chat.id}`} />}
-						className="h-14 gap-3 px-2.5 group-data-[collapsible=icon]:[&_img]:size-7! group-data-[collapsible=icon]:[&_.k4-stack]:w-7! group-data-[collapsible=icon]:[&_.k4-stack]:overflow-hidden group-data-[collapsible=icon]:[&_.k4-tile]:size-7! group-data-[collapsible=icon]:[&_svg.k4-crown]:hidden relative isolate data-active:bg-transparent"
+						render={<Link href={chatPath(chat.id)} />}
+						className="h-14 gap-3 px-2.5 group-data-[collapsible=icon]:[&_img]:size-7! group-data-[collapsible=icon]:[&_.hexlop-stack]:w-7! group-data-[collapsible=icon]:[&_.hexlop-stack]:overflow-hidden group-data-[collapsible=icon]:[&_.hexlop-tile]:size-7! group-data-[collapsible=icon]:[&_svg.hexlop-crown]:hidden relative isolate data-active:bg-transparent"
 					>
 						<span className="relative shrink-0">
 							<BotAvatar chatId={chat.id} avatar={chat.avatar} size={40} />

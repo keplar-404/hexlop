@@ -1,6 +1,6 @@
 # Architecture Documentation
 
-This section describes K4's architecture as implemented in the repository. It focuses on boundaries, data flow, runtime responsibilities, and integration points.
+This section describes Hexlop's architecture as implemented in the repository. It focuses on boundaries, data flow, runtime responsibilities, and integration points.
 
 ## Status Legend
 

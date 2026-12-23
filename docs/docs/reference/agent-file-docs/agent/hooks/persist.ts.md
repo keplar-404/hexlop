@@ -5,7 +5,7 @@ An eve hook that copies every event the agent records (thoughts, tool calls, sea
 ## Features
 
 - **11.1 Every eve event copied to `agent_event` (batched, page text stripped)**: this file is the implementation.
-- Supports chat persistence and resume (reopening `/dashboard/chat/[id]` loads saved events as eve `initialEvents`, via `apps/backend/src/chats.ts`).
+- Supports chat persistence and resume (reopening `/dh/c/[id]` loads saved events as eve `initialEvents`, via `apps/backend/src/chats.ts`).
 - Supports **11.2 Session owner check**: `apps/ai-agent/agent/channels/eve.ts` reads the session owner (`user_id`) from these rows.
 - Indirectly supports seeding a new session with chat history (`chatHistory` in `channels/eve.ts` reads text from `agent_event`) and routine run history (`apps/backend/src/routines.ts`).
 

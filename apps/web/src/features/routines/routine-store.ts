@@ -31,7 +31,7 @@ type Entry = { data?: unknown; at: number; error?: boolean };
 export const idb = <T>(
 	mode: IDBTransactionMode,
 	op: (s: IDBObjectStore) => IDBRequest,
-) => openIdb<T>("k4-routines", mode, op);
+) => openIdb<T>("hexlop-routines", mode, op);
 
 export const useStore = create<{ entries: Record<string, Entry> }>(() => ({
 	entries: {},

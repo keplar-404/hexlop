@@ -1,24 +1,24 @@
 import { sql } from "drizzle-orm";
 import { agentName } from "./computer";
-import { computerOn, sandboxOf } from "./computer-power";
+import { computerOn, sandboxOf } from "./computer-state";
 import type { Desktop } from "./computer-stream";
 import { type Db, rowsOf } from "./db";
 
 const GRACE_MIN = 30;
 const NAME = /^a[0-9a-f]{10}$/;
 
-// Takes k4-agent.sh's lock, so no desktop starts mid-removal.
+// Takes hexlop-agent.sh's lock, so no desktop starts mid-removal.
 const REMOVE = `set -u
 grace=$1; shift
-state=/var/lib/k4
+state=/var/lib/hexlop
 mkdir -p "$state"; exec 9>"$state/.lock"; flock 9
 if [ $# -gt 0 ]; then names="$*"; else
-  names=$(getent passwd | cut -d: -f1 | grep -xE 'a[0-9a-f]{10}' | grep -vxF -f /tmp/k4-keep || true)
+  names=$(getent passwd | cut -d: -f1 | grep -xE 'a[0-9a-f]{10}' | grep -vxF -f /tmp/hexlop-keep || true)
 fi
 for u in $names; do
   [[ "$u" =~ ^a[0-9a-f]{10}$ ]] || continue
   id -u "$u" >/dev/null 2>&1 || { rm -f "$state/$u"; continue; }
-  pgrep -u "$u" -f '^bash /tmp/k4-' >/dev/null && { echo "busy $u"; continue; }
+  pgrep -u "$u" -f '^bash /tmp/hexlop-' >/dev/null && { echo "busy $u"; continue; }
   if [ "$grace" -gt 0 ]; then
     recent=$(find "$state/$u" "/home/$u" -maxdepth 0 -mmin -"$grace" 2>/dev/null)
     [ -n "$recent" ] && { echo "recent $u"; continue; }
@@ -39,12 +39,12 @@ async function run(
 	keep?: string[],
 ) {
 	if (keep)
-		await sbx.files.write("/tmp/k4-keep", `${keep.join("\n")}\n`, {
+		await sbx.files.write("/tmp/hexlop-keep", `${keep.join("\n")}\n`, {
 			user: "root",
 		});
-	await sbx.files.write("/tmp/k4-remove.sh", REMOVE, { user: "root" });
+	await sbx.files.write("/tmp/hexlop-remove.sh", REMOVE, { user: "root" });
 	const r = await sbx.commands.run(
-		`bash /tmp/k4-remove.sh ${grace} ${names.filter((n) => NAME.test(n)).join(" ")}`,
+		`bash /tmp/hexlop-remove.sh ${grace} ${names.filter((n) => NAME.test(n)).join(" ")}`,
 		{ user: "root", timeoutMs: 60_000 },
 	);
 	return r.stdout.trim();

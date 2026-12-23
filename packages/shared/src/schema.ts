@@ -12,6 +12,7 @@ import {
 	timestamp,
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
+import type { Size } from "./computer-sizes";
 
 export const chat = pgTable(
 	"chat",
@@ -85,6 +86,9 @@ export const userComputer = pgTable("user_computer", {
 	streamPassword: text("stream_password").notNull(),
 	// Never leaves the backend.
 	streamKey: text("stream_key"),
+	size: text("size").$type<Size>().notNull().default("4x8"),
+	// Set while computer-resize.ts copies it to a new size; nothing else may use it until then.
+	movingUntil: timestamp("moving_until"),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

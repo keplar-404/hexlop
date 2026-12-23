@@ -1,8 +1,10 @@
+import { chatPath } from "@repo/shared/paths";
 import { toast } from "sonner";
 import { refreshAgentRuns, refreshRoutines } from "@/features/routines/data";
 import { api, notifyChatsChanged } from "@/lib/api";
 import { dropCachedChat, forgetChatCheck } from "@/lib/chat-cache";
-import { isDeadSession, setUrl } from "./chat-session";
+import { setUrl } from "@/lib/set-url";
+import { isDeadSession } from "./chat-session";
 import type { Upload } from "./chat-upload";
 import { commandsIn } from "./prompt-commands";
 
@@ -10,7 +12,7 @@ const has = (text: string, name: string) =>
 	commandsIn(text).some((c) => c.name === name);
 export const isCompact = (text: string) => has(text, "/compact");
 export const isClear = (text: string) => has(text, "/clear");
-export const CHAT_CLEARED = "k4:chat-cleared";
+export const CHAT_CLEARED = "hexlop:chat-cleared";
 
 // What the send button says while a message goes out.
 export const pendingLabel = (text: string) =>
@@ -52,7 +54,7 @@ export async function newChat(text: string) {
 		.catch(() => undefined);
 	if (!res?.ok) return undefined;
 	const { id } = await res.json();
-	setUrl(`/dashboard/chat/${encodeURIComponent(id)}`);
+	setUrl(chatPath(id));
 	notifyChatsChanged({ id, title: text.slice(0, 80).trim() });
 	return id;
 }

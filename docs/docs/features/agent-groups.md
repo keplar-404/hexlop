@@ -48,7 +48,7 @@ The user makes a group (sidebar > Groups > **+**): a name and up to 10 of their 
 ## Cost
 
 - Neon: create = 3 reads + 1 transaction. In the group, members load at most once per 10 s per group (in-memory cache). In an agent's own chat, recall is 2 queries + 1 per group, once per turn.
-- Browser: the group list is cached in IndexedDB (`k4-groups`) and refreshed at most every 30 s. The group thread uses the normal chat cache (`?after=` only new events).
+- Browser: the group list is cached in IndexedDB (`hexlop-groups`) and refreshed at most every 30 s. The group thread uses the normal chat cache (`?after=` only new events).
 
 ## Remove
 

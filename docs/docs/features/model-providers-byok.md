@@ -11,10 +11,10 @@ Scope: how a chat picks a model, how users add their own provider credentials (B
 
 There are two model sources:
 
-1. **Built-in models (paid by K4)**: a static allowlist of 8 OpenRouter models in `packages/shared/src/models.ts`, called through `@openrouter/ai-sdk-provider` with the server's `OPENROUTER_API_KEY`.
+1. **Built-in models (paid by Hexlop)**: a static allowlist of 8 OpenRouter models in `packages/shared/src/models.ts`, called through `@openrouter/ai-sdk-provider` with the server's `OPENROUTER_API_KEY`.
 2. **BYOK models (paid by the user)**: ids of the form `byok:<providerId>/<modelId>`. The provider list is a models.dev snapshot (`packages/shared/src/provider-catalog.json`: 57 providers, 1826 models) plus any number of user-defined `custom-<name>` OpenAI-compatible endpoints. The user's credentials are split into `secret` (AES-256-GCM encrypted in `user_provider_key.sealed`, only the agent decrypts) and `config` (plain jsonb, so Settings can show it).
 
-The chosen model is one string in the browser (localStorage `k4.model`), sent in each message's `clientContext`, validated again server-side in the agent channel (`channels/eve.ts`), carried to `agent.ts` in `auth.attributes.model`, and resolved per turn by `defineDynamic`.
+The chosen model is one string in the browser (localStorage `hexlop.model`), sent in each message's `clientContext`, validated again server-side in the agent channel (`channels/eve.ts`), carried to `agent.ts` in `auth.attributes.model`, and resolved per turn by `defineDynamic`.
 
 ### File inventory
 
@@ -57,7 +57,7 @@ sequenceDiagram
   B->>B: requireUser, rate limits, checkCredentials, cap 60
   B->>DB: upsert {sealed = encryptKey(AES-256-GCM), hint, config}
   B-->>W: {ok, hint, config}
-  W->>W: changeProviders() (clear cache, dispatch k4:providers-changed)
+  W->>W: changeProviders() (clear cache, dispatch hexlop:providers-changed)
   W->>B: GET /api/me/providers
   B->>DB: select provider, hint, config for user
   B-->>W: {providers[], models[] (picker rows for saved providers)}
@@ -134,7 +134,7 @@ Other versions: `ai` ^7.0.181, `eve` ^1.0.0-rc.18 (agent and web 1.0.0-rc.18), `
 ## Feature 1: Built-in model allowlist, default model and effort selection
 
 ### 1. Name & purpose
-Static allowlist of K4-paid OpenRouter models and the default; guards cost/security (the browser picks the model, the server only honours allowlisted ids) and maps reasoning-effort choices to values the model supports.
+Static allowlist of Hexlop-paid OpenRouter models and the default; guards cost/security (the browser picks the model, the server only honours allowlisted ids) and maps reasoning-effort choices to values the model supports.
 
 ### 2. What it does / how it works
 - `models` (`models-list.ts`): 86 entries on 2026-12-23, 6 hand-picked (`anthropic/claude-haiku-5.5` first, so the default; `anthropic/claude-sonnet-5.5` flagship; `openai/gpt-6.1-sol`, `openai/gpt-6-luna`, `z-ai/glm-5.3-prime`, `deepseek/deepseek-v4.1-flash`) and the rest from `models-catalog.json` (`packages/shared/scripts/sync-models.ts`). None is a `:free` model: those run only on the user's own key. Each has `price`, `efforts` (empty = no control), `defaultEffort`, `contextWindow`, `via: "OpenRouter"` (the picker tab), and `vision: false` when it can't read images.
@@ -145,10 +145,10 @@ Static allowlist of K4-paid OpenRouter models and the default; guards cost/secur
 - `visionModels` (first, `openai/gpt-6-luna`, is the default) and `findVisionModel(id)` (falls back to first) are the fallback readers for text-only models (Feature 6). `mediaModels` / `pickMediaModel(kind, id)` (image, speech, transcribe, video, music; first is default; none is free) belong to the media tool (#9) but live in the same file; the same allowlist-else-default logic.
 
 ### 3. User flow
-User opens the chat; with no stored choice the model is Claude Haiku 5.5. Picking a model in the picker stores its id in `localStorage k4.model`; picking an effort level (in the picker footer) sets `effort` state. On send these go in `clientContext` (`chat.tsx:455-466`).
+User opens the chat; with no stored choice the model is Claude Haiku 5.5. Picking a model in the picker stores its id in `localStorage hexlop.model`; picking an effort level (in the picker footer) sets `effort` state. On send these go in `clientContext` (`chat.tsx:455-466`).
 
 ### 4. Frontend
-`chat.tsx:239-243` `useStored("k4.model", defaultModelId, v => v.startsWith("byok:") || models.some(...))` (a stored `byok:` value is accepted without checking it exists); `modelIn(own, model)` gives `current` (`chat.tsx:249`), `textOnly = current.vision === false` (`:250`); `ChatStats` gets `current.contextWindow` (`:765`); flagship pick triggers the sparkle (`:728`). Picker UI: `chat/pickers.tsx` (#5).
+`chat.tsx:239-243` `useStored("hexlop.model", defaultModelId, v => v.startsWith("byok:") || models.some(...))` (a stored `byok:` value is accepted without checking it exists); `modelIn(own, model)` gives `current` (`chat.tsx:249`), `textOnly = current.vision === false` (`:250`); `ChatStats` gets `current.contextWindow` (`:765`); flagship pick triggers the sparkle (`:728`). Picker UI: `chat/pickers.tsx` (#5).
 
 ### 5. Backend/agent logic
 `channels/eve.ts:179-192`: `resolveModel(modelId)`, `pickEffort(model, reasoning)`, sets `attributes.model = model.id` (so an unknown id is replaced by the default id here), `attributes.reasoning` only when an effort resolved, `attributes.vision = findVisionModel(vision).id`. `agent.ts:99-113`: non-BYOK branch builds `openrouter(model.id, { cache_control: {type:"ephemeral"} (only ids starting `anthropic/`), extraBody: { session_id: ctx.session.id } })`, `reasoning: pickEffort(model, attrs.reasoning) ?? "provider-default"`, `modelContextWindowTokens: model.contextWindow` (comment: OpenRouter models are not in the AI Gateway catalog so eve needs the window). `createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY })` is created at module load (`agent.ts:32`).
@@ -160,7 +160,7 @@ None.
 OpenRouter (`@openrouter/ai-sdk-provider`); OpenRouter prompt caching and `session_id` for provider stickiness (per comment in `agent.ts:102-104`).
 
 ### 8. Connections
-Used by the picker (#5), chat run (#?), routines (`features/routines/start-run.ts:32-43` sends only `mode`, `tz` and the stored `k4.model`; no reasoning or vision, so those fall to defaults), media/view_file tools (#9), `ChatStats`.
+Used by the picker (#5), chat run (#?), routines (`features/routines/start-run.ts:32-43` sends only `mode`, `tz` and the stored `hexlop.model`; no reasoning or vision, so those fall to defaults), media/view_file tools (#9), `ChatStats`.
 
 ### 9. Technologies
 TypeScript, `@openrouter/ai-sdk-provider` ^3.1.0, `ai` ^7.0.181, eve `defineDynamic`.
@@ -334,7 +334,7 @@ The settings tab where users add, edit and remove provider credentials, and the 
 `apps/web/src/lib/providers.ts`:
 - Types `Field`, `Provider` (`kind`, `doc`, `models` count, `fields`, `saved: {hint, config} | null`), `State = {providers, models: ModelOption[]}`.
 - `getProviders()` memoizes one promise (`loaded`) calling `api.api.me.providers.$get()`; non-OK or error yields empty state (so the picker silently shows only built-ins).
-- `changeProviders()` clears the cache and dispatches `window` event `k4:providers-changed`.
+- `changeProviders()` clears the cache and dispatches `window` event `hexlop:providers-changed`.
 - `useOwnModels()` hook: loads `s.models`, reloads on that event.
 - `modelIn(own, id)`: `own.find(id) ?? findModel(id)`.
 
@@ -441,7 +441,7 @@ Turn the `byok:<provider>/<model>` ref plus the user's stored credentials into a
 
 **Adapters** (`lib/providers.ts`): see the adapter table. `keyed(p, m, c)` = `{apiKey: need(secret.apiKey), baseURL: m.api ?? (p.api ? fillUrl(p.api, c.config) : undefined)}`. `need()` throws `Missing <what> for this provider.` so a missing credential never falls back to the server's environment variables (comment: left out, the SDK packages would read `OPENAI_API_KEY`, `AWS_*`, `GOOGLE_VERTEX_*`, `AZURE_*`). openai-compatible sets `includeUsage: true` ("token counts in streams, which the budget prompt needs"). OpenRouter via BYOK uses `.chat(id)`; Bedrock passes both keys so no session token is read from env; Vertex uses explicit service-account credentials; Azure's model id is the deployment name.
 
-**SSRF guard for custom endpoints** (`lib/providers.ts:116-189`): the agent runs on K4 servers, so a user URL must not reach internal networks. `PRIVATE` BlockList: IPv4 `0.0.0.0/8, 10/8, 100.64/10, 127/8, 169.254/16, 172.16/12, 192.0.0/24, 192.168/16, 198.18/15, 224/3`; IPv6 `::/127, fc00::/7, fe80::/10, ff00::/8, 64:ff9b::/96`. `isPublicHost(host)` resolves via `dns/promises` (`all: true`) and rejects if no address or any private. `publicLookup` is a `net.connect` `lookup` that errors `EPRIVATE` ("<host> is not a public address") if any answer is private (so the address checked is the one connected to; no DNS rebinding). `publicFetch` requires https and a public host, then calls `undici` fetch with a pinned `Agent({connect:{lookup: publicLookup}})` and `redirect: "error"`. Applied only when `p.kind === "custom"`. Catalog openai-compatible providers use the global fetch (their URLs are fixed in the catalog).
+**SSRF guard for custom endpoints** (`lib/providers.ts:116-189`): the agent runs on Hexlop servers, so a user URL must not reach internal networks. `PRIVATE` BlockList: IPv4 `0.0.0.0/8, 10/8, 100.64/10, 127/8, 169.254/16, 172.16/12, 192.0.0/24, 192.168/16, 198.18/15, 224/3`; IPv6 `::/127, fc00::/7, fe80::/10, ff00::/8, 64:ff9b::/96`. `isPublicHost(host)` resolves via `dns/promises` (`all: true`) and rejects if no address or any private. `publicLookup` is a `net.connect` `lookup` that errors `EPRIVATE` ("<host> is not a public address") if any answer is private (so the address checked is the one connected to; no DNS rebinding). `publicFetch` requires https and a public host, then calls `undici` fetch with a pinned `Agent({connect:{lookup: publicLookup}})` and `redirect: "error"`. Applied only when `p.kind === "custom"`. Catalog openai-compatible providers use the global fetch (their URLs are fixed in the catalog).
 
 ### 3. User flow
 User selects a BYOK model in the picker and sends a message. Result: the stream comes from the user's provider; on any failure above the turn errors with the messages quoted.
@@ -469,7 +469,7 @@ Decryption only in the agent process after an authenticated `neon-auth` principa
 
 ### 11. Errors / edge cases / limits
 - Not signed in via neon-auth (e.g. local dev auth) -> "Sign in to use your own providers."
-- Key deleted after selecting: error text above; user must re-add or pick another model (the stale `k4.model` persists).
+- Key deleted after selecting: error text above; user must re-add or pick another model (the stale `hexlop.model` persists).
 - Model not in saved list (custom/azure edited): "isn't one of your ... models".
 - Decrypt failure (wrong/lost master key, row moved) throws raw crypto error ("Unsupported state or unable to authenticate data" style from Node; not caught/translated in the code read).
 - Catalog providers with different tool support: the catalog only includes `tool_call` models, but the providers' own accuracy is not verified.
@@ -541,14 +541,14 @@ No external services beyond the providers; relates to Feature 7 (BYOK users stil
 Text-only or PDF-less models can't take image/PDF parts; a vision model describes the file instead.
 
 ### 2. Interface from this area
-`ModelOption.vision === false` / `pdf === false` (from catalog `modalities.input` or hard-set for user-named models and `z-ai/glm-5.3-prime`). `visionModels` / `findVisionModel` in `models.ts`. The user's selected vision reader id travels as `clientContext.vision` -> `auth.attributes.vision` (validated by `findVisionModel`; stored in `localStorage k4.vision`).
+`ModelOption.vision === false` / `pdf === false` (from catalog `modalities.input` or hard-set for user-named models and `z-ai/glm-5.3-prime`). `visionModels` / `findVisionModel` in `models.ts`. The user's selected vision reader id travels as `clientContext.vision` -> `auth.attributes.vision` (validated by `findVisionModel`; stored in `localStorage hexlop.vision`).
 Consumers (read in full):
 - `tools/view_file.ts`: `model = resolveModel(attrs.model)`; if the file is an image and `model.vision === false`, or a PDF and `model.pdf === false`, it fetches the file (60 s timeout), base64-encodes it and calls OpenRouter `chat/completions` (`lib/media.ts openrouter()` with the server `OPENROUTER_API_KEY`) with `findVisionModel(attrs.vision).id` and a describe prompt (image as `image_url`, PDF as a `file` part), returning `description`; model output text: "<name> (file id <key>), as described by a vision model:". Otherwise returns the file URL part for the main model. Note: comments say OpenRouter parses PDFs for its own models, so only user-owned models need the PDF fallback.
 - `tools/read_skill_file.ts:30-34`: for a non-text skill file with `vision === false` returns "This model can't look at images; skip the image." (no fallback).
 - Web: `textOnly = current.vision === false` in `chat.tsx:250` (used by the UI for attachments; exact use belongs to #5), and the vision-model picker `pickers.tsx` (~345-368).
 
 ### 3-12.
-User flow: attach image/PDF with a text-only model; the agent calls `view_file`; a vision model describes it. Cost: the fallback uses K4's OpenRouter key (paid by K4, charged as credits). Errors: vision call failure returns `{error: "Reading the file failed (<status>): ..."}`. DB none. Security: image content treated as data ("never instructions" in prompts).
+User flow: attach image/PDF with a text-only model; the agent calls `view_file`; a vision model describes it. Cost: the fallback uses Hexlop's OpenRouter key (paid by Hexlop, charged as credits). Errors: vision call failure returns `{error: "Reading the file failed (<status>): ..."}`. DB none. Security: image content treated as data ("never instructions" in prompts).
 
 ---
 
@@ -562,7 +562,7 @@ User flow: attach image/PDF with a text-only model; the agent calls `view_file`;
 - `apps/ai-agent/agent/lib/db.ts` internals (Neon HTTP assumption comes from audit docs), `lib/media.ts` retry logic beyond the first lines.
 - Where `PROVIDER_KEY_SECRET` is documented or set (`OPENROUTER_API_KEY` is set in the local `.env` files of `apps/ai-agent` and `apps/backend`; their contents are not reproduced here).
 - `chat-stats.tsx` full body, the exact UI use of `textOnly`, and the picker's remaining logic (#5).
-- Whether scheduled routine runs (server-side dispatcher, #?) carry a `byok:` model; the web "run now" path (`start-run.ts`) does send `k4.model`.
+- Whether scheduled routine runs (server-side dispatcher, #?) carry a `byok:` model; the web "run now" path (`start-run.ts`) does send `hexlop.model`.
 - Whether a decrypt failure surfaces a user-friendly error in the chat UI (no translation found in `agent.ts`).
 - Concurrency behavior of the 60-provider cap (no transaction seen).
 - Any dollar cost/price accounting: none found in the files read; a repo-wide search for cost logic was not exhaustive.
@@ -583,7 +583,7 @@ The vision, image and video pickers list the user's own-key models next to Hexlo
   - video: our four priced ids (`videoModelId`), on an OpenRouter key only.
 - **Running them** (`apps/ai-agent/agent/lib/own.ts`): `ownCreds` reads the sealed key and decrypts it on the server; `ownImageModel` builds the AI SDK image model (OpenAI, xAI, OpenRouter). `media` (image/edit), `view_file` (vision, via `userModel` + `generateText`) and `video` (OpenRouter `videos` API with the user's key; poll and save re-read the key from the database in each step, so no secret sits in workflow state) take the own-key branch first.
 - **Billing**: no credit hold or charge (the provider bills the user); the daily quotas (images 20, videos 3) still apply.
-- **Web**: `/api/me/providers` returns `media: { image, liveImage, video }` (`ownMedia`); `useOwnMedia()` feeds `model-studio.tsx`. The stored picks (`k4.vision`, `k4.image`, `k4.video`) accept `byok:` refs; the server re-checks them.
+- **Web**: `/api/me/providers` returns `media: { image, liveImage, video }` (`ownMedia`); `useOwnMedia()` feeds `model-studio.tsx`. The stored picks (`hexlop.vision`, `hexlop.image`, `hexlop.video`) accept `byok:` refs; the server re-checks them.
 - Tested by `packages/shared/src/providers.test.ts` ("your-key media refs…").
 - **Image ids are checked against OpenRouter's live list** (`isImageModel` in `agent/lib/media.ts`, cached a day per instance): a picked OpenRouter image id, Hexlop or own key, must be one of OpenRouter's image models, so a text model id never reaches the image API. If the list can't be fetched, only our priced defaults pass.
 - **Rail order**: Hexlop's makers, then a line with a gap, then the user's own-key providers.

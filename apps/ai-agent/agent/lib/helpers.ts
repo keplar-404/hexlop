@@ -5,7 +5,7 @@ export const MAX_HELPERS = 1;
 export const MAX_ADMIN_HELPERS = 10;
 
 // Kept in state: the approval policy has no session view. hooks/helpers.ts frees slots.
-const working = defineState<string[]>("k4.helpers.working", () => []);
+const working = defineState<string[]>("hexlop.helpers.working", () => []);
 
 // Pure, so it can be tested: a denial, or the working list with this call added.
 export function takeSlot(

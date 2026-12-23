@@ -1,5 +1,6 @@
 "use client";
 
+import { runPath } from "@repo/shared/paths";
 import { ArrowLeftIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -34,9 +35,7 @@ export function RoutinePage({
 	useEditRoutine(id, !inPanel);
 	// A run's chat: the panel's Run tab, or its own page.
 	const showRun = (chatId: string) =>
-		inPanel
-			? openRun(chatId)
-			: router.push(`/dashboard/routines/${id}/runs/${chatId}`);
+		inPanel ? openRun(chatId) : router.push(runPath(id, chatId));
 	const [testing, setTesting] = useState(false);
 	const [editing, setEditing] = useState(false);
 	// Set once Edit was opened: coming back slides the detail in from the right.

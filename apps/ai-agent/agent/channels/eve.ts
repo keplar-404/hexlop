@@ -22,7 +22,7 @@ export default eveChannel({
 	// localDev() only on request: it let LAN devices read sessions tokenless.
 	auth: [
 		appSession,
-		...(process.env.K4_LOCAL_DEV_AUTH === "1" ? [localDev()] : []),
+		...(process.env.HEXLOP_LOCAL_DEV_AUTH === "1" ? [localDev()] : []),
 	],
 	async onMessage(ctx, message) {
 		const auth = defaultEveAuth(ctx);

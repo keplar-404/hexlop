@@ -19,7 +19,7 @@ The `connect_app` agent tool. When the agent needs an app (Gmail, Slack, and so 
 ## How it works
 
 1. eve calls the default export for each session. `notInPlan` (`apps/ai-agent/agent/lib/mode.ts`) returns `null` when the session's `mode` attribute is `plan`, and the tool otherwise.
-2. `execute` runs as a durable workflow (`"use workflow"`). It gets the K4 user id with `appUserId(ctx.session.auth.current)` from `apps/ai-agent/agent/lib/db.ts`, which returns the principal id only for `neon-auth` sessions. If there is no user id, it returns `connected: false, reason: "Not signed in."`.
+2. `execute` runs as a durable workflow (`"use workflow"`). It gets the Hexlop user id with `appUserId(ctx.session.auth.current)` from `apps/ai-agent/agent/lib/db.ts`, which returns the principal id only for `neon-auth` sessions. If there is no user id, it returns `connected: false, reason: "Not signed in."`.
 3. It loops up to 3 rounds:
    - It runs `isConnected` as a durable step. If the app is already connected, it returns `connected: true`.
    - Otherwise it calls `ctx.ask` with a confirmation question ("Connect {app}") that has two options, `connected` ("I've connected it", primary) and `cancel`. The workflow stays suspended until the user answers.

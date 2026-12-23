@@ -25,7 +25,7 @@ export async function startTestRun(routineId: string) {
 	if (!saved.ok) throw new Error("Could not save the run.");
 	let model: string | null = null;
 	try {
-		model = localStorage.getItem("k4.model");
+		model = localStorage.getItem("hexlop.model");
 	} catch {}
 	await session.send(prompt, {
 		clientContext: {

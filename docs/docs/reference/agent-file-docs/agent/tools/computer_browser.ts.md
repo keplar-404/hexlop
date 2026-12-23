@@ -23,8 +23,8 @@ The `computer_browser` agent tool: lets the model send a raw Browser Use harness
 2. Per session, `defineDynamic` calls `notInPlan(tool)` from `apps/ai-agent/agent/lib/mode.ts`, which reads the chat mode from `session.auth.current.attributes.mode` (unknown counts as Ask) and returns `null` in Plan.
 3. Before each call, the `approval` policy in `apps/ai-agent/agent/agent.ts` asks the user in Ask mode (all `computer_*` tools), and denies it in Plan as a backstop.
 4. `execute` passes the script to `runBrowser` (`lib/browser.ts`), which:
-   - wraps it in Python (`WRAP`) that loads the shared cookie jar `/home/shared/.k4/cookies.json` into Chrome via CDP `Storage.setCookies`, `exec`s the script, then merges Chrome's cookies back into the jar under a file lock and activates the tab the agent worked in;
-   - runs it through `onComputer` (`lib/computer.ts`) with a shell prefix (`SLOT`) that claims one of 4 per-user slots (`/tmp/k4-bu-$USER-<n>`), sets `BU_NAME`, and pipes the wrapped script into `browser-use`;
+   - wraps it in Python (`WRAP`) that loads the shared cookie jar `/home/shared/.hexlop/cookies.json` into Chrome via CDP `Storage.setCookies`, `exec`s the script, then merges Chrome's cookies back into the jar under a file lock and activates the tab the agent worked in;
+   - runs it through `onComputer` (`lib/computer.ts`) with a shell prefix (`SLOT`) that claims one of 4 per-user slots (`/tmp/hexlop-bu-$USER-<n>`), sets `BU_NAME`, and pipes the wrapped script into `browser-use`;
    - uses a 180 s timeout and the call's abort signal.
 5. Output returns to the model as the tool result.
 

@@ -2,7 +2,7 @@
 
 ## Scope
 
-This repository contains many skill/tooling Markdown files that are **not** K4 product feature documentation. They are instructions for AI tools/agents and should be handled separately from product docs.
+This repository contains many skill/tooling Markdown files that are **not** Hexlop product feature documentation. They are instructions for AI tools/agents and should be handled separately from product docs.
 
 ## In-Repo Skill/Tooling Locations
 

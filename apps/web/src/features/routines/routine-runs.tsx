@@ -1,5 +1,6 @@
 "use client";
 
+import { runPath } from "@repo/shared/paths";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Glide } from "@/components/ui/glide";
@@ -87,7 +88,7 @@ export function RoutineRuns({
 								<Link
 									data-glide-item
 									className={cls}
-									href={`/dashboard/routines/${id}/runs/${run.chatId}`}
+									href={runPath(id, run.chatId)}
 								>
 									{row}
 								</Link>

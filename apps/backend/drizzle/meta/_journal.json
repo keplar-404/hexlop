@@ -260,6 +260,20 @@
       "when": 1797997933681,
       "tag": "0036_agent_event_steps",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798005979055,
+      "tag": "0037_computer_size",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798007402173,
+      "tag": "0038_computer_size_pick",
+      "breakpoints": true
     }
   ]
 }

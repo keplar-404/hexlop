@@ -1,5 +1,6 @@
 "use client";
 
+import { chatPath, HOME } from "@repo/shared/paths";
 import { LoaderCircleIcon, Trash2Icon } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -41,8 +42,7 @@ export function DeleteGroupButton({
 		forgetChatCheck(group.id);
 		void loadGroups(true);
 		notifyChatsChanged();
-		if (pathname === `/dashboard/chat/${group.id}`)
-			router.push("/dashboard/chat");
+		if (pathname === chatPath(group.id)) router.push(HOME);
 	}
 	return (
 		<Button

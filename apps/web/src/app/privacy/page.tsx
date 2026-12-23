@@ -1,8 +1,23 @@
 import type { Metadata } from "next";
-import { CONTACT } from "../landing-footer";
-import { LegalPage } from "../legal-page";
+import { LegalPage, Mail } from "../legal-page";
 
 export const metadata: Metadata = { title: "Privacy policy · Hexlop" };
+
+const HELPERS = [
+	["Neon", "database and sign-in."],
+	["Google", "sign-in."],
+	["Railway", "hosting."],
+	["Cloudflare R2", "file storage."],
+	["E2B", "the cloud computers your agents use."],
+	[
+		"OpenRouter and the model providers you pick (or your own provider keys)",
+		"your messages are sent to the model that answers them.",
+	],
+	["Composio", "connections to your apps and MCP servers."],
+	["Firecrawl", "web search and page reading."],
+	["Whop", "payments."],
+	["Sentry", "error reports."],
+];
 
 export default function PrivacyPage() {
 	return (
@@ -13,8 +28,9 @@ export default function PrivacyPage() {
 			<h2>1. What we collect</h2>
 			<ul>
 				<li>
-					<strong>Account details:</strong> your name, email address and sign-in
-					method (email and password, or Google).
+					<strong>Account details:</strong> your name, email address and picture
+					from the Google account you sign in with. We never see your Google
+					password.
 				</li>
 				<li>
 					<strong>Your content:</strong> the messages you send, your agents'
@@ -22,12 +38,22 @@ export default function PrivacyPage() {
 					they create, skills you upload, and routines you set up.
 				</li>
 				<li>
-					<strong>Usage and billing:</strong> credits used per model, media and
-					computer time, your plan and purchases.
+					<strong>Voice typing:</strong> your recording is sent to be turned
+					into text. We keep the text you send, not the recording.
 				</li>
 				<li>
-					<strong>Technical data:</strong> basic request logs and rate-limit
-					counters that keep the service secure.
+					<strong>Cloud computer:</strong> the files, browser logins and apps
+					that you or your agents leave on it.
+				</li>
+				<li>
+					<strong>Usage and billing:</strong> credits used per model, media and
+					computer time, your plan and purchases. Card details go to our payment
+					company, Whop; we never see them.
+				</li>
+				<li>
+					<strong>Technical data:</strong> request logs, rate-limit counters and
+					error reports. If a page breaks, the report can include a replay of
+					that visit with all text and pictures hidden.
 				</li>
 			</ul>
 
@@ -49,44 +75,33 @@ export default function PrivacyPage() {
 					To keep each agent's memory and your chat history between visits.
 				</li>
 				<li>To count credits, apply plan limits and show your usage.</li>
-				<li>To prevent abuse and keep the service secure.</li>
+				<li>To take payments and answer you when you write to us.</li>
+				<li>To fix errors, prevent abuse and keep the service secure.</li>
 			</ul>
 			<p>We do not sell your data and we do not use it for advertising.</p>
 
 			<h2>4. Who helps us run Hexlop</h2>
 			<p>We share only what each service needs to do its job for you:</p>
 			<ul>
-				<li>
-					<strong>Neon:</strong> database and sign-in.
-				</li>
-				<li>
-					<strong>Cloudflare R2:</strong> file storage.
-				</li>
-				<li>
-					<strong>E2B:</strong> the cloud computers your agents use.
-				</li>
-				<li>
-					<strong>OpenRouter and the model providers you pick</strong> (or your
-					own provider keys): your messages are sent to the model that answers
-					them.
-				</li>
-				<li>
-					<strong>Composio:</strong> connections to your apps and MCP servers.
-				</li>
-				<li>
-					<strong>Firecrawl:</strong> web search and page reading.
-				</li>
-				<li>
-					<strong>Vercel:</strong> hosting.
-				</li>
+				{HELPERS.map(([name, does]) => (
+					<li key={name}>
+						<strong>{name}:</strong> {does}
+					</li>
+				))}
 			</ul>
+			<p>
+				These companies may store or handle data outside your country, under
+				their own terms. We may also share data when the law requires it.
+			</p>
 
 			<h2>5. How long we keep it</h2>
 			<p>
 				Your content stays until you delete it. Deleting a chat deletes its
-				messages and files. Clearing an agent wipes its history, files and its
-				routine runs. When we delete your account at your request, we remove
-				your data, except records we must keep by law, such as purchase records.
+				messages and files. The steps behind an agent's reply (its thinking and
+				tool use) are deleted after about 14 days. Clearing an agent wipes its
+				history, files and its routine runs. When we delete your account at your
+				request, we remove your data, except records we must keep by law, such
+				as purchase records.
 			</p>
 
 			<h2>6. Your choices</h2>
@@ -95,8 +110,13 @@ export default function PrivacyPage() {
 				<li>Disconnect any app or MCP server at any time.</li>
 				<li>Delete chats, files, agents and routines.</li>
 				<li>
-					Ask us for a copy of your data or to delete your account by writing to{" "}
-					<a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+					Ask us for a copy of your data, to correct it, or to delete your
+					account by writing to <Mail /> from the address you sign in with. We
+					answer within 30 days.
+				</li>
+				<li>
+					Depending on where you live, you may have more rights over your data,
+					including complaining to your data protection authority.
 				</li>
 			</ul>
 
@@ -104,8 +124,9 @@ export default function PrivacyPage() {
 			<p>
 				Every request is checked against your session, files are stored under
 				your own account, cloud computers sit behind a firewall, and rate limits
-				protect every route. No system is perfect; tell us at once if you find a
-				problem.
+				protect every route. If you think someone else is in your account, use
+				Settings, Account, Log out other devices. No system is perfect; tell us
+				at once if you find a problem.
 			</p>
 
 			<h2>8. Children</h2>
@@ -119,7 +140,7 @@ export default function PrivacyPage() {
 
 			<h2>10. Contact</h2>
 			<p>
-				Questions about privacy: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+				Questions about privacy: <Mail />.
 			</p>
 		</LegalPage>
 	);

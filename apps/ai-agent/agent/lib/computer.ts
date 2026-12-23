@@ -7,7 +7,7 @@ type Ctx = {
 
 // One shared desktop per agent: steps run one at a time.
 export const oneAtATime = (command: string) =>
-	`flock -w 30 -E 75 /tmp/k4-app-$USER.lock ${command} || { s=$?; [ $s = 75 ] && echo "Another desktop step of yours is still running. Try again in a moment." >&2; exit $s; }`;
+	`flock -w 30 -E 75 /tmp/hexlop-app-$USER.lock ${command} || { s=$?; [ $s = 75 ] && echo "Another desktop step of yours is still running. Try again in a moment." >&2; exit $s; }`;
 
 export function onComputer(
 	ctx: Ctx,

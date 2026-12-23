@@ -45,7 +45,7 @@ The agent learns across runs through two free-text notes stored on the routine: 
 | Agent | `agent/agent.ts` (approval policy, lines 115-144) | calls `routineGate` first |
 | Agent | `agent/lib/mode.ts`, `lib/db.ts`, `channels/eve.ts` | context: `modeOf`, `notInPlan`, `appUserId`, `db()`; how web `clientContext` becomes auth attributes |
 | Web | `apps/web/src/features/routines/{data.ts, create-dialog.tsx, routines-group.tsx, routine-page.tsx, edit-panel.tsx, run-chat.tsx, start-run.ts, timing.tsx}` | UI + client logic |
-| Web | `apps/web/src/app/dashboard/routines/[id]/page.tsx`, `.../[id]/runs/[chatId]/page.tsx` | route pages |
+| Web | `apps/web/src/app/dh/routines/[id]/page.tsx`, `.../[id]/runs/[chatId]/page.tsx` | route pages |
 | Web | `apps/web/src/components/app-sidebar.tsx:24,101`, `components/right-panel.tsx:31-33,73-74,177,190-195` | mount points (sidebar group; "Edit routine" tab + Start card) |
 
 ---
@@ -133,19 +133,19 @@ Steps/autoOk can't be written through `PATCH`; it accepts only `""` for them (th
 
 ### 3. User flow
 1. (Now: right panel → Routines tab → **New routine**, §13; was the sidebar "Routines" group.) **New routine** dialog: Name (≤60), Instructions (≤4000), First run (datetime-local), Repeat toggle; shows "Your time zone: X".
-2. Create → POST → `refreshRoutines()` → dialog closes → router pushes `/dashboard/routines/{id}`.
+2. Create → POST → `refreshRoutines()` → dialog closes → router pushes `/dh/routines/{id}`.
 3. Routine page: title; timing line; routine ID copy button; **Pause/Resume**, **Run test**, **Delete** (confirm dialog); three stat cards (Runs / Succeeded / Failed); "Need your attention" list (Review / Cancel / Approve); "Runs" history (links to the run chats, badges test/status).
 4. Right panel has an **Edit routine** tab (name, instructions, read-only notes, first run, repeat; Save).
-5. Pause toggles `enabled`; Delete removes everything and navigates to `/dashboard/chat`.
+5. Pause toggles `enabled`; Delete removes everything and navigates to `/dh`.
 
 ### 4. Frontend
 - `routines-group.tsx` `RoutinesGroup`: `useRoutines()`; skeletons while loading; clock icon dimmed if paused; `SidebarMenuBadge` with `needs` count; mounts `CreateRoutineDialog`. Mounted in `app-sidebar.tsx:101`.
 - `create-dialog.tsx` `CreateRoutineDialog`: posts `{name, instructions, startAt, repeat, timezone: timezone()}`; error toast from `body.error` (e.g. 409 limit).
 - `routine-page.tsx` `RoutinePage({id})`: `useRoutine(id)`, `useEditRoutine(id)`, local state `review`, `busy`, `confirmDelete`. `STATUS` badge map: running→Running (secondary), ok→Done (outline), failed→Failed (destructive), needs_you→"Needs you" (default). `runTest()`, `decide()`, `remove()`, `toggle()` described in their flows. Delete calls `dropCachedChat`/`forgetChatCheck` for each returned chatId (browser caches in `@/lib/chat-cache`), then `forgetRoutine(id)`.
-- `data.ts`: single **zustand** store (`entries` keyed `"list"` and `"routine:<id>"`), plus per-user **IndexedDB** (`k4-routines`, object store `kv`, entries tagged with owner = JWT `sub` decoded from `getToken()`; ignored for other users). `FRESH_MS=30_000`. `useEntry` loads on mount, refreshes on window focus, and polls when `pollMs` returns a value. `useRoutine` polls every **4 s** (only if tab visible) while any run `status==="running"` OR `!endedAt` OR ended <90 s ago (`LIVE_MS`), because the notes are saved in a follow-up turn. `useRoutines` (sidebar) never polls. `syncBadge` copies `name/enabled/needsYou` from a page fetch into the list entry. `refreshRoutines(id?)` forces reload; `forgetRoutine(id)` clears store + IDB + reloads list. Types are inferred from the Hono RPC client `api.api.routines…`.
+- `data.ts`: single **zustand** store (`entries` keyed `"list"` and `"routine:<id>"`), plus per-user **IndexedDB** (`hexlop-routines`, object store `kv`, entries tagged with owner = JWT `sub` decoded from `getToken()`; ignored for other users). `FRESH_MS=30_000`. `useEntry` loads on mount, refreshes on window focus, and polls when `pollMs` returns a value. `useRoutine` polls every **4 s** (only if tab visible) while any run `status==="running"` OR `!endedAt` OR ended <90 s ago (`LIVE_MS`), because the notes are saved in a follow-up turn. `useRoutines` (sidebar) never polls. `syncBadge` copies `name/enabled/needsYou` from a page fetch into the list entry. `refreshRoutines(id?)` forces reload; `forgetRoutine(id)` clears store + IDB + reloads list. Types are inferred from the Hono RPC client `api.api.routines…`.
 - `edit-panel.tsx`: `useCurrentStore` (zustand; which routine the open run chat belongs to, with an `owner` token to avoid cleanup races), `useEditRoutine(routineId)` (sets current, `refreshRoutines`, `openPanelTab("routine")`, closes tab on unmount), `RoutineEditPanel`, `Note` (read-only), `RoutineStartCard`.
 - `run-chat.tsx` `RunChat`: calls `useEditRoutine` then renders `SavedChat id={chatId}` (generic saved chat component, #chat feature).
-- Pages: `app/dashboard/routines/[id]/page.tsx` renders `<RoutinePage key={id} id>`; `.../runs/[chatId]/page.tsx` renders `<RunChat key={chatId} routineId chatId>`.
+- Pages: `app/dh/routines/[id]/page.tsx` renders `<RoutinePage key={id} id>`; `.../runs/[chatId]/page.tsx` renders `<RunChat key={chatId} routineId chatId>`.
 
 ### 5. Backend
 See table above. Notable: rate limiting through `requireUser` (reads 240/min in-memory per user; writes 60/min via Neon `rate_limit` table, `apps/backend/src/auth.ts:17-32`). Backend DB = `drizzle-orm/neon-serverless` Pool (`apps/backend/src/db/index.ts`) so `db.transaction` works.
@@ -192,7 +192,7 @@ Status values (`RunStatus`): `running | ok | failed | needs_you`. Status transit
 Lookup helpers: `runOfSession(db, sessionId)` (join run+routine by `routineRun.sessionId`), `runById(db, runId, userId)`.
 
 ### 3. User flow
-Runs appear in the routine page's "Runs" list (latest 50). Clicking opens `/dashboard/routines/{id}/runs/{chatId}`, which loads the chat (events from `agent_event`) and lets the user continue the conversation. Follow-up turns do not change run status (hook checks `endedAt` null).
+Runs appear in the routine page's "Runs" list (latest 50). Clicking opens `/dh/routines/{id}/runs/{chatId}`, which loads the chat (events from `agent_event`) and lets the user continue the conversation. Follow-up turns do not change run status (hook checks `endedAt` null).
 
 ### 4. Frontend
 `routine-page.tsx` Runs list (date, error text, badge for `trigger !== "schedule"`: `event` for event runs, `test` otherwise (also for `agent`), status badge); `run-chat.tsx`.
@@ -264,7 +264,7 @@ Result visible in `routine-page.tsx` (poll every 4 s while page open, or on focu
 Reads/writes `user_routine.next_run_at`; inserts `chat` + `user_routine_run`; updates `user_routine_run.session_id/status/error/ended_at`, `chat.eve_session_id`. Agent DB access via `lib/db.ts` `db()` = drizzle `neon-http` over `DATABASE_URL` (one-shot queries; no interactive transactions).
 
 ### 7. External
-eve runtime (it runs the schedule itself, on Railway and in `eve dev`), Neon Postgres, OpenRouter/user model (via agent.ts model policy; scheduled runs set no `model` attribute → `findModel(undefined)` default, see agent.ts:99; web "Run test" passes `k4.model` from localStorage if set).
+eve runtime (it runs the schedule itself, on Railway and in `eve dev`), Neon Postgres, OpenRouter/user model (via agent.ts model policy; scheduled runs set no `model` attribute → `findModel(undefined)` default, see agent.ts:99; web "Run test" passes `hexlop.model` from localStorage if set).
 
 ### 8. Connections
 Agent core (#4): `agent.ts` approval policy, `modeOf`, model selection, memory, tools. Chat feature: run chat reopened via `agent_event`. Connectors (#7): Composio connection (`connections/apps.ts`) is built per user id, so scheduled runs use the owner's connected apps.
@@ -328,7 +328,7 @@ Run hits a gated action → model calls `request_approval` → run status "Needs
 `user_routine_approval`: id PK, user_id, routine_id, run_id, chat_id, title, summary, preview, `action jsonb` (`{tool, arguments}` | null), `status` ('pending'|'approved'|'cancelled'|'done'|'failed') default 'pending', `result text`, created_at, decided_at; index `user_routine_approval_user_idx(user_id, status)`.
 
 ### 7. External
-**Composio** (`@composio/core ^0.31.0` in backend; `tools.execute`) for approved app actions; the same Composio account/connected-app grants the agent uses (connectors, #7).
+**Composio** (`@composio/core ^0.36.0` in backend; `tools.execute`) for approved app actions; the same Composio account/connected-app grants the agent uses (connectors, #7).
 
 ### 8. Connections
 Agent core approval policy (#4) calls `routineGate` before Ask/Plan/Full logic; `request_approval` is the routine-only tool (the generic approval machinery of Ask mode is different: eve "user-approval"); connectors (#7): `use_connector` (custom MCP via Composio) and the Composio MCP connection `connections/apps.ts` (tool name ends `COMPOSIO_MULTI_EXECUTE_TOOL`).
@@ -367,10 +367,10 @@ Try a routine immediately, behaving exactly as on schedule (Full mode, same gate
 1. `POST /api/routines/:id/runs` → backend: `overLimit(db, "routine-test:"+userId, 10, 3_600_000)` → 429 "Too many test runs. Try again later." beyond 10/hour; loads routine (404 if not owner); `createRun(db, r, "test")` → 201 `{runId, chatId, prompt}`.
 2. Browser creates an eve session: `new Client({baseUrl: window.location.origin, auth:{bearer: getToken}})`, `client.sessions.create()` (the Next app proxies `/eve/v1/*` to the agent via `withEve`, `next.config.ts`).
 3. `PATCH /api/routines/runs/:id {sessionId}`: sets `session_id` only where it is still NULL (set-once), then sets `chat.eve_session_id`. Done **before** the first message so the agent can recognize the session as a run (`routineRunOf` → `runOfSession`).
-4. `session.send(prompt, {clientContext:{mode:"full", tz: browser tz, model?: localStorage "k4.model"}})`. `channels/eve.ts onMessage` validates and converts clientContext into auth attributes (`mode`, `tz`, `model`, etc.; invalid mode falls to `ask`) — note the test path passes `mode:"full"` explicitly.
-5. UI navigates to `/dashboard/routines/{id}/runs/{chatId}`.
+4. `session.send(prompt, {clientContext:{mode:"full", tz: browser tz, model?: localStorage "hexlop.model"}})`. `channels/eve.ts onMessage` validates and converts clientContext into auth attributes (`mode`, `tz`, `model`, etc.; invalid mode falls to `ask`) — note the test path passes `mode:"full"` explicitly.
+5. UI navigates to `/dh/routines/{id}/runs/{chatId}`.
 
-**Agent path**: tool `routine` with `action:"run_test"` and `routineId` → verifies ownership → `startRun(ctx.to, r, "agent")` (same function as the scheduler, `trigger="agent"`, on the routines channel) → returns `{started:true, page:"/dashboard/routines/<id>/runs/<chatId>"}`. The agent version has no 10/hour rate limit (only the generic agent POST limit `agent:<user>` 60/min in `channels/eve.ts` applies to web messages).
+**Agent path**: tool `routine` with `action:"run_test"` and `routineId` → verifies ownership → `startRun(ctx.to, r, "agent")` (same function as the scheduler, `trigger="agent"`, on the routines channel) → returns `{started:true, page:"/dh/routines/<id>/runs/<chatId>"}`. The agent version has no 10/hour rate limit (only the generic agent POST limit `agent:<user>` 60/min in `channels/eve.ts` applies to web messages).
 
 ### 3. Flow
 Routine page → "Run test" (button shows "Starting…") → run chat opens, agent works; footer badge "test"; drafts, notes etc. behave as scheduled runs.
@@ -388,7 +388,7 @@ inserts `chat`, `user_routine_run`; updates run session id and `chat.eve_session
 eve agent server through Next proxy.
 
 ### 8. Connections
-Chat feature (`Chat` component streams the session), model picker (localStorage `k4.model`), auth.
+Chat feature (`Chat` component streams the session), model picker (localStorage `hexlop.model`), auth.
 
 ### 9. Tech
 `eve/client` (`Client`, `sessions.create`, `session.send`), eve 1.0.0-rc.18 (web).
@@ -423,7 +423,7 @@ Remove a routine and all data it made; pause/resume scheduling.
 Pause/Resume: `PATCH {enabled}` (page header button).
 
 ### 3. Flow
-Trash icon → confirm dialog ("deletes the routine, all N of its run chats and their files, and any drafts waiting on you. It can't be undone") → deleted → navigates to `/dashboard/chat`; sidebar updated.
+Trash icon → confirm dialog ("deletes the routine, all N of its run chats and their files, and any drafts waiting on you. It can't be undone") → deleted → navigates to `/dh`; sidebar updated.
 
 ### 4. Frontend
 `routine-page.tsx remove()` / `toggle()`; `data.ts forgetRoutine`.
@@ -463,7 +463,7 @@ none.
 Let the user say "do X every morning" in normal chat and have the agent create the routine; let routine runs persist what worked.
 
 ### 2. How it works
-**`tools/routine.ts`** (dynamic): offered only if `notInPlan` (not Plan mode) and, when there is a turn, the session is **not** itself a routine run (`ctx.memo("routine:"+turnId, routineRunOf)`; a run never makes routines). Input: `{action:"create"|"run_test", name?, instructions?, startAt?, repeat?, timezone?, routineId?}` with same validators as the API. `create`: requires appUserId (else "Sign in to use routines."), all 5 fields, `n >= MAX_ROUTINES` → error; inserts routine with `nextRunAt = nextRun(timing, now)`; returns `{created:true, routineId, nextRunAt, page:"/dashboard/routines/<id>"}`. Description tells the model to confirm the time and repeat with the user first. Tool `label.start` shows "Create routine <name>" / "Start a test run". Note: `nextRunAt` is returned as a JS `Date` object; the earlier FEATURES.md row 5.26 claimed the call "always fails (Date not serializable)". The code still returns a Date; whether eve rejects it was not runtime-verified (see unknowns). Also the earlier FEATURES row 3.5 noted that in Ask mode the `routine` tool is not in `WRITE_TOOLS` (agent.ts lines 49-58) so it runs without a user approval prompt (confirmed: not listed).
+**`tools/routine.ts`** (dynamic): offered only if `notInPlan` (not Plan mode) and, when there is a turn, the session is **not** itself a routine run (`ctx.memo("routine:"+turnId, routineRunOf)`; a run never makes routines). Input: `{action:"create"|"run_test", name?, instructions?, startAt?, repeat?, timezone?, routineId?}` with same validators as the API. `create`: requires appUserId (else "Sign in to use routines."), all 5 fields, `n >= MAX_ROUTINES` → error; inserts routine with `nextRunAt = nextRun(timing, now)`; returns `{created:true, routineId, nextRunAt, page:"/dh/routines/<id>"}`. Description tells the model to confirm the time and repeat with the user first. Tool `label.start` shows "Create routine <name>" / "Start a test run". Note: `nextRunAt` is returned as a JS `Date` object; the earlier FEATURES.md row 5.26 claimed the call "always fails (Date not serializable)". The code still returns a Date; whether eve rejects it was not runtime-verified (see unknowns). Also the earlier FEATURES row 3.5 noted that in Ask mode the `routine` tool is not in `WRITE_TOOLS` (agent.ts lines 49-58) so it runs without a user approval prompt (confirmed: not listed).
 
 **Notes tools**: `lib/routine-notes.ts notesTool(field, description)` → `defineDynamic` that returns a tool only when the session is a routine run; input `{text: 1..2000 chars}`; `execute` updates `routine.steps` or `routine.autoOk` of that routine (where id and userId match), then `forgetRoutineRun(session.id)` so the next lookup sees fresh notes; returns `{saved:true}`. `routine_steps.ts` = field `steps` ("numbered steps that made this routine succeed ... Replaces the saved steps"); `routine_auto_ok.ts` = field `autoOk` ("short numbered list of actions this routine did that needed no user approval...").
 
@@ -560,7 +560,7 @@ Browser                         Backend                     Next /eve proxy -> A
   | PATCH /api/routines/runs/:runId {sessionId}  (set-once)            |
   |-------------------------------->| run.session_id, chat.eve_session_id|
   | session.send(prompt,{mode:"full",tz,model}) ----------------------->| routineRunOf -> runOfSession
-  | router.push(/dashboard/routines/:id/runs/:chatId)                  |
+  | router.push(/dh/routines/:id/runs/:chatId)                  |
 ```
 
 ### 9.3 Timing walk-through
@@ -625,14 +625,14 @@ A routine can start when a connected app's event happens (new email, new row, ..
 
 Routines belong to an agent, like scheduled tasks belong to a chat in other assistants.
 
-- **Data:** `user_routine.agent_id` references `chat.id` (`on delete set null`: a deleted agent's routines keep running as K4). Migration `0027` moved existing routines to each user's Admin chat.
+- **Data:** `user_routine.agent_id` references `chat.id` (`on delete set null`: a deleted agent's routines keep running as Hexlop). Migration `0027` moved existing routines to each user's Admin chat.
 - **Creating:** the web's New routine (right panel, Routines tab) sends `agentId`; the backend checks it with `ownAgent` (the user's own chat, not a group, not a run's chat) on create and edit, for scheduled and event routines. In chat, `routine` and `create_event_routine` work in every agent's own chat (not helpers, runs or Plan mode) and take the agent from the session's `chat` attribute (`newRoutineOwner`), never from the model.
 - **Runs:** `instructions/routine.ts` loads the agent (same user as the run, memoized per turn) and tells the run to act as it; memory is read only there. `createRun` copies the agent's avatar onto the run's chat. The run's last message is its report.
 - **Opening:** the Start tab of the right panel lists Routines (the header button was removed 2026-12-13).
 - **Showing:** `GET /api/routines/agent/:id/runs` (user-scoped, last 50) also returns each run's input (first `delivery.consumed` text) and step labels (`call.settled`), and feeds the agent chat's run cards, shaped like a turn: the input as a user bubble, then Steps and the reply (placed before the first message that came after the run, by turn times from the events) and the panel's Routines tab. Polled every 4 s only while a run is going, else refreshed on focus. "Open run" shows the run's chat read only (`SavedChat embedded`) in the Run tab.
 - **Badges:** `GET /api/chats` adds pending, unexpired approvals of the agent's routines to its `attention`; the open chat adds them too.
 - **Limits:** 10 routines per user and 5 per agent (`routineCapError` for the message; the `user_routine_cap` trigger from `0028` takes a per-user advisory lock, so parallel requests can't pass; `capRefusal` turns its error into a 409 or a tool error, and a refused event routine deletes its new Composio trigger); 20 new routines an hour per user (`routine-create:<user>`, shared by web and agent); an event is dropped while the routine has a run that started under 30 minutes ago.
-- **Staying in the chat:** clicking a routine in the Routines tab opens it in the same tab (`RoutinePage` with `onBack`: Edit opens the Edit routine tab, runs and test runs open in the Run tab, delete returns to the list). A run card's "Review N waiting" opens its routine there (`pickRoutine`). The `/dashboard/routines/:id` page still works for old links.
+- **Staying in the chat:** clicking a routine in the Routines tab opens it in the same tab (`RoutinePage` with `onBack`: Edit opens the Edit routine tab, runs and test runs open in the Run tab, delete returns to the list). A run card's "Review N waiting" opens its routine there (`pickRoutine`). The `/dh/routines/:id` page still works for old links.
 
 ## Runs chart
 

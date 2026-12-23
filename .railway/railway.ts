@@ -108,7 +108,7 @@ export default defineRailway((ctx) => {
 	});
 
 	// Secrets live in Railway (set with the CLI), never in this file.
-	return project("k4", {
+	return project("hexlop", {
 		variables: { managed: false },
 		resources: [backend, agent, web, sessions, cache],
 	});

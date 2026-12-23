@@ -88,7 +88,6 @@ export const files = new Hono<Env>()
 				void runOnComputer(db, c.get("user").id, own.session, REMOVE, {
 					// The cleaned name only: a decoded `%2F` or `..` in the key can't reach another path.
 					stdin: nameOf(key),
-					via: "File delete",
 				}).catch((error) => console.error("computer delete failed", error));
 			return c.json({ ok: true }, 200);
 		},

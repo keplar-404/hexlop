@@ -2,6 +2,7 @@
 // One fullscreen plane, one fragment shader: drifting vertical light folds, a glow that leans
 // toward the pointer, film grain. Loaded on demand from landing-effects.tsx.
 import * as THREE from "three";
+import { runCanvas } from "./landing-canvas";
 
 const vertexShader = /* glsl */ `
 	varying vec2 vUv;
@@ -88,51 +89,17 @@ export function mountCurtain(canvas: HTMLCanvasElement, reduced: boolean) {
 	});
 	scene.add(new THREE.Mesh(geometry, material));
 
-	const resize = () => {
-		const { width, height } = canvas.getBoundingClientRect();
-		renderer.setSize(Math.max(1, width), Math.max(1, height), false);
-		uniforms.uSize.value.set(width, height);
-		renderer.render(scene, camera);
-	};
-	const ro = new ResizeObserver(resize);
-	ro.observe(canvas);
-	resize();
-
-	const onMove = (e: PointerEvent) => {
-		const r = canvas.getBoundingClientRect();
-		target.set(
-			(e.clientX - r.left) / r.width,
-			1 - (e.clientY - r.top) / r.height,
-		);
-	};
-	window.addEventListener("pointermove", onMove, { passive: true });
-
-	// Draw only while on screen; Timer freezes while the tab is hidden.
-	const timer = new THREE.Timer();
-	timer.connect(document);
-	let visible = true;
-	const io = new IntersectionObserver(([e]) => {
-		visible = e.isIntersecting;
+	return runCanvas({
+		canvas,
+		renderer,
+		reduced,
+		resize: (width, height) => uniforms.uSize.value.set(width, height),
+		render: () => renderer.render(scene, camera),
+		onMove: (x, y) => target.set(x, 1 - y),
+		frame: (elapsed, delta) => {
+			uniforms.uTime.value = elapsed;
+			pointer.lerp(target, Math.min(1, delta * 3));
+		},
+		parts: [geometry, material],
 	});
-	io.observe(canvas);
-	if (!reduced)
-		renderer.setAnimationLoop(() => {
-			if (!visible) return;
-			timer.update();
-			uniforms.uTime.value = timer.getElapsed();
-			pointer.lerp(target, Math.min(1, timer.getDelta() * 3));
-			renderer.render(scene, camera);
-		});
-
-	return () => {
-		renderer.setAnimationLoop(null);
-		window.removeEventListener("pointermove", onMove);
-		ro.disconnect();
-		io.disconnect();
-		timer.dispose();
-		geometry.dispose();
-		material.dispose();
-		renderer.dispose();
-		renderer.forceContextLoss();
-	};
 }

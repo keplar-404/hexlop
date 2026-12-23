@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/memory/profile.ts
 
-This file defines K4's long-term memory for the eve agent: one plain-text note per signed-in user, stored in Postgres. At the start of every turn the note is read and given to the model as a list of facts, and the model gets a single `update` tool that rewrites the whole note, which the user must approve every time.
+This file defines Hexlop's long-term memory for the eve agent: one plain-text note per signed-in user, stored in Postgres. At the start of every turn the note is read and given to the model as a list of facts, and the model gets a single `update` tool that rewrites the whole note, which the user must approve every time.
 
 ## Features
 
@@ -15,7 +15,7 @@ This file defines K4's long-term memory for the eve agent: one plain-text note p
 | Item | What it does |
 |---|---|
 | `type Auth` (line 17) | The auth shape accepted by `appUserId`, taken from its first parameter type. |
-| `userOf(ctx)` (lines 18-19) | Returns the K4 app user id for the session's current auth, or `null` when the caller is not a Neon Auth user (for example the TUI or OIDC callers). |
+| `userOf(ctx)` (lines 18-19) | Returns the Hexlop app user id for the session's current auth, or `null` when the caller is not a Neon Auth user (for example the TUI or OIDC callers). |
 | `profileMemory` (lines 21-59) | A custom eve memory provider built with `defineMemoryProvider`. |
 | `recall["turn.started"]` (lines 23-39) | Runs at the start of each turn. Input: eve context. Output: `null` for anonymous callers, otherwise `{ messages: [{ id: "profile", content }] }` where `content` is either "What you remember about the user:" followed by one `- fact` line per fact, or "You have nothing saved about the user yet." |
 | `tools(ctx)` (lines 41-58) | Returns the provider's tools, or `null` when there is no user or the session is in Plan mode. |
@@ -34,7 +34,7 @@ This file defines K4's long-term memory for the eve agent: one plain-text note p
 ## Connections
 
 - **Imports**: `@repo/shared/memory` (`MAX_MEMORY_CHARS`, `memoryFacts`, `readMemory`, `replaceMemory`); `eve/memory` (`defineMemory`, `defineMemoryProvider`); `eve/memory/scope` (`byPrincipal`); `eve/tools` (`defineTool`); `eve/tools/approval` (`always`); `zod`; `../lib/db` (`appUserId`, `db`); `../lib/mode` (`modeOf`).
-- **Used by**: the eve framework, which discovers files in `agent/memory/`. Not imported directly by other K4 code.
+- **Used by**: the eve framework, which discovers files in `agent/memory/`. Not imported directly by other Hexlop code.
 - **Shares data with**: the backend Settings > Memory route (`me.ts` PUT), which edits the same `agent_memory` row through the same shared helpers.
 - **External services**: Neon Postgres via Drizzle (`db()` uses `DATABASE_URL`).
 

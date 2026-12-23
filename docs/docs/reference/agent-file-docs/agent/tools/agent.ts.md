@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/tools/agent.ts
 
-A one-line re-export that keeps eve's built-in `agent` tool on the K4 agent. With this tool the main agent can start "helpers": copies of itself that each work on one task in parallel and send their reply back later in the same turn. The file has no logic of its own. The slot limit and approvals are added in other files.
+A one-line re-export that keeps eve's built-in `agent` tool on the Hexlop agent. With this tool the main agent can start "helpers": copies of itself that each work on one task in parallel and send their reply back later in the same turn. The file has no logic of its own. The slot limit and approvals are added in other files.
 
 ## Features
 
@@ -40,6 +40,6 @@ TypeScript (ES module re-export) and the eve agent framework's built-in tools.
 ## Notes
 
 - Only the root session has `agent`. Helpers and declared subagents cannot call it.
-- The 5-helper cap is K4's own limit (eve allows 32 tasks), and it lives in `lib/helpers.ts`, not here.
+- The 5-helper cap is Hexlop's own limit (eve allows 32 tasks), and it lives in `lib/helpers.ts`, not here.
 - FEATURES.md 5.5 lists a known gap: helpers cannot save media or files. Per FEATURES.md 5.17, speech output also does not work in a helper.
 - To let the model choose a helper's model, eve allows exporting `agent({ models })` here instead of the plain re-export. This file does not do that.

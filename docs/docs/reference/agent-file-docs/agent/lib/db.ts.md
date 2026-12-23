@@ -1,11 +1,11 @@
 # apps/ai-agent/agent/lib/db.ts
 
-The eve agent's database entry point. It lazily builds one Drizzle client on the Neon HTTP driver over the shared schema (`@repo/shared/schema`), and provides `appUserId`, which turns a session's auth record into the signed-in K4 user id (or `null`). Almost every agent file that touches user data imports one or both of these.
+The eve agent's database entry point. It lazily builds one Drizzle client on the Neon HTTP driver over the shared schema (`@repo/shared/schema`), and provides `appUserId`, which turns a session's auth record into the signed-in Hexlop user id (or `null`). Almost every agent file that touches user data imports one or both of these.
 
 ## Features
 
 - **Per-user data in the agent**: memory/profile, files, skills, MCP connectors, app connections, routines, approvals and chat persistence all read or write Postgres through `db()`.
-- **User scoping / auth**: `appUserId` is the single rule for "which K4 user is this session for", so tools and instructions only touch rows owned by that user and do nothing user-specific for TUI or OIDC callers.
+- **User scoping / auth**: `appUserId` is the single rule for "which Hexlop user is this session for", so tools and instructions only touch rows owned by that user and do nothing user-specific for TUI or OIDC callers.
 
 ## What's inside
 
@@ -21,7 +21,7 @@ Module state: `let client: Db | undefined` (line 8), the cached Drizzle instance
 1. A caller (tool, hook, instruction, channel, schedule) calls `db()`.
 2. `db()` checks `DATABASE_URL` on every call (line 11), then uses `??=` (line 12) to build the client once. The Neon HTTP driver sends each query as a one-shot HTTPS request, so there is no pool or socket to manage, which suits short-lived agent runs.
 3. The client is typed as the shared `Db` type (`packages/shared/src/db.ts`, `PgDatabase<PgQueryResultHKT, typeof schema>`), so the agent can pass it to the shared query helpers that the backend also uses with its own neon-serverless pool.
-4. For user scoping, callers pass `ctx.session.auth.current` (or `auth.initiator` in `agent/hooks/persist.ts`) to `appUserId`. Sessions started by the web app carry `authenticator: "neon-auth"` (set in `agent/channels/eve.ts` line 135 and `agent/lib/start-run.ts` line 32), so their `principalId` is the K4 user id. Any other authenticator (TUI, OIDC) yields `null`, and callers skip or refuse user-scoped work.
+4. For user scoping, callers pass `ctx.session.auth.current` (or `auth.initiator` in `agent/hooks/persist.ts`) to `appUserId`. Sessions started by the web app carry `authenticator: "neon-auth"` (set in `agent/channels/eve.ts` line 135 and `agent/lib/start-run.ts` line 32), so their `principalId` is the Hexlop user id. Any other authenticator (TUI, OIDC) yields `null`, and callers skip or refuse user-scoped work.
 
 ## Connections
 
@@ -50,4 +50,4 @@ Rating: 5/5. Correct, minimal, and well suited to its job.
 ## Notes
 
 - The Neon HTTP driver does not support interactive (multi-statement, callback-style) transactions; only `db.batch` style atomic work is available. Code that needs `db.transaction(...)` would fail here even though the backend's pool driver supports it.
-- `appUserId` returning `null` is the signal that a session has no K4 user; every caller must handle that case.
+- `appUserId` returning `null` is the signal that a session has no Hexlop user; every caller must handle that case.

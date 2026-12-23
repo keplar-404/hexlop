@@ -1,5 +1,6 @@
 "use client";
 
+import { chatPath } from "@repo/shared/paths";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -59,7 +60,7 @@ export function NewAgentButton() {
 			updatedAt: new Date().toISOString(),
 		});
 		setOpen(false);
-		router.push(`/dashboard/chat/${id}`);
+		router.push(chatPath(id));
 	}
 
 	return (

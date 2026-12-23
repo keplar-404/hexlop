@@ -1,0 +1,25 @@
+/* The credit pack under the plans. */
+.landing {
+	.addon-strip {
+		background: var(--bg-surface);
+		border: 1px solid var(--border-card);
+		border-radius: 14px;
+		padding: 18px 24px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+		flex-wrap: wrap;
+	}
+
+	.addon-title {
+		font-size: 14px;
+		font-weight: 600;
+		color: var(--ink-primary);
+	}
+
+	.addon-sub {
+		font-size: 13.5px;
+		color: var(--ink-body);
+	}
+}

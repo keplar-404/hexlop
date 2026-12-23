@@ -1,6 +1,6 @@
 // Saves app list pages in the browser for 6 hours, so settings and the
 // prompt bar open without asking the backend (or Composio) again.
-const KEY = "k4.apps.v2";
+const KEY = "hexlop.apps.v2";
 const TTL = 6 * 3_600_000;
 
 type Store = { t: number; pages: Record<string, unknown> };

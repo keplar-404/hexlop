@@ -1,6 +1,6 @@
 ﻿# Feature Documentation
 
-This section consolidates K4 feature documentation by product area. Detailed docs preserve technical depth from prior `feature-docs/` while providing clearer navigation.
+This section consolidates Hexlop feature documentation by product area. Detailed docs preserve technical depth from prior `feature-docs/` while providing clearer navigation.
 
 ## Status Labels
 

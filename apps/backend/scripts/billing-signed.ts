@@ -25,8 +25,8 @@ export async function signedEvents() {
 		signed(payEvent("pay_race", { userId: victim, item: "pack" })),
 	);
 	check(
-		"…and credits added exactly once (10,000)",
-		(await creditsOf(victim))?.extra === 10_000,
+		"…and credits added exactly once (8,000)",
+		(await creditsOf(victim))?.extra === 8_000,
 		JSON.stringify(await creditsOf(victim)),
 	);
 	await post(
@@ -35,7 +35,7 @@ export async function signedEvents() {
 	);
 	check(
 		"a $1 payment for a $10 pack grants nothing",
-		(await creditsOf(victim))?.extra === 10_000,
+		(await creditsOf(victim))?.extra === 8_000,
 	);
 	const lost = await post(
 		base,
@@ -73,7 +73,7 @@ export async function signedEvents() {
 		}),
 	);
 	check(
-		"chargeback takes the 10,000 back from pack credits",
+		"chargeback takes the 8,000 back from pack credits",
 		(await creditsOf(victim))?.extra === 0 &&
 			(await creditsOf(victim))?.monthly === 0,
 		JSON.stringify(await creditsOf(victim)),

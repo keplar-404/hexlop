@@ -1,10 +1,18 @@
 import type { EveToolPart } from "eve/react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { COMPUTER_CHANGED } from "@/features/computer/monitor-data";
 import { api } from "@/lib/api";
 import { usePowerOffWatch } from "./computer-power-off";
 
 type View = { url: string; desktop: string; startedAt: string };
+
+// undefined: couldn't be asked. Asking never wakes it.
+const isOn = () =>
+	api.api.me.computer.status
+		.$get()
+		.then(async (r) => (r.ok ? (await r.json()).on : undefined))
+		.catch(() => undefined);
 
 // The cloud computer behind the Computer tab: its live views per screen, on/off, errors.
 // Off until known to be on: opening the tab must not start (and bill) it.
@@ -38,32 +46,22 @@ export function useComputer({
 		setControl(false);
 		setViews({});
 	};
+	const turningOff = usePowerOffWatch(steps, off, turnOn);
+	const showIfOn = () => isOn().then((on) => on && turnOn());
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once per mount
 	useEffect(() => {
-		api.api.me.computer.status
-			.$get()
-			.then((r) => (r.ok ? r.json() : null))
-			.then((d) => d?.on && turnOn())
-			.catch(() => {});
+		void showIfOn();
 	}, []);
-	// The idle timer pauses it (the open stream no longer wakes it, so it can't run unbilled):
-	// show it off instead of a dead stream. Status checks don't wake it.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: off only sets state
+	// The idle timer turned it off, or an agent's next step turned it on again: follow. Asking never wakes it.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: these only set state
 	useEffect(() => {
-		if (paused || busy) return;
-		const t = setInterval(() => {
-			api.api.me.computer.status
-				.$get()
-				.then((r) => (r.ok ? r.json() : null))
-				.then((d) => {
-					if (d && !d.on) {
-						off();
-					}
-				})
-				.catch(() => {});
-		}, 60_000);
+		if (paused !== busy || turningOff) return;
+		const t = setInterval(
+			() => (paused ? showIfOn() : isOn().then((on) => on === false && off())),
+			paused ? 10_000 : 60_000,
+		);
 		return () => clearInterval(t);
-	}, [paused, busy]);
+	}, [paused, busy, turningOff]);
 	useEffect(() => {
 		if (!expanded) return;
 		const onKey = (e: KeyboardEvent) =>
@@ -72,6 +70,15 @@ export function useComputer({
 		return () => window.removeEventListener("keydown", onKey);
 	}, [expanded]);
 	const retries = useRef(0);
+	// Changed in Settings: the open live views may point at a computer that is off or gone.
+	useEffect(() => {
+		const changed = () => {
+			off();
+			void showIfOn();
+		};
+		window.addEventListener(COMPUTER_CHANGED, changed);
+		return () => window.removeEventListener(COMPUTER_CHANGED, changed);
+	});
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reset when the screen changes
 	useEffect(() => {
@@ -127,7 +134,6 @@ export function useComputer({
 		if (!res?.ok) toast.error("Could not stop the computer. Try again.");
 	}
 
-	usePowerOffWatch(steps, off, turnOn);
 	return {
 		views,
 		key,

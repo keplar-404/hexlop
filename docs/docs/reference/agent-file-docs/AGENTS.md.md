@@ -1,10 +1,10 @@
 # apps/ai-agent/AGENTS.md
 
-A guide for AI coding assistants that work on the K4 eve agent app (`apps/ai-agent`). It runs no code. It tells an assistant how the eve framework lays out an agent, where to read the docs, how to install integrations and deploy to Vercel, and how to check its changes. `apps/ai-agent/CLAUDE.md` contains just `@AGENTS.md`, so Claude Code loads this file whenever it works in the agent app.
+A guide for AI coding assistants that work on the Hexlop eve agent app (`apps/ai-agent`). It runs no code. It tells an assistant how the eve framework lays out an agent, where to read the docs, how to install integrations and deploy to Vercel, and how to check its changes. `apps/ai-agent/CLAUDE.md` contains just `@AGENTS.md`, so Claude Code loads this file whenever it works in the agent app.
 
 ## Features
 
-- No product feature of its own. It is developer guidance that affects how the K4 agent's features (instructions, tools, connections, channels, skills, subagents, schedules) get built and changed.
+- No product feature of its own. It is developer guidance that affects how the Hexlop agent's features (instructions, tools, connections, channels, skills, subagents, schedules) get built and changed.
 
 ## What's inside
 
@@ -34,8 +34,8 @@ Markdown. It covers the eve framework, the eve CLI and Vercel deployment.
 ## Code quality
 
 - Strengths: short and practical. It sets clear limits on how much an assistant should explore, explains the exit codes, and has a sensible rule against passing secrets.
-- Problems: no bugs. It is generic eve scaffold text and says nothing about K4 itself. For example, it does not mention the backend, the shared package, or which model `agent/agent.ts` uses.
-- Rating: 4/5. It is clear and does its job, but it has no K4-specific guidance.
+- Problems: no bugs. It is generic eve scaffold text and says nothing about Hexlop itself. For example, it does not mention the backend, the shared package, or which model `agent/agent.ts` uses.
+- Rating: 4/5. It is clear and does its job, but it has no Hexlop-specific guidance.
 
 ## Notes
 

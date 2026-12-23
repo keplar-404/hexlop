@@ -1,6 +1,6 @@
 > **Archived/historical document (2026-11-29):** Preserved for traceability during documentation reorganization. Verify against current code and canonical docs in docs/ before relying on this content.
 
-# K4 — Project-wide Feature Index
+# Hexlop — Project-wide Feature Index
 
 Index of the ten feature documents in this folder, how the features connect, and the result of the cross-review.
 Everything here comes from the ten area docs. Claims marked **(lead-verified)** were re-checked against source by the reviewing session; all other statements are as reported by the area docs, which read the code but ran nothing. Where a doc says "unknown", that stays unknown here.
@@ -50,7 +50,7 @@ Key connections:
 
 - **Chat → everything.** A user message becomes an eve run (04). Mode (Ask/Plan/Full) gates tools; in Ask, writes and connector calls need user approval, which the web renders as cards (05) and the agent persists (04).
 - **Models (06) ↔ chat (04, 05).** The picker (05) lists catalog/BYOK models from `/api/me/providers`; the agent resolves `byok:<provider>/<model>` at run time (06). Images/PDFs on non-vision models go through `view_file` (09).
-- **E2B computer (01/02) ↔ agent tools, files, skills.** The agent's `computer_*` tools run on the user's VM through `runOnComputer`. The `browser` tool (10) also drives Chrome inside that VM. File transfer in/out uses `download_file`/`share_file` (09). Per-agent desktops and Linux users are created by `k4-agent.sh` and swept by `agent-users.ts` (01/04).
+- **E2B computer (01/02) ↔ agent tools, files, skills.** The agent's `computer_*` tools run on the user's VM through `runOnComputer`. The `browser` tool (10) also drives Chrome inside that VM. File transfer in/out uses `download_file`/`share_file` (09). Per-agent desktops and Linux users are created by `hexlop-agent.sh` and swept by `agent-users.ts` (01/04).
 - **Connectors (07) ↔ routines (08).** In unattended routine runs, `routineGate` denies Composio/`use_connector` calls whose slug matches a verb regex, forcing `request_approval`; on Approve the *backend* runs the stored action through Composio as the user (07/08).
 - **Skills (10) ↔ agent core (04).** Up to 30 user skills are listed in dynamic instructions; contents are loaded from R2 by the skill tools.
 - **Platform (03) underlies all.** Auth, rate limits (see [../architecture/security.md](../architecture/security.md)), key sealing, schema, and the route table.
@@ -59,7 +59,7 @@ Key connections:
 
 Each bullet names the owning doc; sections 1–12 in that doc give the full detail.
 
-**01 E2B infrastructure:** per-user computer lifecycle (create/resume/reboot/recreate/pause/status); `k4-desktop` template build; live view (noVNC, stream password, JWT via websockify) and `/api/me/computer` (GET `/`, GET `/status`, POST `/pause`); firewall, `k4-install`, sudoers; boot services and self-healing (`ensureStream`, `ensureXfce`, `k4-keep`); per-agent desktops and `runOnComputer` warm cache; root-PTY terminal at `/api/terminal`; agent Linux-user cleanup; `user_computer` data model.
+**01 E2B infrastructure:** per-user computer lifecycle (create/resume/reboot/recreate/pause/status); `hexlop-desktop` template build; live view (noVNC, stream password, JWT via websockify) and `/api/me/computer` (GET `/`, GET `/status`, POST `/pause`); firewall, `hexlop-install`, sudoers; boot services and self-healing (`ensureStream`, `ensureXfce`, `hexlop-keep`); per-agent desktops and `runOnComputer` warm cache; root-PTY terminal at `/api/terminal`; agent Linux-user cleanup; `user_computer` data model.
 
 **02 E2B tools/UI:** computer tools (`computer_shell`, `browser`, `computer_browser`, `app`, `computer_app`); mode gating; file movement in/out; Computer panel, live view, Take control; Terminal tab; UI state/error reflection; user-desktop vs agent-desktop selector.
 
@@ -86,9 +86,9 @@ Take control = a client-side toggle of noVNC's `view_only` URL parameter (`compu
 | Event inside the VM | Result (per docs 01/02; code-reading only, nothing run) |
 |---|---|
 | Power off / halt / shutdown | No code detects it. Next `userDesktop()` depends on what E2B reports: **404** → `NotFoundError` → DB row deleted, new sandbox with new password/key, VM files lost, agent not told (the `NotFoundError` branch exists at `shared/computer.ts:261` **(lead-verified)**); **"running" but guest dead** → `connect` succeeds, Xvfb start throws → HTTP 500, no recreate; **paused snapshot** → cold-boot via `onResume:"reboot"`. Which of these E2B actually does is **unknown**. |
-| Logout of the user's desktop (`:0`) | Heals in seconds: `k4-keep` loop (`while sleep 2`, `shared/computer.ts:113` **(lead-verified)**) restarts x11vnc/XFCE; `ensureXfce` runs on every `userDesktop`. Row and sandbox reused. |
-| Logout of an agent desktop | No `k4-keep` equivalent. Repaired via `agentDisplay → ensureXfce` (panel GET with session); `k4-agent` alone won't (its `pgrep` counts the defunct session). Desktop-app steps may fail; browser tool may still work. |
-| Kill x11vnc | User desktop: back in ~2 s. Agent desktop: next agent call (60 s+) or panel GET with session. websockify/k4-keep/Xvfb: next `userDesktop()`. Nothing recreated. |
+| Logout of the user's desktop (`:0`) | Heals in seconds: `hexlop-keep` loop (`while sleep 2`, `shared/computer.ts:113` **(lead-verified)**) restarts x11vnc/XFCE; `ensureXfce` runs on every `userDesktop`. Row and sandbox reused. |
+| Logout of an agent desktop | No `hexlop-keep` equivalent. Repaired via `agentDisplay → ensureXfce` (panel GET with session); `hexlop-agent` alone won't (its `pgrep` counts the defunct session). Desktop-app steps may fail; browser tool may still work. |
+| Kill x11vnc | User desktop: back in ~2 s. Agent desktop: next agent call (60 s+) or panel GET with session. websockify/hexlop-keep/Xvfb: next `userDesktop()`. Nothing recreated. |
 | Close the browser tab | Nothing server-side. `x11vnc -forever -shared`; sandbox runs until the 5-min idle timer (`IDLE_MS`, `computer.ts:14` **(lead-verified)**) pauses it (`onTimeout:"pause"`, `autoResume:true`, `computer.ts:193` **(lead-verified)**). Terminal PTY is killed. Reopen → `GET /status`; new JWT, same password. |
 
 Related facts: live-view tokens are HS256 JWTs valid **15 minutes** (`setExpirationTime("15m")`, `computer.ts:184` **(lead-verified)**) and the panel never refreshes them; view-only is browser-enforced only; the VNC password appears in the iframe URL; the panel does not poll, so after a silent rebuild the iframe can show a frozen screen with "Live" still ticking.
@@ -125,7 +125,7 @@ Related facts: live-view tokens are HS256 JWTs valid **15 minutes** (`setExpirat
 
 ## 8. Conventions used in these docs
 
-- Terminology: **computer** = the user's E2B sandbox; **agent desktop** = per-agent X display (`k4-agent`); **live view** = noVNC stream; **modes** = Ask/Plan/Full; **run** = an eve run; **routine run** = an unattended run with its own chat.
+- Terminology: **computer** = the user's E2B sandbox; **agent desktop** = per-agent X display (`hexlop-agent`); **live view** = noVNC stream; **modes** = Ask/Plan/Full; **run** = an eve run; **routine run** = an unattended run with its own chat.
 - "Verified vs unknown" sections at the end of each doc list exactly what was and wasn't confirmable.
 
 

@@ -1,10 +1,10 @@
 import { zValidator } from "@hono/zod-validator";
 import { wipeRuns } from "@repo/shared/chat-wipe";
 import {
-	capRefusal,
 	createRun,
 	ownAgent,
 	routineCapError,
+	rowOrRefusal,
 } from "@repo/shared/routine-queries";
 import { nextRun } from "@repo/shared/routine-time";
 import { routine, routineRun } from "@repo/shared/routines";
@@ -49,18 +49,16 @@ export const routineEdit = new Hono<Env>()
 				if (full) return c.json({ error: full }, 409);
 			}
 			const next = { ...r, ...patch };
-			const row = await db
-				.update(routine)
-				.set({
-					...patch,
-					nextRunAt: next.enabled ? nextRun(next, new Date()) : null,
-				})
-				.where(mine(userId, rid))
-				.returning({ id: routine.id, nextRunAt: routine.nextRunAt })
-				.then(
-					([r]) => r,
-					(e: unknown) => capRefusal(e) ?? Promise.reject(e),
-				);
+			const row = await rowOrRefusal(
+				db
+					.update(routine)
+					.set({
+						...patch,
+						nextRunAt: next.enabled ? nextRun(next, new Date()) : null,
+					})
+					.where(mine(userId, rid))
+					.returning({ id: routine.id, nextRunAt: routine.nextRunAt }),
+			);
 			if (typeof row === "string") return c.json({ error: row }, 409);
 			return c.json(row, 200);
 		},

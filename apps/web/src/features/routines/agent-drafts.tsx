@@ -1,5 +1,6 @@
 "use client";
 
+import { runPath } from "@repo/shared/paths";
 import { useRouter } from "next/navigation";
 import type { StackItem } from "@/components/chat/approval-stack";
 import { refreshRoutines } from "./data";
@@ -12,7 +13,7 @@ export function useAgentDrafts(agentId?: string) {
 	const all = useDrafts().data?.approvals ?? [];
 	const drafts = agentId ? all.filter((d) => d.agentId === agentId) : [];
 	const openRun = (a: (typeof all)[number]) =>
-		router.push(`/dashboard/routines/${a.routineId}/runs/${a.chatId}`);
+		router.push(runPath(a.routineId, a.chatId));
 	const { busy, decide, setReview, dialog } = useDraftActions(
 		() => refreshRoutines(),
 		openRun,

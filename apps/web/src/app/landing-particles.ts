@@ -1,6 +1,7 @@
 // A field of glowing dots that rolls like a slow wave and lifts where the pointer is.
 // One THREE.Points mesh, all motion in the vertex shader. Loaded on demand from landing-effects.tsx.
 import * as THREE from "three";
+import { runCanvas } from "./landing-canvas";
 
 const vertexShader = /* glsl */ `
 	uniform float uTime;
@@ -75,58 +76,29 @@ export function mountParticles(canvas: HTMLCanvasElement, reduced: boolean) {
 	});
 	scene.add(new THREE.Points(geometry, material));
 
-	const resize = () => {
-		const { width, height } = canvas.getBoundingClientRect();
-		renderer.setSize(Math.max(1, width), Math.max(1, height), false);
-		camera.aspect = width / Math.max(1, height);
-		camera.updateProjectionMatrix();
-		renderer.render(scene, camera);
-	};
-	const ro = new ResizeObserver(resize);
-	ro.observe(canvas);
-	resize();
-
 	// Pointer → the point it hits on the y=0 plane.
 	const ray = new THREE.Raycaster();
 	const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 	const hit = new THREE.Vector3();
 	const ndc = new THREE.Vector2();
-	const onMove = (e: PointerEvent) => {
-		const r = canvas.getBoundingClientRect();
-		ndc.set(
-			((e.clientX - r.left) / r.width) * 2 - 1,
-			-((e.clientY - r.top) / r.height) * 2 + 1,
-		);
-		ray.setFromCamera(ndc, camera);
-		if (ray.ray.intersectPlane(plane, hit)) target.set(hit.x, hit.z);
-	};
-	window.addEventListener("pointermove", onMove, { passive: true });
-
-	const timer = new THREE.Timer();
-	timer.connect(document);
-	let visible = false;
-	const io = new IntersectionObserver(([e]) => {
-		visible = e.isIntersecting;
+	return runCanvas({
+		canvas,
+		renderer,
+		reduced,
+		resize: (width, height) => {
+			camera.aspect = width / Math.max(1, height);
+			camera.updateProjectionMatrix();
+		},
+		render: () => renderer.render(scene, camera),
+		onMove: (x, y) => {
+			ndc.set(x * 2 - 1, 1 - y * 2);
+			ray.setFromCamera(ndc, camera);
+			if (ray.ray.intersectPlane(plane, hit)) target.set(hit.x, hit.z);
+		},
+		frame: (elapsed, delta) => {
+			uniforms.uTime.value = elapsed;
+			pointer.lerp(target, Math.min(1, delta * 4));
+		},
+		parts: [geometry, material],
 	});
-	io.observe(canvas);
-	if (!reduced)
-		renderer.setAnimationLoop(() => {
-			if (!visible) return;
-			timer.update();
-			uniforms.uTime.value = timer.getElapsed();
-			pointer.lerp(target, Math.min(1, timer.getDelta() * 4));
-			renderer.render(scene, camera);
-		});
-
-	return () => {
-		renderer.setAnimationLoop(null);
-		window.removeEventListener("pointermove", onMove);
-		ro.disconnect();
-		io.disconnect();
-		timer.dispose();
-		geometry.dispose();
-		material.dispose();
-		renderer.dispose();
-		renderer.forceContextLoss();
-	};
 }

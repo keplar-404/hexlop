@@ -1,0 +1,1 @@
+ALTER TABLE "user_credit" ADD COLUMN "computer_size" text;

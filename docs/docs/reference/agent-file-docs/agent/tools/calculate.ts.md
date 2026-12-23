@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/tools/calculate.ts
 
-The `calculate` tool for the K4 eve agent. It hands any math the model needs (arithmetic, units, matrices, statistics, calculus helpers) to a locked-down mathjs instance in `packages/shared/src/math.ts`, so reported numbers are computed instead of guessed. It is a thin 19-line wrapper: schema, label and an error-to-result `execute`.
+The `calculate` tool for the Hexlop eve agent. It hands any math the model needs (arithmetic, units, matrices, statistics, calculus helpers) to a locked-down mathjs instance in `packages/shared/src/math.ts`, so reported numbers are computed instead of guessed. It is a thin 19-line wrapper: schema, label and an error-to-result `execute`.
 
 ## Features
 

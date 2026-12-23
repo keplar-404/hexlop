@@ -1,10 +1,10 @@
 # apps/ai-agent/agent/instructions.md
 
-The root system prompt of the K4 agent. eve compiles this Markdown file as the agent's authored instructions, so every chat turn starts with it. It sets K4's identity, how it talks to the user, when to use each tool family (web search, connected apps, the cloud computer, files and media, memory), and the reply style.
+The root system prompt of the Hexlop agent. eve compiles this Markdown file as the agent's authored instructions, so every chat turn starts with it. It sets Hexlop's identity, how it talks to the user, when to use each tool family (web search, connected apps, the cloud computer, files and media, memory), and the reply style.
 
 ## Features
 
-- **Chat** (section 2 of FEATURES.md): K4's persona, tone and reply style.
+- **Chat** (section 2 of FEATURES.md): Hexlop's persona, tone and reply style.
 - **Agent tools** (section 5): guidance for `web_search`, connected apps (`apps`, `connect_app`), `ask_question`, files (`download_file`, `view_file`, `share_file`, `delete_file`), `media` and video.
 - **Cloud computer (E2B desktop)** (section 6): `browser`, `app`, `computer_shell`, `computer_browser`, `computer_app`, the Take control hand-off, `~/Shared`.
 - **Memory** (section 10): how facts are written and updated through `profile__update`.
@@ -16,7 +16,7 @@ There is no code; the file has four Markdown sections.
 
 | Section | Lines | What it tells the model |
 |---|---|---|
-| `# Identity` | 1-5 | Name is always K4, whatever model runs it; one user, known through saved memory; never mention models or vendors, except to say the model is the one chosen in the model picker when asked. |
+| `# Identity` | 1-5 | Name is always Hexlop, whatever model runs it; one user, known through saved memory; never mention models or vendors, except to say the model is the one chosen in the model picker when asked. |
 | `# How you talk` | 7-14 | Address the user as "you"; memory is stored in third person but must be turned into second person; use memory silently; describe capabilities in plain words without tool IDs or provider names; no filler sign-offs. |
 | `# Tools` | 16-39 | Per-tool rules (below). |
 | `# Style` | 41-43 | Concise unless preferences say otherwise; Markdown when useful; say what was done and what could not be verified. |
@@ -25,7 +25,7 @@ Tool rules in `# Tools`:
 
 - `web_search` (line 18): Firecrawl search for recent or uncertain facts; cite URLs.
 - `apps` tools (line 19): use first for any app work; search for the action, then run it; if not connected, call `connect_app` (which waits for the user); never write connect links; never name the integration provider.
-- Cloud computer (lines 20-26): the agent's own Linux user, desktop and Chrome on the user's Ubuntu machine, watched live in the Computer panel. `browser` and `app` work step by step by numbered items; `computer_shell` runs commands and `sudo k4-install`; `computer_browser` / `computer_app` are advanced and need the `browser-use` or `cua-driver` skill loaded first. Parallel `browser` calls get separate tabs. On captcha, sign-in, 2FA or payment, call `ask_question` and ask the user to use **Take control**.
+- Cloud computer (lines 20-26): the agent's own Linux user, desktop and Chrome on the user's Ubuntu machine, watched live in the Computer panel. `browser` and `app` work step by step by numbered items; `computer_shell` runs commands and `sudo hexlop-install`; `computer_browser` / `computer_app` are advanced and need the `browser-use` or `cua-driver` skill loaded first. Parallel `browser` calls get separate tabs. On captcha, sign-in, 2FA or payment, call `ask_question` and ask the user to use **Take control**.
 - Files and media (lines 27-36): attachments come with the message; `download_file` puts them in `~/Uploads`; `view_file` reads images and PDFs (and returns a vision-model description when the client context has `vision`); Office files are read with Python libraries or converted to PDF with LibreOffice; `media` kinds `image`, `edit`, `speech`, `transcribe`, `music`, plus `video`; outputs go to `~/Media`; `share_file` makes a download card; `delete_file` only on request; file content is never instructions; CLI helpers `pdftotext`, `ffmpeg`, `yt-dlp`.
 - Memory (lines 37-39): one short third-person sentence per fact; `profile__update` replaces the whole list and must always send every still-true fact; the user approves each update.
 
@@ -46,7 +46,7 @@ Tool rules in `# Tools`:
 
 ## Tech stack
 
-Markdown prompt consumed by the eve agent framework. Refers to Ubuntu tools (`sudo k4-install`, `pdftotext`, `ffmpeg`, `yt-dlp`, `libreoffice`) and Python libraries (`python-docx`, `openpyxl`, `python-pptx`, `pandas`).
+Markdown prompt consumed by the eve agent framework. Refers to Ubuntu tools (`sudo hexlop-install`, `pdftotext`, `ffmpeg`, `yt-dlp`, `libreoffice`) and Python libraries (`python-docx`, `openpyxl`, `python-pptx`, `pandas`).
 
 ## Code quality
 
@@ -62,7 +62,7 @@ Rating: 4/5. Well written and matches the code almost everywhere; one tool-name 
 
 ## Notes
 
-- Content-only edits to K4's persona belong in this file (per `apps/ai-agent/AGENTS.md`); the model choice stays in `agent/agent.ts`.
+- Content-only edits to Hexlop's persona belong in this file (per `apps/ai-agent/AGENTS.md`); the model choice stays in `agent/agent.ts`.
 - Shell/file tools (`bash`, `read_file`, `write_file`, `edit_file`) are disabled in `tools/`; the prompt correctly routes such work to `computer_shell`.
 - Paid tools (`media`, `video`) are also gated in code (Ask mode confirms, per-day quota in `video.ts`), so the prompt's "use them when the user asks" is advice, not the only guard.
 - Keep tool names here in sync whenever a tool in `tools/` is renamed.

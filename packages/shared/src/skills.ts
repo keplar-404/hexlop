@@ -10,7 +10,6 @@ export const MAX_SKILLS_PER_USER = 200;
 export const MAX_DEPTH = 5;
 export const MAX_DESCRIPTION = 1024;
 export type SkillFile = { path: string; bytes: Uint8Array };
-export type SkillFileInfo = { path: string; size: number; type: string };
 // Outside u/<user>/c/ so chat file routes can't reach it.
 export const skillPrefix = (userId: string, name: string) =>
 	`u/${encodeURIComponent(userId)}/s/${name}/`;

@@ -2,7 +2,7 @@
 
 ## Overview
 
-K4 integrates with external services for auth, persistence, file storage, computer sandboxes, model inference, web search, and third-party app/connectors.
+Hexlop integrates with external services for auth, persistence, file storage, computer sandboxes, model inference, web search, and third-party app/connectors.
 
 ## Integration Matrix
 
@@ -32,7 +32,7 @@ The full list, with who reads each one and which are needed in dev, is the root 
 - **Connectors/search:** `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET`, `FIRECRAWL_API_KEY`
 - **Payments:** `WHOP_SANDBOX`, `WHOP_API_KEY`, `WHOP_ACCOUNT_ID`, `WHOP_WEBHOOK_SECRET`, `WHOP_STARTER_VARIANT`, `WHOP_STANDARD_VARIANT`, `WHOP_PREMIUM_VARIANT`
 - **Shared state and errors:** `REDIS_URL`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AGENT_DSN`
-- **Local dev:** `K4_LOCAL_DEV_AUTH` (set to `1` by `ai-agent`'s `dev:tui` script; enables a local dev auth in `channels/eve.ts`)
+- **Local dev:** `HEXLOP_LOCAL_DEV_AUTH` (set to `1` by `ai-agent`'s `dev:tui` script; enables a local dev auth in `channels/eve.ts`)
 
 Verify exact required sets in app/package env usage before deployment.
 

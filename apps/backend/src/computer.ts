@@ -1,7 +1,8 @@
 // Stream goes browser to computer directly; token signed here per screen.
 import { zValidator } from "@hono/zod-validator";
 import { agentDisplay, streamToken, userDesktop } from "@repo/shared/computer";
-import { computerOn, pauseComputer } from "@repo/shared/computer-power";
+import { pauseComputer } from "@repo/shared/computer-power";
+import { computerOn } from "@repo/shared/computer-state";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "./auth";
@@ -16,7 +17,6 @@ export const myComputer = new Hono<Env>()
 			const { sbx, streamPassword, streamKey } = await userDesktop(
 				db,
 				c.get("user").id,
-				"Computer panel",
 			);
 			const { session } = c.req.valid("query");
 			// Agent screens exist only on this user's computer: no cross-user access.

@@ -1,6 +1,7 @@
 "use client";
 
 import { MAX_MEMBERS, newGroup } from "@repo/shared/groups-input";
+import { chatPath } from "@repo/shared/paths";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,7 @@ export function CreateGroupDialog({
 			if (group) return void notifyChatsChanged();
 			const { id } = (await res.json()) as { id: string };
 			notifyChatsChanged();
-			router.push(`/dashboard/chat/${id}`);
+			router.push(chatPath(id));
 		},
 		undefined,
 	);

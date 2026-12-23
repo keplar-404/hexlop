@@ -1,0 +1,40 @@
+/* Logo and name, in the menu and the footer. */
+.landing {
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		gap: 9px;
+		padding-left: 4px;
+	}
+
+	.brand-mark {
+		width: 26px;
+		height: 26px;
+		border-radius: 7px;
+		display: inline-flex;
+		flex-shrink: 0;
+		transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.brand-name {
+		font-size: 14px;
+		font-weight: 600;
+		letter-spacing: -0.2px;
+		color: var(--ink-primary);
+	}
+
+	.brand-badge {
+		padding: 1px 7px;
+		border: 1px solid rgba(249, 115, 22, 0.4);
+		border-radius: 999px;
+		font-size: 10px;
+		font-weight: 600;
+		letter-spacing: 0.4px;
+		text-transform: uppercase;
+		color: var(--curtain-orange);
+	}
+
+	.brand:hover .brand-mark {
+		transform: rotate(-10deg) scale(1.08);
+	}
+}

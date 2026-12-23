@@ -1,0 +1,135 @@
+/* How it works. */
+.landing {
+	.how-grid {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 16px;
+		counter-reset: none;
+	}
+
+	.how-card {
+		background:
+			linear-gradient(
+				180deg,
+				rgba(255, 255, 255, 0.025) 0%,
+				rgba(255, 255, 255, 0) 100%
+			),
+			var(--bg-surface);
+		border: 1px solid var(--border-card);
+		border-radius: 18px;
+		padding: 16px 18px 22px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.how-visual {
+		height: 150px;
+		border-radius: 12px;
+		background:
+			radial-gradient(
+				120% 90% at 50% 120%,
+				rgba(234, 88, 12, 0.18),
+				transparent 60%
+			),
+			var(--bg-black);
+		border: 1px solid var(--border-card);
+		margin-bottom: 10px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 14px;
+		padding: 14px;
+		overflow: hidden;
+	}
+
+	.how-num {
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+		font-size: 12px;
+		color: var(--accent-hover);
+	}
+
+	.how-hire {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 12px;
+		font-weight: 500;
+		background: var(--bg-raised);
+		border: 1px solid var(--border-card);
+		border-radius: 10px;
+		padding: 6px 10px 6px 6px;
+	}
+
+	.how-hire kbd {
+		font-family: ui-monospace, monospace;
+		font-size: 10px;
+		color: var(--ink-muted);
+		margin-left: 6px;
+	}
+
+	.how-faces {
+		display: flex;
+		gap: 6px;
+	}
+
+	.how-apps {
+		display: grid;
+		grid-template-columns: repeat(4, 40px);
+		gap: 8px;
+	}
+
+	.how-app {
+		width: 40px;
+		height: 40px;
+		border-radius: 10px;
+		background: var(--bg-tile);
+		border: 1px solid var(--border-card);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.how-rows {
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.how-approve {
+		width: 100%;
+		background: var(--bg-raised);
+		border: 1px solid var(--border-card);
+		border-radius: 10px;
+		padding: 12px;
+		font-size: 12px;
+		color: var(--ink-primary);
+	}
+
+	.how-approve div {
+		display: flex;
+		justify-content: flex-end;
+		gap: 6px;
+		margin-top: 10px;
+	}
+
+	.how-approve .btn {
+		height: 26px;
+		padding: 0 10px;
+		font-size: 11.5px;
+	}
+
+	@media (max-width: 1024px) {
+		.how-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+	@media (max-width: 760px) {
+		.how-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+}

@@ -11,7 +11,7 @@ All statements below come from code read in this session. Where only a doc (READ
 
 ## 0. Overview and file inventory
 
-K4 is a Bun/TypeScript Turborepo with three apps and one shared package:
+Hexlop is a Bun/TypeScript Turborepo with three apps and one shared package:
 
 | Workspace | Package name | Role | Runtime |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Backend (`apps/backend`): `src/index.ts`, `src/auth.ts`, `src/me.ts`, `src/db/in
 
 Shared (`packages/shared`): `src/auth.ts`, `src/db.ts`, `src/schema.ts`, `src/routines.ts` (schema half), `src/rate-limit.ts`, `src/memory.ts`, `package.json`, `tsconfig.json`; the crypto section of `src/providers.ts` (lines ~430-470); grep-level look at `computer.ts` (stream key/JWT) and `agent-users.ts` header.
 
-Web (`apps/web`): `src/app/login/page.tsx`, `src/components/login-form.tsx`, `src/app/api/auth/[...path]/route.ts`, `src/proxy.ts`, `src/lib/auth-client.ts`, `src/lib/auth/server.ts`, `src/lib/session.ts`, `src/lib/api.ts`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/global-error.tsx`, `src/app/dashboard/layout.tsx`, `src/components/dashboard-shell.tsx`, `src/components/nav-user.tsx`, `src/components/theme-provider.tsx`, `src/components/settings-dialog.tsx` (lines 1-450: shell, Account, Appearance, Memory), `next.config.ts`, `package.json`, `tsconfig.json`, `.gitignore`; grep-level look at `chat-cache.ts`, `chat-cache-owner.tsx`, `chat.tsx` (token use).
+Web (`apps/web`): `src/app/login/page.tsx`, `src/components/login-form.tsx`, `src/app/api/auth/[...path]/route.ts`, `src/proxy.ts`, `src/lib/auth-client.ts`, `src/lib/auth/server.ts`, `src/lib/session.ts`, `src/lib/api.ts`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/global-error.tsx`, `src/app/dh/layout.tsx`, `src/components/dashboard-shell.tsx`, `src/components/nav-user.tsx`, `src/components/settings-dialog.tsx` (lines 1-450: shell, Account, Appearance, Memory), `next.config.ts`, `package.json`, `tsconfig.json`, `.gitignore`; grep-level look at `chat-cache.ts`, `chat-cache-owner.tsx`, `chat.tsx` (token use).
 
 Agent (`apps/ai-agent`): `agent/lib/owner.ts`, `agent/lib/db.ts`, `agent/channels/eve.ts` (207 lines, but only the auth section is documented here), `package.json`, `tsconfig.json`; grep-level look at `agent/agent.ts` (auth attributes) and `agent/channels/routines.ts` (route list).
 
@@ -106,8 +106,8 @@ Account creation and login for the web app using Neon Auth (Managed Better Auth)
 1. Visit `/` (`app/page.tsx`): shows a "Login" button, or "Dashboard" if `getSession()` returns a user. `/` is a public route.
 2. Go to `/login`; `LoginForm` toggles between login and sign-up (state `signUp`).
 3. Login: Google only, `authClient.signIn.social({ provider: "google" })`.
-4. Or "Continue with Google": `authClient.signIn.social({ provider: "google", callbackURL: \`${window.location.origin}/dashboard/chat\` })`.
-5. On success `router.push("/dashboard/chat")`.
+4. Or "Continue with Google": `authClient.signIn.social({ provider: "google", callbackURL: \`${window.location.origin}/dh\` })`.
+5. On success `router.push("/dh")`.
 6. Sign-out: `NavUser.logOut()` -> `clearChatCache()` (wipes the IndexedDB copy of chats) -> `authClient.signOut()` -> `forgetToken()` -> `router.push("/login")` + `router.refresh()`. Also reachable from Settings > Account > Log out.
 
 ### 4 Frontend components
@@ -156,14 +156,14 @@ Redirect signed-out visitors to `/login`; give server components the current use
 ### 2 How it works
 - `apps/web/src/proxy.ts` (Next 16 "proxy", formerly middleware): `export default auth.middleware({ loginUrl: "/login", publicRoutes: ["/", "/login", "/eve", "/login-bots.webp"] })`. Matcher: `/((?!_next/static|_next/image|favicon.ico).*)` (everything but static assets). `/api/auth` is public by default (comment). `/eve` is public here because the agent itself requires a bearer token (a redirect would break API clients). `/login-bots.webp` (the login card's picture, 2026-12-14) is public so it loads before sign-in.
 - `apps/web/src/lib/session.ts`: `getSession()` = `auth.getSession()` -> `{ user }` or `null`. Comment: runtime-only (reads cookies), call inside `<Suspense>`.
-- `app/dashboard/layout.tsx` (async server component): `getSession()`; if a session exists renders `<ChatCacheOwner userId>` and `<AppSidebar user>`; always renders `<SidebarInset><DashboardShell>`. No `Suspense` on purpose (comment cites Next.js #94750).
-- `next.config.ts` redirect: `/dashboard` -> `/dashboard/chat` (non-permanent).
+- `app/dh/layout.tsx` (async server component): `getSession()`; if a session exists renders `<ChatCacheOwner userId>` and `<AppSidebar user>`; always renders `<SidebarInset><DashboardShell>`. No `Suspense` on purpose (comment cites Next.js #94750).
+- `next.config.ts` redirects: old `/dashboard...` addresses -> `/dh...` (non-permanent).
 
 ### 3 Flow
-Visitor opens `/dashboard/chat` with no cookie -> proxy redirects to `/login`. After login, `router.push("/dashboard/chat")`. Dashboard layout reads the session and passes `user` ({ name, email, image }) to the sidebar and `NavUser`.
+Visitor opens `/dh` with no cookie -> proxy redirects to `/login`. After login, `router.push("/dh")`. Dashboard layout reads the session and passes `user` ({ name, email, image }) to the sidebar and `NavUser`.
 
 ### 4 Frontend
-`app/dashboard/layout.tsx`, `app/page.tsx`, `components/app-sidebar.tsx` (receives `user`, renders `<NavUser user>`), `components/chat/chat-cache-owner.tsx` (calls `claimChatCache(userId)`).
+`app/dh/layout.tsx`, `app/page.tsx`, `components/app-sidebar.tsx` (receives `user`, renders `<NavUser user>`), `components/chat/chat-cache-owner.tsx` (calls `claimChatCache(userId)`).
 
 ### 5 Backend
 None.
@@ -175,7 +175,7 @@ None.
 Neon Auth session lookup (`auth.getSession()`).
 
 ### 8 Connections
-`ChatCacheOwner` -> `lib/chat-cache.ts`: the IndexedDB database `k4-chats` stores chats plus an `__owner` record; when a different user id claims the cache it is wiped, and it is cleared at sign-out. This is the client-side data-isolation piece of identity.
+`ChatCacheOwner` -> `lib/chat-cache.ts`: the IndexedDB database `hexlop-chats` stores chats plus an `__owner` record; when a different user id claims the cache it is wiped, and it is cleared at sign-out. This is the client-side data-isolation piece of identity.
 
 ### 9 Libraries
 `@neon/auth/next/server` (`createNeonAuth`, `middleware`, `getSession`, `handler`).
@@ -447,7 +447,7 @@ In `packages/shared/src/providers.ts` (crypto block, from the `// ---- Secrets a
 
 Other secret handling found (not user-provider keys):
 - E2B computer stream: `userComputer.streamPassword` (VNC password, `randomBytes(12)` base64url) and `streamKey` (`randomBytes(32)` base64url) generated in `packages/shared/src/computer.ts` ~lines 199-200; `streamToken()` signs a JWT with `jose` `SignJWT` (payload `{host:"localhost", port}`) using `Buffer.from(streamKey,"base64url")` as the secret; `streamToken()` sets `setExpirationTime("15m")` (the route comment in `apps/backend/src/computer.ts` also says 15 minutes). Stored in plaintext columns; only the backend reads `streamKey`.
-- MCP and app credentials are never stored by K4 (Composio holds them, `schema.ts` comments).
+- MCP and app credentials are never stored by Hexlop (Composio holds them, `schema.ts` comments).
 
 ### 3 Flow
 User saves a key in Settings > Model providers -> PUT -> sealed in DB -> agent turn with that model -> `decryptKey` -> call provider.
@@ -498,7 +498,7 @@ Make the eve agent HTTP API accept only signed-in users, make a session usable o
 - On success returns `{ authenticator: "neon-auth", principalId: user.id, principalType: "user", attributes: {} }`. `onMessage` later adds `model, mode, vision, mcp, reasoning, tz` attributes (not documented here).
 - `sessionOwner(sessionId)`: in-memory `owners` Map (cap 10,000, oldest-evicted); else first `agent_event` row for that session with non-null `user_id` (the persist hook records the session starter); else `ownerFromStream(sessionId)` which reads the session stream from index 0 until a `delivery.admitted` event and returns `data.principal.id`. A brand-new session returns `null` (allowed).
 - `apps/ai-agent/agent/lib/owner.ts` `assertSessionOwner(lookup, userId)`: lookup throws -> `ForbiddenError("Cannot verify who owns this conversation.")` (fail closed); owner non-null and different -> `ForbiddenError("This conversation belongs to another user.")`; null owner or same owner passes.
-- Channel config: `auth: [appSession, ...(K4_LOCAL_DEV_AUTH === "1" ? [localDev()] : [])]`. No `vercelOidc()` (self-hosted). `localDev()` is only enabled by `bun run dev:tui` (`apps/ai-agent/package.json`: `K4_LOCAL_DEV_AUTH=1 eve dev`) because eve's `localDev` would trust any caller forwarded through the local Next proxy.
+- Channel config: `auth: [appSession, ...(HEXLOP_LOCAL_DEV_AUTH === "1" ? [localDev()] : [])]`. No `vercelOidc()` (self-hosted). `localDev()` is only enabled by `bun run dev:tui` (`apps/ai-agent/package.json`: `HEXLOP_LOCAL_DEV_AUTH=1 eve dev`) because eve's `localDev` would trust any caller forwarded through the local Next proxy.
 - `appUserId(auth)` in `agent/lib/db.ts` returns the user id only for `authenticator === "neon-auth"`; `agent.ts` uses it before using the user's own provider keys ("Sign in to use your own providers" otherwise).
 - `channels/routines.ts` registers only `GET /routines/health` (`{ ok: true }`, no auth in the route definition as read; whether eve applies channel auth to it was not verified).
 
@@ -550,17 +550,16 @@ None here (a separate schedule dispatches routines, documented elsewhere).
 - Apps: catalog and connection caching in `app_cache` (details belong to the connectors agent; summarized in the route table). Helpers exported for `mcp.ts`: `composio`, `connectedSlugs`, `forget`.
 
 Settings dialog shell (`apps/web/src/components/settings-dialog.tsx`, lines 1-450 read):
-- `GROUPS`: "You" -> Account, Appearance; "Assistant" -> Memory, Connected apps, Skills, Custom connectors, Model providers. `type Section` derived from ids (`account|appearance|memory|apps|skills|mcp|providers`). Dialog is a shadcn `Dialog`; left nav (with `Glide` hover indicator) and right content; each section component renders only when `open && section === id`. `start` prop picks the initial section on each opening (`useEffect`).
+- `GROUPS`: "You" -> Account; "Assistant" -> Memory, Connected apps, Skills, Custom connectors, Model providers. `type Section` derived from ids (`account|memory|apps|skills|mcp|providers`). Dialog is a shadcn `Dialog`; left nav (with `Glide` hover indicator) and right content; each section component renders only when `open && section === id`. `start` prop picks the initial section on each opening (`useEffect`).
 - `AccountSettings`: avatar (with `referrerPolicy="no-referrer"` because Google photos refuse referrers), name, email (read-only text), "Log out" button (calls `onLogOut` = `NavUser.logOut`; hint says it also clears the browser's chat copy). No editing of name/email/password exists.
-- `AppearanceSettings`: theme radiogroup Light/Dark/System through `next-themes` `useTheme().setTheme`; purely client-side.
 - `MemorySettings` (account-level data feature): loads `api.api.me.memory.$get()` (re-fetches when `useMemoryBusy()` goes false, i.e. after the agent finishes saving memory); read-only textarea until "Edit"; `Save` -> `api.api.me.memory.$put({ json: { content } })`; shows facts count (non-empty lines), char counter vs backend `max`; disabled while the agent is updating memory; toasts on error/success.
 - `NavUser` (`components/nav-user.tsx`): dropdown with avatar/name/email; items "Connected apps" (opens Settings at `apps`), "Memory", "Settings" (account), "Log out". Initials = first letters of up to 2 words of name.
 
 ### 3 User flow
-Open the sidebar user menu -> choose Settings/Memory/Connected apps -> dialog opens on that section -> edit memory and Save (200 -> toast "Memory saved. The assistant uses it from its next reply.") or change theme (instant) or log out.
+Open the sidebar user menu -> choose Settings/Memory/Connected apps -> dialog opens on that section -> edit memory and Save (200 -> toast "Memory saved. The assistant uses it from its next reply.") or log out.
 
 ### 4 Frontend
-`nav-user.tsx`, `settings-dialog.tsx`, `theme-provider.tsx` (next-themes wrapper: `attribute="class"`, `defaultTheme="system"`, `enableSystem`, `disableTransitionOnChange`; workaround for next-themes#385: on the client the inline script gets `type: "application/json"`), `app-sidebar.tsx` (renders NavUser), `lib/chat-ui.ts` (`useMemoryBusy`).
+`nav-user.tsx`, `settings-dialog.tsx`, `app-sidebar.tsx` (renders NavUser), `lib/chat-ui.ts` (`useMemoryBusy`).
 
 ### 5 Backend
 `GET /api/me/memory` -> `{ content, max }`; `PUT /api/me/memory` (zod `content: string.max(8000)`) -> `{ content: <cleaned> }`. Apps endpoints listed in the route table.
@@ -575,10 +574,10 @@ Composio (apps endpoints only).
 `agent_memory` is shared with the agent's memory provider (`apps/ai-agent/agent/memory/profile.ts`, per schema comment) so the agent writes and the Settings UI edits the same row.
 
 ### 9 Libraries
-`next-themes ^0.4.6`, shadcn/ui on `@base-ui/react ^1.9.0`, `sonner ^2.0.8`, `lucide-react ^1.73.0`, `@composio/core ^0.31.0`.
+shadcn/ui on `@base-ui/react ^1.9.0`, `sonner ^2.0.8`, `lucide-react ^1.73.0`, `@composio/core ^0.36.0`.
 
 ### 10 Security
-`requireUser` on the whole router (so 401 without a token); every memory/app query keyed by the token's user id. Connect `returnTo` is regex-restricted to `/dashboard...` so Composio's redirect cannot go elsewhere. Custom (`custom_*`) toolkit slugs of other users are hidden (`othersCustom`).
+`requireUser` on the whole router (so 401 without a token); every memory/app query keyed by the token's user id. Connect `returnTo` is regex-restricted to `/dh...` so Composio's redirect cannot go elsewhere. Custom (`custom_*`) toolkit slugs of other users are hidden (`othersCustom`).
 
 ### 11 Edge cases
 - Memory PUT of >8000 chars -> 400 `{error:"Invalid request.", fields:["content"]}`.
@@ -596,14 +595,14 @@ Composio (apps endpoints only).
 App chrome: fonts, theme, toaster, sidebar + resizable right panel, global error fallback, and HTTP security headers.
 
 ### 2 How it works
-- `app/layout.tsx`: Inter and JetBrains Mono via `next/font/google` (CSS vars `--font-inter`, `--font-jetbrains-mono`); metadata title "K4"; wraps children in `ThemeProvider`, `Toaster` (sonner), and, in `NODE_ENV === "development"` only, `<Agentation />` (dev annotation tool, package `agentation`).
-- `app/dashboard/layout.tsx` (see feature 2) -> `DashboardShell`.
+- `app/layout.tsx`: Inter and JetBrains Mono via `next/font/google` (CSS vars `--font-inter`, `--font-jetbrains-mono`); metadata title "Hexlop"; wraps children in `Toaster` (sonner), and, in `NODE_ENV === "development"` only, `<Agentation />` (dev annotation tool, package `agentation`).
+- `app/dh/layout.tsx` (see feature 2) -> `DashboardShell`.
 - `components/dashboard-shell.tsx`: header with `SidebarTrigger` and a right-panel toggle; horizontal `ResizablePanelGroup` (`react-resizable-panels ^4`): main panel (min 40%) and the collapsible right panel (default 0%, min 30%, max 36%). The right panel is always mounted but collapsed so the chat stream is not remounted; `RightPanel` renders only while open. Opens automatically when `useComputerBusy()` (agent using the computer; resizes to 36%) or `useViewFile()` (a file opened). On mobile (`useIsMobile`) the panel is a full-width `Sheet`, and the panel is collapsed when the window narrows.
 - `app/global-error.tsx`: React render-error fallback using `NextError statusCode={0}`.
-- `next.config.ts`: `reactCompiler: true`; `/dashboard` redirect; headers on `/:path*`: `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`; Turbopack root = repo root with a `*.css` rule (`@tailwindcss/turbopack`); `withEve(nextConfig, { eveRoot: "../ai-agent" })` proxies `/eve/v1/*` to the agent and in dev starts or reuses an `eve dev` for that agent. Comment says Cache Components is intentionally not enabled (Next.js #94750); the former PROJECT.md (now deleted) listed Cache Components.
+- `next.config.ts`: `reactCompiler: true`; old `/dashboard` redirects; headers on `/:path*`: `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`; Turbopack root = repo root with a `*.css` rule (`@tailwindcss/turbopack`); `withEve(nextConfig, { eveRoot: "../ai-agent" })` proxies `/eve/v1/*` to the agent and in dev starts or reuses an `eve dev` for that agent. Comment says Cache Components is intentionally not enabled (Next.js #94750); the former PROJECT.md (now deleted) listed Cache Components.
 
 ### 3 Flow
-Loading any page applies theme (no flash via next-themes inline script on server HTML) and headers.
+Loading any page applies the dark look (class `dark` on `<html>`) and headers.
 
 ### 4-5 Frontend / backend
 Files above; no backend.
@@ -650,7 +649,7 @@ How the repo builds, formats and runs; how the three apps connect locally and wh
 2. `cp .env.example .env` in the root and fill it in (one file for all apps, since 2026-12-23).
 3. `bun run db:migrate` in the root.
 4. `bun run dev` at root -> turbo runs web (`next dev`, port 3000) and backend (`bun run --hot src/index.ts`, port `PORT` default 8787). `withEve` in `next.config.ts` starts/reuses `eve dev` for `../ai-agent` and proxies `/eve/v1/*`.
-5. Agent terminal UI: `bun run dev:tui` in the root (sets `K4_LOCAL_DEV_AUTH=1`); the former PROJECT.md (now deleted; doc only) said to stop `bun run dev` first so only one agent takes jobs.
+5. Agent terminal UI: `bun run dev:tui` in the root (sets `HEXLOP_LOCAL_DEV_AUTH=1`); the former PROJECT.md (now deleted; doc only) said to stop `bun run dev` first so only one agent takes jobs.
 
 ### 4 Deployment topology (Railway)
 - `.railway/railway.ts` describes the services; [scaling.md](../architecture/scaling.md) says which parts are live. `.github/workflows/ci.yml` checks every pull request; on `dev-alpha` and `main` it then runs the migrations, and Railway deploys after the whole workflow passes. No Dockerfile. Each service has its own variables on Railway.
@@ -659,7 +658,7 @@ How the repo builds, formats and runs; how the three apps connect locally and wh
   - Backend: `WEB_URL` must equal the web origin (CORS + terminal origin); `NODE_ENV=production` to drop the localhost allowance; `EVE_URL` (defaults to `WEB_URL`, i.e. goes through the web proxy) for session-end calls; `PORT`.
   - Agent: reached only through the web proxy `/eve/v1/*` (browser -> web -> agent) in the default setup; also reachable directly via `EVE_URL` from the backend.
   - Shared secrets: the same `PROVIDER_KEY_SECRET` in backend and agent; the same `NEON_AUTH_JWKS_URL` and `DATABASE_URL` database.
-- Former PROJECT.md deploy checklist (doc only, file now deleted): do not set `K4_LOCAL_DEV_AUTH` outside `dev:tui`; run `db:migrate`; backend gzips itself.
+- Former PROJECT.md deploy checklist (doc only, file now deleted): do not set `HEXLOP_LOCAL_DEV_AUTH` outside `dev:tui`; run `db:migrate`; backend gzips itself.
 
 ### 5 Backend / frontend
 n/a.
@@ -677,7 +676,7 @@ See topology diagram in 0.2.
 Versions listed above; backend/agent/web versions from each `package.json`. Agent deps include many `@ai-sdk/*` provider SDKs, `ai ^7.0.181`, `eve ^1.0.0-rc.18`, `firecrawl ^4.54.0`, `undici ^8.13.1`, `zod 4.6.7`, `just-bash ^3.6.0` (dev).
 
 ### 10 Security (deployment)
-Env-file hygiene (`.env*` ignored). Secrets only via env. `K4_LOCAL_DEV_AUTH` is the one dangerous switch. `NODE_ENV` default behaviour (dev allowances) noted in feature 4.
+Env-file hygiene (`.env*` ignored). Secrets only via env. `HEXLOP_LOCAL_DEV_AUTH` is the one dangerous switch. `NODE_ENV` default behaviour (dev allowances) noted in feature 4.
 
 ### 11 Limits
 The agent runs as one copy (its sessions are on a disk volume); web and backend can have several.
@@ -818,7 +817,7 @@ Auth column: "Bearer" = `requireUser` (JWT check + rate limit in feature 4). All
 | PUT | `/api/me/memory` | `me.ts` | Bearer | `{content}` max 8000 |
 | GET | `/api/me/apps/all` | `me.ts` | Bearer | `q, cursor, refresh, status`; 60/min mem |
 | GET | `/api/me/apps/:slug` | `me.ts` | Bearer | 30/min mem; hides others' custom toolkits |
-| POST | `/api/me/apps/:slug/connect` | `me.ts` | Bearer | `{returnTo}` regex `/dashboard...`; 10/min Neon; returns `{url}` |
+| POST | `/api/me/apps/:slug/connect` | `me.ts` | Bearer | `{returnTo}` regex `/dh...`; 10/min Neon; returns `{url}` |
 | DELETE | `/api/me/apps/:slug` | `me.ts` | Bearer | 10/min Neon; ownership via own connected toolkits |
 | GET | `/api/me/computer` | `computer.ts` | Bearer | `?session=`; starts/resumes computer; returns live-view URL |
 | GET | `/api/me/computer/status` | `computer.ts` | Bearer | `{on}` |
@@ -852,7 +851,7 @@ Auth column: "Bearer" = `requireUser` (JWT check + rate limit in feature 4). All
 Route ordering caveat: `/api/routines/runs/:id` (PATCH) is registered after `/:id` PATCH in the same router; Hono matches by method and path pattern, and `runs/:id` has two segments so it does not collide with `/:id`.
 
 Agent HTTP surface (not in the backend): `/eve/v1/*` handled by the eve runtime behind the Next proxy (auth in feature 8); `GET /routines/health` from `channels/routines.ts`.
-Web HTTP surface: pages `/`, `/login`, `/dashboard` (redirect), `/dashboard/chat`, `/dashboard/chat/[id]`, `/dashboard/routines/[id]`, `/dashboard/routines/[id]/runs/[chatId]`; `/api/auth/*` (Neon Auth proxy).
+Web HTTP surface: pages `/`, `/login`, old `/dashboard...` (redirects), `/dh`, `/dh/c/[id]`, `/dh/routines/[id]`, `/dh/routines/[id]/runs/[chatId]`; `/api/auth/*` (Neon Auth proxy).
 
 ---
 
@@ -877,7 +876,7 @@ Web HTTP surface: pages `/`, `/login`, `/dashboard` (redirect), `/dashboard/chat
 | `FIRECRAWL_API_KEY` | agent | web search (`tools/web_search.ts`) |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | `shared/r2.ts` | Cloudflare R2 |
 | `E2B_API_KEY` | E2B SDK (not read via `process.env` in repo code; presumably read by the E2B SDK, not verified) | computers |
-| `K4_LOCAL_DEV_AUTH` | agent `channels/eve.ts` | `=1` enables eve `localDev()` (dev TUI only) |
+| `HEXLOP_LOCAL_DEV_AUTH` | agent `channels/eve.ts` | `=1` enables eve `localDev()` (dev TUI only) |
 
 Variables set by the `eve`/Next frameworks themselves (not read in repo code) were not enumerated.
 

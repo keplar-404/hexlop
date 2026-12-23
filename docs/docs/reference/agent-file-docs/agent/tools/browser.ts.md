@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/tools/browser.ts
 
-This file defines the eve tool `browser`. It is the simple, everyday way for the K4 agent to drive its own Chrome. It has five plain actions (`open`, `read`, `click`, `type`, `back`). Each action returns plain text: the page title and URL, the page text, and a numbered list of the links, buttons and fields on the page. The design targets small models, which can act by number and do not need screenshots or coordinates. Each action is turned into a short Python script for the Browser Use harness and run through `runBrowser` in `apps/ai-agent/agent/lib/browser.ts`.
+This file defines the eve tool `browser`. It is the simple, everyday way for the Hexlop agent to drive its own Chrome. It has five plain actions (`open`, `read`, `click`, `type`, `back`). Each action returns plain text: the page title and URL, the page text, and a numbered list of the links, buttons and fields on the page. The design targets small models, which can act by number and do not need screenshots or coordinates. Each action is turned into a short Python script for the Browser Use harness and run through `runBrowser` in `apps/ai-agent/agent/lib/browser.ts`.
 
 ## Features
 
@@ -13,11 +13,11 @@ This file defines the eve tool `browser`. It is the simple, everyday way for the
 
 | Item | Kind | What it does |
 |---|---|---|
-| `READ` | Python source string (not exported) | Defines `__k4_read()`. It waits for the page to load, then runs JavaScript in the page. The JavaScript collects up to 80 visible interactive elements (`a[href]`, `button`, non-hidden `input`, `textarea`, `select`, `[role=button]`, `[role=link]`, `[contenteditable=true]`), clears old `data-k4` marks, and tags each element with `data-k4="<n>"`. It builds a line `[n] kind: label` for each one, using the first of aria-label, innerText, placeholder, value, name or title, cut to 80 characters. It also reads the body text, with runs of blank lines collapsed and the total cut to 4000 characters. The function prints `Page: title - url`, the text, and the element list. |
-| `ACTIONS` | object of script builders (not exported) | Maps each action name to a function that returns a Python snippet. Every snippet ends with `__k4_read()`, so each action returns the fresh page. |
+| `READ` | Python source string (not exported) | Defines `__hexlop_read()`. It waits for the page to load, then runs JavaScript in the page. The JavaScript collects up to 80 visible interactive elements (`a[href]`, `button`, non-hidden `input`, `textarea`, `select`, `[role=button]`, `[role=link]`, `[contenteditable=true]`), clears old `data-hexlop` marks, and tags each element with `data-hexlop="<n>"`. It builds a line `[n] kind: label` for each one, using the first of aria-label, innerText, placeholder, value, name or title, cut to 80 characters. It also reads the body text, with runs of blank lines collapsed and the total cut to 4000 characters. The function prints `Page: title - url`, the text, and the element list. |
+| `ACTIONS` | object of script builders (not exported) | Maps each action name to a function that returns a Python snippet. Every snippet ends with `__hexlop_read()`, so each action returns the fresh page. |
 | `ACTIONS.open({url})` | builder | If the current tab has a real URL, it calls `goto_url(url)`. If the tab is blank or there is no tab, it calls `new_tab(url)`. |
-| `ACTIONS.read()` | builder | Only calls `__k4_read()`. |
-| `ACTIONS.click({element})` | builder | Finds `[data-k4="n"]`, scrolls it to the centre, gets the centre of its box, and does a real mouse click with `click_at_xy`. If the element is gone, it prints "Element n is not on the page any more: call read again." |
+| `ACTIONS.read()` | builder | Only calls `__hexlop_read()`. |
+| `ACTIONS.click({element})` | builder | Finds `[data-hexlop="n"]`, scrolls it to the centre, gets the centre of its box, and does a real mouse click with `click_at_xy`. If the element is gone, it prints "Element n is not on the page any more: call read again." |
 | `ACTIONS.type({element,text,submit})` | builder | Finds the element, scrolls it into view, focuses it, sets `value = ''` if the element has a `value`, clicks it, and inserts the text with CDP `Input.insertText`. If `submit` is true, it also sends an Enter keyDown and keyUp through `Input.dispatchKeyEvent`. |
 | `ACTIONS.back()` | builder | Runs `history.back()` in the page, then reads the page. |
 | `tool` | `defineTool(...)` | Holds the description the model sees, the zod input schema, the progress label and `execute`. |
@@ -32,10 +32,10 @@ This file defines the eve tool `browser`. It is the simple, everyday way for the
 2. The model calls `browser` with an action. eve validates the input against the zod schema and shows the `label.start` text.
 3. `execute` checks the fields that action needs.
 4. It joins the `READ` helper definition and the action's snippet into one Python script.
-5. `runBrowser` in `apps/ai-agent/agent/lib/browser.ts` wraps the script in Python. The wrapper loads cookies from `/home/shared/.k4/cookies.json` into Chrome, `exec`s the script, merges Chrome's cookies back into the jar under a file lock, and brings the working tab to the front.
+5. `runBrowser` in `apps/ai-agent/agent/lib/browser.ts` wraps the script in Python. The wrapper loads cookies from `/home/shared/.hexlop/cookies.json` into Chrome, `exec`s the script, merges Chrome's cookies back into the jar under a file lock, and brings the working tab to the front.
 6. The wrapped script is sent as stdin to the `browser-use` harness through `onComputer` (`apps/ai-agent/agent/lib/computer.ts`). A shell prologue first takes one of four parallel "slots" (lock directories in `/tmp`), which gives each call its own harness daemon and tab. The timeout is 180 seconds, and the call honours the turn's abort signal.
 7. The harness functions the script uses (`js`, `wait_for_load`, `goto_url`, `new_tab`, `current_tab`, `click_at_xy`, `cdp`, `activate_tab`) talk to Chrome over the DevTools Protocol. The printed text goes back to the model as the tool result.
-8. On the next call, the model uses the numbers from the last listing. These still work because the numbers are stored on the page's DOM as `data-k4`.
+8. On the next call, the model uses the numbers from the last listing. These still work because the numbers are stored on the page's DOM as `data-hexlop`.
 
 ## Connections
 

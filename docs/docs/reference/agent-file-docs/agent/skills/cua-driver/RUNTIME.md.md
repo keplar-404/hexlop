@@ -48,5 +48,5 @@ Markdown, bash examples, the Cua Driver CLI and MCP protocol, and a YAML capabil
 ## Notes
 
 - The file looks vendored from the upstream Cua Driver skill pack, and the trimmed copy (Linux and Browser only) dropped the other platform guides. Line 30 says `skills update` replaces the pack, so local edits here can be overwritten.
-- K4 runs on an E2B Linux desktop, so the macOS sections (L26, L28, L60, L105) matter little here.
+- Hexlop runs on an E2B Linux desktop, so the macOS sections (L26, L28, L60, L105) matter little here.
 - The "one controller per shared desktop" rule (L48) should line up with the planned `flock` in `lib/computer.ts` (FEATURES 6.6).

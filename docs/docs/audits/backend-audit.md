@@ -12,7 +12,7 @@ Method notes and limits:
 
 ## A. Folder Overview
 
-**What it is.** `apps/backend` is the HTTP/WebSocket API server of the K4 bot monorepo. It is a single Hono (4.13.18) application, written in TypeScript, that runs on Bun (`hono/bun`, `Bun.serve`-style default export, `bun:test`). Its module entry is `src/index.ts`, which exports the Hono app type `AppType` (via `package.json` `exports["./app"]`) and a default `{ port, fetch, websocket }` object.
+**What it is.** `apps/backend` is the HTTP/WebSocket API server of the Hexlop bot monorepo. It is a single Hono (4.13.18) application, written in TypeScript, that runs on Bun (`hono/bun`, `Bun.serve`-style default export, `bun:test`). Its module entry is `src/index.ts`, which exports the Hono app type `AppType` (via `package.json` `exports["./app"]`) and a default `{ port, fetch, websocket }` object.
 
 **Responsibilities.**
 1. Authenticate every API call by verifying the Neon Auth (Managed Better Auth) EdDSA JWT sent as `Authorization: Bearer ...` (verification code lives in `@repo/shared/auth`; sign-in itself is not done here).
@@ -133,7 +133,7 @@ Method notes and limits:
 - **Dependencies:** `@composio/core`, `@repo/shared/{mcp,memory,rate-limit,schema}`.
 
 #### `apps/backend/src/mcp.ts`
-- **Contains:** the `mcp` router (`/api/me/mcp`) for the user's custom MCP servers, hosted by Composio as Custom MCP toolkits (K4 stores no keys).
+- **Contains:** the `mcp` router (`/api/me/mcp`) for the user's custom MCP servers, hosted by Composio as Custom MCP toolkits (Hexlop stores no keys).
 - **Endpoints:**
   - `GET /`: lists the user's `user_mcp` rows as `{name, host, auth, connected}`; `connected` is true for `auth==="none"` or if the slug is in the user's Composio connections (`connectedSlugs`, errors swallowed to an empty set).
   - `POST /`: body `{name: MCP_NAME regex, url <=500, auth: none|key|oauth, header? [A-Za-z0-9-]{1,64}, returnTo}`. Limit 10/hour (`mcp-add:<user>`); extra check that `header` is a plausible header name (`^[A-Za-z][A-Za-z-]{0,39}$`) so users do not paste keys; `mcpUrlError(url)`; checks duplicates by name, count (max 20 per user) and exact url; `ensureToolkit` (Composio REST); insert row `onConflictDoNothing`; if auth != none returns a Composio connect link (`connectLink`). Returns `{server, connectUrl, reused}` (`reused` true if Composio's existing toolkit has a different auth than asked).

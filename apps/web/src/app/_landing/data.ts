@@ -1,6 +1,6 @@
 import { AtSign, AudioLines, Brain, KeyRound, Sparkles } from "lucide-react";
 
-// The landing page, from the design in docs (design.html). Styles: landing.css, script: landing-effects.tsx.
+// The landing page, from the design in docs (design.html). Styles: css/, script: landing-effects.tsx.
 // Logos from models.dev, like the model picker.
 export const PROVIDERS = [
 	["openrouter", "OpenRouter"],
@@ -30,13 +30,12 @@ export const APPS = [
 export const FEATURES = [
 	"Unlimited agents and groups",
 	"Routines on a schedule or app events",
-	"Your own cloud computer",
 	"Images, video, music and voice",
 	"Skills and your own MCP servers",
-	"About 50 model providers",
+	"Your own AI keys: chat at 0 credits",
 ];
 export const PERKS = {
-	starter: "Bring your own model keys",
+	starter: "For light use and getting started",
 	standard: "For daily work with agents and the computer",
 	premium: "For heavy computer and media use",
 };

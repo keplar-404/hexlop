@@ -17,7 +17,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 				sql`update user_credit set monthly = 0, extra = -15 where user_id = ${d}`,
 			);
 			await buy(d, "pack");
-			expect(Number((await row(d)).extra)).toBe(9_985);
+			expect(Number((await row(d)).extra)).toBe(7_985);
 		});
 
 		test("a paid plan past its end is not refilled by the clock, only by a payment", async () => {
@@ -59,7 +59,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			);
 			const ok = res.filter((r) => r.status === 200).length;
 			expect(res.some((r) => r.status === 429)).toBe(true);
-			expect(Number((await row(a)).extra) - before).toBe(ok * 10_000);
+			expect(Number((await row(a)).extra) - before).toBe(ok * 8_000);
 		});
 	},
 );

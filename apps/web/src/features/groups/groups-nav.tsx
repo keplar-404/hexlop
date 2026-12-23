@@ -1,5 +1,6 @@
 "use client";
 
+import { chatPath } from "@repo/shared/paths";
 import { PlusIcon, SquarePenIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -55,7 +56,7 @@ export function GroupsNav() {
 					</SidebarMenuItem>
 				)}
 				{shown?.map((g) => {
-					const href = `/dashboard/chat/${g.id}`;
+					const href = chatPath(g.id);
 					return (
 						<SidebarMenuItem key={g.id}>
 							<ContextMenu>
@@ -65,7 +66,7 @@ export function GroupsNav() {
 										isActive={pathname === href}
 										tooltip={g.name}
 										render={<Link href={href} />}
-										className="h-14 gap-3 px-2.5 group-data-[collapsible=icon]:[&_img]:size-7! group-data-[collapsible=icon]:p-1! group-data-[collapsible=icon]:[&_.k4-stack]:[zoom:0.68] group-data-[collapsible=icon]:[&_.k4-stack>*:nth-child(n+3)]:hidden group-data-[collapsible=icon]:[&_.k4-tile]:size-7! group-data-[collapsible=icon]:[&_svg.k4-crown]:hidden relative isolate data-active:bg-transparent"
+										className="h-14 gap-3 px-2.5 group-data-[collapsible=icon]:[&_img]:size-7! group-data-[collapsible=icon]:p-1! group-data-[collapsible=icon]:[&_.hexlop-stack]:[zoom:0.68] group-data-[collapsible=icon]:[&_.hexlop-stack>*:nth-child(n+3)]:hidden group-data-[collapsible=icon]:[&_.hexlop-tile]:size-7! group-data-[collapsible=icon]:[&_svg.hexlop-crown]:hidden relative isolate data-active:bg-transparent"
 									>
 										<GroupStack
 											members={g.admin ? [g.admin, ...g.members] : g.members}

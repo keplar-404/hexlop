@@ -34,7 +34,7 @@ A small helper that starts one routine run. It creates the run's database record
 - Imports: `createRun` from `@repo/shared/routines`, `localTime` from `@repo/shared/time`, the `routines` channel from `apps/ai-agent/agent/channels/routines.ts`, `db` from `apps/ai-agent/agent/lib/db.ts`.
 - Used by:
   - `apps/ai-agent/agent/schedules/routines.ts`: the 15-minute dispatcher, which claims each due routine and calls `startRun(to, r, "schedule")` inside `waitUntil`, logging any failure.
-  - `apps/ai-agent/agent/tools/routine.ts`: the `run_test` action, which calls `startRun(ctx.to, r, "agent")` and links the user to `/dashboard/routines/<id>/runs/<chatId>`.
+  - `apps/ai-agent/agent/tools/routine.ts`: the `run_test` action, which calls `startRun(ctx.to, r, "agent")` and links the user to `/dh/routines/<id>/runs/<chatId>`.
 - External: Postgres (Neon) through Drizzle, the eve runtime, and Neon Auth as the named authenticator.
 
 ## Tech stack

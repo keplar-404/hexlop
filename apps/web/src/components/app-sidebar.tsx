@@ -1,5 +1,6 @@
 "use client";
 
+import { HOME } from "@repo/shared/paths";
 import { SearchIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -64,7 +65,7 @@ export function AppSidebar({
 						<SidebarMenuButton
 							size="lg"
 							tooltip="Hexlop"
-							render={<Link href="/dashboard/chat" />}
+							render={<Link href={HOME} />}
 						>
 							{/* The favicon (app/icon.png), served at /icon.png. */}
 							<Image

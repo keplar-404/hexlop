@@ -1,0 +1,128 @@
+/* Colours and the layout every section uses. */
+.landing {
+	/* clip, not hidden: hidden would break the sticky nav */
+	& {
+		--bg-page: #0a0a0a;
+		--bg-black: #000000;
+		--bg-surface: #111111;
+		--bg-raised: #161616;
+		--bg-tile: #1a1a1a;
+		--bg-bubble: #141414;
+		--bg-control: #1c1c1c;
+		--bg-btn-dark: #222222;
+		--ink-primary: #fafafa;
+		--ink-white: #ffffff;
+		--ink-body: #a1a1aa;
+		--ink-muted: #7f7f85;
+		--ink-subtle: #6e6e74;
+		--border-subtle: rgba(255, 255, 255, 0.08);
+		--border-card: #242424;
+		--border-strong: #303030;
+		--border-control: #3c3c42;
+		--accent: #ea580c;
+		--accent-hover: #f97316;
+		--accent-pressed: #c2410c;
+		--accent-line: #9a3412;
+		--curtain-cream: #ffedd5;
+		--curtain-amber: #fdba74;
+		--curtain-orange: #f97316;
+		--curtain-black: #090909;
+		--agent-inbox: #3b82f6;
+		--agent-seo: #facc15;
+		--agent-research: #f97316;
+		--agent-sales: #ef4444;
+		--agent-content: #ec4899;
+		--agent-calendar: #22c55e;
+		--agent-bug: #a855f7;
+		--agent-chief: #16a34a;
+		--max-w: 1120px;
+		scroll-behavior: smooth;
+		font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		background-color: var(--bg-page);
+		color: var(--ink-primary);
+		line-height: 1.5;
+		overflow-x: clip;
+	}
+
+	button:focus-visible,
+	a:focus-visible {
+		outline: 2px solid var(--accent-hover);
+		outline-offset: 2px;
+	}
+
+	.container {
+		width: 100%;
+		max-width: calc(var(--max-w) + 48px);
+		margin: 0 auto;
+		padding: 0 24px;
+	}
+
+	.section {
+		padding: 110px 0;
+	}
+
+	.pill-label {
+		display: inline-block;
+		font-size: 11px;
+		line-height: 14px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.88px;
+		color: var(--ink-muted);
+		background: var(--bg-surface);
+		border: 1px solid var(--border-card);
+		border-radius: 8px;
+		padding: 5px 10px;
+		margin-bottom: 14px;
+	}
+
+	.section-heading {
+		font-size: 40px;
+		line-height: 46px;
+		font-weight: 600;
+		letter-spacing: -1.2px;
+		color: var(--ink-primary);
+		margin-bottom: 18px;
+	}
+
+	.section-sub {
+		font-size: 15px;
+		line-height: 23px;
+		color: var(--ink-body);
+		max-width: 560px;
+	}
+
+	.section-header-center {
+		text-align: center;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		margin-bottom: 52px;
+	}
+
+	.step-title {
+		font-size: 18px;
+		line-height: 24px;
+		font-weight: 600;
+		color: var(--ink-primary);
+	}
+
+	.step-desc {
+		font-size: 13.5px;
+		line-height: 20px;
+		color: var(--ink-body);
+	}
+
+	@media (max-width: 760px) {
+		.section {
+			padding: 72px 0;
+		}
+
+		.section-heading {
+			font-size: 30px;
+			line-height: 36px;
+		}
+	}
+}

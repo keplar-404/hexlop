@@ -9,7 +9,7 @@ Runs a bash command on the user's per-user E2B cloud computer (Ubuntu 22.04) as 
 ## Behavior
 
 - Calls `onComputer(ctx, command, {timeoutMs, signal})` from `lib/computer.ts`; returns exit code, stdout and stderr.
-- The home folder persists; `~/Shared` is shared with the user's other agents. Only `sudo k4-install PKG...` is allowed as sudo; user-level installs (pip --user, uv) work.
+- The home folder persists; `~/Shared` is shared with the user's other agents. Only `sudo hexlop-install PKG...` is allowed as sudo; user-level installs (pip --user, uv) work.
 - GUI apps should be started in the background (for example `setsid ... &`) so the user can watch the desktop.
 - Hidden in Plan mode via `notInPlan` (`lib/mode.ts`).
 

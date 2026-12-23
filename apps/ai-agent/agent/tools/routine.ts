@@ -1,4 +1,5 @@
-import { capRefusal } from "@repo/shared/routine-queries";
+import { routinePath, runPath } from "@repo/shared/paths";
+import { rowOrRefusal } from "@repo/shared/routine-queries";
 import { nextRun, validStart, validTimezone } from "@repo/shared/routine-time";
 import { REPEATS, routine } from "@repo/shared/routines";
 import { and, eq } from "drizzle-orm";
@@ -50,29 +51,27 @@ const tool = defineTool({
 			const owner = await newRoutineOwner(ctx.session.auth.current);
 			if ("error" in owner) return owner;
 			const timing = { startAt, repeat, timezone };
-			const row = await db()
-				.insert(routine)
-				.values({
-					id: crypto.randomUUID(),
-					userId,
-					name,
-					instructions,
-					agentId: owner.agentId,
-					...timing,
-					nextRunAt: nextRun(timing, new Date()),
-				})
-				.returning({ id: routine.id, nextRunAt: routine.nextRunAt })
-				.then(
-					([r]) => r,
-					(e: unknown) => capRefusal(e) ?? Promise.reject(e),
-				);
+			const row = await rowOrRefusal(
+				db()
+					.insert(routine)
+					.values({
+						id: crypto.randomUUID(),
+						userId,
+						name,
+						instructions,
+						agentId: owner.agentId,
+						...timing,
+						nextRunAt: nextRun(timing, new Date()),
+					})
+					.returning({ id: routine.id, nextRunAt: routine.nextRunAt }),
+			);
 			if (typeof row === "string") return { error: row };
 			return {
 				created: true,
 				routineId: row.id,
 				// A Date isn't JSON: eve rejects the whole result (the routine is saved anyway).
 				nextRunAt: row.nextRunAt?.toISOString() ?? null,
-				page: `/dashboard/routines/${row.id}`,
+				page: routinePath(row.id),
 			};
 		}
 		// Only this chat's own routines (a group's in a group chat): never another agent's.
@@ -124,7 +123,7 @@ const tool = defineTool({
 		const run = await startRun(ctx.to, r, "agent");
 		return {
 			started: true,
-			page: `/dashboard/routines/${r.id}/runs/${run.chatId}`,
+			page: runPath(r.id, run.chatId),
 		};
 	},
 });

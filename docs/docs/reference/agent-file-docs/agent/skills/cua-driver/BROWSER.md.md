@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/skills/cua-driver/BROWSER.md
 
-A reference page (617 lines of Markdown, no code) inside the `cua-driver` agent skill. It tells the K4 agent how to automate **web page content** in Chromium-family browsers and Electron apps through Cua Driver's typed `browser_*` tools, instead of clicking raw pixels. It covers binding to an exact browser window, preparing a profile, taking semantic snapshots, acting on refs, and recovering from refusals.
+A reference page (617 lines of Markdown, no code) inside the `cua-driver` agent skill. It tells the Hexlop agent how to automate **web page content** in Chromium-family browsers and Electron apps through Cua Driver's typed `browser_*` tools, instead of clicking raw pixels. It covers binding to an exact browser window, preparing a profile, taking semantic snapshots, acting on refs, and recovering from refusals.
 
 ## Features
 
@@ -54,12 +54,12 @@ Strengths:
 Problems:
 - Lines 111-117 say the `browser_prepare` call from a setup refusal "is the driver's own setup step, not a question for the user: make the call", but line 591 says `browser_requires_setup` means "obtain explicit approval and call `browser_prepare`". The two can confuse the model about whether to ask the user first.
 - Line 40 is one long unwrapped line, unlike the rest of the file (cosmetic).
-- Much content (macOS Spaces, Windows UAC, Chrome consent prompts, cursor overlay) does not apply to K4's Linux E2B desktop and adds tokens whenever the page is loaded.
+- Much content (macOS Spaces, Windows UAC, Chrome consent prompts, cursor overlay) does not apply to Hexlop's Linux E2B desktop and adds tokens whenever the page is loaded.
 
-Rating: **4/5**. Clear, thorough vendor documentation; one contradictory instruction and a lot of off-platform detail for K4's Linux use.
+Rating: **4/5**. Clear, thorough vendor documentation; one contradictory instruction and a lot of off-platform detail for Hexlop's Linux use.
 
 ## Notes
 
 - This looks like vendored upstream Cua Driver docs (`SKILL.md` declares version 0.54.0); local edits may be overwritten on update.
 - On Linux X11 (the E2B desktop) trusted clicks refuse to keep background posture, so expect `input_route:"dom_event"` or the native loop.
-- Features 5.7 and 5.10 are still marked not done in `FEATURES.md`, so this guidance is not yet exercised end to end in K4.
+- Features 5.7 and 5.10 are still marked not done in `FEATURES.md`, so this guidance is not yet exercised end to end in Hexlop.

@@ -3,7 +3,7 @@
 > For navigation, see [README.md](./README.md).
 # 01 - E2B Cloud Computer: Infrastructure and Lifecycle (server / sandbox side)
 
-Scope: how each K4 user's single E2B cloud desktop is built (template), created, resumed, paused,
+Scope: how each Hexlop user's single E2B cloud desktop is built (template), created, resumed, paused,
 recreated, kept healthy, exposed (live view), locked down (firewall), reached by the backend
 (HTTP + WebSocket), and cleaned up. The agent-facing tools (`computer_app`, `computer_browser`,
 `computer_shell`, `browser`, `app`) and the web panel UI are documented by another agent (#2);
@@ -16,36 +16,50 @@ that cannot be seen from the repo, it is marked **UNKNOWN** or **INFERRED**. Cod
 
 ---------------------------------------------------------------------------------------------------
 
+
+## Sizes and the Resource monitor (2026-12-23)
+
+- Sizes: `packages/shared/src/computer-sizes.ts` (`SIZES`, credits per minute, `PLAN_SIZE`: Starter up to 4 CPU/8 GB, Standard 6/8, Premium 8/8). One E2B template per size, all built by `scripts/computer-template.ts`. Every plan, Premium too, can pick any size up to its limit, before the first computer or any time after; the pick is `user_credit.computer_size` (migration `0038_computer_size_pick`; null = the plan's biggest). E2B Hobby stops at 8 CPU/8 GB; more needs E2B Pro and their support.
+- `user_computer.size` and `moving_until` (migration `0037_computer_size`). Runs are priced from the size in E2B's own event, holds from `size`.
+- Changing size (`computer-resize.ts`): boots a computer at the new size, copies `/home` straight between the two, reinstalls apt packages, bills and removes the old one. Any failure before the switch leaves the old one as it was. While it runs, agents wait and the app answers 409 (`ComputerMoving`).
+- Settings > Resource monitor (`apps/web/src/features/computer/`): `GET /api/me/computer/usage` every 5 s (E2B metrics for the machine, a `/proc` probe for each agent; never wakes the computer or keeps it on). The live numbers are never stored; the plan, credits, size and computer id travel in an encrypted note (`x-note` header, AES-256-GCM tied to the user, `provider-keys.ts`) that the browser sends back, so watching reads neither Neon nor Redis for them. Neon is read again after an hour while the computer is off, a minute while it's on, on every read during a size change, and when there is no valid note (opening the page, saving a size). The note is for display only: a size change always checks Neon. `POST /api/me/computer/size` (plan limit, refused while an agent works, 5 an hour).
+- When something fails: a failed read keeps the last numbers and the label says "Reconnecting"; an answer older than the newest read is dropped; if the agents can't be read the page says so (`seen: false`) and a size change is refused (`moveBlocked`, `computer-usage.ts`), because a move closes every desktop.
+- If the server dies mid-change (`computer-move.ts`): the lock lasts 2 minutes and is renewed every 30 s while the copy runs. Once it runs out, the next use (`userDesktop`) removes the leftover computer, opens `/home` again and carries on, with the old size before the switch and the new one after it. Tested by killing a real server in both places on 2026-12-23: usable again after 119 s and 113 s, files kept.
+- An agent reads as "working" while one of its commands runs or its desktop is still starting (`computer-probe.ts`).
+- On/off (`power-button.tsx`): the same routes as the Computer tab. Turning it off while an agent works takes a second click; the agent's next step turns it on again, and the Computer tab follows within 10 s.
+- The chart (`load-chart.tsx`): 60 columns of 10 seconds, the last 10 minutes; hover shows how long ago.
+- Load (2026-12-23, dev machine): 300 people watching at once for 78 s, 45 reads a second, no errors, median 1.2 s (0.7 s of it a stand-in for the look inside the computer), 15 database queries a second, 11% of one CPU core. The 300 shared 5 real computers, so it doesn't test E2B's limit on how many run at once.
+
 ## 0. Overview and file inventory
 
 ### 0.1 One-paragraph summary
 
 Every signed-in user owns exactly one E2B sandbox ("the computer"), created from the custom template
-`k4-desktop` (Ubuntu 22.04 + XFCE from E2B's `desktop` template, plus Chrome, GIMP, LibreOffice
+`hexlop-desktop` (Ubuntu 22.04 + XFCE from E2B's `desktop` template, plus Chrome, GIMP, LibreOffice
 (from base), Cua Driver, Browser Use, yt-dlp, ffmpeg, iptables, python3-jwcrypto). The sandbox id and
 two secrets (VNC password, JWT signing key) live in Postgres table `user_computer` (PK `user_id`).
 The sandbox is created with `timeoutMs = 5 min`, `onTimeout: "pause"`, `autoResume: true`, so E2B
 pauses it after 5 idle minutes (memory snapshot) and wakes it when traffic arrives. Every code path that
 needs the computer calls `userDesktop(db, userId)`, which reads the row, `Sandbox.connect`s (resuming and
 resetting the 5 min timer), recreates the sandbox if E2B no longer knows it, and then runs `ensureStream`,
-an idempotent "make sure the VM is in the expected state" routine (Xvfb :0, XFCE, x11vnc, `k4-keep`
-watchdog, websockify with JWT plugin, iptables firewall, sudoers + `k4-install`). The browser watches the
+an idempotent "make sure the VM is in the expected state" routine (Xvfb :0, XFCE, x11vnc, `hexlop-keep`
+watchdog, websockify with JWT plugin, iptables firewall, sudoers + `hexlop-install`). The browser watches the
 desktop through noVNC served by the VM itself (port 6080, public, token-gated); the backend only signs a
 15 minute JWT naming the VNC port. Each chat's agent gets its own Linux user, X display, VNC port, Chrome
-and Cua Driver daemon through `/usr/local/bin/k4-agent` (installed from `k4-agent.sh`).
+and Cua Driver daemon through `/usr/local/bin/hexlop-agent` (installed from `hexlop-agent.sh`).
 
 There is **no background health-checker, no cron, no webhook from E2B, no heartbeat**. Health is verified
 and repaired lazily: on every `userDesktop()` call (panel open/refresh, agent call with a cold cache, terminal
-open), by a small watchdog loop inside the VM (`k4-keep`, user desktop only), and by `k4-agent` on each
+open), by a small watchdog loop inside the VM (`hexlop-keep`, user desktop only), and by `hexlop-agent` on each
 agent call.
 
 ### 0.2 File inventory (my area)
 
 | File | Lines | Role |
 |---|---|---|
-| `packages/shared/src/computer.ts` | 419 | Core: constants, firewall, sudoers/k4-install, watchdog script, `ensureXfce`, `ensureStream`, `streamToken`, `create`, `userDesktop`, `agentDisplay`, warm cache, `runOnComputer`, `computerOn`, `pauseComputer`, `agentName` |
-| `packages/shared/scripts/computer-template.ts` | 70 | One-off template build script (`Template.build(...)`, name `k4-desktop`, 4 vCPU / 8192 MB) |
-| `packages/shared/scripts/k4-agent.sh` | 100 | Installed in the image as `/usr/local/bin/k4-agent`; per-agent Linux user + display + VNC + Chrome + Cua Driver; slot allocation and LRU eviction (flock) |
+| `packages/shared/src/computer.ts` | 419 | Core: constants, firewall, sudoers/hexlop-install, watchdog script, `ensureXfce`, `ensureStream`, `streamToken`, `create`, `userDesktop`, `agentDisplay`, warm cache, `runOnComputer`, `computerOn`, `pauseComputer`, `agentName` |
+| `packages/shared/scripts/computer-template.ts` | 70 | One-off template build script (`Template.build(...)`, name `hexlop-desktop`, 4 vCPU / 8192 MB) |
+| `packages/shared/scripts/hexlop-agent.sh` | 100 | Installed in the image as `/usr/local/bin/hexlop-agent`; per-agent Linux user + display + VNC + Chrome + Cua Driver; slot allocation and LRU eviction (flock) |
 | `apps/backend/src/computer.ts` | 64 | Hono router mounted at `/api/me/computer`: `GET /`, `GET /status`, `POST /pause` |
 | `apps/backend/src/terminal.ts` | 91 | Hono WebSocket route `/api/terminal`: root PTY in the computer |
 | `packages/shared/src/agent-users.ts` | 123 | Removal / sweep of agent Linux users (deleted chats); `sessionTree`, `removeChatUsers`, `sweepAgentUsers`, `maybeSweep` |
@@ -75,8 +89,8 @@ Third-party code consulted to resolve behaviour questions (read-only): `packages
  Terminal tab --WS /api/terminal----------> terminal route --userDesktop()+PTY--> envd (49983) in the VM
                                                                                 |
  ai-agent (eve) tools --runOnComputer()  (same shared/computer.ts, own process)-+--> VM: Xvfb :0, XFCE, x11vnc 5900,
-                                                                                      websockify 6080 (JWT), k4-keep,
-                                                                                      iptables, k4-agent -> users aXXXX
+                                                                                      websockify 6080 (JWT), hexlop-keep,
+                                                                                      iptables, hexlop-agent -> users aXXXX
                                                                                       (Xvfb :N, x11vnc 5900+N, Chrome 9222+N)
  Postgres (Neon): user_computer(user_id, sandbox_id, stream_password, stream_key, created_at)
 ```
@@ -89,7 +103,7 @@ sandbox simply 404s (`Sandbox.getInfo` throws `SandboxNotFoundError`, `index.js`
 ```mermaid
 stateDiagram-v2
     [*] --> NoRow: user never used computer
-    NoRow --> Running: userDesktop -> create() (Sandbox.create k4-desktop, INSERT user_computer)
+    NoRow --> Running: userDesktop -> create() (Sandbox.create hexlop-desktop, INSERT user_computer)
     Running --> Paused: 5 min without connect/setTimeout (onTimeout=pause) OR POST /pause (Sandbox.pause)
     Paused --> Running: Sandbox.connect (userDesktop) = memory restore, timer reset to 5 min
     Paused --> Running: traffic to a public port / envd (autoResume=true; E2B-side, not driven by repo)
@@ -113,12 +127,12 @@ desktop that all of a user's chats and agents share. Functions: `create`, `userD
 
 ### 1.2 What it does and how it works internally
 
-Constants (L12-14): `COMPUTER_TEMPLATE = "k4-desktop"`, `IDLE_MS = 5 * 60_000`.
+Constants (L12-14): `COMPUTER_TEMPLATE = "hexlop-desktop"`, `IDLE_MS = 5 * 60_000`.
 E2B SDK (`@e2b/desktop`, `e2b`) is `import()`ed inside functions, so ordinary chat turns never load it
 (file header comment L5-6; each function does `await import(...)`).
 
 **`create(db, userId)` (L188-212)**
-1. `Sandbox.create("k4-desktop", { resolution: [1280, 800], timeoutMs: IDLE_MS, lifecycle: { onTimeout: "pause", autoResume: true }, network: { allowPublicTraffic: true }, metadata: { userId } })`.
+1. `Sandbox.create("hexlop-desktop", { resolution: [1280, 800], timeoutMs: IDLE_MS, lifecycle: { onTimeout: "pause", autoResume: true }, network: { allowPublicTraffic: true }, metadata: { userId } })`.
    The Desktop SDK's `create` (`@e2b/desktop/dist/index.js` L155+) creates the sandbox with `envs.DISPLAY=:0`, then
    `_start`: runs `Xvfb :0 -ac -screen 0 1280x800x24 -retro -dpi 96 -nolisten tcp -nolisten unix` in the background,
    waits for `xdpyinfo`, then `startXfce4()` and waits for xfce4-session/xfwm4/xfdesktop (60 s). If `_start` throws, the
@@ -224,7 +238,7 @@ No scheduler. Async pieces: E2B's server-side idle timer (auto-pause), `maybeSwe
 
 ---------------------------------------------------------------------------------------------------
 
-## 2. FEATURE: Template / image build (`k4-desktop`)
+## 2. FEATURE: Template / image build (`hexlop-desktop`)
 
 ### 2.1 Name and purpose
 Builds the E2B template every user computer starts from: `packages/shared/scripts/computer-template.ts`.
@@ -241,16 +255,16 @@ Uses the E2B `Template` builder:
    `apt-get install -y /tmp/chrome.deb gimp ristretto file-roller fonts-noto-core fonts-noto-color-emoji ffmpeg poppler-utils`; clean.
 3. As `user`: `curl -fsSL https://cua.ai/driver/install.sh | bash` (Cua Driver, drives apps via accessibility tree); install `uv`
    (`astral.sh/uv/install.sh`); `uv tool install 'browser-use==1.0.6'` (pinned); sanity `cua-driver --version && browser-use --version`.
-4. `.copy("k4-agent.sh", "/usr/local/bin/k4-agent", { user: "root", mode: 0o755 })`.
+4. `.copy("hexlop-agent.sh", "/usr/local/bin/hexlop-agent", { user: "root", mode: 0o755 })`.
 5. As root: install `cua-driver` to `/usr/local/bin`; install browser-use and `yt-dlp` system-wide with
-   `UV_TOOL_DIR=/opt/uv/tools UV_TOOL_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_DIR=/opt/uv/python`; `groupadd -f k4 && usermod -aG k4 user
-   && install -d -m 2775 -g k4 /home/shared && ln -sfn /home/shared /home/user/Shared`; version checks for all tools.
+   `UV_TOOL_DIR=/opt/uv/tools UV_TOOL_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_DIR=/opt/uv/python`; `groupadd -f hexlop && usermod -aG hexlop user
+   && install -d -m 2775 -g hexlop /home/shared && ln -sfn /home/shared /home/user/Shared`; version checks for all tools.
 6. As root: `apt-get install -y iptables python3-jwcrypto`; `python3 -c 'import jwcrypto' && iptables --version`.
-7. `Template.build(template, "k4-desktop", { cpuCount: 4, memoryMB: 8192, onBuildLogs: defaultBuildLogger() })` (comment: room for the user's
-   desktop plus up to 4 agent desktops).
+7. `Template.build(template, "hexlop-desktop", { cpuCount: 4, memoryMB: 8192, onBuildLogs: defaultBuildLogger() })` (comment: room for the user's
+   desktop plus as many agent desktops as memory and CPU allow, 12 at most).
 
-Deliberately **not** in the image (written at every start by `ensureStream`, comment L45-46): `/usr/local/bin/k4-install`,
-`/etc/sudoers.d/k4-agents`, `/etc/k4/stream-key`, `/usr/local/bin/k4-keep`. So old images get new rules after a code change.
+Deliberately **not** in the image (written at every start by `ensureStream`, comment L45-46): `/usr/local/bin/hexlop-install`,
+`/etc/sudoers.d/hexlop-agents`, `/etc/hexlop/stream-key`, `/usr/local/bin/hexlop-keep`. So old images get new rules after a code change.
 
 ### 2.3 User flow
 Developer/operator only. Existing computers keep their old image (E2B sandboxes do not re-image); to give a user the new image
@@ -270,15 +284,15 @@ None.
 E2B template build API; Google (Chrome .deb), cua.ai (install script), astral.sh (uv), PyPI (browser-use 1.0.6, yt-dlp), Ubuntu apt mirrors.
 
 ### 2.8 Connections
-`k4-agent.sh` (Feature 6) is baked in; `ensureStream` (Feature 5) assumes `iptables`, `python3-jwcrypto`, noVNC, group `k4`,
-`/home/shared`, `k4-agent`, Cua Driver and Browser Use exist.
+`hexlop-agent.sh` (Feature 6) is baked in; `ensureStream` (Feature 5) assumes `iptables`, `python3-jwcrypto`, noVNC, group `hexlop`,
+`/home/shared`, `hexlop-agent`, Cua Driver and Browser Use exist.
 
 ### 2.9 Technologies
 `e2b` `Template` builder; Ubuntu 22.04; Google Chrome stable (unpinned, `current`); Cua Driver (installer script, version **not pinned**
 in code; the installed version is unknown); `browser-use==1.0.6` (pinned); `yt-dlp` and `uv` latest at build time.
 
 ### 2.10 Security
-Supply-chain: `curl | bash` installers and unpinned Chrome/yt-dlp at build time. `k4` group + setgid `/home/shared` (2775) gives all agents a shared folder.
+Supply-chain: `curl | bash` installers and unpinned Chrome/yt-dlp at build time. `hexlop` group + setgid `/home/shared` (2775) gives all agents a shared folder.
 
 ### 2.11 Errors / limitations
 Build fails loudly via the `&&` chains and version checks. `Template.build` has no local retry. No version tagging in code (name only);
@@ -300,11 +314,11 @@ browser, without the video passing through the backend.
 Inside the VM (set up by `ensureStream`, Feature 5):
 - `x11vnc -display :0 ... -rfbport 5900 -usepw` serves the user's own screen. Password file `~/.vnc/passwd` is written by
   `x11vnc -storepasswd <streamPassword>` (computer.ts L154-156). Agent desktops have their own x11vnc on `5900+N` using a copy of the same password
-  file (`k4-agent.sh` L52-58, L88).
+  file (`hexlop-agent.sh` L52-58, L88).
 - **One** `websockify` on port 6080 (constant `WEBSOCKIFY`, L17-18):
-  `cd /opt/noVNC/utils/websockify && exec python3 -m websockify --web /opt/noVNC --token-plugin JWTTokenApi --token-source /etc/k4/stream-key 6080 > /tmp/websockify.log 2>&1`,
+  `cd /opt/noVNC/utils/websockify && exec python3 -m websockify --web /opt/noVNC --token-plugin JWTTokenApi --token-source /etc/hexlop/stream-key 6080 > /tmp/websockify.log 2>&1`,
   run as root, background, `timeoutMs: 0`. It serves noVNC's static pages (`/vnc.html`) and, for WebSocket connections, validates a JWT with
-  its `JWTTokenApi` plugin using the key file `/etc/k4/stream-key` (written `chmod 600`, owner root) and connects to whatever
+  its `JWTTokenApi` plugin using the key file `/etc/hexlop/stream-key` (written `chmod 600`, owner root) and connects to whatever
   `host`/`port` the token names. (The plugin is websockify's own code and is not in the repo; that it reads the key file as the HS256
   secret is **INFERRED** from the signer in `streamToken` and the comments.)
 - Because the token names the target port, one websockify serves every screen (5900 = user, 5900+N = agent N).
@@ -392,15 +406,15 @@ noVNC + websockify (`JWTTokenApi`, `python3-jwcrypto`), x11vnc, `jose` (HS256), 
   activity alone does not re-trigger `userDesktop`/`agentDisplay` healing from the panel.
 - Idle pause while watching: viewing does not refresh the E2B timer (nothing in the repo does), so a user watching/controlling for >5 min with no agent/terminal activity depends
   on E2B behaviour (UNKNOWN whether proxied traffic extends the timer). If E2B pauses, `autoResume: true` is what lets noVNC's reconnect wake it.
-- `GET /api/me/computer` can be slow on cold paths (create takes a while; `agentDisplay` up to 90 s via `k4-agent`); no server-side timeout besides each SDK call's own.
-- `agentDisplay` swallows `k4-agent` failures; it still returns the display number, so the stream may point at a port that is not up yet.
+- `GET /api/me/computer` can be slow on cold paths (create takes a while; `agentDisplay` up to 90 s via `hexlop-agent`); no server-side timeout besides each SDK call's own.
+- `agentDisplay` swallows `hexlop-agent` failures; it still returns the display number, so the stream may point at a port that is not up yet.
 
 ### 3.12 Background / async
 None server-side; the panel runs a 1 s uptime ticker and a retry timer (2 s x 15).
 
 ---------------------------------------------------------------------------------------------------
 
-## 4. FEATURE: Firewall and privilege hardening inside the VM (iptables, `k4-install`, sudoers)
+## 4. FEATURE: Firewall and privilege hardening inside the VM (iptables, `hexlop-install`, sudoers)
 
 ### 4.1 Purpose
 The sandbox is public (see 3.10), so the VM closes its own ports; agents get no general root, only package installation by name.
@@ -421,39 +435,39 @@ memory (they persist over pause/resume memory snapshots; lost on a cold reboot u
 
 Presence check (part of the `up` probe, L138): `iptables -C INPUT -p tcp -j DROP` (exit 0 only if that exact DROP rule exists).
 
-`K4_INSTALL` (L35-41) written to `/usr/local/bin/k4-install` (mode 755):
+`HEXLOP_INSTALL` (L35-41) written to `/usr/local/bin/hexlop-install` (mode 755):
 ```bash
 #!/bin/bash
 set -euo pipefail
-[ $# -gt 0 ] || { echo "usage: sudo k4-install PKG..." >&2; exit 2; }
+[ $# -gt 0 ] || { echo "usage: sudo hexlop-install PKG..." >&2; exit 2; }
 for p in "$@"; do [[ "$p" =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || { echo "not a package name: $p" >&2; exit 2; }; done
 apt-get update -qq
 DEBIAN_FRONTEND=noninteractive exec apt-get install -y --no-install-recommends -- "$@"
 ```
-`SUDOERS = "%k4 ALL=(root) NOPASSWD: /usr/local/bin/k4-install\n"` written to `/etc/k4/sudoers`, `chmod 440`, validated with `visudo -cf`, then moved to
-`/etc/sudoers.d/k4-agents`; if validation fails the target is **removed** (agents lose sudo rather than keep an old rule) (L151). Agent Linux users are in group `k4`
-(`useradd -G k4`, `k4-agent.sh` L53). The regex forbids a leading `-` so no apt options (`-o`) and no local `.deb` paths (comment L32-34).
+`SUDOERS = "%hexlop ALL=(root) NOPASSWD: /usr/local/bin/hexlop-install\n"` written to `/etc/hexlop/sudoers`, `chmod 440`, validated with `visudo -cf`, then moved to
+`/etc/sudoers.d/hexlop-agents`; if validation fails the target is **removed** (agents lose sudo rather than keep an old rule) (L151). Agent Linux users are in group `hexlop`
+(`useradd -G hexlop`, `hexlop-agent.sh` L53). The regex forbids a leading `-` so no apt options (`-o`) and no local `.deb` paths (comment L32-34).
 
 Integrity probe (`LOCKED`, L45): `sha256sum -c --status` against the SHA-256 of the two files computed at import time; if either file is missing or differs, `up` is false and
 `ensureStream` rewrites everything.
 
 ### 4.3 User flow
-Invisible. Agents use `sudo k4-install PKG...`; the user's root Terminal tab has full root.
+Invisible. Agents use `sudo hexlop-install PKG...`; the user's root Terminal tab has full root.
 
 ### 4.4 Frontend
-None (agents learn about `k4-install` from the `computer_shell` tool description).
+None (agents learn about `hexlop-install` from the `computer_shell` tool description).
 
 ### 4.5 Backend functions
-`FIREWALL`, `K4_INSTALL`, `SUDOERS`, `LOCKED`, `ensureStream` in `packages/shared/src/computer.ts`.
+`FIREWALL`, `HEXLOP_INSTALL`, `SUDOERS`, `LOCKED`, `ensureStream` in `packages/shared/src/computer.ts`.
 
 ### 4.6 DB
 None.
 
 ### 4.7 External
-Ubuntu apt mirrors (via `k4-install`); E2B public-traffic model.
+Ubuntu apt mirrors (via `hexlop-install`); E2B public-traffic model.
 
 ### 4.8 Connections
-Feature 3 (6080 stays open), Feature 5 (applies it), Feature 6 (agents' sudo, group `k4`), Feature 7 (root terminal bypasses it by design).
+Feature 3 (6080 stays open), Feature 5 (applies it), Feature 6 (agents' sudo, group `hexlop`), Feature 7 (root terminal bypasses it by design).
 
 ### 4.9 Technologies
 iptables (+conntrack), sudo/visudo, sha256sum, apt-get.
@@ -462,8 +476,8 @@ iptables (+conntrack), sudo/visudo, sha256sum, apt-get.
 - Window at (re)start: `iptables -F INPUT` then the appends are separate processes chained with `&&`, so INPUT briefly has no DROP. At first creation the sandbox is public from
   `Sandbox.create` until `ensureStream` finishes, but websockify/x11vnc/Chrome are not yet listening then (Xvfb uses `-nolisten tcp`).
 - `x11vnc` is not started with `-localhost`; it relies on the firewall + VNC password.
-- The `streamKey` file is root-only (`chmod 600`); agent homes are group-readable by `k4`; whether `~/.vnc/passwd` is mode 0600 depends on x11vnc `-storepasswd` (not verified in repo).
-- Agents can read each other's homes by design (`chgrp k4`, `chmod 750`, `k4-agent.sh` L60-62).
+- The `streamKey` file is root-only (`chmod 600`); agent homes are group-readable by `hexlop`; whether `~/.vnc/passwd` is mode 0600 depends on x11vnc `-storepasswd` (not verified in repo).
+- Agents can read each other's homes by design (`chgrp hexlop`, `chmod 750`, `hexlop-agent.sh` L60-62).
 
 ### 4.11 Errors / limitations
 The firewall command runs through `commands.run` (default 60 s timeout); a non-zero exit throws `CommandExitError` and aborts `userDesktop`. In that same shell line the pkill steps are separated
@@ -475,7 +489,7 @@ None.
 
 ---------------------------------------------------------------------------------------------------
 
-## 5. FEATURE: In-VM boot services and self-healing (`ensureStream`, `ensureXfce`, `k4-keep`)
+## 5. FEATURE: In-VM boot services and self-healing (`ensureStream`, `ensureXfce`, `hexlop-keep`)
 
 ### 5.1 Purpose
 Make every `userDesktop()` return a computer whose display, desktop session, VNC, websockify and firewall are all up, and keep the user's live view alive when something dies.
@@ -491,17 +505,17 @@ Order (every step is an SDK `commands.run`/`files.write`; default command timeou
 2. **XFCE**: `ensureXfce(sbx, "user", ":0")` (5.2.2).
 3. **Health probe** `up` (as root): all of
    - `pgrep -u user -x x11vnc`
-   - `pgrep -fx 'bash /usr/local/bin/k4-keep'`
+   - `pgrep -fx 'bash /usr/local/bin/hexlop-keep'`
    - `pgrep -f '[t]oken-plugin JWTTokenApi'` (websockify with the JWT plugin)
    - `iptables -C INPUT -p tcp -j DROP`
-   - `LOCKED` (k4-install + sudoers hashes).
+   - `LOCKED` (hexlop-install + sudoers hashes).
    Exit 0 -> return (fast path). Any miss (or any error) -> full re-provision:
-4. Write `/etc/k4/stream-key` (the base64url key, root), `/usr/local/bin/k4-install`, `/etc/k4/sudoers` (envd creates parent dirs on write, SDK doc `index.d.ts` L6024).
-5. One root shell: `chmod 600 stream-key && pkill -f '[n]ovnc_proxy'; pkill -f '[w]ebsockify'; <FIREWALL> && chmod 755 k4-install && chmod 440 sudoers && { { visudo -cf ... && mv ... ; } || rm -f /etc/sudoers.d/k4-agents; }`.
+4. Write `/etc/hexlop/stream-key` (the base64url key, root), `/usr/local/bin/hexlop-install`, `/etc/hexlop/sudoers` (envd creates parent dirs on write, SDK doc `index.d.ts` L6024).
+5. One root shell: `chmod 600 stream-key && pkill -f '[n]ovnc_proxy'; pkill -f '[w]ebsockify'; <FIREWALL> && chmod 755 hexlop-install && chmod 440 sudoers && { { visudo -cf ... && mv ... ; } || rm -f /etc/sudoers.d/hexlop-agents; }`.
    Note: this kills the running websockify (and thereby every open live-view WebSocket) before restarting it.
 6. As default user: `mkdir -p ~/.vnc && x11vnc -storepasswd <password> ~/.vnc/passwd; pgrep -u user -x x11vnc || x11vnc -bg -display :0 -forever -wait 50 -shared -rfbport 5900 -usepw 2>/tmp/x11vnc_stderr.log`.
    The password file is rewritten each time (same value). The password is passed on the command line (visible in `ps` briefly).
-7. Write `/usr/local/bin/k4-keep` (the `KEEP` script, below), `chmod 755`, then (default user) `pgrep -fx 'bash /usr/local/bin/k4-keep' || setsid bash /usr/local/bin/k4-keep` in background, disconnected.
+7. Write `/usr/local/bin/hexlop-keep` (the `KEEP` script, below), `chmod 755`, then (default user) `pgrep -fx 'bash /usr/local/bin/hexlop-keep' || setsid bash /usr/local/bin/hexlop-keep` in background, disconnected.
    The watchdog therefore runs as user `user` (no `user:` option given; SDK `defaultUsername = "user"`).
 8. Start websockify as root (background, `timeoutMs: 0`), then `waitAndVerify("netstat -tuln | grep ':6080 '", stdout non-empty)` (10 s; result again ignored).
 
@@ -511,10 +525,10 @@ Order (every step is an SDK `commands.run`/`files.write`; default command timeou
 2. Probe as root: `ps -u <user> -o stat=,comm= | grep -qE '^[^Z][^ ]* +xfce4-session$'` - a *non-zombie* `xfce4-session`. A logout leaves `[xfce4-session] <defunct>` that plain `pgrep` still
    counts (comment L58-63), hence this `ps`-based check. If alive -> return.
 3. Else: `pkill -u <user> -f '^(xfwm4|xfdesktop|xfce4-panel|xfsettingsd|Thunar)'` (clear the dead session's WM/desktop, otherwise the new session cannot take the screen and input stops working), then start
-   `setsid startxfce4 </dev/null >/dev/null 2>&1` as `user` with `DISPLAY` (agents: `bash -c '. /home/<user>/.k4env; exec startxfce4'` to join their own D-Bus), background, disconnected.
+   `setsid startxfce4 </dev/null >/dev/null 2>&1` as `user` with `DISPLAY` (agents: `bash -c '. /home/<user>/.hexlopenv; exec startxfce4'` to join their own D-Bus), background, disconnected.
 4. `waitAndVerify("pgrep -u <user> -x xfwm4 && pgrep -u <user> -x xfdesktop", exit 0, 60)` - up to 60 s; result ignored.
 
-#### 5.2.3 `KEEP` watchdog (`/usr/local/bin/k4-keep`, L113-117)
+#### 5.2.3 `KEEP` watchdog (`/usr/local/bin/hexlop-keep`, L113-117)
 ```bash
 while sleep 2; do
   pgrep -u user -x x11vnc >/dev/null || x11vnc -bg -display :0 -forever -wait 50 -shared -rfbport 5900 -usepw 2>>/tmp/x11vnc_stderr.log
@@ -543,13 +557,13 @@ sequenceDiagram
     API->>VM: Xvfb :0 (bg) + wait xdpyinfo
   end
   API->>VM: ensureXfce(user,:0): screensaver off, ps probe, startxfce4 if no live session
-  API->>VM: up-probe (x11vnc, k4-keep, websockify JWT, iptables -C, sha256 LOCKED)
+  API->>VM: up-probe (x11vnc, hexlop-keep, websockify JWT, iptables -C, sha256 LOCKED)
   alt all up
     API-->>API: return
   else something missing
-    API->>VM: write stream-key, k4-install, sudoers; kill websockify; iptables rebuild; visudo
+    API->>VM: write stream-key, hexlop-install, sudoers; kill websockify; iptables rebuild; visudo
     API->>VM: x11vnc -storepasswd; start x11vnc if absent
-    API->>VM: write + start k4-keep (if absent)
+    API->>VM: write + start hexlop-keep (if absent)
     API->>VM: start websockify (bg) + wait :6080
   end
 ```
@@ -573,7 +587,7 @@ Features 1, 3, 4, 6, 7; `userDesktop` is the only caller of `ensureStream`.
 Xvfb, XFCE4, x11vnc, noVNC/websockify, iptables, bash, `@e2b/desktop` helper `waitAndVerify`.
 
 ### 5.10 Security
-Root-only key file; firewall; VNC password; `k4-keep` runs unprivileged (user `user`).
+Root-only key file; firewall; VNC password; `hexlop-keep` runs unprivileged (user `user`).
 
 ### 5.11 Errors / limitations
 - `waitAndVerify` results are ignored in both `ensureStream` and `ensureXfce`: if X/XFCE/websockify never come up, `userDesktop` still returns success and the problem shows up later (blank live view).
@@ -581,71 +595,71 @@ Root-only key file; firewall; VNC password; `k4-keep` runs unprivileged (user `u
 - **No locking** around `ensureStream`: concurrent callers (panel GET + agent call + terminal) can each run the re-provision branch; a second `pkill websockify` can kill the first one's freshly started
   process, after which that caller's own start/wait may or may not recover (last starter wins). Timing dependent; inferred from code structure, not reproduced.
 - Probe cost on a healthy computer is several SDK round trips (xdpyinfo, ensureXfce x2-3, `up`).
-- Cold boot (`onResume:"reboot"`): stale `/tmp/.X11-unix/*` or `/tmp/.X*-lock` after reboot, and whether `/tmp` is cleared at boot, are **UNKNOWN** (affects `k4-agent` display reuse after reboot).
+- Cold boot (`onResume:"reboot"`): stale `/tmp/.X11-unix/*` or `/tmp/.X*-lock` after reboot, and whether `/tmp` is cleared at boot, are **UNKNOWN** (affects `hexlop-agent` display reuse after reboot).
 
 ### 5.12 Background
-`k4-keep` (in-VM, 2 s loop). Everything else is on demand.
+`hexlop-keep` (in-VM, 2 s loop). Everything else is on demand.
 
 ---------------------------------------------------------------------------------------------------
 
-## 6. FEATURE: Per-agent desktops (`k4-agent`) and command execution (`runOnComputer`, warm cache)
+## 6. FEATURE: Per-agent desktops (`hexlop-agent`) and command execution (`runOnComputer`, warm cache)
 
 ### 6.1 Purpose
 Give every chat's agent (eve session) its own Linux user, X display, XFCE, VNC port, Chrome (CDP) and Cua Driver daemon on the shared VM, and run agent commands there. (Tool-level behaviour belongs to area #2; the infrastructure is here.)
 
 ### 6.2 How it works
 
-**Naming.** `agentName(sessionId) = "a" + sha256(sessionId).hex.slice(0,10)` (L50-51). The regex `^a[0-9a-f]{10}$` is enforced in `k4-agent.sh` L17 and `agent-users.ts` L18.
+**Naming.** `agentName(sessionId) = "a" + sha256(sessionId).hex.slice(0,10)` (L50-51). The regex `^a[0-9a-f]{10}$` is enforced in `hexlop-agent.sh` L17 and `agent-users.ts` L18.
 
-**`k4-agent NAME` (root, `k4-agent.sh`)**
-- Takes a global `flock` on `/var/lib/k4/.lock` (fd 9; closed for children with `9>&-`).
-- Slot registry: file `/var/lib/k4/<name>` containing display number `n` (1..`K4_MAX_AGENTS`, default 4). `--peek NAME` prints `n` if the file exists, else nothing, and exits without side effects.
-- New agent: first free number in `1..max` (`grep -qsx "$i" "$state"/a*`). If all taken: evict the **least recently used idle** agent (`ls -tr`, skipping any user running a `^bash /tmp/k4-` command),
+**`hexlop-agent NAME` (root, `hexlop-agent.sh`)**
+- Takes a global `flock` on `/var/lib/hexlop/.lock` (fd 9; closed for children with `9>&-`).
+- Slot registry: file `/var/lib/hexlop/<name>` containing display number `n` (1..`HEXLOP_MAX_AGENTS`, default 12). `--peek NAME` prints `n` if the file exists, else nothing, and exits without side effects.
+- New agent: first free number in `1..max` (`grep -qsx "$i" "$state"/a*`). If all taken: evict the **least recently used idle** agent (`ls -tr`, skipping any user running a `^bash /tmp/hexlop-` command),
   `pkill -u old`, delete its state file and X socket/lock, reuse its `n`. If every agent is busy: stderr `All N agent desktops are busy. Try again in a moment.`, exit 75. `touch` on each use = LRU clock. Evicted users keep their Linux user and files; their desktop restarts on next use.
-- First time for a user: `useradd -m -s /bin/bash -G k4`, symlink `~/Shared -> /home/shared`, copy `/home/user/.vnc/passwd` (same VNC password as the user's desktop).
-- Every run: `chgrp k4 $home /home/user && chmod 750 ...` (all agents can read each other's and the user's home; write only their own), `install -d -m 2770 -g k4 /home/shared/.k4`.
-- Idempotent start of each piece (`up` = `pgrep -u NAME -f <pattern>`): `Xvfb :N -screen 0 1280x800x24 -nolisten tcp` (then a fresh `dbus-launch`, writes `$home/.k4env` with `DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `PATH`,
+- First time for a user: `useradd -m -s /bin/bash -G hexlop`, symlink `~/Shared -> /home/shared`, copy `/home/user/.vnc/passwd` (same VNC password as the user's desktop).
+- Every run: `chgrp hexlop $home /home/user && chmod 750 ...` (all agents can read each other's and the user's home; write only their own), `install -d -m 2770 -g hexlop /home/shared/.hexlop`.
+- Idempotent start of each piece (`up` = `pgrep -u NAME -f <pattern>`): `Xvfb :N -screen 0 1280x800x24 -nolisten tcp` (then a fresh `dbus-launch`, writes `$home/.hexlopenv` with `DISPLAY`, `DBUS_SESSION_BUS_ADDRESS`, `PATH`,
   `BU_CDP_URL=http://127.0.0.1:$((9222+N))`, `BU_NAME`, etc.), `startxfce4`, `x11vnc -display :N -forever -shared -wait 50 -rfbport $((5900+N)) -usepw`,
-  `google-chrome --remote-debugging-port=$((9222+N)) --user-data-dir=$home/.chrome-agent --password-store=basic ... about:blank`, `cua-driver serve`. Background processes use `setsid -f runuser -u NAME -- bash -c ...` with logs `$home/.k4-<xfce|vnc|chrome|driver>.log`.
+  `google-chrome --remote-debugging-port=$((9222+N)) --user-data-dir=$home/.chrome-agent --password-store=basic ... about:blank`, `cua-driver serve`. Background processes use `setsid -f runuser -u NAME -- bash -c ...` with logs `$home/.hexlop-<xfce|vnc|chrome|driver>.log`.
 - Readiness loop: up to 120 x 0.5 s (60 s) waiting for Chrome `/json/version`, the Cua socket `$home/.cache/cua-driver/cua-driver.sock`, and a listener on `5900+N`; prints `N`; otherwise exit 4 "Agent desktop N did not come up".
 - Port map: user's screen `:0`/5900; agent N: display `:N`, VNC `5900+N`, CDP `9222+N`.
-- Note `up "xfce4-session"` is a plain `pgrep -f`, which (per the author's comment at computer.ts L58-63) still counts a logged-out `<defunct>` session, so `k4-agent` does not restart a logged-out agent XFCE; only `ensureXfce` (called from `agentDisplay`) does.
+- Note `up "xfce4-session"` is a plain `pgrep -f`, which (per the author's comment at computer.ts L58-63) still counts a logged-out `<defunct>` session, so `hexlop-agent` does not restart a logged-out agent XFCE; only `ensureXfce` (called from `agentDisplay`) does.
 
 **`agentDisplay(sbx, sessionId)` (L281-296)** (used by `GET /api/me/computer?session=`)
-1. `k4-agent --peek <name>` (root). Empty/failed/non-integer -> return `null` (no desktop yet, or its slot was given to a newer agent). Starts nothing.
-2. Else `k4-agent <name>` (root, 90 s timeout, errors swallowed) to restart whatever stopped (screen, x11vnc, Chrome, Cua), then `ensureXfce(sbx, name, ":n")` (errors swallowed) to restore a logged-out desktop, then return `n`.
+1. `hexlop-agent --peek <name>` (root). Empty/failed/non-integer -> return `null` (no desktop yet, or its slot was given to a newer agent). Starts nothing.
+2. Else `hexlop-agent <name>` (root, 90 s timeout, errors swallowed) to restart whatever stopped (screen, x11vnc, Chrome, Cua), then `ensureXfce(sbx, name, ":n")` (errors swallowed) to restore a logged-out desktop, then return `n`.
 
 **`runOnComputer(db, userId, sessionId, command, opts)` (L337-383)**
 ```
 loop attempt = 0,1:
   w = await warmDesktop(db, userId)            // OUTSIDE the try: its errors propagate immediately
   try {
-    if agent not confirmed in last 60 s: sbx.commands.run("k4-agent <name>", {user:"root", timeoutMs:120_000}); mark confirmed
-    sbx.files.write("/tmp/k4-<uuid>.sh", ". /home/<name>/.k4env\n{\n<command>\n} <<'K4_<uuid>'\n<stdin>\nK4_<uuid>\n", {user:<name>})
+    if agent not confirmed in last 60 s: sbx.commands.run("hexlop-agent <name>", {user:"root", timeoutMs:120_000}); mark confirmed
+    sbx.files.write("/tmp/hexlop-<uuid>.sh", ". /home/<name>/.hexlopenv\n{\n<command>\n} <<'HEXLOP_<uuid>'\n<stdin>\nHEXLOP_<uuid>\n", {user:<name>})
     r = sbx.commands.run("bash <path>; s=$?; rm -f <path>; exit $s", {user:<name>, cwd:/home/<name>, timeoutMs: opts.timeoutMs ?? 120_000, signal})
     return {exitCode, stdout: tail 12_000, stderr: tail 4_000}
   } catch (error) {
-    if (error instanceof CommandExitError) return result(error)   // non-zero exit is a normal result, incl. k4-agent failures (exit 75 "busy", 4 "did not come up")
+    if (error instanceof CommandExitError) return result(error)   // non-zero exit is a normal result, incl. hexlop-agent failures (exit 75 "busy", 4 "did not come up")
     warm.delete(userId); if (attempt > 0 || signal.aborted) throw error   // else: start over once
   }
 ```
 The script file contains command + stdin (random heredoc terminator) so no shell quoting is needed; `tail()` keeps the end of long output.
 
-**Warm cache (L301-330).** Module-level `Map<userId, {sbx, at, agents: Map<agentName, lastConfirmedMs>}>`, `FRESH_MS = 60_000`, `MAX_WARM = 50` (oldest dropped). A hit within 60 s skips the DB read, `Sandbox.connect`, `ensureStream` and (per agent) `k4-agent`.
+**Warm cache (L301-330).** Module-level `Map<userId, {sbx, at, agents: Map<agentName, lastConfirmedMs>}>`, `FRESH_MS = 60_000`, `MAX_WARM = 50` (oldest dropped). A hit within 60 s skips the DB read, `Sandbox.connect`, `ensureStream` and (per agent) `hexlop-agent`.
 `warmDesktop` has no in-flight de-duplication: parallel cold calls each invoke `userDesktop`. The map is per OS process (backend, ai-agent and any other importer each have their own); `pauseComputer`/Stop clears nothing in it.
 
 ### 6.3 User flow
 1. A chat's agent calls a computer tool -> `onComputer` -> `runOnComputer`.
 2. First call for that chat creates the agent Linux user + desktop (up to ~60 s); the UI flips `busy`, the panel opens and (if needed) turns the computer on, then polls until `desktop: "agent"`.
 3. Subsequent calls within 60 s cost one file write + one run.
-4. If all 4 desktops are busy the tool result is the string from `k4-agent` with exit code 75 (not an exception).
+4. If all 4 desktops are busy the tool result is the string from `hexlop-agent` with exit code 75 (not an exception).
 5. Deleting the chat removes the user (Feature 8).
 
 ### 6.4 Frontend
 `computer-panel.tsx` (shows the agent desktop when `agentDisplay` returns a number); tool rows for steps (area #2).
 
 ### 6.5 Backend functions
-`agentName`, `agentDisplay`, `warmDesktop`, `runOnComputer` (`packages/shared/src/computer.ts`); `apps/ai-agent/agent/lib/computer.ts` `onComputer` (userId from `appUserId(ctx.session.auth.current)`: only authenticator `neon-auth`, else `Error("Sign in to use your computer.")`) and `oneAtATime` (`flock -w 30 -E 75 /tmp/k4-app-$USER.lock`); `apps/backend/src/files.ts` L130 (delete a file's copy on the computer, not awaited).
+`agentName`, `agentDisplay`, `warmDesktop`, `runOnComputer` (`packages/shared/src/computer.ts`); `apps/ai-agent/agent/lib/computer.ts` `onComputer` (userId from `appUserId(ctx.session.auth.current)`: only authenticator `neon-auth`, else `Error("Sign in to use your computer.")`) and `oneAtATime` (`flock -w 30 -E 75 /tmp/hexlop-app-$USER.lock`); `apps/backend/src/files.ts` L130 (delete a file's copy on the computer, not awaited).
 
 ### 6.6 DB
 Reads `user_computer` (through `userDesktop`); `chat.eve_session_id` mapping is used by `files.ts` and the sweep.
@@ -660,20 +674,20 @@ Features 1/5 (`userDesktop`), 3 (`agentDisplay`), 8 (cleanup shares the `flock`)
 bash, util-linux (`flock`, `runuser`, `setsid`), `dbus-launch`, Xvfb, XFCE, x11vnc, Chrome with CDP, Cua Driver, uv-installed Browser Use 1.0.6.
 
 ### 6.10 Security
-Separate Linux users; only sudo is `k4-install`; homes mutually readable by design; command text goes in a file written as the agent and run as the agent (no root path); `cwd=/home/<name>`.
-`k4-agent` runs as root but validates the name regex; the name derives from a hash, not user text.
+Separate Linux users; only sudo is `hexlop-install`; homes mutually readable by design; command text goes in a file written as the agent and run as the agent (no root path); `cwd=/home/<name>`.
+`hexlop-agent` runs as root but validates the name regex; the name derives from a hash, not user text.
 
 ### 6.11 Errors / edge cases
 - **Timed-out or connection-broken command is executed twice**: a command timeout is a `TimeoutError` (DeadlineExceeded -> `TimeoutError`, `index.js` L1861-1862), not a `CommandExitError`, so the `catch` clears the warm entry and runs the whole thing once more (unless the signal aborted). Whether the first process is killed on the VM is **UNKNOWN**.
 - `userDesktop` failures inside `warmDesktop` are thrown to the caller immediately (no retry); failures of a warm sandbox (paused/killed/network) cause one retry through a fresh `userDesktop`.
-- `k4-agent` failure (busy/not up) is returned as output with its exit code; the `agents` confirmation is not set, so the next call retries `k4-agent`.
+- `hexlop-agent` failure (busy/not up) is returned as output with its exit code; the `agents` confirmation is not set, so the next call retries `hexlop-agent`.
 - A 120 s/600 s command can outlive the 5 min idle timer (see 1.11).
 - Within 60 s after "Stop", in the *same process*, the warm sandbox object is reused; whether that call wakes the paused sandbox via autoResume (likely) or errors/retries is E2B-dependent (**INFERRED**).
 - Eviction: a fifth concurrent chat evicts the LRU idle agent's desktop (its Chrome/apps close, files stay); if none idle, exit 75.
-- `K4_MAX_AGENTS` env var (default 4, read inside the VM; nothing in the repo sets it).
+- `HEXLOP_MAX_AGENTS` env var (default 12; `HEXLOP_AGENT_MB`, default 1200, is the free memory a new desktop needs; read inside the VM; nothing in the repo sets it).
 
 ### 6.12 Background
-Per-agent processes inside the VM (Xvfb, XFCE, x11vnc, Chrome, cua-driver) are long-lived; none is watched by a loop. They are re-checked only when `k4-agent` runs (agent call after >=60 s, or `agentDisplay`).
+Per-agent processes inside the VM (Xvfb, XFCE, x11vnc, Chrome, cua-driver) are long-lived; none is watched by a loop. They are re-checked only when `hexlop-agent` runs (agent call after >=60 s, or `agentDisplay`).
 
 ---------------------------------------------------------------------------------------------------
 
@@ -711,7 +725,7 @@ Open the Terminal tab -> xterm created, WebSocket opened, first message with `ge
 E2B PTY API.
 
 ### 7.8 Connections
-Feature 1 (resume), Feature 5 (`ensureStream` runs on open), Feature 4 (the root shell is outside the agent privilege model; it can run `shutdown`, kill `k4-keep`, edit iptables, etc.).
+Feature 1 (resume), Feature 5 (`ensureStream` runs on open), Feature 4 (the root shell is outside the agent privilege model; it can run `shutdown`, kill `hexlop-keep`, edit iptables, etc.).
 
 ### 7.9 Technologies
 Hono 4.13.18 `hono/bun` WebSocket, zod 4, xterm.js 6, E2B `pty`.
@@ -733,11 +747,11 @@ The E2B-side PTY process and the timer extension; no job runner.
 Remove the Linux users (and homes) of deleted chats so a long-lived computer doesn't accumulate agents.
 
 ### 8.2 How it works
-- `REMOVE` root script (agent-users.ts L23-45): takes the same `flock /var/lib/k4/.lock` as `k4-agent`, resolves target names (explicit list, or all `a[0-9a-f]{10}` users not in `/tmp/k4-keep`), skips users running `^bash /tmp/k4-` ("busy"), skips users whose state file/home changed in the last `grace` minutes ("recent"), then `pkill`, `pkill -9`, removes X socket/lock and the state file, `userdel -r`.
+- `REMOVE` root script (agent-users.ts L23-45): takes the same `flock /var/lib/hexlop/.lock` as `hexlop-agent`, resolves target names (explicit list, or all `a[0-9a-f]{10}` users not in `/tmp/hexlop-keep`), skips users running `^bash /tmp/hexlop-` ("busy"), skips users whose state file/home changed in the last `grace` minutes ("recent"), then `pkill`, `pkill -9`, removes X socket/lock and the state file, `userdel -r`.
   Only the user's home is removed; `/home/shared` and the shared cookie jar stay.
 - `sessionTree(db, userId, sessionId)`: recursive CTE over `agent_event` rows of type `child.opened` (`data->>'sessionId'`) for that user, returning the session and all helper sessions.
 - `removeChatUsers(db, userId, sessionIds)`: if `computerOn` is false -> `""` (a paused computer is never woken for this); else row lookup + `Sandbox.connect(sandboxId)` (no `timeoutMs` argument; effect on the idle timer **UNKNOWN**) and run `REMOVE` with `agentName(id)` names, grace 0.
-- `sweepAgentUsers(db, userId, sbx)`: CTE of every `chat.eve_session_id` of the user plus helper sessions; writes them (as agent names) to `/tmp/k4-keep`; `REMOVE` with no names and grace 30 min removes every other agent user.
+- `sweepAgentUsers(db, userId, sbx)`: CTE of every `chat.eve_session_id` of the user plus helper sessions; writes them (as agent names) to `/tmp/hexlop-keep`; `REMOVE` with no names and grace 30 min removes every other agent user.
 - `maybeSweep`: per-process `Map` limits it to once per hour per user, fire-and-forget with error logging; triggered from `userDesktop` step 6.
 - Hooks: `apps/backend/src/chats.ts` L175-206: chat DELETE -> `sessionTree` read before deleting, a transaction deletes the `agent_event` rows and the `chat` row, then `void removeChatUsers(...)` (not awaited). `apps/backend/src/files.ts` L125-132: deleting a shared file also runs `runOnComputer(REMOVE, stdin=<name>)` as the chat's agent (this one **does** wake a paused computer; not awaited).
 
@@ -757,7 +771,7 @@ Reads `chat` (user_id, eve_session_id), `agent_event` (user_id, type = 'child.op
 E2B command/file APIs.
 
 ### 8.8 Connections
-Features 1, 5, 6; shares the VM-side lock with `k4-agent`.
+Features 1, 5, 6; shares the VM-side lock with `hexlop-agent`.
 
 ### 8.9 Technologies
 Drizzle `sql` raw CTEs, bash.
@@ -799,12 +813,12 @@ No sandbox run-state (paused/running) is stored: it is always asked from E2B.
 
 Preconditions common to all cases: the user pressed "Take control" (iframe URL without `view_only`), so noVNC input reaches x11vnc on the shown screen (5900 for "Your desktop", 5900+N for an agent desktop). The same
 actions are also possible from the root Terminal tab. The repo contains **no code that detects any of these events**: there is no event/webhook from E2B, no heartbeat from the backend, no polling by the panel after
-the first GET. The app reacts only when the next request goes through `userDesktop()` / `computerOn()` / the warm cache, or when the in-VM `k4-keep` loop notices.
+the first GET. The app reacts only when the next request goes through `userDesktop()` / `computerOn()` / the warm cache, or when the in-VM `hexlop-keep` loop notices.
 
 ### 10.1 (a) User shuts the machine down from inside (`shutdown`, `poweroff`, `halt`, XFCE "Shut Down")
 
 What the code does:
-- Nothing at the moment it happens. `k4-keep`, x11vnc, websockify and everything else die with the guest (if it truly powers off); no component in the repo is outside the VM and watching.
+- Nothing at the moment it happens. `hexlop-keep`, x11vnc, websockify and everything else die with the guest (if it truly powers off); no component in the repo is outside the VM and watching.
 - Live view: the WebSocket drops; noVNC was configured with `reconnect=true&reconnect_delay=1000`, so it retries every second against `https://6080-<id>...`; what it displays while the host is gone is E2B proxy / noVNC UI behaviour (not in repo).
 - Terminal tab: the PTY stream ends/breaks -> `pty.wait()` settles -> `ws.close()` -> UI writes `[disconnected: reopen the tab to reconnect]`. (If `shutdown` was run from the PTY itself, same path.)
 - Panel `GET /status` (only on mount): `computerOn` -> `Sandbox.getInfo`; `state === "running"` is the only "on". A 404 or `paused` reads as off, and the panel then says "Your computer is off. Nothing is billed; files are kept." (which would be inaccurate if the sandbox was destroyed).
@@ -820,7 +834,7 @@ What happens next depends on what E2B does with a guest that powered itself off 
    `1008 "Unauthorized"`. Agent call: `warmDesktop` is outside the `try`, so the error goes straight to the tool as an exception (a *warm* sandbox that died is caught, retried once through `userDesktop`, then thrown). The state persists until E2B's own 5 min
    timer acts on it (see 3).
 3. **E2B treats it as stopped/paused (snapshot).** `connect` would resume it. If the snapshot was taken while envd was unresponsive, the SDK raises `GuestUnresponsiveError` and the code deliberately retries with `onResume: "reboot"` (cold boot from disk): files kept, open apps and all
-   processes lost; `ensureStream` re-creates Xvfb, XFCE, x11vnc, `k4-keep`, websockify and the firewall (the `up` probe fails because processes/iptables are gone); agents' Xvfb/Chrome/etc. come back on the next `k4-agent`. A plain memory-restore resume would restore a
+   processes lost; `ensureStream` re-creates Xvfb, XFCE, x11vnc, `hexlop-keep`, websockify and the firewall (the `up` probe fails because processes/iptables are gone); agents' Xvfb/Chrome/etc. come back on the next `hexlop-agent`. A plain memory-restore resume would restore a
    running guest. Which of these applies after `poweroff` is **UNKNOWN**.
 
 Whether `shutdown`/`poweroff` actually works inside this Firecracker-based sandbox image (systemd/logind present, `sudo` available to the default user, XFCE shutdown button wired up) is **UNKNOWN**; the Terminal tab is root, so permission is not an obstacle there.
@@ -828,24 +842,24 @@ Whether `shutdown`/`poweroff` actually works inside this Firecracker-based sandb
 ### 10.2 (b) User logs out of the desktop session from inside (XFCE "Log Out")
 
 Code evidence this was anticipated and handled (comments at computer.ts L57-63 and L110-112):
-- User's own desktop (`:0`): the logout leaves `[xfce4-session] <defunct>` and (per the author) also ends x11vnc. `k4-keep` (as user `user`, 2 s loop) restarts `x11vnc` on its next tick, and when it sees no non-zombie `xfce4-session` it kills leftover `xfwm4|xfdesktop|xfce4-panel|xfsettingsd|Thunar`, sleeps 1 s and
+- User's own desktop (`:0`): the logout leaves `[xfce4-session] <defunct>` and (per the author) also ends x11vnc. `hexlop-keep` (as user `user`, 2 s loop) restarts `x11vnc` on its next tick, and when it sees no non-zombie `xfce4-session` it kills leftover `xfwm4|xfdesktop|xfce4-panel|xfsettingsd|Thunar`, sleeps 1 s and
   runs `DISPLAY=:0 setsid startxfce4 &`, then sleeps 10 s. noVNC's own reconnect (1 s) picks the stream up again. Net effect: a few seconds of black/frozen screen, then a fresh XFCE session (the old session's windows are gone because the session ended; this is what logout does, not something the repo adds).
   The sandbox, DB row, password, key and stream URL are all unchanged; no new request is needed. Independent of that loop, every `userDesktop()` also runs `ensureXfce(sbx,"user",":0")`, so the next panel/agent/terminal call would also repair it.
-- Agent desktop (`:N`, only if the user took control of an agent screen and logged out there): **`k4-keep` does not cover it**. Its XFCE comes back only through `ensureXfce(sbx, name, ":N")`, which is called from `agentDisplay` (i.e. on a `GET /api/me/computer?session=...`). `k4-agent` (run before agent calls) uses a plain
+- Agent desktop (`:N`, only if the user took control of an agent screen and logged out there): **`hexlop-keep` does not cover it**. Its XFCE comes back only through `ensureXfce(sbx, name, ":N")`, which is called from `agentDisplay` (i.e. on a `GET /api/me/computer?session=...`). `hexlop-agent` (run before agent calls) uses a plain
   `pgrep -f xfce4-session` which counts a defunct session (per the author's comment), so it will not restart XFCE. The panel does not re-GET while it is already showing that agent's desktop, so the repair happens on the next mount/chat switch/"Try again". The agent's Chrome (separate process, CDP port) and Cua daemon are not
   tied to the XFCE session in the repo's design, so browser tools may keep working; desktop apps launched inside the session may have been closed by the logout (**UNKNOWN**).
 - DB/sandbox: reused as is.
 
-### 10.3 (c) User kills x11vnc or the keepalive (`k4-keep`)
+### 10.3 (c) User kills x11vnc or the keepalive (`hexlop-keep`)
 
-- Kill **x11vnc of the user's desktop**: `k4-keep` relaunches it within ~2 s; noVNC reconnects. DB/sandbox unchanged.
-- Kill **x11vnc of an agent desktop**: no loop; restored by `k4-agent <name>` (`up "x11vnc -display :N "` -> restart), which runs in `agentDisplay` (panel GET with that session) and in `runOnComputer` when that agent was last confirmed more than 60 s ago. Until then the stream for that agent
+- Kill **x11vnc of the user's desktop**: `hexlop-keep` relaunches it within ~2 s; noVNC reconnects. DB/sandbox unchanged.
+- Kill **x11vnc of an agent desktop**: no loop; restored by `hexlop-agent <name>` (`up "x11vnc -display :N "` -> restart), which runs in `agentDisplay` (panel GET with that session) and in `runOnComputer` when that agent was last confirmed more than 60 s ago. Until then the stream for that agent
   reconnect-loops.
-- Kill **`k4-keep`** (`bash /usr/local/bin/k4-keep`, runs as `user`; a root terminal can kill it): nothing restarts it. The user's x11vnc/XFCE then lose their automatic healing. It is revived only by the next `userDesktop()`: the `up` probe includes `pgrep -fx 'bash /usr/local/bin/k4-keep'`, so the probe fails and
-  `ensureStream` runs its full branch (rewrite key/k4-install/sudoers, `pkill websockify`, firewall rebuild, x11vnc if missing, restart `k4-keep`, restart websockify). That full branch kills websockify, so an open live view drops once and then reconnects through noVNC (same token while it is still valid).
+- Kill **`hexlop-keep`** (`bash /usr/local/bin/hexlop-keep`, runs as `user`; a root terminal can kill it): nothing restarts it. The user's x11vnc/XFCE then lose their automatic healing. It is revived only by the next `userDesktop()`: the `up` probe includes `pgrep -fx 'bash /usr/local/bin/hexlop-keep'`, so the probe fails and
+  `ensureStream` runs its full branch (rewrite key/hexlop-install/sudoers, `pkill websockify`, firewall rebuild, x11vnc if missing, restart `hexlop-keep`, restart websockify). That full branch kills websockify, so an open live view drops once and then reconnects through noVNC (same token while it is still valid).
   `userDesktop` is triggered by: panel mount/chat change/agent-busy/"Try again", an agent call with a cold warm-cache (>60 s since the last call in that process), or opening the terminal. If nobody calls, nothing heals it.
 - Kill **websockify**: same, no auto-restart; live view dead until the next `userDesktop()` (probe `pgrep -f '[t]oken-plugin JWTTokenApi'` fails).
-- Kill **Xvfb :0**: `k4-keep` cannot restart it (x11vnc and `startxfce4` just fail repeatedly); next `userDesktop` runs `xdpyinfo` -> false -> restarts Xvfb :0, XFCE, then the probe.
+- Kill **Xvfb :0**: `hexlop-keep` cannot restart it (x11vnc and `startxfce4` just fail repeatedly); next `userDesktop` runs `xdpyinfo` -> false -> restarts Xvfb :0, XFCE, then the probe.
 - Root users can also delete the firewall rules; `iptables -C` then fails and the next `userDesktop` re-applies them.
 - DB/sandbox are reused in every case; nothing is recreated.
 
@@ -863,11 +877,11 @@ Code evidence this was anticipated and handled (comments at computer.ts L57-63 a
 | Event | Detected by | Auto-repair | Next request reaction | DB row / sandbox | What the user sees |
 |---|---|---|---|---|---|
 | Shutdown/poweroff/halt | nothing proactive | none in repo | depends on E2B state: 404 -> delete row + create new; running-but-dead -> 500, no recreate; paused/unresponsive snapshot -> `onResume:"reboot"` | recreated only in the 404 case | stream drops and noVNC retries; terminal shows disconnected; panel error or fresh empty computer |
-| Logout (user desktop) | `k4-keep` 2 s loop, and `ensureXfce` on every `userDesktop` | yes, seconds | nothing needed | reused | brief black screen, new XFCE session |
-| Logout (agent desktop) | only `ensureXfce` via `agentDisplay` | on next panel GET with session | `k4-agent` alone does not fix XFCE | reused | empty X screen until repair |
-| Kill x11vnc (user) | `k4-keep` | yes, ~2 s | - | reused | short freeze, reconnect |
-| Kill x11vnc (agent) | `k4-agent` / `agentDisplay` | on next agent call (>=60 s) or panel GET | restart | reused | reconnect loop until then |
-| Kill `k4-keep` / websockify / Xvfb | next `userDesktop` probe | no loop | full `ensureStream` branch (websockify restarted) | reused | live view dead until a request arrives, then one reconnect |
+| Logout (user desktop) | `hexlop-keep` 2 s loop, and `ensureXfce` on every `userDesktop` | yes, seconds | nothing needed | reused | brief black screen, new XFCE session |
+| Logout (agent desktop) | only `ensureXfce` via `agentDisplay` | on next panel GET with session | `hexlop-agent` alone does not fix XFCE | reused | empty X screen until repair |
+| Kill x11vnc (user) | `hexlop-keep` | yes, ~2 s | - | reused | short freeze, reconnect |
+| Kill x11vnc (agent) | `hexlop-agent` / `agentDisplay` | on next agent call (>=60 s) or panel GET | restart | reused | reconnect loop until then |
+| Kill `hexlop-keep` / websockify / Xvfb | next `userDesktop` probe | no loop | full `ensureStream` branch (websockify restarted) | reused | live view dead until a request arrives, then one reconnect |
 | Close tab | nothing | n/a | n/a | reused | nothing; auto-pause after 5 idle min |
 
 ---------------------------------------------------------------------------------------------------
@@ -883,9 +897,9 @@ Code evidence this was anticipated and handled (comments at computer.ts L57-63 a
 | Stream JWT | HS256, 15 min, claims `{host:"localhost", port}` | computer.ts L180-186 |
 | `userDesktop` attempts | 3 | L224 |
 | Pause retry | 3 attempts on `ServiceBusyError`, 1 s then 2 s backoff | L410-418 |
-| Command timeouts | `runOnComputer` default 120 s; `computer_shell` input 1-600 s; `k4-agent` run 120 s; `agentDisplay`'s `k4-agent` 90 s; SDK default for other commands 60 s | computer.ts, computer_shell.ts |
-| Waits | Xvfb/netstat 10 s (ignored on timeout); XFCE 60 s (ignored); `k4-agent` readiness 60 s | computer.ts, k4-agent.sh L93-98 |
-| Agent desktops | 4 at once (`K4_MAX_AGENTS`), LRU eviction, exit 75 when all busy | k4-agent.sh |
+| Command timeouts | `runOnComputer` default 120 s; `computer_shell` input 1-600 s; `hexlop-agent` run 120 s; `agentDisplay`'s `hexlop-agent` 90 s; SDK default for other commands 60 s | computer.ts, computer_shell.ts |
+| Waits | Xvfb/netstat 10 s (ignored on timeout); XFCE 60 s (ignored); `hexlop-agent` readiness 60 s | computer.ts, hexlop-agent.sh L93-98 |
+| Agent desktops | While 1.2 GB is free and load ≤ 2 per CPU, 12 at most; the one unused longest (2+ minutes) is closed for room; else exit 75 and `runOnComputer` waits 90 s | hexlop-agent.sh |
 | Sweep | hourly per process per user; grace 30 min | agent-users.ts |
 | Terminal | 10 opens/min/user, shell max 1 h, hello <= 8192 token chars | terminal.ts |
 | API rate limits | GET 240/min/user (memory), writes 60/min/user (DB) | auth.ts |
@@ -894,7 +908,7 @@ Code evidence this was anticipated and handled (comments at computer.ts L57-63 a
 ### 11.2 Concurrency and locking inventory
 - Postgres: `user_computer` PK + `ON CONFLICT DO NOTHING` (creation race; loser kills its own sandbox, reloops).
 - Process memory: `warm` map (no in-flight promise sharing), `swept` map; both per process, so multi-instance backends and the ai-agent do not share them.
-- In the VM: `flock /var/lib/k4/.lock` shared by `k4-agent` and the `REMOVE` script; per-agent `flock /tmp/k4-app-$USER.lock` (ai-agent `oneAtATime`, 30 s wait).
+- In the VM: `flock /var/lib/hexlop/.lock` shared by `hexlop-agent` and the `REMOVE` script; per-agent `flock /tmp/hexlop-app-$USER.lock` (ai-agent `oneAtATime`, 30 s wait).
 - Unlocked: `ensureStream`/`ensureXfce` (idempotent but racy), `userDesktop` for one user across processes.
 
 ### 11.3 Error taxonomy (as handled in code)
@@ -907,12 +921,12 @@ Code evidence this was anticipated and handled (comments at computer.ts L57-63 a
 | `CommandExitError` | `runOnComputer` | returned as `{exitCode, stdout, stderr}` |
 | any other error in `runOnComputer` try | | clear warm entry, retry once (command can run twice), then throw |
 | errors from `ensureStream` command steps | | thrown (except the swallowed `xdpyinfo` probe and ignored `waitAndVerify` results) |
-| `k4-agent` failures in `agentDisplay` | | swallowed (returns the display number anyway) |
+| `hexlop-agent` failures in `agentDisplay` | | swallowed (returns the display number anyway) |
 | `computerOn` failures | | `false` |
 | terminal open failures | | close 1008 "Unauthorized" |
 
 ### 11.4 Environment / configuration touched by this area (names only; `.env` contents not read)
-`E2B_API_KEY` (read by the SDK), `NEON_AUTH_JWKS_URL`, `WEB_URL`, `NODE_ENV`, `DATABASE_URL` (via `@repo/shared/db`), `PORT` (default 8787), `K4_MAX_AGENTS` (inside VM, default 4). No E2B domain or region is configured in code (SDK defaults).
+`E2B_API_KEY` (read by the SDK), `NEON_AUTH_JWKS_URL`, `WEB_URL`, `NODE_ENV`, `DATABASE_URL` (via `@repo/shared/db`), `PORT` (default 8787), `HEXLOP_MAX_AGENTS` (inside VM, default 4). No E2B domain or region is configured in code (SDK defaults).
 
 ### 11.5 Operational procedures evidenced in code/docs
 - Build/refresh image: `cd packages/shared && bun --env-file=../../.env scripts/computer-template.ts` (computer-template.ts L2-3).
@@ -929,16 +943,16 @@ Code evidence this was anticipated and handled (comments at computer.ts L57-63 a
 - `connect` is used for resume and timer reset; `GuestUnresponsiveError` -> `connect(onResume:"reboot")`.
 - `SandboxNotFoundError extends NotFoundError`; `Sandbox.getInfo` throws it on 404; `connect` of a missing sandbox throws it (e2b 2.64.0 source).
 - The three HTTP endpoints, their auth (`requireUser`), rate limits, response shapes, and the WebSocket terminal flow (origin check, first-message token, rate limit, root PTY, 1 h cap, keystroke timer extension).
-- Stream design: JWT HS256 15 min naming a VNC port, key in DB (never sent), password in the URL, websockify on 6080 with JWTTokenApi and key file `/etc/k4/stream-key`.
-- Firewall rules and the `iptables -C` probe; `k4-install` + sudoers + SHA-256 integrity probe; visudo failure removes sudo.
-- `k4-keep` script text and scope (user desktop only); `ensureXfce` zombie-aware probe; `ensureStream` ordering and the swallowed `xdpyinfo` error; ignored `waitAndVerify` results.
-- `k4-agent` slot allocation, LRU eviction, exit codes 75/4, per-agent ports and files; `agentDisplay` behaviour (peek, restart, swallow errors).
+- Stream design: JWT HS256 15 min naming a VNC port, key in DB (never sent), password in the URL, websockify on 6080 with JWTTokenApi and key file `/etc/hexlop/stream-key`.
+- Firewall rules and the `iptables -C` probe; `hexlop-install` + sudoers + SHA-256 integrity probe; visudo failure removes sudo.
+- `hexlop-keep` script text and scope (user desktop only); `ensureXfce` zombie-aware probe; `ensureStream` ordering and the swallowed `xdpyinfo` error; ignored `waitAndVerify` results.
+- `hexlop-agent` slot allocation, LRU eviction, exit codes 75/4, per-agent ports and files; `agentDisplay` behaviour (peek, restart, swallow errors).
 - `runOnComputer` retry-once semantics (including double execution on timeout), warm cache parameters, per-process scope.
 - Agent user cleanup logic, hooks in `chats.ts`/`files.ts`.
 - No periodic/health-check job, no E2B webhook handling, no heartbeat anywhere in these files.
 
 ### INFERRED (reasoned from code; not independently executed)
-- websockify's `JWTTokenApi` reads `/etc/k4/stream-key` as the HS256 secret (plugin code not in repo).
+- websockify's `JWTTokenApi` reads `/etc/hexlop/stream-key` as the HS256 secret (plugin code not in repo).
 - noVNC reconnects after the 15 min token expiry fail until the panel fetches a new URL.
 - Concurrent `ensureStream` runs can kill each other's websockify.
 - A call on a warm sandbox shortly after Stop probably wakes it through autoResume.

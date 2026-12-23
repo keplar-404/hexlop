@@ -4,15 +4,15 @@ import { runBrowser } from "../lib/browser";
 import { notInPlan } from "../lib/mode";
 
 const READ = `
-def __k4_read():
+def __hexlop_read():
     wait_for_load()
     info = js("""(() => {
       const els = [...document.querySelectorAll('a[href],button,input:not([type=hidden]),textarea,select,[role=button],[role=link],[contenteditable=true]')]
         .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; })
         .slice(0, 80);
-      document.querySelectorAll('[data-k4]').forEach(e => e.removeAttribute('data-k4'));
+      document.querySelectorAll('[data-hexlop]').forEach(e => e.removeAttribute('data-hexlop'));
       const items = els.map((e, i) => {
-        e.setAttribute('data-k4', String(i + 1));
+        e.setAttribute('data-hexlop', String(i + 1));
         const label = (e.getAttribute('aria-label') || e.innerText || e.placeholder || e.value || e.name || e.title || '').trim().replace(/\\\\s+/g, ' ').slice(0, 80);
         const kind = e.tagName === 'A' ? 'link' : e.tagName === 'INPUT' ? 'field' + (e.type && e.type !== 'text' ? ':' + e.type : '') : e.tagName === 'TEXTAREA' ? 'field' : e.tagName === 'SELECT' ? 'select' : 'button';
         return '[' + (i + 1) + '] ' + kind + ': ' + label;
@@ -32,18 +32,18 @@ if current_tab() and current_tab()["url"] not in ("about:blank", ""):
     goto_url(${JSON.stringify(a.url)})
 else:
     new_tab(${JSON.stringify(a.url)})
-__k4_read()`,
-	read: () => "__k4_read()",
+__hexlop_read()`,
+	read: () => "__hexlop_read()",
 	click: (a: { element?: number }) => `
-box = js("""(() => { const e = document.querySelector('[data-k4="${a.element}"]'); if (!e) return null; e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()""")
+box = js("""(() => { const e = document.querySelector('[data-hexlop="${a.element}"]'); if (!e) return null; e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()""")
 if not box:
     print("Element ${a.element} is not on the page any more: call read again.")
 else:
     x, y = json.loads(box)
     click_at_xy(x, y)
-    __k4_read()`,
+    __hexlop_read()`,
 	type: (a: { element?: number; text?: string; submit?: boolean }) => `
-box = js("""(() => { const e = document.querySelector('[data-k4="${a.element}"]'); if (!e) return null; e.scrollIntoView({block: 'center'}); e.focus(); if ('value' in e) e.value = ''; const r = e.getBoundingClientRect(); return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()""")
+box = js("""(() => { const e = document.querySelector('[data-hexlop="${a.element}"]'); if (!e) return null; e.scrollIntoView({block: 'center'}); e.focus(); if ('value' in e) e.value = ''; const r = e.getBoundingClientRect(); return JSON.stringify([r.x + r.width / 2, r.y + r.height / 2]); })()""")
 if not box:
     print("Element ${a.element} is not on the page any more: call read again.")
 else:
@@ -56,10 +56,10 @@ else:
     cdp("Input.dispatchKeyEvent", type="keyUp", key="Enter", code="Enter", windowsVirtualKeyCode=13)`
 				: "pass"
 		}
-    __k4_read()`,
+    __hexlop_read()`,
 	back: () => `
 js("history.back()")
-__k4_read()`,
+__hexlop_read()`,
 } as const;
 
 const tool = defineTool({

@@ -25,7 +25,7 @@ The agent's HTTP channel: the door every browser request to the eve agent (`/eve
 | `TEXT_EVENTS` | const | Event types kept for history: `delivery.consumed`, `content.completed`, `turn.started`, `turn.settled`, `context.settled`, `session.ended` (tool output is excluded). |
 | `appSession` | `AuthFn<Request>` | Route auth. Verifies the `Authorization` header with `userFromBearer`; returns `null` (not this authenticator) if absent/invalid. Extracts `/session/<id>` from the path and, in parallel, runs `assertSessionOwner` and (POST only) `overLimit(db, "agent:<userId>", 60, 60_000)`. Throws `ForbiddenError` `rate_limited` when over. Returns principal `{ authenticator: "neon-auth", principalId: user.id, principalType: "user" }`. |
 | default export | `eveChannel({...})` | The channel definition: `auth` list and `onMessage` hook. |
-| `auth` | config | `[appSession]`, plus eve's `localDev()` only when `K4_LOCAL_DEV_AUTH === "1"` (terminal UI). No `vercelOidc()` since the agent is self-hosted. |
+| `auth` | config | `[appSession]`, plus eve's `localDev()` only when `HEXLOP_LOCAL_DEV_AUTH === "1"` (terminal UI). No `vercelOidc()` since the agent is self-hosted. |
 | `onMessage(ctx)` | hook | Reads `ctx.eve.clientContext`. If there is no auth or the context is not a plain object, returns `{ auth }` unchanged. Otherwise destructures `model, reasoning, mode, reseed, vision, mcp, tz, ...rest` and returns: `auth.attributes` with `model` (`resolveModel`), `mode` (validated, default `"ask"`), `vision` (`findVisionModel`), `mcp` (`pickedMcp`), optional `reasoning` (`pickEffort`) and optional `tz` (`validTimezone`); a new `clientContext` string = `rest` plus `userLocalTime` when a zone is set; and `history` when a reseed produced messages. |
 
 ## How it works
@@ -69,5 +69,5 @@ Rating: 4/5. Small, well-commented, security-minded, with careful validation; he
 
 - History reseed is capped at 50 messages (comment: summarize older ones if long chats lose context).
 - The owner cache is per process; with multiple agent instances each has its own (fine, since an owner never changes).
-- `localDev()` must stay opt-in (`K4_LOCAL_DEV_AUTH=1`): in `bun run dev` Next.js forwards `/eve` from all network interfaces, so enabling it would let any LAN device read sessions without a token.
+- `localDev()` must stay opt-in (`HEXLOP_LOCAL_DEV_AUTH=1`): in `bun run dev` Next.js forwards `/eve` from all network interfaces, so enabling it would let any LAN device read sessions without a token.
 - Rate limit is 60 agent POSTs per user per minute, counting messages and approvals alike.

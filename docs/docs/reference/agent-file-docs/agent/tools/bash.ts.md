@@ -1,11 +1,11 @@
 # apps/ai-agent/agent/tools/bash.ts
 
-A four-line file that switches off eve's built-in `bash` tool for the K4 agent. In eve, every file in `agent/tools/<name>.ts` takes over the slot of the built-in tool with that name. Exporting `disableTool()` here removes the default sandbox shell, so the model never sees a `bash` tool.
+A four-line file that switches off eve's built-in `bash` tool for the Hexlop agent. In eve, every file in `agent/tools/<name>.ts` takes over the slot of the built-in tool with that name. Exporting `disableTool()` here removes the default sandbox shell, so the model never sees a `bash` tool.
 
 ## Features
 
 - **Cloud computer / agent shell**: indirectly. With the sandbox shell gone, shell commands can only run through `computer_shell`, which runs on the user's own cloud computer.
-- **Safety / tool surface control**: the agent's tools are limited to the ones K4 wrote itself.
+- **Safety / tool surface control**: the agent's tools are limited to the ones Hexlop wrote itself.
 
 ## What's inside
 

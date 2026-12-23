@@ -1,0 +1,68 @@
+/* The policy pages. */
+.landing {
+	/* Policy pages */
+	.legal {
+		padding: 72px 0 40px;
+	}
+
+	.legal .container {
+		max-width: 780px;
+	}
+
+	.legal-title {
+		font-size: 44px;
+		line-height: 50px;
+		font-weight: 600;
+		letter-spacing: -1.4px;
+	}
+
+	.legal-updated {
+		margin-top: 8px;
+		font-size: 13px;
+		color: var(--ink-muted);
+	}
+
+	.legal-intro {
+		margin-top: 20px;
+		font-size: 16px;
+		line-height: 26px;
+		color: var(--ink-body);
+	}
+
+	.legal-body {
+		margin-top: 36px;
+		font-size: 15px;
+		line-height: 25px;
+		color: var(--ink-body);
+	}
+
+	.legal-body h2 {
+		margin: 36px 0 10px;
+		font-size: 19px;
+		line-height: 26px;
+		font-weight: 600;
+		color: var(--ink-primary);
+	}
+
+	.legal-body p {
+		margin-bottom: 12px;
+	}
+
+	.legal-body ul {
+		margin: 0 0 12px 20px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.legal-body strong {
+		color: var(--ink-primary);
+		font-weight: 500;
+	}
+
+	.legal-body a {
+		color: var(--accent-hover);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+}

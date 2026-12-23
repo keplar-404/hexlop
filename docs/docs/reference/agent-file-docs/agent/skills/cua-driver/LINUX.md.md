@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/skills/cua-driver/LINUX.md
 
-Linux reference page for the `cua-driver` skill, the instructions the K4 agent reads before it drives desktop apps through the Cua Driver. It explains how input, capture and accessibility behave on X11, XWayland and the different Wayland compositors, what each refusal code means, and which shortcuts are forbidden. K4's cloud computer is a Linux (E2B) desktop, so this is the platform page the agent actually uses.
+Linux reference page for the `cua-driver` skill, the instructions the Hexlop agent reads before it drives desktop apps through the Cua Driver. It explains how input, capture and accessibility behave on X11, XWayland and the different Wayland compositors, what each refusal code means, and which shortcuts are forbidden. Hexlop's cloud computer is a Linux (E2B) desktop, so this is the platform page the agent actually uses.
 
 ## Features
 
@@ -61,7 +61,7 @@ Rating: **4/5**. Accurate, safety-focused and thorough; loses a point for length
 ## Notes
 
 - This is a vendored upstream Cua skill file; edits here may be overwritten when the skill is updated.
-- K4's E2B desktop is X11-based per chat `DISPLAY` (FEATURES 6.2), so the X11 sections and the "AT-SPI needs the session bus" section matter most; the Wayland/Hyprland/niri parts are mostly irrelevant to K4.
+- Hexlop's E2B desktop is X11-based per chat `DISPLAY` (FEATURES 6.2), so the X11 sections and the "AT-SPI needs the session bus" section matter most; the Wayland/Hyprland/niri parts are mostly irrelevant to Hexlop.
 - The daemon must run as the chat's Linux user, not root, or the accessibility tree comes back empty (lines 209-212).
 - Background pixel input via the virtual pointer needs real Xorg and `/dev/uinput`; under Xvnc or a minimal container, escalate to foreground (lines 240-242). Worth checking against the E2B desktop setup.
 - The focused element is not reported on Linux yet (lines 216-218).

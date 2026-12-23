@@ -20,7 +20,7 @@ type Billing = {
 	} | null;
 };
 
-const EVENT = "k4:billing";
+const EVENT = "hexlop:billing";
 
 let cache: Promise<Billing | null> | undefined;
 

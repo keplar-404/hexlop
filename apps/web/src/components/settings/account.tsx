@@ -1,13 +1,11 @@
 "use client";
 
-import { cn } from "cn";
 import { LogOutIcon } from "lucide-react";
-import { useTheme } from "next-themes";
-import { THEMES } from "@/components/theme-provider";
 import { Button } from "@/components/ui/button";
 import { type User, UserAvatar } from "@/components/user-avatar";
 
 import { Row, Rows, SectionHead } from "./layout";
+import { OtherDevices } from "./other-devices";
 
 export function AccountSettings({
 	user,
@@ -46,50 +44,7 @@ export function AccountSettings({
 						Log out
 					</Button>
 				</Row>
-			</Rows>
-		</>
-	);
-}
-
-export function AppearanceSettings() {
-	const { theme, setTheme } = useTheme();
-	const now = THEMES.some((t) => t.id === theme) ? theme : "ember";
-	return (
-		<>
-			<SectionHead title="Appearance">
-				The app is dark. Pick its color on this device.
-			</SectionHead>
-			<Rows>
-				<div className="flex flex-col gap-3 px-4 py-4">
-					<span className="text-sm font-medium">Color theme</span>
-					<div
-						role="radiogroup"
-						aria-label="Color theme"
-						className="grid grid-cols-5 gap-3"
-					>
-						{THEMES.map((t) => (
-							// biome-ignore lint/a11y/useSemanticElements: a card-sized radio, not a bare input
-							<button
-								key={t.id}
-								type="button"
-								role="radio"
-								aria-checked={now === t.id}
-								onClick={() => setTheme(t.id)}
-								className={cn(
-									"flex flex-col items-center gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-accent/50",
-									now === t.id && "border-primary ring-2 ring-primary/30",
-								)}
-							>
-								<span
-									aria-hidden
-									className="size-8 rounded-full"
-									style={{ background: t.color }}
-								/>
-								{t.label}
-							</button>
-						))}
-					</div>
-				</div>
+				<OtherDevices />
 			</Rows>
 		</>
 	);

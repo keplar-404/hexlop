@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { CONTACT } from "../landing-footer";
-import { LegalPage } from "../legal-page";
+import { LegalPage, Mail } from "../legal-page";
 
 export const metadata: Metadata = { title: "Cookie policy · Hexlop" };
 
@@ -25,16 +24,19 @@ export default function CookiesPage() {
 			<h2>Browser storage</h2>
 			<p>
 				To make the app faster, your browser keeps a local copy of things like
-				your chat list, agent faces and replays (IndexedDB). It stays on your
-				device and is cleared when you clear your browser data.
+				your chats, agent faces, routines, credit use, color theme and chosen
+				model (IndexedDB, local and session storage). It stays on your device.
+				Logging out clears the copy of your chats; clearing your browser data
+				removes the rest.
 			</p>
 
 			<h2>Third parties</h2>
 			<p>
 				If you sign in with Google, Google may set its own cookies during that
-				step under its own policy. The home page loads provider logos from
-				models.dev and app icons from Simple Icons; these do not set tracking
-				cookies for us.
+				step under its own policy. Whop, our payment company, uses its own
+				cookies on its checkout page. Logos and icons load from models.dev,
+				Simple Icons, unpkg and Composio, which see your IP address when they
+				do; they do not set tracking cookies for us.
 			</p>
 
 			<h2>Your choices</h2>
@@ -45,7 +47,7 @@ export default function CookiesPage() {
 
 			<h2>Contact</h2>
 			<p>
-				Questions: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+				Questions: <Mail />.
 			</p>
 		</LegalPage>
 	);

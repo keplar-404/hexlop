@@ -11,12 +11,14 @@ If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is 
 
 ## Project context (read first)
 
-1. `PROJECT.md` is the short, current overview of K4: features, folders, what's done and not done. Read it before reviewing or changing code.
+1. `PROJECT.md` is the short, current overview of Hexlop: features, folders, what's done and not done. Read it before reviewing or changing code.
 2. Feature details: `docs/docs/features/` (index `features/README.md`). Architecture, DB, security: `docs/docs/architecture/`.
 3. **Before any review or audit**, read `docs/docs/audits/settled-findings.md`. Don't report anything listed there unless the code it names has changed.
 4. The big docs can lag the code. Check the code before calling a doc's "bug" current.
 5. When a finding turns out to be by design or gets fixed, add it to `settled-findings.md` in the same change. When a feature changes, update `PROJECT.md` and its feature doc.
 
-## File size
+## Code quality (always follow)
 
-Source files in `apps/` and `packages/` stay at 150 lines max (rules in `AGENTS.md`, checked by `bun run max-lines`). Split by job and reuse existing helpers instead of copying.
+The rules live in one place, `AGENTS.md`, and are loaded here: 150 lines max per file, one job per file, modules that point one way, no repeated code, no legacy code, a test for money and security, and a self-check before saying "done".
+
+@../AGENTS.md

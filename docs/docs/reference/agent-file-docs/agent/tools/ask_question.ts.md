@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/tools/ask_question.ts
 
-A three-line file that turns on eve's built-in `ask_question` tool for the K4 agent. It imports the ready-made `askQuestion` tool from the eve package and exports it as the default, so eve registers it under the file name `ask_question`. With it, the model can stop and ask the user one question instead of guessing.
+A three-line file that turns on eve's built-in `ask_question` tool for the Hexlop agent. It imports the ready-made `askQuestion` tool from the eve package and exports it as the default, so eve registers it under the file name `ask_question`. With it, the model can stop and ask the user one question instead of guessing.
 
 ## Features
 
@@ -52,5 +52,5 @@ TypeScript, eve framework (built-in workflow tool, `ctx.ask()` human-in-the-loop
 
 - FEATURES.md still marks 5.2 as not checked (⬜); the file itself is in place.
 - The tool name is tied to the file name. Renaming the file would silently break the `PLAN_TOOLS` entry in `agent.ts`, the instruction in `instructions.md`, and the check in `chat.tsx`.
-- If K4 needs a different input shape, or must act on the answer inside the same call, eve's docs say to write a custom workflow tool with `ctx.ask()` instead.
+- If Hexlop needs a different input shape, or must act on the answer inside the same call, eve's docs say to write a custom workflow tool with `ctx.ask()` instead.
 - A steering message that does not answer the question withdraws it; the model then sees "Stopped early because a new message arrived."

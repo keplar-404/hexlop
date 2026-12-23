@@ -1,15 +1,15 @@
 // Credits module: plans, balances, charges. 1 credit = $0.001 of real cost × MARKUP.
-// Delete this file (and its calls) to run K4 without billing.
+// Delete this file (and its calls) to run Hexlop without billing.
 import { sql } from "drizzle-orm";
 import { index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { canUse, PLAN_SIZE, type Size } from "./computer-sizes";
 import { type Db, rowsOf } from "./db";
 import { utc } from "./time";
 
 export const PLANS = {
 	// No plan: signed up, or a plan ended. Stored as "basic" (older rows); never sold or shown as a plan.
 	basic: { name: "No plan", price: 0, credits: 0 },
-	// For people who bring their own model keys; the credits cover the computer, search and media.
-	starter: { name: "Starter", price: 10, credits: 5_000 },
+	starter: { name: "Starter", price: 10, credits: 10_000 },
 	standard: { name: "Standard", price: 20, credits: 25_000 },
 	premium: { name: "Premium", price: 50, credits: 70_000 },
 } as const;
@@ -21,11 +21,10 @@ export const PAID = [
 	"standard",
 	"premium",
 ] as const satisfies PaidPlan[];
-export const PACK = { credits: 10_000, price: 10 };
+// Fewer credits per dollar than any plan (they never expire), so a monthly plan is always the better deal.
+export const PACK = { credits: 8_000, price: 10 };
 // Every rate is at least 2x cost: Premium sells a credit for ~$0.00069 after fees, and OpenRouter adds 5.5%.
 export const VOICE_MARKUP = 2;
-// E2B k4-desktop (4 vCPU, 8 GB) costs $0.33/h; 15/min sells for $0.62-0.85/h.
-export const COMPUTER_PER_MIN = 15;
 
 export const userCredit = pgTable("user_credit", {
 	userId: text("user_id").primaryKey(),
@@ -42,6 +41,8 @@ export const userCredit = pgTable("user_credit", {
 	computerPaidUntil: timestamp("computer_paid_until"),
 	// Sum of live credit_hold rows: reserved for running work, not spendable elsewhere.
 	held: integer("held").notNull().default(0),
+	// The computer size the user picked (Settings > Resource monitor); null: their plan's biggest.
+	computerSize: text("computer_size").$type<Size>(),
 });
 
 // Every change, once: the id is the idempotency key.
@@ -82,6 +83,7 @@ type Row = {
 	period_end: string;
 	computer_paid_until: string | null;
 	held: number;
+	computer_size: Size | null;
 };
 export async function credits(db: Db, userId: string) {
 	const rows = await db.execute(sql`
@@ -91,15 +93,18 @@ export async function credits(db: Db, userId: string) {
 			on conflict (user_id) do update set
 				plan = 'basic', monthly = ${BASIC}, granted = ${BASIC}, period_end = now() + interval '1 month'
 			where ${ended()}
-			returning plan, monthly, granted, extra, period_end, computer_paid_until, held
+			returning plan, monthly, granted, extra, period_end, computer_paid_until, held, computer_size
 		)
 		select * from up
 		union all
-		select plan, monthly, granted, extra, period_end, computer_paid_until, held from user_credit
+		select plan, monthly, granted, extra, period_end, computer_paid_until, held, computer_size from user_credit
 		where user_id = ${userId} and not exists (select 1 from up)`);
 	const [row] = rowsOf<Row>(rows);
+	const size = row.computer_size;
 	return {
 		plan: row.plan,
+		// What a new computer starts with; a pick above the plan (after a downgrade) doesn't count.
+		computerSize: size && canUse(row.plan, size) ? size : PLAN_SIZE[row.plan],
 		monthly: Number(row.monthly),
 		granted: Number(row.granted ?? PLANS[row.plan].credits),
 		extra: Number(row.extra),

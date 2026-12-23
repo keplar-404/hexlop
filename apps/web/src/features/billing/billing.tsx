@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { openSettings, type Usage } from "@/features/credits/usage";
 import { Buy } from "@/features/payments/buy"; // test payments module: the fallback without a provider
+import { setUrl } from "@/lib/set-url";
 import {
 	date,
 	goToCheckout,
@@ -83,13 +84,7 @@ export function PaidReturn() {
 			"state_id",
 		])
 			q.delete(k);
-		// Native: Next patches history.replaceState and would navigate.
-		History.prototype.replaceState.call(
-			window.history,
-			window.history.state,
-			"",
-			url,
-		);
+		setUrl(url.pathname + url.search);
 		toast.success("Payment received. Adding your credits…");
 		openSettings("plan");
 		// ponytail: fixed re-reads over ~30 s; push the balance to the page if webhooks lag more.

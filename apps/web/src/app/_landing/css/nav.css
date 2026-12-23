@@ -1,0 +1,141 @@
+/* The floating top menu. */
+.landing {
+	.nav-wrap {
+		position: sticky;
+		top: 16px;
+		z-index: 50;
+		display: flex;
+		justify-content: center;
+		padding: 0 16px;
+		margin-top: 16px;
+		pointer-events: none;
+	}
+
+	/* Equal side columns keep the menu centered in the pill. */
+	.nav-pill {
+		pointer-events: auto;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		align-items: center;
+		gap: 28px;
+		background: rgba(17, 17, 17, 0.55);
+		backdrop-filter: blur(18px) saturate(160%);
+		-webkit-backdrop-filter: blur(18px) saturate(160%);
+		transition:
+			max-width 400ms cubic-bezier(0.22, 1, 0.36, 1),
+			background-color 300ms ease,
+			border-color 300ms ease,
+			box-shadow 300ms ease;
+		animation: navDrop 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+		border: 1px solid var(--border-card);
+		border-radius: 10px;
+		padding: 6px 8px;
+		min-height: 44px;
+		width: 100%;
+		max-width: 760px;
+	}
+
+	.nav-links {
+		display: flex;
+		align-items: center;
+		gap: 22px;
+		list-style: none;
+	}
+
+	.nav-links a {
+		font-size: 13px;
+		line-height: 20px;
+		font-weight: 500;
+		color: var(--ink-body);
+		transition: color 150ms ease;
+		position: relative;
+	}
+
+	.nav-links a:hover {
+		color: var(--ink-primary);
+	}
+
+	.nav-actions {
+		justify-self: end;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.nav-actions .btn {
+		height: 32px;
+		padding: 0 12px;
+		font-size: 13px;
+	}
+
+	/* Nav: micro motion */
+	.nav-wrap.scrolled .nav-pill {
+		max-width: 720px;
+		background: rgba(12, 12, 12, 0.72);
+		border-color: rgba(234, 88, 12, 0.28);
+		box-shadow:
+			0 10px 30px rgba(0, 0, 0, 0.45),
+			0 0 0 1px rgba(234, 88, 12, 0.06);
+	}
+
+	.nav-links a::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -4px;
+		height: 1.5px;
+		border-radius: 2px;
+		background: var(--accent-hover);
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.nav-links a:hover::after {
+		transform: scaleX(1);
+	}
+
+	.nav-cta svg {
+		transition: transform 200ms ease;
+	}
+
+	.nav-cta:hover svg {
+		transform: translateX(3px);
+	}
+
+	.nav-cta {
+		box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.5);
+		animation: ctaPulse 3.2s ease-out 1.2s 2;
+	}
+
+	@media (max-width: 760px) {
+		.nav-links {
+			display: none;
+		}
+		/* The links' middle column is empty: without this the buttons slide into it, over the logo. */
+		.nav-pill {
+			grid-template-columns: auto 1fr;
+		}
+	}
+}
+
+@keyframes navDrop {
+	from {
+		opacity: 0;
+		transform: translateY(-14px) scale(0.98);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes ctaPulse {
+	0% {
+		box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.5);
+	}
+	100% {
+		box-shadow: 0 0 0 12px rgba(249, 115, 22, 0);
+	}
+}

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The ai-agent app runs K4's conversational and tool-executing agent on the eve framework. It handles chat turns, tool calls, approvals, memory, connectors, computer/file/media operations, and scheduled routine runs.
+The ai-agent app runs Hexlop's conversational and tool-executing agent on the eve framework. It handles chat turns, tool calls, approvals, memory, connectors, computer/file/media operations, and scheduled routine runs.
 
 ## Core Components
 

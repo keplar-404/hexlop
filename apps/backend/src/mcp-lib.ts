@@ -1,3 +1,4 @@
+import { RETURN_TO } from "@repo/shared/paths";
 import { userMcp } from "@repo/shared/schema-user";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -7,7 +8,8 @@ import { composio, forget } from "./composio";
 export const mine = (userId: string, name: string) =>
 	and(eq(userMcp.userId, userId), eq(userMcp.name, name));
 
-export const returnTo = z.string().regex(/^\/dashboard(\/[\w-]*)*$/);
+// Where Composio sends the user back to.
+export const returnTo = z.string().regex(RETURN_TO);
 
 export async function connectLink(userId: string, slug: string, back: string) {
 	// Re-read connections when the user comes back from Composio.

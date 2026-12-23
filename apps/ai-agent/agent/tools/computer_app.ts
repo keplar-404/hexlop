@@ -16,7 +16,7 @@ const tool = defineTool({
 	label: { start: ({ tool }) => `Desktop: ${tool}` },
 	async execute({ tool, args }, ctx) {
 		const input: Record<string, unknown> = {
-			session: `k4-${ctx.session.id}`,
+			session: `hexlop-${ctx.session.id}`,
 			...args,
 		};
 		// Text only: screenshots can't reach the model here.

@@ -25,11 +25,11 @@ export type Usage = {
 };
 export type Kind = "chat" | "computer" | "media";
 
-const EVENT = "k4:usage";
+const EVENT = "hexlop:usage";
 const FRESH_MS = 60_000;
 // Last read, per tab: a refresh shows it at once while the fresh read runs.
 // Tab-scoped (not localStorage) so another account in this browser never sees it after the tab closes.
-const SAVED = "k4.usage.v2"; // v2: bought + lastPurchase replace the purchase list
+const SAVED = "hexlop.usage.v2"; // v2: bought + lastPurchase replace the purchase list
 const saved = (): Usage | null => {
 	try {
 		return JSON.parse(sessionStorage.getItem(SAVED) ?? "null");
@@ -76,7 +76,7 @@ export const spentToday = (u: Usage, k: Kind) =>
 	u.spent.find((s) => s.reason === k)?.today ?? 0;
 
 // Opens Settings at a section from anywhere (nav-user owns the dialog).
-export const OPEN_SETTINGS = "k4:open-settings";
+export const OPEN_SETTINGS = "hexlop:open-settings";
 // On phones the user card (which owns the dialog) lives in the closed sidebar: open it
 // (its Ctrl+B shortcut) and the card opens Settings when it mounts.
 export let pendingSettings: string | undefined;

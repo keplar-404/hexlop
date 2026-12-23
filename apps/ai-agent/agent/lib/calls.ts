@@ -5,7 +5,7 @@ import { takeSlot } from "./helpers";
 export const MAX_CALLS = 15;
 
 // Kept in state: the approval policy has no session view. hooks/helpers.ts frees slots.
-const working = defineState<string[]>("k4.calls.working", () => []);
+const working = defineState<string[]>("hexlop.calls.working", () => []);
 
 export function callSlot(callId: string): string | undefined {
 	const r = takeSlot(working.get(), callId, MAX_CALLS);

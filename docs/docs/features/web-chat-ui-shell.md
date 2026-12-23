@@ -25,7 +25,7 @@ Transport: browser -> `/eve/v1/*` (same origin; Next proxies to `apps/ai-agent` 
 | `components/chat/prompt-menu.tsx` | 752 | `usePromptMenu` hook + `MenuList`: `@` and `/` menus, chips, app search/connect, skills, MCP servers |
 | `components/chat/pickers.tsx` | 378 | `ModelPicker`, `ModePicker`, `VisionPicker` |
 | `components/chat/open-requests.tsx` | 314 | Pending human-in-the-loop UI: `Approval`, `Question`, `SignIn`, `ConnectApp` |
-| `components/chat/saved-chat.tsx` | 88 | `SavedChat`: cache-first loader for `/dashboard/chat/[id]` |
+| `components/chat/saved-chat.tsx` | 88 | `SavedChat`: cache-first loader for `/dh/c/[id]` |
 | `components/chat/chat-cache-owner.tsx` | 12 | Wipes IndexedDB cache when a different user signs in |
 | `components/chat/chat-not-found-toast.tsx` | 17 | `?notfound=1` -> toast "Chat not found" |
 | `components/chat/chat-skeleton.tsx` | 43 | `MessagesSkeleton`, `ChatSkeleton` |
@@ -38,23 +38,23 @@ Transport: browser -> `/eve/v1/*` (same origin; Next proxies to `apps/ai-agent` 
 | `features/agents/agent-form.tsx` | | Shared name + instructions form |
 | `components/nav-groups.tsx` | 160 | **Static placeholder** "Groups" |
 | `components/dashboard-shell.tsx` | 119 | Header + [chat \| right panel] (resizable 40-60%, opens at the last dragged width, slides in/out; owns the panel shortcuts Ctrl+Alt+B/D/F/R and Ctrl+`), mobile sheet |
-| `app/dashboard/layout.tsx` | 24 | Session guard, `SidebarProvider`, `ChatCacheOwner`, `AppSidebar`, `DashboardShell` |
-| `app/dashboard/chat/page.tsx`, `app/dashboard/chat/[id]/page.tsx` | | New chat page / saved chat page |
+| `app/dh/layout.tsx` | 24 | Session guard, `SidebarProvider`, `ChatCacheOwner`, `AppSidebar`, `DashboardShell` |
+| `app/dh/page.tsx`, `app/dh/c/[id]/page.tsx` | | New chat page / saved chat page |
 | `app/layout.tsx`, `app/page.tsx`, `app/globals.css` | | Root layout (fonts, theme, Toaster, Agentation in dev), landing button, theme tokens |
 | `lib/chat-cache.ts` | 129 | IndexedDB cache + backend check de-duplication |
 | `lib/chat-ui.ts` | 97 | Zustand store: open/closed state of Steps, memory/computer flags, right-panel tabs, open files |
 | `lib/api.ts`, `lib/auth-client.ts`, `lib/providers.ts`, `lib/session.ts` | | Hono RPC client + 401 retry; token cache; own-model catalog; server session |
 | `hooks/use-mobile.ts` | 21 | `useIsMobile()` (<768px) |
 | `components/ui/*` | 37 files | Primitives (inventory in section 15) |
-| `proxy.ts`, `next.config.ts` | | Auth middleware (Neon Auth), eve proxy, security headers, `/dashboard` redirect |
+| `proxy.ts`, `next.config.ts` | | Auth middleware (Neon Auth), eve proxy, security headers, old `/dashboard` redirects |
 | `apps/backend/src/transcribe.ts` | 65 | `POST /api/transcribe` (voice input backend) |
 | `apps/backend/src/chats.ts` | | Chat CRUD + event replay backing the history/cache |
 
 ### Component tree
 
 ```
-RootLayout (app/layout.tsx)  [Inter + JetBrains Mono, ThemeProvider(next-themes, class, system), Toaster(sonner), Agentation(dev only)]
-└─ DashboardLayout (app/dashboard/layout.tsx, server) -> getSession()
+RootLayout (app/layout.tsx)  [Inter + JetBrains Mono, Toaster(sonner), Agentation(dev only)]
+└─ DashboardLayout (app/dh/layout.tsx, server) -> getSession()
    └─ SidebarProvider (ui/sidebar.tsx; cookie sidebar_state, Ctrl/Cmd+B)
       ├─ ChatCacheOwner(userId)
       ├─ AppSidebar(user)
@@ -67,8 +67,8 @@ RootLayout (app/layout.tsx)  [Inter + JetBrains Mono, ThemeProvider(next-themes,
          └─ DashboardShell
             ├─ ResizablePanelGroup
             │   ├─ main: header (SidebarTrigger, panel toggle) + {children}
-            │   │      ├─ /dashboard/chat        -> ChatNotFoundToast + <Chat/>
-            │   │      └─ /dashboard/chat/[id]   -> <SavedChat id/> -> ChatSkeleton | <Chat chatId sessionId session events/>
+            │   │      ├─ /dh        -> ChatNotFoundToast + <Chat/>
+            │   │      └─ /dh/c/[id]   -> <SavedChat id/> -> ChatSkeleton | <Chat chatId sessionId session events/>
             │   └─ right: RightPanel (other agent), always mounted-collapsed
             └─ Sheet (mobile only) -> RightPanel
 
@@ -93,11 +93,11 @@ sequenceDiagram
   participant B as Backend (Hono /api)
   participant E as eve agent (/eve/v1 via Next proxy)
   participant DB as Neon Postgres
-  participant IDB as IndexedDB k4-chats
+  participant IDB as IndexedDB hexlop-chats
   U->>C: type + Enter (send)
   C->>B: POST /api/chats {title: text[0..80]} (only if no chatId yet)
   B->>DB: insert chat(id uuid,userId,title)
-  C->>C: setUrl(/dashboard/chat/<id>) via History.prototype.replaceState; notifyChatsChanged()
+  C->>C: setUrl(/dh/c/<id>) via History.prototype.replaceState; notifyChatsChanged()
   C->>E: agent.send(message, {clientContext:{model,reasoning,mode,vision,tz,mcp?,reseed?}})
   E-->>C: SSE stream (events -> eve store -> agent.messages/view/status)
   C->>B: PATCH /api/chats/:id {eveSessionId} (onSessionChange, 3 tries)
@@ -111,7 +111,7 @@ sequenceDiagram
 ## 1. Chat session lifecycle (core `Chat` component)
 
 ### 1 Feature name and purpose
-Chat page / composer: start a conversation with the K4 agent, stream the reply, steer or stop it, keep it resumable and saved.
+Chat page / composer: start a conversation with the Hexlop agent, stream the reply, steer or stop it, keep it resumable and saved.
 
 ### 2 What it does and how it works internally
 `Chat` (chat.tsx:191) calls `useEveAgent({...})` (chat.tsx:206) with:
@@ -128,16 +128,16 @@ Other internals:
 - Dead-session handling: `isDeadSession(error)` is true for `ClientError` status 404, codes `session_expired | session_stranded | session_not_active`, or status 500 in development (dormant run after an `eve dev` restart; see agent-core-chat-runtime.md Feature 8). `send()` then "reseeds": moves current messages into `past` (state), calls `agent.newSession()`, and sends `clientContext.reseed = <chatId>` so the agent loads prior text history from Neon (`chatHistory()` in `apps/ai-agent/agent/channels/eve.ts`, last 50 messages). Past turns render above the live ones with ids prefixed `p<i>:`; imported copies in the new session (`m.metadata?.imported`) are hidden.
 - Pagination of rendering (chat.tsx:165): `PAGE = 20`; only newest 20 rows render; `OlderMessages` auto-loads 20 more when the scroller's top is reached (`useMessageScrollerScrollable().start`) and shows a "Show N earlier messages" button for keyboard users. eve still holds all events.
 - Render cost: `UserMessage` / `AssistantMessage` are `memo`ized (settled rows ignore the per-render `order` map). On load, `followNew(events)` makes `useEveAgent` follow only helpers opened after load (or all while a turn is running), so a finished group chat no longer replays every helper's stream (~1900 renders). Known limit: a helper task continued later shows no live steps until its reply lands. Measured (dev build): group chat longest blocking task 12.2 s → 0.33 s.
-- Preferences persisted in `localStorage` via `useStored(key, initial, ok)`: `k4.model`, `k4.vision`, `k4.mode` (validated; model may be `byok:`-prefixed or in `models`). `effort` is plain state (resets to the model default on model change).
+- Preferences persisted in `localStorage` via `useStored(key, initial, ok)`: `hexlop.model`, `hexlop.vision`, `hexlop.mode` (validated; model may be `byok:`-prefixed or in `models`). `effort` is plain state (resets to the model default on model change).
 - Store side-effects (chat.tsx:346-391) computed in one pass over `agent.messages`: tool parts named `computer_*`, `browser`, `app` => computer steps; running `profile__*` tools => `setMemoryBusy(true)` (locks Settings > Memory); running computer tools => `setComputerBusy(true)` (dashboard auto-opens the Computer tab); a running `ask_question` after computer use also counts as "using computer" (captcha / sign-in by hand). `setComputerSteps`, `setComputerSession(eveSessionId, chatId)` publish to `lib/chat-ui.ts`.
 - `send(text, dead_, picked)` (chat.tsx:404): ignore empty/while resuming; `menu.compose(text)` turns chips back into text; create chat if needed; build message (see upload below); `agent.send(message, {clientContext})`; on failure restores the input (`setInput(t)`), or retries once on a new session when the error is dead-session.
 - Steering: messages sent while a turn runs "steer" the current turn (placeholder shows "Steer the assistant..."); Stop button shows only when `running && !input.trim()` and calls `agent.cancel()`.
 - `clientContext` sent: `{ model, reasoning: effort ?? null, mode, vision, tz (Intl timeZone), mcp? (names), chats? (chat ids picked with @), reseed? }`. The agent validates it in `onMessage` (`apps/ai-agent/agent/channels/eve.ts`): model via `resolveModel`, effort via `pickEffort`, mode coerced to one of `ask|plan|full` (default `ask`), vision via `findVisionModel`, tz via `validTimezone`, mcp via `pickedMcp`; local time is appended to `clientContext` as `userLocalTime` (not to the instructions) to keep the cached prompt prefix stable.
 
 ### 3 Complete user flow
-1. Open an agent chat with no messages: empty state greets by the user's local time ("Good morning/afternoon/evening") with "I'm <agent>, your teammate. How can I help you today?" (name from the cached sidebar list) and three suggestion buttons ("Search the web for this week's top AI news.", "What can you do?", "Set up a routine that sends me a morning briefing."); shown only when idle and empty. `/dashboard/chat` itself is blank.
+1. Open an agent chat with no messages: empty state greets by the user's local time ("Good morning/afternoon/evening") with "I'm <agent>, your teammate. How can I help you today?" (name from the cached sidebar list) and three suggestion buttons ("Search the web for this week's top AI news.", "What can you do?", "Set up a routine that sends me a morning briefing."); shown only when idle and empty. `/dh` itself is blank.
 2. Type, optionally pick `@`/`/` items, attach a file, pick model/mode. Enter sends (Shift+Enter newline; ignored during IME composition).
-3. First send: `POST /api/chats`; URL silently changes to `/dashboard/chat/<id>` (native `History.prototype.replaceState` so Next's router does not navigate/remount); sidebar list refreshes via `CHATS_CHANGED` event.
+3. First send: `POST /api/chats`; URL silently changes to `/dh/c/<id>` (native `History.prototype.replaceState` so Next's router does not navigate/remount); sidebar list refreshes via `CHATS_CHANGED` event.
 4. `PendingAssistant` shows immediately (Steps block "Deep diving" + timer) until eve projects the first assistant part.
 5. Stream: reasoning, tool rows, narration appear in the Steps block; reply streams via Streamdown (`isAnimating`).
 6. Turn done: Steps folds to "Steps N . Ns", Actions row appears under the reply; chat cached to IndexedDB when `status === "idle"`.
@@ -385,13 +385,13 @@ Choose which model answers, reasoning level, permission mode, and the image-read
 ### 2 How
 - **2026-12-20: the four model pickers below are replaced by `ModelStudio` (`components/chat/model-studio.tsx`), styled after T3 Chat's picker (refs in `docs/design/model-picker/`).** Same prompt-bar chips (chat, vision when the chat model is text-only, image, video); each opens its own pop-up above the chip: search on top, a logo rail to narrow by maker (Hexlop icon = all; `byok:<provider>` with a key mark; only on lists over 8), two-line rows (name, $ tier or Free or Your key, description) with capability marks (reads images, reasons, edits images), and for chat a Reasoning switch at the bottom (chat stays open on pick; the others close). Enter picks the first match, arrows walk the rows. `pickers.tsx` keeps `ModePicker` and the shared bits (`ProviderLogo`, `effortNames`, `tokens`, `getImageModels`). The entries below describe the old pickers' data and stored keys, which are unchanged.
 - `ModelPicker` (pickers.tsx:99): `Popover` listing `models` (from `@repo/shared/models`, built-in, "via" = gateway, e.g. OpenRouter) plus `useOwnModels()` (BYOK ids prefixed `byok:`; tab `byok:<via>`, with a key icon). Tabs per gateway, search box (Enter picks first match), models grouped by lab (`provider`), each row: provider logo (`https://models.dev/logos/<slug>.svg`, `logoSlug` map for odd names, hidden on error), name, flagship sparkle, context window (`1M`/`128K`). Footer: description, "Text only" when `vision === false`, and a `ToggleGroup` of reasoning levels (`none Off, minimal, low, medium, high, xhigh "Extra high"`; default marked with a dot). Choosing a model resets effort to its default (`onModel` in chat.tsx sets `effort` undefined) and closes unless the model has efforts (stays open for level pick); picking a level closes. Trigger shows logo, name (truncated), effort name (hidden on small screens). `ModelPicker` and `ImagePicker` filter their lists only while open (`shown = !open ? [] : …`): `Chat` re-renders on every stream event, and filtering the closed image list cost about 6 ms each time.
-- `VideoPicker` (pickers.tsx): dropdown of `mediaModels.video` (name, logo, $/s at 480p), stored as `k4.video`, sent as `clientContext.video`. Only ids in the priced list pass (`videoModelId`, checked in chat.tsx, the eve channel and the video tool), so a client can't pick an unpriced model.
-- `ModePicker`: dropdown radio: Ask / Plan / Full (icons MessageCircleQuestion / ListChecks / Zap); persisted `k4.mode`; default `ask` (`defaultMode`). Semantics from the `/` menu descriptions: ask = ask before changing anything, plan = only plan with web reading only, full = act without asking. Enforcement is agent-side.
-- `VisionPicker`: shown only when `current.vision === false`; dropdown of `visionModels` (first, `openai/gpt-6-luna`, is the default); persisted `k4.vision`.
+- `VideoPicker` (pickers.tsx): dropdown of `mediaModels.video` (name, logo, $/s at 480p), stored as `hexlop.video`, sent as `clientContext.video`. Only ids in the priced list pass (`videoModelId`, checked in chat.tsx, the eve channel and the video tool), so a client can't pick an unpriced model.
+- `ModePicker`: dropdown radio: Ask / Plan / Full (icons MessageCircleQuestion / ListChecks / Zap); persisted `hexlop.mode`; default `ask` (`defaultMode`). Semantics from the `/` menu descriptions: ask = ask before changing anything, plan = only plan with web reading only, full = act without asking. Enforcement is agent-side.
+- `VisionPicker`: shown only when `current.vision === false`; dropdown of `visionModels` (first, `openai/gpt-6-luna`, is the default); persisted `hexlop.vision`.
 - `defaultModelId = models[0].id`; `ChatStats` uses `current.contextWindow`.
-### 3 Flow: click trigger -> choose -> value stored in `localStorage` (`k4.model`) and sent with every message.
+### 3 Flow: click trigger -> choose -> value stored in `localStorage` (`hexlop.model`) and sent with every message.
 ### 4 Components: `Popover`, `Tabs`, `ToggleGroup`, `DropdownMenu*`, `Glide`, `InputGroupButton`.
-### 5 Backend: `GET /api/me/providers` -> `{providers, models}` (via `lib/providers.ts`, cached per page load, `changeProviders()` dispatches `k4:providers-changed`).
+### 5 Backend: `GET /api/me/providers` -> `{providers, models}` (via `lib/providers.ts`, cached per page load, `changeProviders()` dispatches `hexlop:providers-changed`).
 ### 6 DB: user provider keys in backend tables (not traced).
 ### 7 External: model gateways (OpenRouter and 50 providers per git log "50 model provider added"), models.dev logos.
 ### 8 Connections: Settings > Model providers; agent `resolveModel` / `pickEffort` / `findVisionModel`; sweep animation.
@@ -441,16 +441,16 @@ Speak into the prompt bar; hear replies.
 ### 1 Purpose
 Create named chats with their own instructions, list, open, change and delete them; open them instantly from cache.
 ### 2 How
-- `ChatHistory` (chat-history.tsx): on mount shows `getCachedList()` (IndexedDB key `__list`) immediately, then `GET /api/chats` -> `{chats:[{id,title,updatedAt}]}` (newest first; excludes routine-run chats) replaces it; the `CHATS_CHANGED` window event carries the new chat (`{id, title}`) when one was just created, which is prepended without a request; with no detail it reloads the list. List persisted back with `putCachedList` after each change (only `id,title`). Loading state: 5 `SidebarMenuSkeleton`. Active chat highlighted by `pathname === /dashboard/chat/<id>`. Collapsed sidebar shows one message icon per chat with title tooltip.
-- **New chat** (`features/agents/new-agent.tsx`): the sidebar button and Ctrl/Cmd K (window keydown listener) open a popup: Name (required, max 200) and Instructions (optional, max 4000), Cancel / Create. Create: `POST /api/chats {title, instructions?}` -> `notifyChatsChanged({id, title})` (the list prepends it, no reload) -> `router.push("/dashboard/chat/<id>")`. A chat started by just typing still gets its title from the first message (80 chars). The form remounts on each open (`key={opens}`, counted by both openers), so a second New chat starts empty even though the dialog stays mounted. The edit popup's title truncates (`min-w-0` on the header and title, `pr-8` for the close button) and shows the full title on hover.
+- `ChatHistory` (chat-history.tsx): on mount shows `getCachedList()` (IndexedDB key `__list`) immediately, then `GET /api/chats` -> `{chats:[{id,title,updatedAt}]}` (newest first; excludes routine-run chats) replaces it; the `CHATS_CHANGED` window event carries the new chat (`{id, title}`) when one was just created, which is prepended without a request; with no detail it reloads the list. List persisted back with `putCachedList` after each change (only `id,title`). Loading state: 5 `SidebarMenuSkeleton`. Active chat highlighted by `pathname === /dh/c/<id>`. Collapsed sidebar shows one message icon per chat with title tooltip.
+- **New chat** (`features/agents/new-agent.tsx`): the sidebar button and Ctrl/Cmd K (window keydown listener) open a popup: Name (required, max 200) and Instructions (optional, max 4000), Cancel / Create. Create: `POST /api/chats {title, instructions?}` -> `notifyChatsChanged({id, title})` (the list prepends it, no reload) -> `router.push("/dh/c/<id>")`. A chat started by just typing still gets its title from the first message (80 chars). The form remounts on each open (`key={opens}`, counted by both openers), so a second New chat starts empty even though the dialog stays mounted. The edit popup's title truncates (`min-w-0` on the header and title, `pr-8` for the close button) and shows the full title on hover.
 - **Edit action** (`features/agents/edit-agent.tsx`): the hover-revealed pen button (`SidebarMenuAction showOnHover`, aria "Edit <title>") opens a popup with **Change** and **Delete** (icon + text). Change loads the row with `GET /api/chats/:id?after=2147483647` (int4 max of `agent_event.line`: the chat row, no events; a bigger number makes Postgres fail), shows the same form, Save sends `PATCH /api/chats/:id {title, instructions}` and renames the row in the list. New instructions apply from the next message.
-- Delete (from the edit popup), no extra confirmation; sets a `deleting` set (title shimmer + spinner), `DELETE /api/chats/:id`; on OK `dropCachedChat`, `forgetChatCheck`, removes from list, and if currently open `router.push("/dashboard/chat")`. On failure nothing changes (no toast).
+- Delete (from the edit popup), no extra confirmation; sets a `deleting` set (title shimmer + spinner), `DELETE /api/chats/:id`; on OK `dropCachedChat`, `forgetChatCheck`, removes from list, and if currently open `router.push("/dh")`. On failure nothing changes (no toast).
 - Backend `DELETE /api/chats/:id` (chats.ts): selects the row (user-scoped, 404 otherwise); ends eve session (`POST {eveUrl}/eve/v1/session/<id>/end {reason:"Deleted by user"}` with the caller's own Authorization; 10 s timeout; 404/409/410 tolerated; failures logged and ignored); deletes R2 prefix `chatPrefix(userId, chatId)` (`deletePrefix`, failures logged); collects `sessionTree(db, userId, eveSessionId)` (chat's agent + helper sessions); transaction deletes `agent_event` rows for those sessions (user-scoped) and the `chat` row; then fire-and-forget `removeChatUsers` (Linux users of the agent computer if on).
 - `GET /api/chats/:id?after=<line>` returns `{chat, events}`; events are the saved `agent_event` rows with `line > after` (user-scoped `userId` filter so another user's session id set via PATCH can't leak), rebuilt into eve `SessionStreamEvent` shape with `meta.position`, `at`, and `endOfLine:false` for all but the last event of a line; if any row lacks `scope` (legacy) the events array is empty. Bad uuid / not found -> 404 `{error:"Not found"}`.
 - **Search box** in the sidebar header is a static input (comment `ponytail: static for now; filter the cached chat list when search ships`): typing does nothing. The collapsed "Search" icon just expands the sidebar and focuses it.
 - **Groups** (`NavGroups`) is hard-coded sample data ("Launch day", "Video making", "Marketing", "Docs"); the "New group" plus does nothing; items are plain buttons; `Kbd` hints "Ctrl 1..4" are not wired (comment: static placeholder until groups table + `chat.groupId` ship).
 ### 3 Flow
-Click a chat -> `/dashboard/chat/<id>` -> `SavedChat` (section 10). Delete -> spinner -> row disappears.
+Click a chat -> `/dh/c/<id>` -> `SavedChat` (section 10). Delete -> spinner -> row disappears.
 ### 4 Components: `AppSidebar`, `ChatHistory`, `NewAgentButton`, `EditAgentAction`, `AgentForm` (`Dialog`, `Field`, `Input`, `Textarea`), `SidebarMenu*`, `SidebarMenuSkeleton`, `Glide` highlights (`MENU_ITEMS` selector), `Kbd`.
 ### 5 Backend: `POST /api/chats {title, instructions?}`, `GET /api/chats`, `GET /api/chats/:id`, `PATCH /api/chats/:id` (any of `eveSessionId`, `title`, `instructions`; at least one), `DELETE /api/chats/:id`, plus eve `session/:id/end`.
 ### 6 DB: `chat`, `agent_event` (+ `user_routine_run` join filter on list).
@@ -468,14 +468,14 @@ Click a chat -> `/dashboard/chat/<id>` -> `SavedChat` (section 10). Delete -> sp
 ### 1 Purpose
 Show a reopened chat at once and read nothing from Neon unless it changed.
 ### 2 How
-`lib/chat-cache.ts`: DB `k4-chats` v1, one object store `chats`. Keys: `<chatId>` -> `{session: ClientSessionState, events: SessionStreamEvent[]}`; `__owner` -> user id; `__list` -> sidebar list. Everything fails soft (`run()` swallows errors and awaits `claimed`). `claimChatCache(userId)` (called from `ChatCacheOwner`) wipes the store if the stored owner differs, then writes owner; later calls wait for it so another user's chats are never read. `NavUser.logOut` calls `clearChatCache()`. `recorded(events)` filters out `content.delta`, `call.input`, `call.progress` before caching (eve rebuilds from completed events). `lastLine(events)` = max `meta.position.line`.
+`lib/chat-cache.ts`: DB `hexlop-chats` v1, one object store `chats`. Keys: `<chatId>` -> `{session: ClientSessionState, events: SessionStreamEvent[]}`; `__owner` -> user id; `__list` -> sidebar list. Everything fails soft (`run()` swallows errors and awaits `claimed`). `claimChatCache(userId)` (called from `ChatCacheOwner`) wipes the store if the stored owner differs, then writes owner; later calls wait for it so another user's chats are never read. `NavUser.logOut` calls `clearChatCache()`. `recorded(events)` filters out `content.delta`, `call.input`, `call.progress` before caching (eve rebuilds from completed events). `lastLine(events)` = max `meta.position.line`.
 `checkChat(id, after?)` memoises the backend `GET /api/chats/:id` per `id:after` for 5 minutes (`RECHECK_MS`), deduped across callers; failures un-cached; `forgetChatCheck(id)`, `clearChatChecks()`. Comment: a chat changed on another device shows new turns up to 5 minutes late.
-`SavedChat` (saved-chat.tsx): load cached chat -> `setSaved` immediately -> `checkChat(id, lastLine)`. 404 -> clear checks, drop cache, `router.replace("/dashboard/chat?notfound=1")` (then `ChatNotFoundToast` toasts "Chat not found" and strips the param). Same session (or no saved session id) -> append `body.events` when any. Different session -> read all events (`checkChat(id)` without `after`) and render fresh. No cache -> `ChatSkeleton` until loaded. Failure with nothing to show -> throws (Next error boundary / `global-error.tsx`). `<Chat key={sessionId:eventsLength}>` remounts when saved data grows.
+`SavedChat` (saved-chat.tsx): load cached chat -> `setSaved` immediately -> `checkChat(id, lastLine)`. 404 -> clear checks, drop cache, `router.replace("/dh?notfound=1")` (then `ChatNotFoundToast` toasts "Chat not found" and strips the param). Same session (or no saved session id) -> append `body.events` when any. Different session -> read all events (`checkChat(id)` without `after`) and render fresh. No cache -> `ChatSkeleton` until loaded. Failure with nothing to show -> throws (Next error boundary / `global-error.tsx`). `<Chat key={sessionId:eventsLength}>` remounts when saved data grows.
 Writing: in `Chat`, when `agent.status === "idle"` and a session exists -> `putCachedChat(id, {session, events: recorded(agent.events)})`.
 ### 3 Flow: open chat -> instant render from IDB -> background check (<=1 per 5 min) -> optional update -> if a turn is active the chat resumes streaming.
 ### 4 Components: `SavedChat`, `ChatCacheOwner`, `ChatNotFoundToast`, `ChatSkeleton`/`MessagesSkeleton`.
 ### 5 Backend: `GET /api/chats/:id?after=` (described above).
-### 6 DB: browser IndexedDB `k4-chats/chats`; server `chat`, `agent_event`.
+### 6 DB: browser IndexedDB `hexlop-chats/chats`; server `chat`, `agent_event`.
 ### 7 External: none.
 ### 8 Connections: history, sign-out, routines run view, eve `initialSession/initialEvents`.
 ### 9 Tech: IndexedDB API; eve client types.
@@ -496,18 +496,18 @@ Writing: in `Chat`, when `agent.status === "idle"` and a session exists -> `putC
 ### 1 Purpose
 Authenticated frame around the chat.
 ### 2 How
-- `app/dashboard/layout.tsx` (server): `getSession()` (`lib/session.ts` -> Neon Auth `auth.getSession()`); renders providers and children only wrapped by `session &&` guards (`proxy.ts` already redirects signed-out users). No `<Suspense>` deliberately (Next.js #94750 comment). `next.config.ts` redirects `/dashboard` -> `/dashboard/chat` (non-permanent); `reactCompiler: true`; no cacheComponents (comment cites hydration bug on ~1 in 8 loads).
+- `app/dh/layout.tsx` (server): `getSession()` (`lib/session.ts` -> Neon Auth `auth.getSession()`); renders providers and children only wrapped by `session &&` guards (`proxy.ts` already redirects signed-out users). No `<Suspense>` deliberately (Next.js #94750 comment). `next.config.ts` redirects `/dh` -> `/dh` (non-permanent); `reactCompiler: true`; no cacheComponents (comment cites hydration bug on ~1 in 8 loads).
 - `SidebarProvider` (`ui/sidebar.tsx`): state in cookie `sidebar_state` (7 days; note the cookie is written but this layout does not read it, so `defaultOpen` stays `true` on load - verified by reading layout.tsx; no `cookies()` read), widths 16rem/18rem(mobile)/3rem(icon), collapsible `icon` mode; **Ctrl/Cmd+B toggles** the sidebar (implemented: sidebar.tsx:97-108); on mobile the sidebar is a Sheet (`openMobile`).
-- `AppSidebar` content: logo link, "New chat" link to `/dashboard/chat` (shows `Kbd` "Ctrl K" - **not implemented**: no handler found for Ctrl+K), search input (non-functional; `Kbd` "/" hint - **not implemented**), `NavGroups`, `RoutinesGroup`, `ChatHistory`, footer `NavUser` (account/settings dialog, log out -> `clearChatCache`, `authClient.signOut`, `forgetToken`, push `/login`).
+- `AppSidebar` content: logo link, "New chat" link to `/dh` (shows `Kbd` "Ctrl K" - **not implemented**: no handler found for Ctrl+K), search input (non-functional; `Kbd` "/" hint - **not implemented**), `NavGroups`, `RoutinesGroup`, `ChatHistory`, footer `NavUser` (account/settings dialog, log out -> `clearChatCache`, `authClient.signOut`, `forgetToken`, push `/login`).
 - `DashboardShell` (dashboard-shell.tsx): `ResizablePanelGroup` (react-resizable-panels v4): main panel min 40%; right panel collapsible, default 0%, fixed at 30% (min = max, no drag handle, since 2026-12-14), always mounted but renders `<RightPanel/>` once opened (so the chat page and its eve stream never remount). The group is exactly `h-svh`, so a tall tab (terminal rows, a run's chat) can't make the page scroll. Opening slides the panel's content in from the right; closing slides it out (200 ms) and then collapses; the toggle sets the open state itself because `onResize` can miss expand/collapse. Header (h-16, h-12 when sidebar collapsed to icon) has `SidebarTrigger` and a panel toggle button. Auto-open rules: `computerBusy` -> opens tab "computer" and resizes to 30% if collapsed (desktop); `viewFile` (file opened) -> shows panel (desktop: resize 30%; mobile: open sheet). Below laptop width (`useIsMobile(1280)`, <1280px; three columns don't fit): panel is collapsed and presented as a full-width right `Sheet`; no drag handle.
 - Chat layout: container `h-[calc(100dvh-4rem)]` (note: the header is 4rem tall, 3rem when sidebar is icon-collapsed so a gap/overflow of 1rem may occur in that state - arithmetic from code, not visually verified), `px-3 sm:px-6`, children `max-w-4xl` centered; the message list wrapper is full width so side space scrolls the chat; suggestions row horizontally scrollable on mobile and wrapping from `sm`.
-### 3 Flow: sign in -> `/dashboard/chat` -> sidebar + chat; resize/collapse panels; sidebar state persists via cookie only for future non-SSR reads (see unknown).
+### 3 Flow: sign in -> `/dh` -> sidebar + chat; resize/collapse panels; sidebar state persists via cookie only for future non-SSR reads (see unknown).
 ### 4 Components: listed in tree above.
 ### 5 Backend: `GET /api/auth/*` proxy route `app/api/auth/[...path]/route.ts` (Neon Auth; not read), `getSession()`.
 ### 6 DB: Neon Auth tables (managed).
 ### 7 External: Neon Auth (`@neon/auth`).
 ### 8 Connections: right panel (computer, files, terminal) via `lib/chat-ui.ts`; routines in the right panel (Routines and Run tabs, `features/routines/agent-routines.tsx`); run cards in the agent's chat.
-### 9 Tech: `react-resizable-panels@^4`, `next-themes@^0.4.6` (`attribute=class`, system default, `disableTransitionOnChange`, with a script-props workaround for next-themes#385), Next fonts Inter + JetBrains Mono.
+### 9 Tech: `react-resizable-panels@^4`, Next fonts Inter + JetBrains Mono.
 ### 10 Auth: middleware + server session; sign-out clears local data.
 ### 11 Edge: the app only has a dark/light via system/theme class; there is no theme toggle in the files read for this area (not verified in settings dialog).
 ### 12 Async: none.
@@ -599,7 +599,7 @@ Custom / AI-elements components (read in full):
 - **questionnaire.tsx**: `Questionnaire`, `QuestionnaireProgress`, `QuestionnaireItem/Title/Description/Choices/Choice/ChoiceDescription/Input/Actions/Submit` wrapping `@shadcn/react/questionnaire`. Used by `Question` card.
 - **glide.tsx**: `Glide({items, className})` - a child span that marks its parent `data-glide`, sets `isolation:isolate`/`position:relative`, listens to `pointerover`/`focusin` (focus-visible only)/`pointerleave`/`focusout` on the parent and animates one highlight to the hovered/focused item matched by `items` selector; stays visible while a submenu (`[data-popup-open]`) is open; first show fades in place (`jump`).
 - **marker.tsx**: `Marker` (variants default/separator/border), `MarkerIcon`, `MarkerContent` - timeline/divider label component; **not used anywhere** in the app.
-- **sonner.tsx**: Toaster themed from `next-themes`, custom icons, CSS vars mapped to popover tokens.
+- **sonner.tsx**: dark Toaster, custom icons, CSS vars mapped to popover tokens.
 - **sidebar.tsx** (721 lines, mostly stock shadcn): cookie `sidebar_state`, Ctrl/Cmd+B, `SidebarMenuAction showOnHover`, `SidebarMenuSkeleton`, rail, icon-collapse, mobile Sheet.
 - **kbd.tsx**: `Kbd`, `KbdGroup`.
 
@@ -622,7 +622,7 @@ Custom / AI-elements components (read in full):
 ## 17. Verified vs unknown
 
 ### Verified (code read in full unless noted)
-- Full contents of: `chat.tsx`, `messages.tsx`, `prompt-menu.tsx`, `pickers.tsx`, `open-requests.tsx`, `split-turn.ts`, `voice.ts`, `saved-chat.tsx`, `chat-cache-owner.tsx`, `chat-not-found-toast.tsx`, `chat-skeleton.tsx`, `chat-stats.tsx`, `app-sidebar.tsx`, `chat-history.tsx`, `nav-groups.tsx`, `dashboard-shell.tsx`, `lib/chat-cache.ts`, `lib/chat-ui.ts`, `lib/api.ts`, `lib/auth-client.ts`, `lib/providers.ts`, `lib/session.ts`, `hooks/use-mobile.ts`, `globals.css`, `proxy.ts`, `next.config.ts`, `app/layout.tsx`, `app/page.tsx`, `app/dashboard/layout.tsx`, both chat pages, `theme-provider.tsx`, `ui/trace|bubble|message|marker|glide|message-scroller|sonner|kbd.tsx`, `apps/backend/src/transcribe.ts`.
+- Full contents of: `chat.tsx`, `messages.tsx`, `prompt-menu.tsx`, `pickers.tsx`, `open-requests.tsx`, `split-turn.ts`, `voice.ts`, `saved-chat.tsx`, `chat-cache-owner.tsx`, `chat-not-found-toast.tsx`, `chat-skeleton.tsx`, `chat-stats.tsx`, `app-sidebar.tsx`, `chat-history.tsx`, `nav-groups.tsx`, `dashboard-shell.tsx`, `lib/chat-cache.ts`, `lib/chat-ui.ts`, `lib/api.ts`, `lib/auth-client.ts`, `lib/providers.ts`, `lib/session.ts`, `hooks/use-mobile.ts`, `globals.css`, `proxy.ts`, `next.config.ts`, `app/layout.tsx`, `app/page.tsx`, `app/dh/layout.tsx`, both chat pages, `ui/trace|bubble|message|marker|glide|message-scroller|sonner|kbd.tsx`, `apps/backend/src/transcribe.ts`.
 - Read in part: `ui/questionnaire.tsx` (first ~120 lines), `ui/code-block.tsx` (~100), `ui/attachment.tsx` (~110), `ui/sidebar.tsx` (lines 25-125 plus grep), `ui/input-group.tsx` (~40), `chat/subagents.tsx` (~60), `nav-user.tsx` (~60), `apps/backend/src/chats.ts` (lines 1-260, the whole chats routes), `apps/ai-agent/agent/channels/eve.ts` (lines 1-260), `packages/shared/src/schema.ts` (chat, agentEvent only), `right-panel.tsx` / `computer-panel.tsx` (keyboard handler snippets only).
 - Keyboard shortcut status table; absence of retry/regenerate/rename/functional-search/functional-groups.
 - Utility sources for `shimmer`/`scroll-fade` (shadcn tailwind.css).

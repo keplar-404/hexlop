@@ -16,9 +16,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			await pay(u, `p-${u}`, "pack", "pack", 1000);
 			const c = await credits(db, u);
 			await spend(u, c.available - 100);
-			await prepayComputer(db, u, IDLE, "test");
+			await prepayComputer(db, u, IDLE);
 			expect((await credits(db, u)).available).toBe(0);
-			await prepayComputer(db, u, IDLE, "test");
+			await prepayComputer(db, u, IDLE);
 		});
 
 		test("earlier windows stay held while it runs", async () => {
@@ -32,9 +32,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			const now = Date.now();
 			const realNow = Date.now;
 			try {
-				await prepayComputer(db, u, IDLE, "test");
+				await prepayComputer(db, u, IDLE);
 				Date.now = () => now + IDLE;
-				await prepayComputer(db, u, IDLE, "test");
+				await prepayComputer(db, u, IDLE);
 			} finally {
 				Date.now = realNow;
 			}

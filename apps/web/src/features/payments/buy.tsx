@@ -34,7 +34,7 @@ export function Buy({
 		if (!r?.ok)
 			return toast.error(
 				r?.status === 404
-					? "Test payments are off. Set K4_TEST_PAYMENTS=1 in the root .env."
+					? "Test payments are off. Set HEXLOP_TEST_PAYMENTS=1 in the root .env."
 					: "Could not add the credits.",
 			);
 		toast.success("Credits added (test payment).");

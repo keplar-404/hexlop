@@ -2,12 +2,19 @@
 import { Glob } from "bun";
 
 const MAX = 150;
-// Generated code, vendored shadcn components, pure data tables.
-const EXEMPT = [/\/drizzle\//, /\/components\/ui\//, /\/demo\/data\.ts$/];
+// Generated code, vendored shadcn components, shadcn's theme file, pure data tables.
+const EXEMPT = [
+	/\/drizzle\//,
+	/\/components\/ui\//,
+	/\/app\/globals\.css$/,
+	/\/demo\/data\.ts$/,
+];
 
 const over: string[] = [];
 for (const dir of ["apps", "packages"])
-	for await (const f of new Glob(`${dir}/**/*.{ts,tsx}`).scan({ dot: false }))
+	for await (const f of new Glob(`${dir}/**/*.{ts,tsx,css}`).scan({
+		dot: false,
+	}))
 		if (
 			!/node_modules|\.next|\.eve|\.d\.ts$/.test(f) &&
 			!EXEMPT.some((r) => r.test(f.replaceAll("\\", "/")))

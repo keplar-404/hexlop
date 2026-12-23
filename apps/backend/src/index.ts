@@ -1,3 +1,4 @@
+import { ComputerMoving } from "@repo/shared/computer-boot";
 import { OutOfCredits } from "@repo/shared/credits";
 import * as Sentry from "@sentry/bun";
 import { Hono } from "hono";
@@ -14,6 +15,7 @@ import { avatars } from "./avatars";
 import { billing, billingWebhook } from "./billing/routes"; // billing module
 import { chats } from "./chats";
 import { myComputer } from "./computer";
+import { computerSize } from "./computer-size";
 import { computerWebhook } from "./computer-webhook"; // credits module
 import { usage } from "./credits"; // credits module
 import { files } from "./files";
@@ -103,6 +105,7 @@ const app = new Hono()
 	)
 	.route("/api/chats", chats)
 	.route("/api/me/computer", myComputer)
+	.route("/api/me/computer", computerSize)
 	.route("/api/files", files)
 	.route("/api/me/skills", skills)
 	.route("/api/me/mcp", mcp)
@@ -125,6 +128,8 @@ const app = new Hono()
 		if (err instanceof HTTPException) return err.getResponse();
 		// Credits module: any route that starts the computer can run out.
 		if (err instanceof OutOfCredits) return c.json({ error: err.message }, 402);
+		if (err instanceof ComputerMoving)
+			return c.json({ error: err.message }, 409);
 		console.error(c.get("requestId"), err);
 		Sentry.captureException(err);
 		return c.json({ error: "Internal Server Error" }, 500);

@@ -12,7 +12,7 @@ type Purchase = {
 	at: string;
 };
 // Saved in the browser with the purchase time it is current for; logging out drops it.
-export const PURCHASES = "k4.purchases";
+export const PURCHASES = "hexlop.purchases";
 type Saved = { last: string | null; rows: Purchase[] };
 
 // The saved list while `last` (the newest purchase the backend knows) matches it, else one fresh read.

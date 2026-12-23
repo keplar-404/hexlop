@@ -37,7 +37,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 				paymentId: `a-${u}`,
 				share: 0.5,
 			}); // same refund again: no change
-			expect((await credits(db, u)).extra).toBe(4000 - 5000);
+			expect((await credits(db, u)).extra).toBe(2000 - 4000);
 			await applyEvent(db, P, {
 				type: "refunded",
 				refundId: `r2-${u}`,

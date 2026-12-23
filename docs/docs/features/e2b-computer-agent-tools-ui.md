@@ -11,7 +11,7 @@ All statements below come from code read in full in this session. Where code can
 
 ## 0. Overview
 
-K4 gives each signed-in user **one** E2B desktop sandbox ("the computer", template `k4-desktop`, Ubuntu 22.04 + XFCE). Every chat's agent (an eve *session*) works on it as its **own Linux user on its own X display**; the user's own desktop is display `:0`. The agent drives the computer through 5 tools that all reduce to "run a bash script as the agent's Linux user on the VM":
+Hexlop gives each signed-in user **one** E2B desktop sandbox ("the computer", template `hexlop-desktop`, Ubuntu 22.04 + XFCE). Every chat's agent (an eve *session*) works on it as its **own Linux user on its own X display**; the user's own desktop is display `:0`. The agent drives the computer through 5 tools that all reduce to "run a bash script as the agent's Linux user on the VM":
 
 | Tool name (eve) | File | Purpose | Runs through |
 |---|---|---|---|
@@ -50,7 +50,7 @@ Web side (apps/web/src):
 - `components/chat/messages.tsx` (`ToolRow`, `ToolDetail`), `components/chat/open-requests.tsx` (`Approval`)
 - `lib/api.ts` (29 lines in the file read as `api.ts`) - typed Hono RPC client with bearer token
 
-Backend/shared files followed for call paths (#1 owns them): `packages/shared/src/computer.ts`, `apps/backend/src/computer.ts`, `apps/backend/src/terminal.ts`, `apps/backend/src/index.ts`, `apps/backend/src/auth.ts`, `packages/shared/src/agent-users.ts`, `packages/shared/scripts/k4-agent.sh`, `packages/shared/scripts/computer-template.ts`, `packages/shared/src/schema.ts` (`userComputer`), `packages/shared/src/rate-limit.ts`.
+Backend/shared files followed for call paths (#1 owns them): `packages/shared/src/computer.ts`, `apps/backend/src/computer.ts`, `apps/backend/src/terminal.ts`, `apps/backend/src/index.ts`, `apps/backend/src/auth.ts`, `packages/shared/src/agent-users.ts`, `packages/shared/scripts/hexlop-agent.sh`, `packages/shared/scripts/computer-template.ts`, `packages/shared/src/schema.ts` (`userComputer`), `packages/shared/src/rate-limit.ts`.
 
 Note: `apps/web/src/components/settings-dialog.tsx` contains **no** computer-related code (grep for "comput|terminal|take control" returned nothing). There is no computer setting in the Settings dialog.
 
@@ -74,8 +74,8 @@ flowchart LR
     Lib[lib/computer.ts onComputer]
     Run[runOnComputer shared/computer.ts]
   end
-  subgraph E2B[E2B sandbox k4-desktop]
-    Env[k4-agent NAME -> Linux user, Xvfb :N, XFCE, x11vnc 5900+N, Chrome CDP 9222+N, cua-driver]
+  subgraph E2B[E2B sandbox hexlop-desktop]
+    Env[hexlop-agent NAME -> Linux user, Xvfb :N, XFCE, x11vnc 5900+N, Chrome CDP 9222+N, cua-driver]
     WebS[websockify 6080 JWT token + noVNC]
   end
   DB[(Postgres user_computer, chat)]
@@ -101,18 +101,18 @@ flowchart LR
 **Common plumbing - `apps/ai-agent/agent/lib/computer.ts`**
 - `onComputer(ctx, command, opts)` (lines 17-25): resolves `userId = appUserId(ctx.session.auth.current)` (`lib/db.ts`: only `authenticator === "neon-auth"` yields an id; TUI/OIDC callers get `null`). If null it **throws `Error("Sign in to use your computer.")`**. Otherwise calls `runOnComputer(db(), userId, ctx.session.id, command, opts)` from `@repo/shared/computer` (#1). `db()` is a Drizzle neon-http client (`DATABASE_URL` required).
 - `oneAtATime(command)` (lines 14-15) wraps a command in
-  `flock -w 30 -E 75 /tmp/k4-app-$USER.lock <command> || { s=$?; [ $s = 75 ] && echo "Another desktop step of yours is still running. Try again in a moment." >&2; exit $s; }`.
+  `flock -w 30 -E 75 /tmp/hexlop-app-$USER.lock <command> || { s=$?; [ $s = 75 ] && echo "Another desktop step of yours is still running. Try again in a moment." >&2; exit $s; }`.
   It serialises desktop steps *per agent Linux user* (lock file under `$USER`), because "Cua: keep one controller for a shared desktop". 30 s lock wait + a step's 90 s subprocess timeout (app.ts HELPER `timeout=90`) stays under the 120 s tool timeout (comment). Used by `app` and `computer_app` only.
 
 **`runOnComputer` (#1, `packages/shared/src/computer.ts` 337-383) - what each tool call really does**
 1. `name = agentName(sessionId)` = `"a" + sha256(sessionId).hex[0..10]` (a Linux user name).
-2. Builds a script file `/tmp/k4-<uuid>.sh`: `. /home/<name>/.k4env` then `{ <command> } <<'K4_<uuid>' <stdin> K4_<uuid>`. So the tool's `stdin` is delivered as a quoted heredoc on the command's stdin (no shell quoting issues). `.k4env` (written by `k4-agent.sh`) exports `DISPLAY=:N`, `DBUS_SESSION_BUS_ADDRESS`, `PATH=/usr/local/bin:/usr/bin:/bin`, `BU_CDP_URL=http://127.0.0.1:(9222+N)`, `BU_NAME`, `HOME`, `USER`.
+2. Builds a script file `/tmp/hexlop-<uuid>.sh`: `. /home/<name>/.hexlopenv` then `{ <command> } <<'HEXLOP_<uuid>' <stdin> HEXLOP_<uuid>`. So the tool's `stdin` is delivered as a quoted heredoc on the command's stdin (no shell quoting issues). `.hexlopenv` (written by `hexlop-agent.sh`) exports `DISPLAY=:N`, `DBUS_SESSION_BUS_ADDRESS`, `PATH=/usr/local/bin:/usr/bin:/bin`, `BU_CDP_URL=http://127.0.0.1:(9222+N)`, `BU_NAME`, `HOME`, `USER`.
 3. `warmDesktop(db, userId)`: in-process cache of the connected `Sandbox` per user for `FRESH_MS = 60 s` (max 50 users, oldest dropped); on miss it calls `userDesktop` (#1: DB lookup of `user_computer`, `Sandbox.connect` (resumes if paused), create if none, `ensureStream`, async hourly `maybeSweep`).
-4. If this agent was not confirmed in the last 60 s: runs `k4-agent <name>` as root (timeout 120 s) which creates (once) and starts everything for that agent (Linux user, Xvfb :N, D-Bus, XFCE, x11vnc, Chrome with CDP, cua-driver daemon) and prints N. At most `K4_MAX_AGENTS` (default 4) agent desktops; the least-recently-used *idle* one is stopped to give up its slot; if all are busy it exits 75 "All 4 agent desktops are busy. Try again in a moment.".
+4. If this agent was not confirmed in the last 60 s: runs `hexlop-agent <name>` as root (timeout 120 s) which creates (once) and starts everything for that agent (Linux user, Xvfb :N, D-Bus, XFCE, x11vnc, Chrome with CDP, cua-driver daemon) and prints N. At most `HEXLOP_MAX_AGENTS` (default 4) agent desktops; the least-recently-used *idle* one is stopped to give up its slot; if all are busy it exits 75 "The computer is at maximum usage (memory or CPU)…" after a 90 s wait.
 5. Writes the script as the agent user (`sbx.files.write(path, script, {user: name})`) and runs `bash <path>; s=$?; rm -f <path>; exit $s` as `user: name`, `cwd: /home/<name>`, `timeoutMs: opts.timeoutMs ?? 120_000`, with `opts.signal` (eve abort signal).
 6. **Result shaping**: `{ exitCode, stdout: tail(stdout, 12_000), stderr: tail(stderr, 4_000) }`. `tail` keeps the **end** of long output, prefixed with `…(earlier output trimmed)\n`. The model therefore gets exit code + trimmed stdout/stderr as a plain JSON object (no `error` field).
 7. **Error mapping**:
-   - `CommandExitError` (non-zero exit) is caught and **returned as a normal result** (`result(error)`), so the model reads exit code/stderr and can retry. This also applies when the `k4-agent` pre-step itself exits non-zero (the `k4-agent` call is inside the same `try`), e.g. exit 75 "All 4 agent desktops are busy": the agent's command never runs and it receives that exit code/stderr; `w.agents` is not updated so the next call tries again.
+   - `CommandExitError` (non-zero exit) is caught and **returned as a normal result** (`result(error)`), so the model reads exit code/stderr and can retry. This also applies when the `hexlop-agent` pre-step itself exits non-zero (the `hexlop-agent` call is inside the same `try`), e.g. exit 75 "The computer is at maximum usage (memory or CPU)…" after a 90 s wait: the agent's command never runs and it receives that exit code/stderr; `w.agents` is not updated so the next call tries again.
    - Any other error (connection broke, sandbox paused/replaced/not found, E2B timeout error) -> `warm.delete(userId)` and **one retry** (`attempt > 0 || signal.aborted` -> rethrow). A rethrown error surfaces as an eve tool failure (see section 6.3 for how the UI shows it).
    - **Edge case (code-verified, runtime error class inferred)**: because the retry is for "any error that is not CommandExitError", a command that hits its E2B `timeoutMs` is almost certainly thrown as a non-`CommandExitError` and would be **re-run once** from the top (side effects may repeat; the total wall time can double). Exactly which error class E2B throws on a command timeout is not in this repo (unknown), so treat this as likely rather than certain.
 
@@ -122,14 +122,14 @@ flowchart LR
 - Input: `{ command: string (1..20000), timeoutSeconds: int 1..600, default 120 }`.
 - `execute`: `onComputer(ctx, command, { timeoutMs: timeoutSeconds*1000, signal: ctx.abortSignal })`.
 - Label: ``Run `<first 60 chars>` on the computer``.
-- Description tells the model: Ubuntu 22.04, own Linux user and own desktop watched live, home persists, `~/Shared` shared with the user's other agents, install with `sudo k4-install PKG...` (only sudo allowed) or user-level tools, start GUI apps with `setsid ... &`.
-- Note (observation): `.k4env` sets `PATH=/usr/local/bin:/usr/bin:/bin`, so `~/.local/bin` is not on the PATH even though the description mentions `pip --user`/uv user-level tools.
+- Description tells the model: Ubuntu 22.04, own Linux user and own desktop watched live, home persists, `~/Shared` shared with the user's other agents, install with `sudo hexlop-install PKG...` (only sudo allowed) or user-level tools, start GUI apps with `setsid ... &`.
+- Note (observation): `.hexlopenv` sets `PATH=/usr/local/bin:/usr/bin:/bin`, so `~/.local/bin` is not on the PATH even though the description mentions `pip --user`/uv user-level tools.
 
 `browser` (`tools/browser.ts`, everyday Chrome)
 - Input: `{ action: "open"|"read"|"click"|"type"|"back", url?: url<=2000, element?: int 1..80, text?: <=5000, submit?: boolean }`.
 - Missing arguments are returned as a **result** `{ error: "open needs url" | "<action> needs element" }` (not thrown).
-- Executes `runBrowser(ctx, READ + ACTIONS[action](input))`. `READ` defines `__k4_read()`: waits for load, runs JS in the page that collects up to 80 visible `a[href], button, input (non-hidden), textarea, select, [role=button], [role=link], [contenteditable=true]` elements, **writes numbers into the DOM as `data-k4="N"`**, prints `Page: <title> - <url>`, up to 4000 chars of `document.body.innerText`, and a list `[N] link|button|field[:type]|select: <label up to 80 chars>`.
-- `open`: if the current tab is a real page -> `goto_url`, else `new_tab`; then read. `click`: finds `[data-k4="N"]`, scrolls it into view, `click_at_xy` at its center (CDP mouse event), then read; if missing prints "Element N is not on the page any more: call read again." `type`: focuses and clears the element, clicks it, `cdp("Input.insertText")`, optional Enter via two `Input.dispatchKeyEvent`, then read. `back`: `history.back()` then read.
+- Executes `runBrowser(ctx, READ + ACTIONS[action](input))`. `READ` defines `__hexlop_read()`: waits for load, runs JS in the page that collects up to 80 visible `a[href], button, input (non-hidden), textarea, select, [role=button], [role=link], [contenteditable=true]` elements, **writes numbers into the DOM as `data-hexlop="N"`**, prints `Page: <title> - <url>`, up to 4000 chars of `document.body.innerText`, and a list `[N] link|button|field[:type]|select: <label up to 80 chars>`.
+- `open`: if the current tab is a real page -> `goto_url`, else `new_tab`; then read. `click`: finds `[data-hexlop="N"]`, scrolls it into view, `click_at_xy` at its center (CDP mouse event), then read; if missing prints "Element N is not on the page any more: call read again." `type`: focuses and clears the element, clicks it, `cdp("Input.insertText")`, optional Enter via two `Input.dispatchKeyEvent`, then read. `back`: `history.back()` then read.
 - Every action returns the whole page text + elements again.
 - Label strings: "Open <url>", "Click element N", "Type into element N", "Go back", "Read the page".
 
@@ -137,29 +137,29 @@ flowchart LR
 - Input `{ script: string 1..20000 }` -> `runBrowser(ctx, script)`: arbitrary Browser Use harness Python (helpers pre-imported: `new_tab, goto_url, page_info, wait_for_load, click_at_xy, js, cdp, list_tabs, switch_tab...`). Description: "Prefer the simpler `browser` tool"; load the `browser-use` skill first; user can take control for captcha/sign-in.
 
 `lib/browser.ts` - `runBrowser` (shared by both browser tools)
-- Command (`SLOT` shell): up to **4 parallel slots per agent**: for `i in 1..4`, a lock **directory** `/tmp/k4-bu-$USER-$i` containing the owner's pid; a stale one (owner pid dead) is reclaimed; `trap 'rm -rf "$L"' EXIT`; sets `BU_NAME="$USER-$i"` so each parallel call has its own harness daemon and tab; then runs `browser-use` with the Python on stdin. If no slot: stderr "All 4 browser slots are busy; wait for one to finish." and **exit 75** (returned as a normal result).
-- Python wrapper (`WRAP`): loads the **shared cookie jar** `/home/shared/.k4/cookies.json` (flock'd, 0660, dir 2770) into the agent's Chrome via `Storage.setCookies` (falls back cookie by cookie), `exec`s the script, and in `finally` merges the Chrome cookies back into the jar (newest wins, drops expired) and `activate_tab(current_tab())` so the tab the agent used is the visible one for the watching user. Logins are therefore shared by all the user's agents.
+- Command (`SLOT` shell): up to **4 parallel slots per agent**: for `i in 1..4`, a lock **directory** `/tmp/hexlop-bu-$USER-$i` containing the owner's pid; a stale one (owner pid dead) is reclaimed; `trap 'rm -rf "$L"' EXIT`; sets `BU_NAME="$USER-$i"` so each parallel call has its own harness daemon and tab; then runs `browser-use` with the Python on stdin. If no slot: stderr "All 4 browser slots are busy; wait for one to finish." and **exit 75** (returned as a normal result).
+- Python wrapper (`WRAP`): loads the **shared cookie jar** `/home/shared/.hexlop/cookies.json` (flock'd, 0660, dir 2770) into the agent's Chrome via `Storage.setCookies` (falls back cookie by cookie), `exec`s the script, and in `finally` merges the Chrome cookies back into the jar (newest wins, drops expired) and `activate_tab(current_tab())` so the tab the agent used is the visible one for the watching user. Logins are therefore shared by all the user's agents.
 - Timeout: `timeoutMs: 180_000`.
 
 `app` (`tools/app.ts`, everyday desktop apps)
 - Input `{ action: open|read|click|type, name?<=200, window?<=200, element?: int 0..10000, elements?: int[] (<=30), text?<=5000, submit? }`. Missing args -> returned `{ error: "<action> needs name|element" }`.
-- Runs `python3 -` under `oneAtATime(env K4_SESSION="k4-<sessionId>" python3 -)`, stdin = `HELPER + ACTION[action]`, `timeoutMs 120_000`.
-- `HELPER` (python): `call(tool,args)` shells `cua-driver call <tool>` with `{"session": K4_SESSION, ...args}` (90 s timeout; non-JSON output -> `sys.exit(last 1500 chars)`). State file `~/.k4-app.json` stores `{pid, window_id, snapshot}` so element numbers stay valid between calls even if another server instance handles the next one. `pick()` chooses a window (on screen, excludes Xfdesktop/Xfce4-panel/Wrapper-2.0; by title substring or last window; highest z-index). `read()` calls `get_window_state` (`include_screenshot:false, max_elements:150`), saves the snapshot id and prints up to 6000 chars of `tree_markdown` + "(Use a [number] above with click or type.)". `act()` calls the driver tool with `element_token="<snapshot>:<n>"` and prints effect/hint.
+- Runs `python3 -` under `oneAtATime(env HEXLOP_SESSION="hexlop-<sessionId>" python3 -)`, stdin = `HELPER + ACTION[action]`, `timeoutMs 120_000`.
+- `HELPER` (python): `call(tool,args)` shells `cua-driver call <tool>` with `{"session": HEXLOP_SESSION, ...args}` (90 s timeout; non-JSON output -> `sys.exit(last 1500 chars)`). State file `~/.hexlop-app.json` stores `{pid, window_id, snapshot}` so element numbers stay valid between calls even if another server instance handles the next one. `pick()` chooses a window (on screen, excludes Xfdesktop/Xfce4-panel/Wrapper-2.0; by title substring or last window; highest z-index). `read()` calls `get_window_state` (`include_screenshot:false, max_elements:150`), saves the snapshot id and prints up to 6000 chars of `tree_markdown` + "(Use a [number] above with click or type.)". `act()` calls the driver tool with `element_token="<snapshot>:<n>"` and prints effect/hint.
 - `open`: `launch_app` by name (error text suggests command names like `libreoffice --calc`), sleep 2 s, read that pid. `click`: clicks `elements` (or `[element]`) in order with 0.2 s gaps, stops at the first failure, sleeps 0.4 s, re-reads. `type`: tries `set_value`, falls back to `type_text`, optional `press_key Return`, re-reads. All paths return the (re)read window tree.
 - Labels: "Open <name>", "Read the window", "Click item N", "Type into item N".
 
 `computer_app` (`tools/computer_app.ts`)
 - Input `{ tool: string matching /^[a-z][a-z0-9_]{1,63}$/, args: record (default {}) }`.
-- Builds `input = { session: "k4-<sessionId>", ...args }` (note: `args` is spread **after**, so a model-supplied `session` would override the per-chat session), forces `include_screenshot ??= false` for `get_window_state` ("screenshots can't reach the model here"), then `onComputer(ctx, oneAtATime("cua-driver call <tool>"), { stdin: JSON.stringify(input), timeoutMs: 120_000, signal })`.
+- Builds `input = { session: "hexlop-<sessionId>", ...args }` (note: `args` is spread **after**, so a model-supplied `session` would override the per-chat session), forces `include_screenshot ??= false` for `get_window_state` ("screenshots can't reach the model here"), then `onComputer(ctx, oneAtATime("cua-driver call <tool>"), { stdin: JSON.stringify(input), timeoutMs: 120_000, signal })`.
 - Output is the raw `{exitCode, stdout, stderr}`; Cua's JSON is in stdout. Label "Desktop: <tool>". Description tells the model to load the `cua-driver` skill first.
 
-**Instructions/prompt text (apps/ai-agent/agent/instructions.md)** - the "Tools" section says: the user has an Ubuntu desktop computer; you work as your own Linux user on your own desktop and Chrome, which the user watches live in the Computer panel; prefer `web_search`/apps tools when enough; `~/Shared` is shared; `browser` first for web, `app` for desktop apps, `computer_shell` for commands/files/install (`sudo k4-install`), `computer_browser`/`computer_app` advanced (load the `browser-use` / `cua-driver` skill first); calls can run in parallel (several `browser` calls get own tabs); every agent's home is readable by others. **Handoff rule (take control):** "Captcha, sign-in, 2FA or a payment step: don't try to get past it. Call `ask_question` saying what the step is and asking the user to click **Take control** in the Computer panel, do it, and answer 'Done'; then continue from where the page is." The prompt also says memory/mode: the mode is deliberately **kept out of the model's context** (channels/eve.ts comment) and enforced by tools and approval.
-- `skills/browser-use/SKILL.md` and `skills/cua-driver/SKILL.md` start with an "In K4" banner redirecting the model to the `computer_browser` / `computer_app` tools (not CLI/MCP), noting Linux/XFCE, own display per chat, the user watching live, and "Keep one controller for a shared desktop".
+**Instructions/prompt text (apps/ai-agent/agent/instructions.md)** - the "Tools" section says: the user has an Ubuntu desktop computer; you work as your own Linux user on your own desktop and Chrome, which the user watches live in the Computer panel; prefer `web_search`/apps tools when enough; `~/Shared` is shared; `browser` first for web, `app` for desktop apps, `computer_shell` for commands/files/install (`sudo hexlop-install`), `computer_browser`/`computer_app` advanced (load the `browser-use` / `cua-driver` skill first); calls can run in parallel (several `browser` calls get own tabs); every agent's home is readable by others. **Handoff rule (take control):** "Captcha, sign-in, 2FA or a payment step: don't try to get past it. Call `ask_question` saying what the step is and asking the user to click **Take control** in the Computer panel, do it, and answer 'Done'; then continue from where the page is." The prompt also says memory/mode: the mode is deliberately **kept out of the model's context** (channels/eve.ts comment) and enforced by tools and approval.
+- `skills/browser-use/SKILL.md` and `skills/cua-driver/SKILL.md` start with an "In Hexlop" banner redirecting the model to the `computer_browser` / `computer_app` tools (not CLI/MCP), noting Linux/XFCE, own display per chat, the user watching live, and "Keep one controller for a shared desktop".
 - `instructions/skills.ts`: tells the model user skill files are **never on the computer**.
 - `instructions/subagents.md`: helpers (`agent` tool) have "its own desktop"; files between main agent and helpers go via `/home/shared`; helpers cannot use `share_file`/`download_file`.
 
 ### 1.3 Complete user flow
-1. User sends a message in chat (mode picker: Ask/Plan/Full; stored in `localStorage k4.mode`, default `ask`, sent as client context; `channels/eve.ts` validates it into auth attribute `mode`).
+1. User sends a message in chat (mode picker: Ask/Plan/Full; stored in `localStorage hexlop.mode`, default `ask`, sent as client context; `channels/eve.ts` validates it into auth attribute `mode`).
 2. Model decides it needs a real browser/desktop and calls e.g. `browser {action:"open", url}`.
 3. **Ask mode**: `agent.ts approval` returns `"user-approval"` (every `computer_*`, `browser`, `app`, plus `share_file`, `download_file`, `delete_file`, `media`, `video`, `use_connector`, `*COMPOSIO_MULTI_EXECUTE_TOOL`). The web shows an "Allow this action?" card (`open-requests.tsx Approval`, tool input in a foldable Details). **Full mode**: no prompt. **Plan mode**: these tools are hidden (see 1.10).
 4. Tool runs on the VM (flow above). Chat marks the tool as running -> `computerBusy` true -> `DashboardShell` opens the right panel (at the last dragged width, 40% by default, on desktop) on the Computer tab -> `ComputerPanel` fetches the live-view URL.
@@ -174,8 +174,8 @@ sequenceDiagram
   M->>T: call (Ask mode: user approves first)
   T->>R: onComputer(command, stdin, timeout)
   R->>R: warmDesktop (60s cache) or userDesktop (connect/resume/create)
-  R->>V: k4-agent NAME (if not confirmed <60s)
-  R->>V: write /tmp/k4-ID.sh as agent user
+  R->>V: hexlop-agent NAME (if not confirmed <60s)
+  R->>V: write /tmp/hexlop-ID.sh as agent user
   R->>V: bash script (cwd /home/NAME, timeout)
   V-->>R: exit code, stdout, stderr
   R-->>T: {exitCode, stdout<=12000 tail, stderr<=4000 tail}
@@ -198,7 +198,7 @@ E2B (`@e2b/desktop ^2.5.0`, `e2b ^2.64.0` in `packages/shared/package.json`), Cu
 
 ### 1.8 Connections to other features
 - Files: `download_file`, `share_file`, `media`, `video`, `view_file` use `onComputer` through `lib/files.ts` (section 5).
-- Sub-agents ("helpers", `tools/agent.ts` re-exports eve's built-in `agent`): each helper session has its own session id -> own Linux user, own desktop; same tools, same mode/approvals; the main chat's panel shows only the main session's desktop. Mismatch to be aware of: up to 5 helpers + the main agent can exist but only `K4_MAX_AGENTS = 4` desktops run, so idle ones are evicted (LRU; their user and files stay, desktop restarts on next use).
+- Sub-agents ("helpers", `tools/agent.ts` re-exports eve's built-in `agent`): each helper session has its own session id -> own Linux user, own desktop; same tools, same mode/approvals; the main chat's panel shows only the main session's desktop. Mismatch to be aware of: up to 5 helpers + the main agent can exist but only `HEXLOP_MAX_AGENTS = 4` desktops run, so idle ones are evicted (LRU; their user and files stay, desktop restarts on next use).
 - Routines: `routineGate` (`lib/routine.ts`) only gates connector/Composio tools; browser and desktop steps "can't be inspected here" (comment) and are covered by routine instructions. `routine_auto_ok` mentions the computer in guidance only.
 - Chat deletion: backend `chats.ts` calls `removeChatUsers` (if the computer is on) to delete the Linux users of the chat's session and its helper sessions (`sessionTree`); hourly sweep otherwise.
 - Memory/skills: unrelated, except skills are never copied to the computer.
@@ -209,21 +209,21 @@ Bun/TypeScript, eve `^1.0.0-rc.18` (`defineTool`, `defineDynamic`, `defineAgent`
 ### 1.10 Auth/authorization/permissions/security
 - Identity: only `neon-auth` sessions have a user id; others throw "Sign in to use your computer.". The user id always comes from the verified auth, never from model input; the session id used for the Linux user is `ctx.session.id`.
 - Mode gating (`lib/mode.ts`, `agent.ts`): `modeOf` returns `ask|plan|full`, **missing/unknown = `ask`, never full**. `notInPlan(tool)` makes the tool's `defineDynamic` return `null` in Plan mode, so the model never sees `computer_*`, `browser`, `app`, `download_file`, `share_file` etc. Backstop in `approval`: in Plan, any tool not in `PLAN_TOOLS` (web_search, web_fetch, ask_question, find_skill, load_skill, read_skill_file, search_skill, time, calculate) and not `eve__*` is `denied` ("Plan mode only reads the web."). Ask: `user-approval` for `computer_*` prefix + `WRITE_TOOLS`. Full: `undefined` (no prompt). Note `view_file` is not in WRITE_TOOLS (reads only).
-- Isolation on the VM: each agent is a separate Linux user (`useradd -m -G k4`), home `chmod 750` group `k4` (every agent and the user **can read every agent's home**; each writes only its own), only sudo is `k4-install PKG` (package-name regex, written to `/etc/sudoers.d/k4-agents` on every start). Agents share `/home/shared` (`~/Shared`).
+- Isolation on the VM: each agent is a separate Linux user (`useradd -m -G hexlop`), home `chmod 750` group `hexlop` (every agent and the user **can read every agent's home**; each writes only its own), only sudo is `hexlop-install PKG` (package-name regex, written to `/etc/sudoers.d/hexlop-agents` on every start). Agents share `/home/shared` (`~/Shared`).
 - Shell injection hygiene: tool input travels via file/heredoc; file paths, URLs, names for `lib/files.ts` arrive on stdin; JS/Python interpolations use `JSON.stringify` or zod-validated ints.
-- Cookie jar `/home/shared/.k4/cookies.json` is shared by all the user's agents (by design) with 0660/group `k4`.
+- Cookie jar `/home/shared/.hexlop/cookies.json` is shared by all the user's agents (by design) with 0660/group `hexlop`.
 
 ### 1.11 Error handling, edge cases, limitations
 - Output limits: stdout 12 000 chars, stderr 4 000 chars (tail kept). `browser` text 4000 chars, 80 elements; `app` tree 6000 chars, 150 elements.
-- Timeouts: shell 1-600 s (default 120); app/computer_app 120 s (inner `cua-driver` 90 s, flock wait 30 s); browser tools 180 s; `k4-agent` pre-step 120 s. (The comment in `lib/computer.ts` refers to "the tools' 120 s timeout"; whether eve itself imposes a separate tool timeout is **unknown**.)
-- Busy states: "Another desktop step of yours is still running. Try again in a moment." (exit 75), "All 4 browser slots are busy..." (exit 75), "All 4 agent desktops are busy..." (exit 75). All come back as results, not exceptions.
+- Timeouts: shell 1-600 s (default 120); app/computer_app 120 s (inner `cua-driver` 90 s, flock wait 30 s); browser tools 180 s; `hexlop-agent` pre-step 120 s. (The comment in `lib/computer.ts` refers to "the tools' 120 s timeout"; whether eve itself imposes a separate tool timeout is **unknown**.)
+- Busy states: "Another desktop step of yours is still running. Try again in a moment." (exit 75), "All 4 browser slots are busy..." (exit 75), "The computer is at maximum usage (memory or CPU)…" after a 90 s wait (exit 75). All come back as results, not exceptions.
 - Retry-once on non-exit errors (above), including possible double execution after a command timeout.
 - `warm` cache means for up to 60 s a call reuses an already-connected sandbox object and a confirmed agent desktop without re-checking; after the VM changes underneath (killed, logged out) the first call within the window can fail or run against a broken desktop (see section 8).
-- `app` tool state file is per agent home (`~/.k4-app.json`), so two parallel `app` calls are serialised by the lock, and window numbers from an older read can go stale ("Read the window first." / stale token messages from the driver).
+- `app` tool state file is per agent home (`~/.hexlop-app.json`), so two parallel `app` calls are serialised by the lock, and window numbers from an older read can go stale ("Read the window first." / stale token messages from the driver).
 - The `session` override in `computer_app` args (above) and `computer_app`'s `args` being free-form mean the raw driver can be pointed at any session name (only affects that agent's own driver daemon).
 
 ### 1.12 Background jobs / async
-No queue or schedule in this area. Async elements: browser slots/daemons run detached on the VM (`browser-use` daemon, Chrome, cua-driver serve started by `k4-agent`); `maybeSweep` (#1) runs in the background at most hourly per user on a (re)connect; `computer_*` tool calls may run in parallel (eve), serialised only by the flock/slots described above.
+No queue or schedule in this area. Async elements: browser slots/daemons run detached on the VM (`browser-use` daemon, Chrome, cua-driver serve started by `hexlop-agent`); `maybeSweep` (#1) runs in the background at most hourly per user on a (re)connect; `computer_*` tool calls may run in parallel (eve), serialised only by the flock/slots described above.
 
 ---
 
@@ -233,7 +233,7 @@ No queue or schedule in this area. Async elements: browser slots/daemons run det
 Let the user decide how much the agent may do on the computer (and elsewhere): Ask = confirm each write, Plan = read-only web, Full = autonomous.
 
 ### 2.2 How it works
-- Web: `chat.tsx` `MODES = ["ask","plan","full"]` (line 111), state `mode` via `useStored("k4.mode", defaultMode)` (`pickers.tsx` `defaultMode = "ask"`), sent with each message in the client context (`{model, reasoning, mode, mcp}`).
+- Web: `chat.tsx` `MODES = ["ask","plan","full"]` (line 111), state `mode` via `useStored("hexlop.mode", defaultMode)` (`pickers.tsx` `defaultMode = "ask"`), sent with each message in the client context (`{model, reasoning, mode, mcp}`).
 - Agent channel `channels/eve.ts`: `safeMode = MODES.find(m => m === mode) ?? "ask"` -> auth attribute `mode`.
 - `lib/mode.ts modeOf(session)` reads `session.auth.current.attributes.mode`, default `ask`.
 - Tools: every computer-targeting tool exports `defineDynamic(notInPlan(tool))`.
@@ -342,7 +342,7 @@ State (React, local to the component): `view {url, desktop: "yours"|"agent", sta
 `ComputerPanel`, `useUptime` (same file); `RightPanel`/`TOOLS`/`TabsContent` (`right-panel.tsx`); `DashboardShell`; `ToolRow` (`messages.tsx`); shadcn `Button`; lucide icons (`MousePointerClickIcon`, `PowerIcon`, `MaximizeIcon`, `XIcon`, `LoaderCircleIcon`); `sonner` toast. Keyboard: Ctrl/Cmd+D opens the Computer tab (`TOOLS.computer.key = "d"`), Ctrl+P Files, Ctrl+` Terminal (window `keydown`, `preventDefault`). The Start page (opened by the + button; it has no tab since 2026-12-14) has a card per tool. Other inactive tabs unmount, but the Computer content is `keepMounted` (and Terminal while its tab is open), so switching tabs, closing the Computer tab or closing the panel keeps the iframe, its stream and the Take-control state; a reload resets them.
 
 ### 4.5 Backend APIs (apps/backend/src/computer.ts; internals are #1)
-- `GET /api/me/computer?session=ID` (zod `session` string max 200, optional) -> `userDesktop(db, user.id)` (starts/resumes/creates), `agentDisplay(sbx, session)` (runs `k4-agent --peek NAME`; if the agent has a display it **restarts whatever stopped** with `k4-agent NAME` and `ensureXfce`; returns N or null), `streamToken(streamKey, 5900 + (display ?? 0))` (JWT HS256 `{host:"localhost", port}`, 15 min), URL `https://<sbx.getHost(6080)>/vnc.html` with the params above, `startedAt` from `sbx.getInfo()`. Response `{url, desktop: "yours"|"agent", startedAt}`.
+- `GET /api/me/computer?session=ID` (zod `session` string max 200, optional) -> `userDesktop(db, user.id)` (starts/resumes/creates), `agentDisplay(sbx, session)` (runs `hexlop-agent --peek NAME`; if the agent has a display it **restarts whatever stopped** with `hexlop-agent NAME` and `ensureXfce`; returns N or null), `streamToken(streamKey, 5900 + (display ?? 0))` (JWT HS256 `{host:"localhost", port}`, 15 min), URL `https://<sbx.getHost(6080)>/vnc.html` with the params above, `startedAt` from `sbx.getInfo()`. Response `{url, desktop: "yours"|"agent", startedAt}`.
 - `GET /api/me/computer/status` -> `{on: boolean}` via `computerOn` (`Sandbox.getInfo(...).state === "running"`; false if no row or on error; never resumes).
 - `POST /api/me/computer/pause` -> `{paused: boolean}` via `pauseComputer` (`Sandbox.pause`, retries on `ServiceBusyError` up to 3 attempts with 1 s, 2 s backoff; false if the user has no computer).
 - All behind `requireUser` (bearer token via `userFromBearer`, then rate limit: reads 240/min in-memory, writes 60/min DB counter) and the global CORS allow-list (`allowedOrigin`). Client: `apps/web/src/lib/api.ts` `hc<AppType>` adds `Authorization: Bearer <Neon Auth token>` and retries once on 401 after `forgetToken()`.
@@ -408,7 +408,7 @@ Same VM as the agents and the panel. Terminal changes (files, packages, killed p
 xterm 6, Hono 4.13.18 (`hono/bun`), E2B `pty`, zod.
 
 ### 5.10 Security
-Token not in the URL (first message), origin allow-list, per-user rate limit 10/min, 1 h max shell life. **The shell is root**: it bypasses the agents' restricted sudo, can read every agent's home, stop VNC/websockify/the firewall, edit `/etc/k4/*`, run `poweroff`, etc. The mode picker does not apply to it.
+Token not in the URL (first message), origin allow-list, per-user rate limit 10/min, 1 h max shell life. **The shell is root**: it bypasses the agents' restricted sudo, can read every agent's home, stop VNC/websockify/the firewall, edit `/etc/hexlop/*`, run `poweroff`, etc. The mode picker does not apply to it.
 
 ### 5.11 Errors/limits
 Failed auth, rate limit or `userDesktop` failure all end as a closed socket (`open(...).catch(() => null)` -> 1008 "Unauthorized"; the UI shows only the generic disconnected line); no resize; PTY is SIGKILLed on socket close (running commands die); shell max 60 min; opening it wakes/bills the computer; output does not extend the idle timer, only input does.
@@ -439,7 +439,7 @@ There is **no heartbeat, WebSocket or health channel** for the live view or VM s
 
 ## 7. Feature: Agent desktop selection for the live view (`desktop: "yours" | "agent"`)
 
-- The panel passes the eve session id; the backend asks the VM `k4-agent --peek <agentName>`. If the chat's agent never used the computer it has no display -> `desktop: "yours"` (VNC port 5900 = user's own `:0`). Once the agent runs its first computer tool, `k4-agent` assigns display N (VNC 5900+N) and the panel switches (via the busy-triggered refetch or the 2 s retry loop) to `desktop: "agent"`.
+- The panel passes the eve session id; the backend asks the VM `hexlop-agent --peek <agentName>`. If the chat's agent never used the computer it has no display -> `desktop: "yours"` (VNC port 5900 = user's own `:0`). Once the agent runs its first computer tool, `hexlop-agent` assigns display N (VNC 5900+N) and the panel switches (via the busy-triggered refetch or the 2 s retry loop) to `desktop: "agent"`.
 - If an agent gave its slot to a newer agent (LRU eviction), `--peek` prints nothing -> falls back to "yours".
 - The agent's Chrome runs on that display; the user sees exactly what `browser` does.
 
@@ -454,8 +454,8 @@ Definitions: "control" is only a client flag (section 4). The backend and the ag
 | Scenario | What the code does | Agent's next tool call | UI | Recreated automatically? |
 |---|---|---|---|---|
 | **Shut down the machine from inside the VM** (XFCE shutdown menu, `poweroff` in Terminal as root) | **No handler anywhere.** No code detects a guest power-off. What E2B does to the sandbox afterwards is **unknown**. | Depends on the sandbox state (8.2) | iframe unchanged; no state change | Only if E2B reports the sandbox gone (`NotFoundError`) |
-| **Log out of the desktop session** | User `:0`: self-heals in ~2 s (k4-keep loop) and on every connect (`ensureXfce`). Agent `:N`: restarted only when `k4-agent`/`agentDisplay` runs. | Tool still runs; desktop-dependent steps may fail until XFCE is back; browser tools may work | iframe blank/disconnected until recovered | Desktop session yes (VM not involved) |
-| **Kill the VNC server** | User x11vnc restored <= 2 s by k4-keep; agent x11vnc by `k4-agent`; websockify by `ensureStream` | Unaffected (VNC is only the viewer) | noVNC retries every 1 s | Services yes |
+| **Log out of the desktop session** | User `:0`: self-heals in ~2 s (hexlop-keep loop) and on every connect (`ensureXfce`). Agent `:N`: restarted only when `hexlop-agent`/`agentDisplay` runs. | Tool still runs; desktop-dependent steps may fail until XFCE is back; browser tools may work | iframe blank/disconnected until recovered | Desktop session yes (VM not involved) |
+| **Kill the VNC server** | User x11vnc restored <= 2 s by hexlop-keep; agent x11vnc by `hexlop-agent`; websockify by `ensureStream` | Unaffected (VNC is only the viewer) | noVNC retries every 1 s | Services yes |
 | **Close the tab** | Nothing server-side; iframe and terminal socket close | Unaffected | none | Not needed; computer stays on until idle timeout |
 
 ### 8.2 Shut down the machine from inside the VM (as precisely as code allows)
@@ -465,7 +465,7 @@ Definitions: "control" is only a client flag (section 4). The backend and the ag
 3. **Next agent tool call** (`runOnComputer`):
    - With a `warm` entry (<60 s) the call is attempted against the dead sandbox; any error other than `CommandExitError` -> `warm.delete(userId)` and one more pass.
    - Second pass: `warmDesktop` -> `userDesktop` -> `Sandbox.connect(row.sandboxId)`:
-     - **`NotFoundError`** (sandbox gone): row deleted, `create()` builds a **brand-new sandbox** from `k4-desktop` (new `sandbox_id`, `stream_password`, `stream_key`), `ensureStream`, then `k4-agent <name>` makes a fresh Linux user and desktop. The call then succeeds on the new machine. **The agent is not told**; files, installed packages, browser logins and open apps of the old VM are gone (a later `share_file`/`cat` on an old path returns "No such file."). The model sees no error unless a command depends on old state.
+     - **`NotFoundError`** (sandbox gone): row deleted, `create()` builds a **brand-new sandbox** from `hexlop-desktop` (new `sandbox_id`, `stream_password`, `stream_key`), `ensureStream`, then `hexlop-agent <name>` makes a fresh Linux user and desktop. The call then succeeds on the new machine. **The agent is not told**; files, installed packages, browser logins and open apps of the old VM are gone (a later `share_file`/`cat` on an old path returns "No such file."). The model sees no error unless a command depends on old state.
      - **`GuestUnresponsiveError`** (paused while hung): reconnect with `onResume: "reboot"` (cold boot from disk: files stay, apps close).
      - **Paused or running sandbox**: connect resumes it; the call works.
      - **Other error** persisting on the second pass (`attempt > 0`): rethrown -> tool part `failed`, message from E2B or `userDesktop` (for example `"Could not start the computer."` after 3 loop attempts). The model sees it; the UI shows it in red in the tool row and the Activity list. The next call starts from scratch.
@@ -474,15 +474,15 @@ Definitions: "control" is only a client flag (section 4). The backend and the ag
 
 ### 8.3 Log out from inside the VM
 
-- **User's own desktop (`:0`)**: logging out leaves a `<defunct>` `xfce4-session` and kills x11vnc (code comment in `packages/shared/src/computer.ts` 110-112). The `k4-keep` loop (script `KEEP`, started by `ensureStream`, survives pause/resume) every 2 s restarts x11vnc if missing and, if no live (non-zombie) `xfce4-session` exists, `pkill`s leftover `xfwm4|xfdesktop|xfce4-panel|xfsettingsd|Thunar`, sleeps 1 s, runs `startxfce4`, waits 10 s. `ensureXfce(sbx,"user",":0")` also runs on every `ensureStream` (every `userDesktop` call: panel GET, terminal open, non-warm agent call) and disables the screensaver/locker. noVNC's `reconnect` picks the stream back up. No error reaches the agent or the UI.
-- **Agent's desktop (`:N`)**: **no k4-keep-style loop** exists for agent desktops. Recovery happens only when `k4-agent <name>` runs (`up "xfce4-session" || startxfce4`, plus x11vnc/Chrome/cua-driver restarts; `up` uses `pgrep -f`, and the `ensureXfce` comment says a logged-out session's defunct process is still counted by pgrep, so whether `k4-agent` alone restarts XFCE is **unknown**) or when `agentDisplay`/`ensureXfce` runs (panel GET with `?session=`; clears leftover wm processes, restarts XFCE for the agent user, waits up to 60 attempts). `runOnComputer` runs `k4-agent` only if the agent was not confirmed in the last 60 s and **never calls `ensureXfce`**; the panel GET is not repeated while the agent view is shown. Consequence: browser tools keep working if Chrome is still alive (started by `k4-agent` via `setsid`, not by the session; survival after logout is **unknown**), desktop-app tools (`app`/`computer_app`) may return Cua errors in stdout/stderr (for example "No app window is open. Use action open first." from `app`'s `pick()`; other driver errors unknown), and the iframe shows a blank or disconnected screen until a `GET /api/me/computer?session=` re-runs (panel remount or chat change; not automatic).
+- **User's own desktop (`:0`)**: logging out leaves a `<defunct>` `xfce4-session` and kills x11vnc (code comment in `packages/shared/src/computer.ts` 110-112). The `hexlop-keep` loop (script `KEEP`, started by `ensureStream`, survives pause/resume) every 2 s restarts x11vnc if missing and, if no live (non-zombie) `xfce4-session` exists, `pkill`s leftover `xfwm4|xfdesktop|xfce4-panel|xfsettingsd|Thunar`, sleeps 1 s, runs `startxfce4`, waits 10 s. `ensureXfce(sbx,"user",":0")` also runs on every `ensureStream` (every `userDesktop` call: panel GET, terminal open, non-warm agent call) and disables the screensaver/locker. noVNC's `reconnect` picks the stream back up. No error reaches the agent or the UI.
+- **Agent's desktop (`:N`)**: **no hexlop-keep-style loop** exists for agent desktops. Recovery happens only when `hexlop-agent <name>` runs (`up "xfce4-session" || startxfce4`, plus x11vnc/Chrome/cua-driver restarts; `up` uses `pgrep -f`, and the `ensureXfce` comment says a logged-out session's defunct process is still counted by pgrep, so whether `hexlop-agent` alone restarts XFCE is **unknown**) or when `agentDisplay`/`ensureXfce` runs (panel GET with `?session=`; clears leftover wm processes, restarts XFCE for the agent user, waits up to 60 attempts). `runOnComputer` runs `hexlop-agent` only if the agent was not confirmed in the last 60 s and **never calls `ensureXfce`**; the panel GET is not repeated while the agent view is shown. Consequence: browser tools keep working if Chrome is still alive (started by `hexlop-agent` via `setsid`, not by the session; survival after logout is **unknown**), desktop-app tools (`app`/`computer_app`) may return Cua errors in stdout/stderr (for example "No app window is open. Use action open first." from `app`'s `pick()`; other driver errors unknown), and the iframe shows a blank or disconnected screen until a `GET /api/me/computer?session=` re-runs (panel remount or chat change; not automatic).
 - The Terminal (root, `/root`) is unaffected by desktop logout.
 
 ### 8.4 Kill the VNC server
 
-- `x11vnc` for `:0`: `k4-keep` (2 s loop: `pgrep -u user -x x11vnc || x11vnc -bg ...`). noVNC `reconnect=true`, `reconnect_delay=1000` returns in a few seconds; the token stays valid up to 15 min from issue.
-- `x11vnc` for agent N: restored by `k4-agent` (`up "x11vnc -display :N " || bg x11vnc ... -rfbport 5900+N`) on the agent's next `runOnComputer` pre-step (if >60 s since last confirm) or by `agentDisplay` (panel GET). Agent tool results never depend on VNC, so they are unaffected.
-- `websockify` (6080)/noVNC: not covered by `k4-keep`. `ensureStream` (every `userDesktop`) checks x11vnc, k4-keep, `pgrep -f '[t]oken-plugin JWTTokenApi'`, the iptables DROP rule and the sudo/install files; if any is missing it rewrites keys/files, reapplies the firewall and restarts websockify, waiting until `:6080` listens. So websockify returns the next time anything calls `userDesktop` (panel GET, terminal open, non-warm agent call), not by itself. An already-loaded noVNC page keeps retrying; after websockify is back the reconnect needs a still-valid (15 min) token.
+- `x11vnc` for `:0`: `hexlop-keep` (2 s loop: `pgrep -u user -x x11vnc || x11vnc -bg ...`). noVNC `reconnect=true`, `reconnect_delay=1000` returns in a few seconds; the token stays valid up to 15 min from issue.
+- `x11vnc` for agent N: restored by `hexlop-agent` (`up "x11vnc -display :N " || bg x11vnc ... -rfbport 5900+N`) on the agent's next `runOnComputer` pre-step (if >60 s since last confirm) or by `agentDisplay` (panel GET). Agent tool results never depend on VNC, so they are unaffected.
+- `websockify` (6080)/noVNC: not covered by `hexlop-keep`. `ensureStream` (every `userDesktop`) checks x11vnc, hexlop-keep, `pgrep -f '[t]oken-plugin JWTTokenApi'`, the iptables DROP rule and the sudo/install files; if any is missing it rewrites keys/files, reapplies the firewall and restarts websockify, waiting until `:6080` listens. So websockify returns the next time anything calls `userDesktop` (panel GET, terminal open, non-warm agent call), not by itself. An already-loaded noVNC page keeps retrying; after websockify is back the reconnect needs a still-valid (15 min) token.
 - No UI error is shown for any of these; the frame shows whatever noVNC displays.
 
 ### 8.5 Close the browser tab (or the Computer panel)
@@ -502,7 +502,7 @@ Definitions: "control" is only a client flag (section 4). The backend and the ag
 
 ## 9. Cross-feature notes and gotchas (code-verified)
 
-1. **Per-chat Linux user**: `agentName(sessionId)`; chat delete -> `removeChatUsers` (if computer on) else the hourly `maybeSweep` removes users whose session belongs to no chat (30 min grace, skips users running `bash /tmp/k4-*`).
+1. **Per-chat Linux user**: `agentName(sessionId)`; chat delete -> `removeChatUsers` (if computer on) else the hourly `maybeSweep` removes users whose session belongs to no chat (30 min grace, skips users running `bash /tmp/hexlop-*`).
 2. **Eve skills vs user skills**: `browser-use`/`cua-driver` are bundled eve skills; user skills (`load_skill`) are read from R2 and never put on the computer.
 3. **Tool-name coupling**: the web decides "computer step" by name (`computer_*`, `browser`, `app` in `chat.tsx`); the agent's Ask gating uses the `computer_*` prefix plus `browser`, `app` in `WRITE_TOOLS`. Renaming a tool requires changing both sides.
 4. **Helpers**: each has its own desktop; the panel shows only the main chat's; limit 4 desktops vs up to 11 agents in the Admin chat or a group (main + 10 helpers; 2 in a normal chat).
@@ -516,11 +516,11 @@ Definitions: "control" is only a client flag (section 4). The backend and the ag
 ## 10. Verified vs unknown
 
 **Verified in code (read in full)**
-- Tool names, schemas, labels, timeouts, result shaping (12 000/4 000 tail), error returns, exit-75 busy messages, retry-once logic, flock/slot mechanisms, cookie-jar merge, state file `~/.k4-app.json`, `session` spread order in `computer_app`.
+- Tool names, schemas, labels, timeouts, result shaping (12 000/4 000 tail), error returns, exit-75 busy messages, retry-once logic, flock/slot mechanisms, cookie-jar merge, state file `~/.hexlop-app.json`, `session` spread order in `computer_app`.
 - Mode logic: unknown mode = Ask; Plan hides the tools (`defineDynamic` null) and denies others; Ask = `user-approval` for `computer_*`, `browser`, `app`, `share_file`, `download_file`, `delete_file`, `media`, `video`, `use_connector`, Composio executor.
 - Panel behavior: status on mount, paused by default, fetch-effect rules, 15x2 s retry, control = `view_only` URL flag with iframe remount, no backend/agent signalling, power button, expand, activity list, tab-unmount semantics, auto-open on `computerBusy`.
 - Backend endpoints `/api/me/computer`, `/status`, `/pause`, `/api/terminal`: behavior, 15 min token, URL params, rate limits, origin check, root PTY, 60 min cap.
-- Self-healing: `k4-keep` for `:0` (x11vnc, XFCE), `ensureStream` for websockify/firewall/sudo, `k4-agent` + `ensureXfce` for agent desktops, and which call paths trigger them.
+- Self-healing: `hexlop-keep` for `:0` (x11vnc, XFCE), `ensureStream` for websockify/firewall/sudo, `hexlop-agent` + `ensureXfce` for agent desktops, and which call paths trigger them.
 - Sandbox-not-found -> automatic new sandbox; `GuestUnresponsiveError` -> reboot resume.
 - DB: `user_computer`, `chat.eve_session_id`, `rate_limit`.
 
@@ -529,7 +529,7 @@ Definitions: "control" is only a client flag (section 4). The backend and the ag
 - Whether E2B throws a non-`CommandExitError` on a command timeout (so the retry re-runs it): inferred, not seen.
 - Whether proxied live-view websocket traffic counts as activity for E2B's idle timer, and whether a sandbox paused by the 5-minute timeout resumes on websocket traffic (repo comments say E2B resumes on traffic).
 - What noVNC displays on token expiry or disconnect (noVNC runtime is not in the repo).
-- Whether an agent desktop's Chrome, x11vnc and cua-driver survive an XFCE logout of that agent's session, and whether `k4-agent`'s `pgrep -f xfce4-session` treats a defunct session as alive.
+- Whether an agent desktop's Chrome, x11vnc and cua-driver survive an XFCE logout of that agent's session, and whether `hexlop-agent`'s `pgrep -f xfce4-session` treats a defunct session as alive.
 - Whether eve imposes its own tool-call timeout beyond the E2B `timeoutMs` values.
 - Exact eve behavior for abort (`ctx.abortSignal`) beyond passing it to E2B.
 - Runtime behavior of the web (nothing was run: no servers, builds or tests).

@@ -21,9 +21,9 @@ The `computer_app` eve tool: a thin, low-level pass-through that lets the agent 
 ## How it works
 
 1. The model calls `computer_app` with a driver tool name and its arguments.
-2. `execute` builds `input = { session: "k4-<eve session id>", ...args }`. Using one driver session per chat keeps element tokens from one read valid for the next call, and keeps parallel chats apart. `app.ts` uses the same `k4-<id>` name through `K4_SESSION`, so the two tools share driver state.
+2. `execute` builds `input = { session: "hexlop-<eve session id>", ...args }`. Using one driver session per chat keeps element tokens from one read valid for the next call, and keeps parallel chats apart. `app.ts` uses the same `hexlop-<id>` name through `HEXLOP_SESSION`, so the two tools share driver state.
 3. For `get_window_state` it sets `include_screenshot` to `false` unless the caller set it. Screenshots can't reach the model through this path, and the tree is what the model needs.
-4. It wraps the command `cua-driver call <tool>` in `oneAtATime` (`apps/ai-agent/agent/lib/computer.ts`). That is a `flock -w 30` on `/tmp/k4-app-$USER.lock`. If the lock is still held after 30 s, the call exits with code 75 and the message "Another desktop step of yours is still running".
+4. It wraps the command `cua-driver call <tool>` in `oneAtATime` (`apps/ai-agent/agent/lib/computer.ts`). That is a `flock -w 30` on `/tmp/hexlop-app-$USER.lock`. If the lock is still held after 30 s, the call exits with code 75 and the message "Another desktop step of yours is still running".
 5. `onComputer` (`lib/computer.ts`) resolves the signed-in user (it throws "Sign in to use your computer." when no one is signed in) and calls `runOnComputer` (`packages/shared/src/computer.ts`). `runOnComputer` writes a script that feeds the JSON input in as a heredoc on stdin. It runs the script as the chat's own Linux user on the E2B desktop, with a 120 s timeout and the abort signal from eve. A non-zero exit comes back as output rather than as an error, so the model can read it and retry.
 
 ## Connections

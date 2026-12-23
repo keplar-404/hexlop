@@ -10,7 +10,7 @@ export const CHUNK = 50;
 
 // This session's current turn: who pays, what it reserved and what it spent so far.
 // Durable (eve state), so it survives a crash or a step that resumes in another process.
-export const turnCredits = defineState("k4.turn-credits", () => ({
+export const turnCredits = defineState("hexlop.turn-credits", () => ({
 	turn: "",
 	payer: null as string | null,
 	held: 0,

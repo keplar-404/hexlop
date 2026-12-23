@@ -8,7 +8,7 @@ export type ImageModel = {
 };
 
 // -2: older cached copies lack `edit`, so they are refetched.
-const IMAGE_KEY = "k4-image-models-2";
+const IMAGE_KEY = "hexlop-image-models-2";
 
 const IMAGE_TTL = 24 * 60 * 60_000;
 
@@ -16,7 +16,7 @@ let imageList: Promise<ImageModel[]> | undefined;
 
 export const getImageModels = () => {
 	try {
-		localStorage.removeItem("k4-image-models");
+		localStorage.removeItem("hexlop-image-models");
 		const saved = JSON.parse(localStorage.getItem(IMAGE_KEY) ?? "null") as {
 			at: number;
 			list: ImageModel[];

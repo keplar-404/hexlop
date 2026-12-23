@@ -4,7 +4,7 @@
 
 ## A. Executive Summary
 
-This pass performed a documentation-only audit and reorganization of the K4 monorepo. I inventoried repository Markdown files, reviewed canonical project docs, feature docs, audit reports, testing reports, app/package docs, and key config/schema files for verification. I then created a canonical documentation structure under `docs/`, added/updated root and package/app `AGENTS.md` files, consolidated feature/audit/testing/reference documentation, archived historical root notes, and updated root `README.md` and `FEATURES.md`.
+This pass performed a documentation-only audit and reorganization of the Hexlop monorepo. I inventoried repository Markdown files, reviewed canonical project docs, feature docs, audit reports, testing reports, app/package docs, and key config/schema files for verification. I then created a canonical documentation structure under `docs/`, added/updated root and package/app `AGENTS.md` files, consolidated feature/audit/testing/reference documentation, archived historical root notes, and updated root `README.md` and `FEATURES.md`.
 
 No application source code, tests, configs, migrations, dependencies, or runtime behavior were modified. No tests/builds/lint/typechecks/scans were executed.
 
@@ -36,7 +36,7 @@ A machine-generated pre-migration inventory CSV was created during discovery in 
 
 | Original File | New Location | Action | Notes |
 |---|---|---|---|
-| `AGENTS.md` | `AGENTS.md` | Rewritten | Replaced scaffold Turborepo AGENTS with K4-specific AI navigation/index. |
+| `AGENTS.md` | `AGENTS.md` | Rewritten | Replaced scaffold Turborepo AGENTS with Hexlop-specific AI navigation/index. |
 | `README.md` | `README.md` | Rewritten | Concise root overview with links to canonical docs. |
 | `FEATURES.md` | `FEATURES.md` | Rewritten | Concise feature inventory with status labels; links to detailed docs. |
 | `TESTING.md` | — | Removed | No longer exists; current testing notes are in `docs/docs/testing/README.md`. |
@@ -63,7 +63,7 @@ A machine-generated pre-migration inventory CSV was created during discovery in 
 | `docs/files/agent/**` | `docs/reference/agent-file-docs/**` | Moved | Preserved detailed agent file reference notes. |
 | `apps/web/AGENTS.md` | `apps/web/AGENTS.md` | Rewritten | App-specific guidance for web. |
 | `apps/backend/AGENTS.md` | `apps/backend/AGENTS.md` | Created | Backend-specific guidance. |
-| `apps/ai-agent/AGENTS.md` | `apps/ai-agent/AGENTS.md` | Rewritten | K4-specific agent runtime guidance (kept eve guidance context). |
+| `apps/ai-agent/AGENTS.md` | `apps/ai-agent/AGENTS.md` | Rewritten | Hexlop-specific agent runtime guidance (kept eve guidance context). |
 | `packages/shared/AGENTS.md` | `packages/shared/AGENTS.md` | Created | Shared package guidance. |
 | `packages/test-kit/AGENTS.md` | — | Not present | `packages/test-kit` does not exist. |
 | `packages/e2e/AGENTS.md` | `packages/e2e/AGENTS.md` | Created | E2E package guidance. |

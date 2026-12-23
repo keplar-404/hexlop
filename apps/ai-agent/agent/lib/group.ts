@@ -64,7 +64,7 @@ export async function isGroupChat(session: Session) {
 }
 
 // Helper calls in the current user message: in all, and per member.
-const round = defineState<Round>("k4.group.round", () => ({
+const round = defineState<Round>("hexlop.group.round", () => ({
 	turn: "",
 	calls: [],
 	total: 0,
@@ -99,7 +99,10 @@ export async function groupGate(ctx: {
 	return undefined;
 }
 // Member name -> its helper's taskId, set by hooks/group-tasks.ts.
-const tasks = defineState<Record<string, string>>("k4.group.tasks", () => ({}));
+const tasks = defineState<Record<string, string>>(
+	"hexlop.group.tasks",
+	() => ({}),
+);
 export const memberTasks = () => tasks.get();
 export function rememberTask(message: unknown, taskId: string) {
 	const name = typeof message === "string" && AS_MEMBER.exec(message)?.[1];

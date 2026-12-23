@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { CONTACT } from "../landing-footer";
-import { LegalPage } from "../legal-page";
+import { LegalPage, Mail } from "../legal-page";
 
 export const metadata: Metadata = { title: "Acceptable use · Hexlop" };
 
@@ -59,8 +58,9 @@ export default function AcceptableUsePage() {
 
 			<h2>Report a problem</h2>
 			<p>
-				Seen something that breaks this policy? Write to{" "}
-				<a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
+				Seen something that breaks this policy, or a security problem? Write to{" "}
+				<Mail />. Think we limited your account by mistake? Write to the same
+				address.
 			</p>
 		</LegalPage>
 	);

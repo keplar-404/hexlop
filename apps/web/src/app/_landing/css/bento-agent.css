@@ -1,0 +1,147 @@
+/* Inside the cards: computer, memory, routines. */
+.landing {
+	/* Bento 2: Linux Desktop */
+	.bento-linux {
+		width: 100%;
+		height: 100%;
+		border-radius: 8px;
+		background: linear-gradient(
+			150deg,
+			#2c1a0e 0%,
+			#7c3519 44%,
+			#d96b38 76%,
+			#f8b48b 100%
+		);
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border: 1px solid var(--border-strong);
+	}
+
+	.bento-linux-top {
+		height: 18px;
+		background: rgba(10, 10, 10, 0.84);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0 8px;
+		font-size: 9px;
+		color: var(--ink-muted);
+	}
+
+	.bento-linux-win {
+		margin: auto;
+		width: 82%;
+		background: #141416;
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		border-radius: 7px;
+		overflow: hidden;
+		box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+	}
+
+	.bento-chrome-bar {
+		background: #1e1e22;
+		padding: 5px 8px;
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 9px;
+		color: var(--ink-muted);
+	}
+
+	.bento-chrome-url {
+		flex: 1;
+		background: #111113;
+		border-radius: 4px;
+		padding: 2px 6px;
+		color: var(--ink-body);
+	}
+
+	.bento-chrome-body {
+		padding: 10px;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.bento-skeleton {
+		height: 6px;
+		border-radius: 3px;
+		background: #27272a;
+	}
+
+	/* Bento 3: Memory */
+	.memory-card {
+		width: 100%;
+		background: var(--bg-surface);
+		border: 1px solid var(--border-strong);
+		border-radius: 10px;
+		padding: 12px 14px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.memory-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-size: 11px;
+		font-weight: 600;
+		color: var(--ink-primary);
+	}
+
+	.memory-item {
+		font-size: 11.5px;
+		color: var(--ink-body);
+		background: var(--bg-tile);
+		border: 1px solid var(--border-card);
+		border-radius: 6px;
+		padding: 6px 8px;
+	}
+
+	/* Bento 4: Routines */
+	.routine-card {
+		width: 100%;
+		background: var(--bg-surface);
+		border: 1px solid var(--border-strong);
+		border-radius: 10px;
+		padding: 14px;
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+
+	.routine-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.routine-badge {
+		font-size: 10px;
+		font-weight: 600;
+		color: #22c55e;
+		background: rgba(34, 197, 94, 0.12);
+		border: 1px solid rgba(34, 197, 94, 0.25);
+		border-radius: 999px;
+		padding: 2px 8px;
+	}
+
+	.routine-row {
+		font-size: 11.5px;
+		color: var(--ink-primary);
+		background: var(--bg-tile);
+		border: 1px solid var(--border-card);
+		border-radius: 7px;
+		padding: 8px 10px;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.routine-row span {
+		color: var(--ink-muted);
+		font-size: 10.5px;
+	}
+}

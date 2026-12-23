@@ -1,6 +1,8 @@
 import { setCapped } from "./capped";
 import { agentName, userDesktop } from "./computer";
+import { ComputerMoving } from "./computer-boot";
 import type { Desktop } from "./computer-stream";
+import { OutOfCredits } from "./credits";
 import type { Db } from "./db";
 
 export const tail = (s: string, max: number) =>
@@ -11,16 +13,19 @@ export const FRESH_MS = 60_000;
 
 export const MAX_WARM = 50;
 
+// How long a step waits for room on a full computer (hexlop-agent exits 75) or for a size change.
+const WAIT_MS = 90_000;
+
 export const warm = new Map<
 	string,
 	{ sbx: Desktop; at: number; agents: Map<string, number> }
 >();
 
-export async function warmDesktop(db: Db, userId: string, via: string) {
+export async function warmDesktop(db: Db, userId: string) {
 	const now = Date.now();
 	const hit = warm.get(userId);
 	if (hit && now - hit.at < FRESH_MS) return hit;
-	const { sbx } = await userDesktop(db, userId, via);
+	const { sbx } = await userDesktop(db, userId);
 	const entry = {
 		sbx,
 		at: now,
@@ -40,7 +45,6 @@ export async function runOnComputer(
 		timeoutMs?: number;
 		signal?: AbortSignal;
 		stdin?: string;
-		via?: string;
 	} = {},
 ) {
 	const { CommandExitError } = await import("e2b");
@@ -50,20 +54,23 @@ export async function runOnComputer(
 		stdout: tail(r.stdout, 12_000),
 		stderr: tail(r.stderr, 4_000),
 	});
-	for (let attempt = 0; ; attempt++) {
+	const waitUntil = Date.now() + WAIT_MS;
+	for (let attempt = 0; ; ) {
+		let starting = true;
 		// Input goes in as a heredoc with a random end marker (no shell quoting).
 		const id = crypto.randomUUID().replaceAll("-", "");
-		const path = `/tmp/k4-${id}.sh`;
-		const script = `. /home/${name}/.k4env\n{\n${command}\n} <<'K4_${id}'\n${opts.stdin ?? ""}\nK4_${id}\n`;
-		const w = await warmDesktop(db, userId, opts.via ?? `Agent · ${sessionId}`);
+		const path = `/tmp/hexlop-${id}.sh`;
+		const script = `. /home/${name}/.hexlopenv\n{\n${command}\n} <<'HEXLOP_${id}'\n${opts.stdin ?? ""}\nHEXLOP_${id}\n`;
 		try {
+			const w = await warmDesktop(db, userId);
 			if ((w.agents.get(name) ?? 0) < Date.now() - FRESH_MS) {
-				await w.sbx.commands.run(`k4-agent ${name}`, {
+				await w.sbx.commands.run(`hexlop-agent ${name}`, {
 					user: "root",
 					timeoutMs: 120_000,
 				});
 				w.agents.set(name, Date.now());
 			}
+			starting = false;
 			await w.sbx.files.write(path, script, { user: name });
 			return result(
 				await w.sbx.commands.run(`bash ${path}; s=$?; rm -f ${path}; exit $s`, {
@@ -75,10 +82,26 @@ export async function runOnComputer(
 				}),
 			);
 		} catch (error) {
-			if (error instanceof CommandExitError) return result(error);
+			const full =
+				error instanceof ComputerMoving ||
+				(starting &&
+					error instanceof CommandExitError &&
+					error.exitCode === 75);
+			if (full && Date.now() < waitUntil && !opts.signal?.aborted) {
+				await new Promise((r) => setTimeout(r, 5_000));
+				continue;
+			}
+			// A desktop that didn't start (exit 4, e.g. the computer went away meanwhile) gets one more try.
+			if (
+				error instanceof CommandExitError &&
+				(!starting || full || attempt > 0)
+			)
+				return result(error);
+			if (error instanceof ComputerMoving || error instanceof OutOfCredits)
+				throw error;
 			// Paused, replaced, or connection broke: start over once.
 			warm.delete(userId);
-			if (attempt > 0 || opts.signal?.aborted) throw error;
+			if (attempt++ > 0 || opts.signal?.aborted) throw error;
 		}
 	}
 }

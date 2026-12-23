@@ -36,7 +36,7 @@ const EMPTY: State = {
 	media: { image: [], liveImage: null, video: [] },
 };
 
-const EVENT = "k4:providers-changed";
+const EVENT = "hexlop:providers-changed";
 let loaded: Promise<State> | undefined;
 export const getProviders = () => {
 	loaded ??= api.api.me.providers

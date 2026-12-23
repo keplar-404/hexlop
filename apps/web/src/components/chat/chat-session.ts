@@ -4,15 +4,6 @@ import { ClientError } from "eve/client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
-// Native method: Next patches history.replaceState and would navigate.
-export const setUrl = (path: string) =>
-	History.prototype.replaceState.call(
-		window.history,
-		window.history.state,
-		"",
-		path,
-	);
-
 export function useStored(
 	key: string,
 	initial: string,

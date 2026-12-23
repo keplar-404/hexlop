@@ -1,6 +1,6 @@
 # Security Overview
 
-A map of K4's security controls, with pointers to the detailed docs. Each row was read from code (verified 2026-11-29). This is a documentation index, not a security review: nothing here claims the controls are free of bugs. Known suspected issues are listed at the end.
+A map of Hexlop's security controls, with pointers to the detailed docs. Each row was read from code (verified 2026-11-29). This is a documentation index, not a security review: nothing here claims the controls are free of bugs. Known suspected issues are listed at the end.
 
 ## Identity and access
 
@@ -30,7 +30,7 @@ A map of K4's security controls, with pointers to the detailed docs. Each row wa
 
 ## Agent and computer isolation
 
-- Each chat gets its own Linux user on the user's E2B computer; sudo is limited to `k4-install`, and network rules are set in the computer template. See [e2b-computer-infrastructure.md](../features/e2b-computer-infrastructure.md).
+- Each chat gets its own Linux user on the user's E2B computer; sudo is limited to `hexlop-install`, and network rules are set in the computer template. See [e2b-computer-infrastructure.md](../features/e2b-computer-infrastructure.md).
 - Terminal and desktop streams use short-lived tokens (stream token expires after 15 minutes); the terminal sends its token in the first message, not the URL, and a shell lasts at most 1 hour.
 - Ask / Plan / Full modes gate tools; Plan mode hides write tools. In routine runs the routine gate runs first and forces risky actions into user-approved drafts (`request_approval`). See [agent-core-chat-runtime.md](../features/agent-core-chat-runtime.md) and [routines-scheduling.md](../features/routines-scheduling.md).
 - Web pages, files, transcripts and connector output are treated as untrusted data in tool descriptions and instructions.

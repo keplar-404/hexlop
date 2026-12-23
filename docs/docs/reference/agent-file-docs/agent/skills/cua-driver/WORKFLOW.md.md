@@ -46,11 +46,11 @@ Markdown. Describes the Cua Driver tool API (JSON arguments), a bash CLI form, a
 ## Code quality
 
 - Strengths: precise, evidence-first rules (no claim without readback); clear route ladder; good safety stance (refusals never widen authority, foreground needs permission, no blind replays); concrete examples with real argument shapes.
-- Problems seen: none that are bugs. Minor: the scroll row of the table (l.72) packs a lot into one cell and is hard to read; examples use macOS-specific values (`cmd`, `"return"`) while K4's computer is a Linux E2B desktop, so `LINUX.md` must be read alongside.
+- Problems seen: none that are bugs. Minor: the scroll row of the table (l.72) packs a lot into one cell and is hard to read; examples use macOS-specific values (`cmd`, `"return"`) while Hexlop's computer is a Linux E2B desktop, so `LINUX.md` must be read alongside.
 - Rating: 4/5. Thorough and consistent, but dense; it reads like vendor docs and is long for a model context.
 
 ## Notes
 
 - This appears to be vendored from the Cua Driver project; keep it in sync with the installed driver version, since tool names and limits (64 steps, 250 nodes, script limits) may change.
-- Feature 5.7 is still marked not done, so these instructions may not yet match a working tool in K4.
+- Feature 5.7 is still marked not done, so these instructions may not yet match a working tool in Hexlop.
 - `run_script` can be turned off by whoever runs the driver; then it is missing from `tools/list`.

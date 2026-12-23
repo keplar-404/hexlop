@@ -11,12 +11,12 @@ type ListRes = Awaited<
 export type GroupItem = ListRes["groups"][number];
 
 const FRESH_MS = 30_000;
-const KEY = "k4.groups";
+const KEY = "hexlop.groups";
 
 const idb = <T>(
 	mode: IDBTransactionMode,
 	op: (s: IDBObjectStore) => IDBRequest,
-) => openIdb<T>("k4-groups", mode, op);
+) => openIdb<T>("hexlop-groups", mode, op);
 
 const useStore = create<{ list?: GroupItem[]; at: number }>(() => ({ at: 0 }));
 

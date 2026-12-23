@@ -37,4 +37,5 @@ export function usePowerOffWatch(
 		for (const id of failedKey.split(",")) offing.current.delete(id);
 		turnOn();
 	}, [failedKey]);
+	return turningOff;
 }

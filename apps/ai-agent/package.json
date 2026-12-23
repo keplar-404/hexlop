@@ -9,7 +9,7 @@
 	"scripts": {
 		"build": "eve build",
 		"deploy": "eve deploy",
-		"dev:tui": "K4_LOCAL_DEV_AUTH=1 eve dev",
+		"dev:tui": "HEXLOP_LOCAL_DEV_AUTH=1 eve dev",
 		"eval": "eve eval",
 		"start": "eve start",
 		"dev:triggers": "bun scripts/trigger-listen.ts",
@@ -31,7 +31,7 @@
 		"@ai-sdk/openai-compatible": "^3.0.94",
 		"@ai-sdk/togetherai": "^3.0.96",
 		"@ai-sdk/xai": "^5.0.50",
-		"@composio/core": "^0.31.0",
+		"@composio/core": "^0.36.0",
 		"@neondatabase/serverless": "^1.2.1",
 		"@openrouter/ai-sdk-provider": "^3.1.0",
 		"@repo/shared": "workspace:*",

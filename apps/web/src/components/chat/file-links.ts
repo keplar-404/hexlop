@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
 
 // Signed file links, reused across cards and reloads (sessionStorage).
-const KEY = "k4.links";
+const KEY = "hexlop.links";
 // Signed links stay valid for at least their window (r2.ts presignDownload): 5 min for
 // downloads, 1 hour for inline media (backend files.ts). Reuse each a little less.
 const TTL = 4 * 60_000;

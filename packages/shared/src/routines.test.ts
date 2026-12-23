@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { capRefusal } from "./routine-queries";
+import { capRefusal, rowOrRefusal } from "./routine-queries";
 import { nextRun, zonedTime } from "./routine-time";
 import { needsUser, slugsIn } from "./routines";
 
@@ -73,4 +73,17 @@ test("capRefusal reads the database cap's message, and nothing else", () => {
 	expect(capRefusal(e)).toBe("An agent can have up to 5 routines.");
 	expect(capRefusal(new Error("duplicate key"))).toBeNull();
 	expect(capRefusal(undefined)).toBeNull();
+});
+
+test("rowOrRefusal gives the row or the cap's message, and never hides another error", async () => {
+	const cap = new Error("routine_cap: You can have up to 50 routines.");
+	expect(await rowOrRefusal(Promise.resolve([{ id: "a" }]))).toEqual({
+		id: "a",
+	});
+	expect(await rowOrRefusal(Promise.reject(cap))).toBe(
+		"You can have up to 50 routines.",
+	);
+	await expect(
+		rowOrRefusal(Promise.reject(new Error("db down"))),
+	).rejects.toThrow("db down");
 });

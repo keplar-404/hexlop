@@ -1,8 +1,10 @@
 "use client";
 
+import { HOME } from "@repo/shared/paths";
 import { cn } from "cn";
 import { Loader2Icon } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -44,7 +46,7 @@ export function LoginForm({
 										// stays loading through the redirect; reset only if it fails
 										const { error } = await authClient.signIn.social({
 											provider: "google",
-											callbackURL: `${window.location.origin}/dashboard/chat`,
+											callbackURL: `${window.location.origin}${HOME}`,
 										});
 										if (error) {
 											setGoogling(false);
@@ -69,7 +71,7 @@ export function LoginForm({
 						</FieldGroup>
 					</div>
 					<div className="relative hidden bg-muted md:block">
-						{/* K4's bots (docs/design/login-bots.png); wide screens only. */}
+						{/* Hexlop's bots (docs/design/login-bots.png); wide screens only. */}
 						<Image
 							src="/login-bots.webp"
 							alt=""
@@ -82,7 +84,9 @@ export function LoginForm({
 				</CardContent>
 			</Card>
 			<FieldDescription className="px-6 text-center">
-				By continuing, you agree to our Terms of Service and Privacy Policy.
+				By continuing, you agree to our{" "}
+				<Link href="/terms">Terms of Service</Link> and{" "}
+				<Link href="/privacy">Privacy Policy</Link>.
 			</FieldDescription>
 		</div>
 	);

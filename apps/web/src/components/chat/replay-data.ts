@@ -7,7 +7,7 @@ export type Replay = { key: string; name: string; title?: string };
 
 // A replay never changes (each one gets a new key), so it's fetched from R2 once.
 // ponytail: copies of deleted chats stay in IndexedDB; prune if storage matters.
-const DB = "k4-replays";
+const DB = "hexlop-replays";
 
 const memory = new Map<string, Promise<string | null>>();
 

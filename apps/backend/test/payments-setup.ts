@@ -13,7 +13,7 @@ export async function paymentsSetup() {
 
 	process.env.DATABASE_URL = dbUrl;
 	process.env.NEON_AUTH_JWKS_URL = `${issuer}/jwks`;
-	process.env.K4_TEST_PAYMENTS = "1";
+	process.env.HEXLOP_TEST_PAYMENTS = "1";
 	const { default: server } = await import("../src/index");
 	const { db, pool } = await import("../src/db");
 	const { credits } = await import("@repo/shared/credits");

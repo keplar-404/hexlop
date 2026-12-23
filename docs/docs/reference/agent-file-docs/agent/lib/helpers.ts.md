@@ -15,7 +15,7 @@ A small module that limits how many helper agents (`agent` tool calls) can work 
 | `helperSlot(callId: string)` | function → `string \| undefined` | Tries to take a slot for the call with ID `callId`. It returns `undefined` when the call may run: either the call already has a slot, or there was a free slot and the call now holds it. It returns a denial message when `MAX_HELPERS` calls are already working. The message tells the model to wait with `eve__task_wait` or to cancel a helper first. |
 | `helperDone(callId: string)` | function → `void` | Gives back the slot held by `callId`. It removes the ID from the list and does nothing if the ID is not there. |
 
-Not exported: `working`, a `defineState<string[]>` with the key `"k4.helpers.working"` and an empty list as its default. It is the list of call IDs that hold a slot, and it is kept per session.
+Not exported: `working`, a `defineState<string[]>` with the key `"hexlop.helpers.working"` and an empty list as its default. It is the list of call IDs that hold a slot, and it is kept per session.
 
 ## How it works
 

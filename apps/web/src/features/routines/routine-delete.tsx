@@ -1,5 +1,6 @@
 "use client";
 
+import { HOME } from "@repo/shared/paths";
 import { Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -46,7 +47,7 @@ export function DeleteRoutine({
 		}
 		setOpen(false);
 		if (onBack) onBack();
-		else router.push("/dashboard/chat");
+		else router.push(HOME);
 		forgetRoutine(id);
 		toast("Routine deleted");
 	}

@@ -63,33 +63,6 @@ export function reveals({ root, reduced, offs }: Fx) {
 	}
 }
 
-// "How it works": the line fills and the step badges light as it scrolls in.
-export function timeline({ root, reduced, on }: Fx) {
-	const wrap = root.querySelector<HTMLElement>("#timelineWrap");
-	const fill = root.querySelector<HTMLElement>("#timelineFill");
-	const badges = root.querySelectorAll<HTMLElement>(".step-badge");
-	if (wrap && fill) {
-		const update = () => {
-			const vh = innerHeight;
-			const p = reduced
-				? 1
-				: Math.min(
-						1,
-						Math.max(
-							0,
-							(vh * 0.78 - wrap.getBoundingClientRect().top) / (vh * 0.45),
-						),
-					);
-			fill.style.width = `${(p * 100).toFixed(1)}%`;
-			badges.forEach((b, i) => {
-				b.classList.toggle("lit", p >= i / (badges.length - 1) - 0.05);
-			});
-		};
-		update();
-		if (!reduced) on(window, "scroll", update, { passive: true });
-	}
-}
-
 // Numbers count up the first time they show.
 export function countUp({ root, reduced, offs }: Fx) {
 	const counter = new IntersectionObserver((entries) => {

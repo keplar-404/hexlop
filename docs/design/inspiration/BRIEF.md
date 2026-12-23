@@ -1,4 +1,4 @@
-# K4 redesign brief (from your references + Pinterest, 2026-12-14)
+# Hexlop redesign brief (from your references + Pinterest, 2026-12-14)
 
 Boards: `01`–`07` PNGs in this folder (screenshots of each Pinterest search).
 
@@ -8,7 +8,7 @@ Glass only on floating things (dock, prompt bar, palette, sheets); content cards
 Color comes only from **light**: the iridescent AI glow (your Voice ref) and **pixel/LED dot-matrix** accents (your Image loader ref, board 01).
 
 ## Components
-| K4 part | Take from |
+| Hexlop part | Take from |
 |---|---|
 | Prompt bar | Your Voice ref: glass pill, iridescent glow rising from the bottom edge while listening/thinking, pixel waveform. Board 06 "Ask me anything" over water. |
 | Agent working state ("Steps") | Board 01 pixel-icon chips: `Thinking` / `Reading docs` / `Analysing` / `Debugging`, each with an animated 8×8 LED icon. Board 07 terminal to-do list (`Working on 2 to-dos`, ☑ Read files, `Cooking…`) in mono. |

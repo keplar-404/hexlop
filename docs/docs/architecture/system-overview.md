@@ -2,7 +2,7 @@
 
 ## Purpose
 
-K4 is a SaaS monorepo for a personal team of AI agents. Each authenticated user has an Admin agent, named chat agents and groups of them (see `features/admin-chat-agents-memory.md`, `features/agent-groups.md`), used through a web UI; each agent can use tools, connectors, files, memory, cloud computer, and routines. Data is user-scoped.
+Hexlop is a SaaS monorepo for a personal team of AI agents. Each authenticated user has an Admin agent, named chat agents and groups of them (see `features/admin-chat-agents-memory.md`, `features/agent-groups.md`), used through a web UI; each agent can use tools, connectors, files, memory, cloud computer, and routines. Data is user-scoped.
 
 ## Monorepo Structure
 

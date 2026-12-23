@@ -51,7 +51,7 @@ export function useModelRows() {
 			(x): Row => ({
 				id: x.id,
 				name: x.name,
-				note: "Reads images for a text-only chat model",
+				note: `Reads images for a text-only chat model · about ${x.credits} credits an image`,
 				group: labOf(x.id),
 				logo: labOf(x.id),
 				caps: ["vision"] as Cap[],
@@ -64,7 +64,7 @@ export function useModelRows() {
 				.map((x) => ({
 					id: x.id,
 					name: x.name,
-					note: "Reads images, on your key",
+					note: "Reads images · on your key, no credits",
 					group: `byok:${x.via}`,
 					logo: x.provider,
 					caps: ["vision"],

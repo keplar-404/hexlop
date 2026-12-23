@@ -1,9 +1,10 @@
+import { HOME } from "@repo/shared/paths";
 import Image from "next/image";
 import Link from "next/link";
 
 // Shared by the home page and the policy pages. Links use /#… so they work from both.
 export function LandingNav({ signedIn }: { signedIn: boolean }) {
-	const start = signedIn ? "/dashboard" : "/login";
+	const start = signedIn ? HOME : "/login";
 	return (
 		<header className="nav-wrap">
 			{/* Inline: the CSS build drops backdrop-filter from landing.css. */}

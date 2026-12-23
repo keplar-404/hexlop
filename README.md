@@ -1,8 +1,8 @@
-# Hexlop (K4)
+# Hexlop
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs) ![Bun](https://img.shields.io/badge/Bun-1.4-000?logo=bun) ![Hono](https://img.shields.io/badge/Hono-API-E36002?logo=hono) ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 
-Hexlop (K4 in the code) is a personal team of AI agents. You sign in to an Admin agent, create named agents (each a chat with its own instructions and memory), and group them into teams the Admin runs. Agents search the web, remember you and work on your cloud computer. Your chats and the agents' memory are saved to your account.
+Hexlop is a personal team of AI agents. You sign in to an Admin agent, create named agents (each a chat with its own instructions and memory), and group them into teams the Admin runs. Agents search the web, remember you and work on your cloud computer. Your chats and the agents' memory are saved to your account.
 
 ## Features
 
@@ -26,7 +26,7 @@ Hexlop (K4 in the code) is a personal team of AI agents. You sign in to an Admin
 - **Routines.** Each agent can run jobs on a schedule (once, daily, weekdays, weekly, monthly) or when something happens in a connected app (a new email, a GitHub issue, a Stripe payment…). Runs show in the agent's chat and in the right panel's **Routines** tab: a list with status and a 14-day sparkline, a detail view with stats, a runs chart (day, week, month, year or a date range) and a run timeline, and an edit view. Anything that sends, posts or deletes waits as a draft for your approval. See [docs/docs/features/routines-scheduling.md](docs/docs/features/routines-scheduling.md).
 - **Right panel.** A fixed-width side panel next to the chat with browser-style tabs (Computer, Files, Terminal, Routines, Run, opened files): scroll, drag to reorder, middle-click or × to close; **+** opens the start page.
 
-- **Plans and credits.** Starter $10 (5,000 credits a month), Standard $20 (25,000), Premium $50 (70,000), and a pack of 10,000 credits for $10 that never expires. There is no free plan. Payments go through Whop (sandbox only so far). See [docs/docs/features/credits-billing.md](docs/docs/features/credits-billing.md).
+- **Plans and credits.** Starter $10 (10,000 credits a month), Standard $20 (25,000), Premium $50 (70,000), and a pack of 8,000 credits for $10 that never expires. There is no free plan. Payments go through Whop (sandbox only so far). See [docs/docs/features/credits-billing.md](docs/docs/features/credits-billing.md).
 
 ## Architecture
 

@@ -40,7 +40,7 @@
 	},
 	"overrides": [
 		{
-			"includes": ["apps/web/src/app/landing.css"],
+			"includes": ["apps/web/src/app/_landing/css/*.css"],
 			"linter": {
 				"rules": {
 					"complexity": { "noImportantStyles": "off" },

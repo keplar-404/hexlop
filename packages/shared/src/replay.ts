@@ -29,7 +29,7 @@ export function replayDocument(html: string, scripts: boolean, nonce?: string) {
 	].join("; ");
 	// Heartbeat for the host's watchdog.
 	const beat = scripts
-		? `${tag}>setInterval(function(){parent.postMessage({k4replay:"alive"},"*")},1000)</script>`
+		? `${tag}>setInterval(function(){parent.postMessage({hexlopreplay:"alive"},"*")},1000)</script>`
 		: "";
 	const body = cleanReplay(html);
 	return `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}">${beat}${scripts && nonce ? body.replace(/<script\b/gi, tag) : body}`;

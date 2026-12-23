@@ -4,6 +4,7 @@ import {
 	BrainIcon,
 	LayoutGridIcon,
 	LogOutIcon,
+	MailIcon,
 	SettingsIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -61,6 +62,15 @@ export function NavUser({ user }: { user: User }) {
 	);
 	return (
 		<SidebarMenu>
+			<SidebarMenuItem>
+				<SidebarMenuButton
+					tooltip="Contact us"
+					onClick={openSettings("contact")}
+				>
+					<MailIcon />
+					<span>Contact us</span>
+				</SidebarMenuButton>
+			</SidebarMenuItem>
 			<SidebarMenuItem className="flex items-center gap-0.5">
 				<DropdownMenu>
 					<DropdownMenuTrigger

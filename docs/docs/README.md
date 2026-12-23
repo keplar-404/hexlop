@@ -1,6 +1,6 @@
 # Documentation
 
-This directory is the canonical documentation hub for the K4 repository. It is organized for progressive disclosure: start with indexes, then open feature/architecture/testing/reference docs as needed.
+This directory is the canonical documentation hub for the Hexlop repository. It is organized for progressive disclosure: start with indexes, then open feature/architecture/testing/reference docs as needed.
 
 ## Start Here
 

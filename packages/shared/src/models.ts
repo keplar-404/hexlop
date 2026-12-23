@@ -25,9 +25,10 @@ export type ModelOption = {
 };
 export const defaultModelId = models[0].id;
 
+// `credits`: what one image usually costs, measured on 3 images (2026-12-23); the real cost is charged.
 export const visionModels = [
-	{ id: "openai/gpt-6-luna", name: "GPT-6 Luna" },
-	{ id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash" },
+	{ id: "openai/gpt-6-luna", name: "GPT-6 Luna", credits: "2–3" },
+	{ id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash", credits: "10–20" },
 ];
 export const findVisionModel = (id: unknown) =>
 	visionModels.find((m) => m.id === id) ?? visionModels[0];

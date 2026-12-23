@@ -1,3 +1,4 @@
+import { routinePath } from "@repo/shared/paths";
 import { outsideRuns } from "../lib/routine-tools";
 // Trigger module: an agent makes event routines for itself. Same steps as apps/backend/src/routine-triggers.ts POST.
 
@@ -91,7 +92,7 @@ const tool = defineTool({
 			return {
 				error: "A routine already watches this event with these settings.",
 			};
-		return { created: true, routineId: id, page: `/dashboard/routines/${id}` };
+		return { created: true, routineId: id, page: routinePath(id) };
 	},
 });
 

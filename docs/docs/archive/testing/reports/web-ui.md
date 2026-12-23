@@ -46,7 +46,7 @@
 | `apps/web/test/ui/lib/api.test.ts` | 3 | Bearer token attachment, single 401 retry with fresh token, no retry on other errors. |
 | `apps/web/test/ui/lib/auth-client.test.ts` | 4 | Token caching until near expiry, `forgetToken` refresh, redirect to `/login` when unauthenticated off login page, no redirect loop on `/login`. |
 | `apps/web/test/ui/lib/chat-ui.test.ts` | 6 | Busy flags, computer session/chat id, panel tab open/close fallback, file tab registration/cleanup, computer step storage. |
-| `apps/web/test/ui/lib/providers.test.ts` | 4 | Provider fetch fallback, cache+change invalidation, `k4:providers-changed` event, `modelIn` byok/fallback behavior. |
+| `apps/web/test/ui/lib/providers.test.ts` | 4 | Provider fetch fallback, cache+change invalidation, `hexlop:providers-changed` event, `modelIn` byok/fallback behavior. |
 | `apps/web/test/ui/chat/split-turn.ui.test.ts` | 5 | Dropping hidden/file/empty reasoning parts, narration vs reply split, stepIndex carry-over, stream start-order mapping, fallback ordering when partial order known. |
 | `apps/web/test/ui/chat/chat-stats.test.tsx` | 3 | Renders nothing with no runs; computes turns/steps/tok/s/tokens/cache/context; omits invalid denominators. |
 | `apps/web/test/ui/chat/chat-not-found-toast.test.tsx` | 2 | Missing-chat toast+replace on `?notfound=1`; no-op otherwise. |

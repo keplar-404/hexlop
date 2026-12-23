@@ -12,18 +12,18 @@ export function Crown({ className }: { className?: string }) {
 	return (
 		<svg
 			viewBox="0 0 24 16"
-			className={`k4-crown ${className ?? ""}`}
+			className={`hexlop-crown ${className ?? ""}`}
 			aria-hidden
 		>
 			<defs>
-				<linearGradient id="k4-crown" x1="0" y1="0" x2="0" y2="1">
+				<linearGradient id="hexlop-crown" x1="0" y1="0" x2="0" y2="1">
 					<stop offset="0" stopColor="#ffd75e" />
 					<stop offset="1" stopColor="#f5a524" />
 				</linearGradient>
 			</defs>
 			<path
 				d="M2.5 5.5 7 9.5 12 2.5l5 7 4.5-4L20 14H4z"
-				fill="url(#k4-crown)"
+				fill="url(#hexlop-crown)"
 				stroke="#c9801a"
 				strokeWidth="0.8"
 				strokeLinejoin="round"
@@ -50,7 +50,7 @@ export function GroupStack({
 	const c = "var(--stack-bg, var(--sidebar))";
 	return (
 		<span
-			className="k4-stack flex shrink-0 items-end"
+			className="hexlop-stack flex shrink-0 items-end"
 			style={{ height: size + 4 }}
 		>
 			{shown.map((id, i) => (

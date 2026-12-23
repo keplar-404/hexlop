@@ -34,7 +34,7 @@ async function open(hello: string, ws: WSContext) {
 	const user = await userFromBearer(`Bearer ${parsed.token}`);
 	if (!user || (await quota(`terminal:${user.id}`, 10, 60_000))) return null;
 	// Also reboots a computer shut down from inside (`poweroff`).
-	const sbx = await terminalComputer(db, user.id, "Terminal");
+	const sbx = await terminalComputer(db, user.id);
 	const pty = await sbx.pty.create({
 		cols: parsed.cols,
 		rows: parsed.rows,
@@ -55,7 +55,7 @@ async function open(hello: string, ws: WSContext) {
 			if (Date.now() - awake > 60_000) {
 				awake = Date.now();
 				// Credits module: keeping it on is paid like any connect.
-				prepayComputer(db, user.id, IDLE_MS, "Terminal typing")
+				prepayComputer(db, user.id, IDLE_MS)
 					.then(() => sbx.setTimeout(IDLE_MS))
 					.catch((e) => {
 						if (!(e instanceof OutOfCredits)) return;
