@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getApps } from "@/components/chat/prompt-sources";
 import { FormField, type FormValues } from "@/components/form";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { api } from "@/lib/api";
-import { Choice, type Event, logo, Pick } from "./event-choice";
+import { type Event, logo, Pick } from "./event-choice";
+import { ChipMenu, Sentence } from "./sentence";
 
-export function EventFields() {
+export function EventFields({ when }: { when: React.ReactNode }) {
 	const [apps, setApps] = useState<
 		{ slug: string; name: string; logo?: string }[]
 	>([]);
@@ -37,31 +37,32 @@ export function EventFields() {
 	const settings = Object.entries(event?.config.properties ?? {});
 	return (
 		<>
-			{apps.length ? (
-				<Choice
-					label="App"
-					required
-					value={app}
-					onChange={setApp}
-					options={apps.map((a) => ({
-						value: a.slug,
-						label: a.name,
-						icon: logo(a.logo),
-					}))}
-				/>
-			) : (
-				<Field>
-					<FieldLabel>App</FieldLabel>
-					<FieldDescription>Connect an app first.</FieldDescription>
-				</Field>
-			)}
-			{events &&
-				(events.length ? (
-					<Choice
+			<Sentence>
+				<span>Run it</span>
+				{when}
+				<span>in</span>
+				{apps.length ? (
+					<ChipMenu
+						label="App"
+						placeholder="pick an app"
+						value={app}
+						onChange={setApp}
+						options={apps.map((a) => ({
+							value: a.slug,
+							label: a.name,
+							icon: logo(a.logo),
+						}))}
+					/>
+				) : (
+					<span className="text-foreground">an app. Connect one first.</span>
+				)}
+				{app && <span>:</span>}
+				{app && !events && <span className="shimmer">Loading events…</span>}
+				{events?.length === 0 && <span>this app has no events</span>}
+				{!!events?.length && (
+					<ChipMenu
 						label="Event"
-						name="slug"
-						required
-						vertical
+						placeholder="pick an event"
 						value={slug}
 						onChange={setSlug}
 						options={events.map((e) => ({
@@ -69,12 +70,9 @@ export function EventFields() {
 							label: e.name.replace(/\s*trigger$/i, ""),
 						}))}
 					/>
-				) : (
-					<Field>
-						<FieldLabel>Event</FieldLabel>
-						<FieldDescription>This app has no events.</FieldDescription>
-					</Field>
-				))}
+				)}
+			</Sentence>
+			<input type="hidden" name="slug" value={slug} />
 			{settings.length > 0 && (
 				<div className="flex flex-col gap-4 rounded-lg border bg-muted/30 p-4">
 					<p className="font-medium">Event settings</p>
@@ -91,7 +89,7 @@ export function EventFields() {
 								name={`cfg.${p.type === "boolean" ? "b" : "s"}.${k}`}
 								initial={value ?? list[0]}
 								description={p.description}
-								options={list.map((v) => ({ value: v, label: v }))}
+								options={list}
 							/>
 						) : (
 							<FormField

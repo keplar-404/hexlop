@@ -14,10 +14,14 @@ export function ProviderForm({
 	provider: p,
 	onClose,
 	onSaved,
+	moved,
+	onKey,
 }: {
 	provider: Provider;
 	onClose: () => void;
 	onSaved: () => void;
+	moved?: string;
+	onKey: (key: string) => boolean;
 }) {
 	const [error, setError] = useState<{ text: string; field?: string }>();
 
@@ -48,23 +52,38 @@ export function ProviderForm({
 			defaults={Object.fromEntries(
 				p.fields.map((f) => {
 					const v = p.saved?.config[f.name];
+					if (moved && f.type === "secret") return [f.name, moved];
 					return [f.name, Array.isArray(v) ? v.join(", ") : String(v ?? "")];
 				}),
 			)}
 			className={cn(
-				"flex flex-col gap-3 pl-12",
+				"flex animate-in flex-col gap-3 pl-12 fade-in slide-in-from-top-1 max-sm:pl-0 motion-reduce:animate-none",
 				p.fields.length === 1 &&
-					"sm:flex-row sm:flex-wrap sm:items-end [&>:first-child]:sm:min-w-48 [&>:first-child]:sm:flex-1",
+					"sm:flex-row sm:flex-wrap [&>:first-child]:sm:min-w-48 [&>:first-child]:sm:flex-1",
 			)}
 		>
-			<ProviderFields provider={p} error={error} setError={setError} />
-			{error && (
+			<ProviderFields
+				provider={p}
+				error={error}
+				setError={setError}
+				note={moved && `That key is from ${p.name}, so it's been moved here.`}
+				onKey={onKey}
+			/>
+			{error && !p.fields.some((f) => f.name === error.field) && (
 				<p role="alert" className="text-xs text-destructive">
 					{error.text}
 				</p>
 			)}
-			<div className="flex flex-wrap items-center gap-2">
-				<SubmitButton size="sm">Save</SubmitButton>
+			<div
+				className={cn(
+					"flex flex-wrap items-center gap-2",
+					// Beside the field, not beside its label or its note.
+					p.fields.length === 1 && "sm:mt-5.5 sm:self-start",
+				)}
+			>
+				<SubmitButton size="sm" busy={`Checking with ${p.name}…`}>
+					Save
+				</SubmitButton>
 				<Button type="button" variant="ghost" size="sm" onClick={onClose}>
 					Cancel
 				</Button>

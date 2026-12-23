@@ -6,10 +6,14 @@ import {
 	MessageContent,
 	MessageFooter,
 } from "@/components/ui/message";
+import { useManualOpen } from "@/lib/chat-ui";
 import { Actions } from "./message-actions";
 import { MessageMedia } from "./message-media";
 import { isRunning } from "./message-time";
 import { ReplyText } from "./reply-text";
+import { SettledRequests } from "./settled-requests";
+import { SourceCards, SourcesToggle } from "./source-cards";
+import { turnSources } from "./sources";
 import { memberReplies, type StartOrder, splitTurn } from "./split-turn";
 import { StepFace } from "./step-face";
 import { Steps } from "./steps";
@@ -47,8 +51,11 @@ function AssistantMessageView({
 		? members.map((m) => `${m.name}: ${m.text}`).join("\n\n")
 		: reply;
 	const running = streaming || steps.some(isRunning);
+	const sources = streaming ? [] : turnSources(message.parts, copy);
+	const [cited, setCited] = useManualOpen(`sources:${message.id}`);
 	const content = (
 		<>
+			<SettledRequests parts={message.parts} />
 			{members.map((m) => (
 				<div key={m.id} className="flex flex-col gap-1">
 					<span className="text-xs font-medium text-muted-foreground">
@@ -62,8 +69,16 @@ function AssistantMessageView({
 			{!streaming && copy && (
 				<MessageFooter className="-ml-2 px-0">
 					<Actions text={copy} />
+					{sources.length > 0 && (
+						<SourcesToggle
+							sources={sources}
+							open={!!cited}
+							onToggle={() => setCited(!cited)}
+						/>
+					)}
 				</MessageFooter>
 			)}
+			{cited && <SourceCards sources={sources} />}
 		</>
 	);
 	return (

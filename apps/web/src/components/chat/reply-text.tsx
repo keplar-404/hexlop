@@ -2,25 +2,43 @@
 
 import { cn } from "cn";
 import { Streamdown } from "streamdown";
+import "streamdown/styles.css";
 
 // Tables keep readable columns and scroll sideways; a long link is cut, not broken letter by letter.
 const TABLES =
 	"[&_td]:min-w-24 [&_td]:align-top [&_td_[data-streamdown=link]]:inline-block [&_td_[data-streamdown=link]]:max-w-56 [&_td_[data-streamdown=link]]:truncate [&_td_[data-streamdown=link]]:align-bottom";
 
-// An agent's words, as formatted text.
+// A thin bar after the last word while the agent writes.
+const CARET =
+	"[&>p:last-child]:after:ml-0.5 [&>p:last-child]:after:inline-block [&>p:last-child]:after:h-[1em] [&>p:last-child]:after:w-0.5 [&>p:last-child]:after:rounded-full [&>p:last-child]:after:bg-foreground [&>p:last-child]:after:align-[-0.15em] [&>p:last-child]:after:content-['']";
+
+// Words come out of a blur as they arrive (Beautiful UI's Streaming Text, drawn by Streamdown).
+const BLUR = { animation: "blurIn", duration: 240, stagger: 24 } as const;
+
+// An agent's words, as formatted text. `data-reply`: words picked here can be asked about.
 export function ReplyText({
 	text,
 	streaming = false,
+	className,
 }: {
 	text: string;
 	streaming?: boolean;
+	className?: string;
 }) {
 	return (
-		<Streamdown
-			className={cn("min-w-0 text-base leading-7", TABLES)}
-			isAnimating={streaming}
-		>
-			{text}
-		</Streamdown>
+		<div data-reply>
+			<Streamdown
+				className={cn(
+					"min-w-0 text-base leading-7",
+					TABLES,
+					streaming && CARET,
+					className,
+				)}
+				animated={BLUR}
+				isAnimating={streaming}
+			>
+				{text}
+			</Streamdown>
+		</div>
 	);
 }

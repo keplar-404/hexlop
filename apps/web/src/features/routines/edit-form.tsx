@@ -9,17 +9,13 @@ import {
 	SubmitButton,
 } from "@/components/form";
 import { Button } from "@/components/ui/button";
-import {
-	Field,
-	FieldGroup,
-	FieldLabel,
-	FieldLegend,
-	FieldSet,
-} from "@/components/ui/field";
+import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
 import { api } from "@/lib/api";
 import { refreshRoutines, type useRoutine } from "./data";
 import { Note } from "./routine-note";
-import { type Repeat, RepeatPicker, timezone } from "./timing";
+import { TimeFields } from "./time-fields";
+import { type Repeat, timezone } from "./timing";
+import { WhenChip } from "./when-chip";
 
 type Routine = NonNullable<ReturnType<typeof useRoutine>["data"]>["routine"];
 
@@ -54,7 +50,6 @@ export function EditForm({ r, onDone }: { r: Routine; onDone?: () => void }) {
 			defaults={{
 				name: r.name,
 				instructions: r.instructions,
-				startAt: r.startAt,
 			}}
 			keep
 			className="flex w-full min-w-0 flex-col gap-4 p-4"
@@ -69,18 +64,16 @@ export function EditForm({ r, onDone }: { r: Routine; onDone?: () => void }) {
 					maxLength={4000}
 				/>
 				{r.startAt && (
-					<>
-						<FormField
-							name="startAt"
-							label="First run"
-							type="datetime-local"
-							required
-						/>
-						<Field>
-							<FieldLabel>Repeat</FieldLabel>
-							<RepeatPicker value={repeat} onChange={setRepeat} />
-						</Field>
-					</>
+					<TimeFields
+						when={
+							<WhenChip
+								value={repeat}
+								onChange={(w) => setRepeat(w as Repeat)}
+							/>
+						}
+						repeat={repeat}
+						startAt={r.startAt}
+					/>
 				)}
 			</FieldGroup>
 			<FieldSet>

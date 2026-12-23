@@ -33,6 +33,8 @@ export function ProviderRow({
 	onRemove,
 	onClose,
 	onSaved,
+	moved,
+	onKey,
 }: {
 	p: Provider;
 	open: boolean;
@@ -41,6 +43,10 @@ export function ProviderRow({
 	onRemove: () => void;
 	onClose: () => void;
 	onSaved: () => void;
+	// A key that was pasted into another provider's form.
+	moved?: string;
+	// Told each pasted key; true when it belongs to another provider and moved there.
+	onKey: (key: string) => boolean;
 }) {
 	const [tested, setTested] = useState<Tested>();
 	const [testing, setTesting] = useState(false);
@@ -78,8 +84,8 @@ export function ProviderRow({
 							? tested === "invalid"
 								? "Not valid"
 								: tested === "valid"
-									? "Saved · key works"
-									: "Saved"
+									? `Key ${p.saved.hint} works`
+									: `Saved · ${p.saved.hint}`
 							: p.id === "custom"
 								? "Any OpenAI-compatible https API"
 								: p.kind === "azure"
@@ -122,7 +128,17 @@ export function ProviderRow({
 				</p>
 			)}
 			{open && (
-				<ProviderForm provider={p} onClose={onClose} onSaved={onSaved} />
+				<ProviderForm
+					provider={p}
+					moved={moved}
+					onKey={onKey}
+					onClose={onClose}
+					onSaved={() => {
+						onSaved();
+						// Right away, so a wrong key shows here and not in the next chat.
+						if (p.id !== "custom") void test();
+					}}
+				/>
 			)}
 		</div>
 	);

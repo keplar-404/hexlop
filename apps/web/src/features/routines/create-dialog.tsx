@@ -17,12 +17,13 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { FieldGroup } from "@/components/ui/field";
 import { api, errorOf } from "@/lib/api";
 import { refreshRoutines } from "./data";
 import { EventFields, eventConfig } from "./event-fields"; // trigger module
-import { type Repeat, RepeatPicker, timezone } from "./timing";
-import { WhenPicker } from "./when-picker";
+import { TimeFields } from "./time-fields";
+import { timezone } from "./timing";
+import { type When, WhenChip } from "./when-chip";
 
 const tomorrowNine = () => {
 	const d = new Date(Date.now() + 86_400_000);
@@ -40,8 +41,8 @@ export function CreateRoutineDialog({
 	// The agent it belongs to: its runs act as it and show in its chat.
 	agentId: string;
 }) {
-	const [repeat, setRepeat] = useState<Repeat>("daily");
-	const [onEvent, setOnEvent] = useState(false); // trigger module
+	const [when, setWhen] = useState<When>("daily");
+	const chip = <WhenChip value={when} onChange={setWhen} events />;
 
 	async function create(v: FormValues) {
 		const base = {
@@ -50,16 +51,16 @@ export function CreateRoutineDialog({
 			timezone: timezone(),
 			agentId,
 		};
-		if (onEvent && !v.slug) {
+		if (when === "event" && !v.slug) {
 			toast.error("Pick an app and an event.");
 			return false;
 		}
-		const res = await (onEvent // trigger module
+		const res = await (when === "event" // trigger module
 			? api.api["routine-triggers"].$post({
 					json: { ...base, slug: v.slug, config: eventConfig(v) },
 				})
 			: api.api.routines.$post({
-					json: { ...base, startAt: v.startAt, repeat },
+					json: { ...base, startAt: v.startAt, repeat: when },
 				})
 		).catch(() => undefined);
 		if (!res?.ok) {
@@ -74,15 +75,11 @@ export function CreateRoutineDialog({
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogContent className="max-h-[90vh] gap-0 overflow-hidden p-0 sm:max-w-lg">
-				<Form
-					action={create}
-					defaults={{ startAt: tomorrowNine() }}
-					className="flex max-h-[90vh] min-h-0 flex-col"
-				>
+				<Form action={create} className="flex max-h-[90vh] min-h-0 flex-col">
 					<DialogHeader className="border-b p-6 pb-4">
 						<DialogTitle>New routine</DialogTitle>
 						<DialogDescription>
-							{onEvent
+							{when === "event"
 								? "This agent runs it on its own when the app event happens."
 								: "This agent runs it on its own, at the time you pick."}{" "}
 							Each run's result shows in this chat.
@@ -105,23 +102,10 @@ export function CreateRoutineDialog({
 							placeholder="Read my unread email and today's calendar, and send me a short brief on Slack."
 						/>
 						{/* trigger module */}
-						<WhenPicker onEvent={onEvent} onChange={setOnEvent} />
-						{onEvent ? (
-							<EventFields />
+						{when === "event" ? (
+							<EventFields when={chip} />
 						) : (
-							<>
-								<FormField
-									name="startAt"
-									label="First run"
-									type="datetime-local"
-									required
-									description={`Your time zone: ${timezone()}`}
-								/>
-								<Field>
-									<FieldLabel>Repeat</FieldLabel>
-									<RepeatPicker value={repeat} onChange={setRepeat} />
-								</Field>
-							</>
+							<TimeFields when={chip} repeat={when} startAt={tomorrowNine()} />
 						)}
 					</FieldGroup>
 					<DialogFooter className="border-t p-4">

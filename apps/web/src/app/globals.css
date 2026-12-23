@@ -162,6 +162,11 @@
 }
 
 /* Prompt bar animations */
+/* Words picked in a reply, kept marked while the bar under them has the focus. */
+::highlight(ask-about) {
+	background: color-mix(in oklab, var(--primary) 35%, transparent);
+}
+
 @keyframes pop-in {
 	from {
 		opacity: 0;
@@ -177,6 +182,13 @@
 		transform: scaleY(1);
 	}
 }
+/* One pass of light over a part of the routine sentence when a pick lands. */
+@keyframes chip-sheen {
+	to {
+		translate: 200% 0;
+	}
+}
+
 @keyframes sweep {
 	from {
 		transform: translateX(-100%);

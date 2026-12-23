@@ -2,11 +2,11 @@
 
 import type { ClientSessionState } from "eve/client";
 import { useRef } from "react";
+import { ChatProviders } from "@/components/chat/chat-providers";
 import { MessagesSkeleton } from "@/components/chat/chat-skeleton";
 import { OpenRequests } from "@/components/chat/open-requests";
-import { MessageScrollerProvider } from "@/components/ui/message-scroller";
 import { useGroups } from "@/features/groups/data";
-import { ChatFace, useChatAvatarRef } from "@/lib/avatar";
+import { useChatAvatarRef } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
 import { useChatAgent } from "./chat-agent";
 import { ChatEmpty, Suggestions } from "./chat-empty";
@@ -65,7 +65,6 @@ export function Chat({
 	const prompt = usePrompt(!!(savedChatId || agent.session), picks.setMode);
 	const { input, setInput, menu } = prompt;
 	useToolWatch(agent.messages, embedded);
-
 	const sent = useChatSend({
 		chat,
 		rowsOf,
@@ -77,74 +76,75 @@ export function Chat({
 	});
 
 	return (
-		<ChatFace value={chatIdRef.current}>
-			<MessageScrollerProvider autoScroll>
-				<div
-					className={cn(
-						"flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col gap-2 px-3 pb-1.5 *:mx-auto *:w-full *:max-w-4xl sm:px-6",
-						// A run in the right panel: a gap under the tab bar, inside the same height.
-						embedded && "pt-4",
-					)}
-				>
-					<div className="min-h-0 flex-1 max-w-none!">
-						{resuming && empty ? (
-							<MessagesSkeleton />
-						) : empty ? (
-							<ChatEmpty
-								group={group}
-								chatId={chatIdRef.current}
-								savedChatId={savedChatId}
-								avatarRef={avatarRef}
-							/>
-						) : (
-							<ChatMessages
-								rows={rows}
-								hidden={hidden}
-								runs={runs}
-								events={agent.events}
-								group={group}
-								chatId={chatIdRef.current}
-								savedChatId={savedChatId}
-								pastSessions={pastSessions}
-								busy={busy}
-								waiting={waiting}
-								live={live}
-								failed={!!agent.error && !busy && !dead}
-								onMore={() => setShown((n) => n + PAGE)}
-							/>
-						)}
-					</div>
-
-					{!busy && !resuming && empty && (
-						<Suggestions onPick={(s) => void sent.send(s)} />
-					)}
-
-					{agent.error && !busy && !dead && (
-						<TurnError agent={agent} picks={picks} sent={sent} />
-					)}
-
-					{!resuming && !dead && (
-						<OpenRequests
-							view={agent.view}
-							chatId={savedChatId}
-							onAnswer={(answers) => agent.respond(answers).catch(answerFailed)}
+		<ChatProviders
+			face={chatIdRef.current}
+			send={embedded ? undefined : (t) => void sent.send(t)}
+		>
+			<div
+				className={cn(
+					"flex h-[calc(100dvh-4rem)] min-h-0 w-full flex-col gap-2 px-3 pb-1.5 *:mx-auto *:w-full *:max-w-4xl sm:px-6",
+					// A run in the right panel: a gap under the tab bar, inside the same height.
+					embedded && "pt-4",
+				)}
+			>
+				<div className="min-h-0 flex-1 max-w-none!">
+					{resuming && empty ? (
+						<MessagesSkeleton />
+					) : empty ? (
+						<ChatEmpty
+							group={group}
+							chatId={chatIdRef.current}
+							savedChatId={savedChatId}
+							avatarRef={avatarRef}
+						/>
+					) : (
+						<ChatMessages
+							rows={rows}
+							hidden={hidden}
+							runs={runs}
+							events={agent.events}
+							group={group}
+							chatId={chatIdRef.current}
+							savedChatId={savedChatId}
+							pastSessions={pastSessions}
+							busy={busy}
+							waiting={waiting}
+							live={live}
+							failed={!!agent.error && !busy && !dead}
+							onMore={() => setShown((n) => n + PAGE)}
 						/>
 					)}
-
-					<Composer
-						hidden={embedded}
-						onSend={() => void sent.send(input)}
-						onStop={() => void agent.cancel()}
-						prompt={prompt}
-						files={files}
-						picks={picks}
-						running={running}
-						resuming={resuming}
-						pending={sent.pending}
-						view={agent.view}
-					/>
 				</div>
-			</MessageScrollerProvider>
-		</ChatFace>
+
+				{!busy && !resuming && empty && (
+					<Suggestions onPick={(s) => void sent.send(s)} />
+				)}
+
+				{agent.error && !busy && !dead && (
+					<TurnError agent={agent} picks={picks} sent={sent} />
+				)}
+
+				{!resuming && !dead && (
+					<OpenRequests
+						view={agent.view}
+						chatId={savedChatId}
+						onAnswer={(answers) => agent.respond(answers).catch(answerFailed)}
+					/>
+				)}
+
+				<Composer
+					hidden={embedded}
+					onSend={() => void sent.send(input)}
+					onStop={() => void agent.cancel()}
+					prompt={prompt}
+					files={files}
+					picks={picks}
+					running={running}
+					resuming={resuming}
+					pending={sent.pending}
+					view={agent.view}
+				/>
+			</div>
+		</ChatProviders>
 	);
 }

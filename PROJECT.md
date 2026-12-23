@@ -126,6 +126,8 @@ Turborepo monorepo (bun workspaces), hosted on Railway: Next.js web UI, Hono API
 
 40. Own domain (2026-12-23): `bun scripts/domain.ts <domain> --apply` puts Cloudflare in front of Railway (steps in `docs/docs/architecture/scaling.md`). Not run yet: no domain.
 
+41. Chat look (2026-12-23): words blur in while a reply streams, tool rows show chips, web sources show as cards, selected text can be asked about, all open questions share one card, and settled or unanswered requests stay in the turn. A new routine is one fill-in sentence. Pasted provider keys go to the right provider and are tested on save. Details: `web-chat-ui-shell.md`, `routines-scheduling.md`, `model-providers-byok.md`.
+
 ## 3. Not done yet
 
 24. Credits: an image model picked outside `mediaModels` pays the dearest listed price. A crash mid-turn drops that turn's chat charge (summed in memory).

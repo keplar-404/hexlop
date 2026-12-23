@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
@@ -18,65 +18,43 @@ export type Event = {
 	config: { properties?: Record<string, Prop>; required?: string[] };
 };
 
-const pressed = "aria-pressed:border-primary aria-pressed:bg-primary/15";
-
-// One pick from a list; the hidden input carries it into the form (required blocks submit when empty).
-export function Choice({
+// An event setting with fixed values (an enum or a yes/no); the hidden input carries it into the form.
+export function Pick({
 	label,
 	name,
-	value,
-	onChange,
+	initial,
 	options,
 	description,
-	required,
-	vertical,
 }: {
 	label: string;
-	name?: string;
-	value: string;
-	onChange: (v: string) => void;
-	options: { value: string; label: string; icon?: React.ReactNode }[];
+	name: string;
+	initial: string;
+	options: string[];
 	description?: string;
-	required?: boolean;
-	vertical?: boolean;
 }) {
-	const id = useId();
+	const [value, setValue] = useState(initial);
 	return (
 		<Field>
-			<FieldLabel htmlFor={id}>{label}</FieldLabel>
+			<FieldLabel>{label}</FieldLabel>
 			<ToggleGroup
+				aria-label={label}
 				variant="outline"
 				size="sm"
-				orientation={vertical ? "vertical" : "horizontal"}
-				className={
-					vertical
-						? "max-h-60 w-full overflow-y-auto"
-						: "grid w-full grid-cols-2 sm:grid-cols-3"
-				}
-				value={value ? [value] : []}
-				onValueChange={(v: string[]) => v[0] && onChange(v[0])}
+				className="grid w-full grid-cols-2 sm:grid-cols-3"
+				value={[value]}
+				onValueChange={(v: string[]) => v[0] && setValue(v[0])}
 			>
 				{options.map((o) => (
 					<ToggleGroupItem
-						key={o.value}
-						value={o.value}
-						className={`justify-start truncate font-normal ${pressed}`}
+						key={o}
+						value={o}
+						className="justify-start truncate font-normal aria-pressed:border-primary aria-pressed:bg-primary/15"
 					>
-						{o.icon}
-						<span className="truncate">{o.label}</span>
+						<span className="truncate">{o}</span>
 					</ToggleGroupItem>
 				))}
 			</ToggleGroup>
-			<input
-				id={id}
-				name={name}
-				value={value}
-				required={required}
-				onChange={() => {}}
-				tabIndex={-1}
-				aria-hidden
-				className="sr-only"
-			/>
+			<input type="hidden" name={name} value={value} />
 			{description && (
 				<FieldDescription className="line-clamp-2" title={description}>
 					{description}
@@ -84,17 +62,6 @@ export function Choice({
 			)}
 		</Field>
 	);
-}
-
-// A setting with fixed values (an enum or a yes/no).
-export function Pick({
-	initial,
-	...props
-}: Omit<React.ComponentProps<typeof Choice>, "value" | "onChange"> & {
-	initial: string;
-}) {
-	const [value, setValue] = useState(initial);
-	return <Choice {...props} value={value} onChange={setValue} />;
 }
 
 export const logo = (src?: string) =>

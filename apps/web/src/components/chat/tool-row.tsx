@@ -2,35 +2,48 @@
 
 import type { SearchOutput } from "@repo/shared/tools";
 import type { EveToolPart } from "eve/react";
-import { GlobeIcon, LoaderCircleIcon, WrenchIcon } from "lucide-react";
+import {
+	ChevronRightIcon,
+	FileTextIcon,
+	GlobeIcon,
+	ImageIcon,
+	LoaderCircleIcon,
+	type LucideIcon,
+	SearchIcon,
+	SquareTerminalIcon,
+	WrenchIcon,
+} from "lucide-react";
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block";
 import {
 	TraceCollapsible,
 	TraceCollapsibleContent,
 	TraceCollapsibleTrigger,
-	TraceDescription,
 	TraceIcon,
 	TraceLine,
 	TraceTitle,
 } from "@/components/ui/trace";
 import { useManualOpen } from "@/lib/chat-ui";
 import { RUNNING } from "./message-time";
+import { toolGist } from "./tool-gist";
 
-function gist(part: EveToolPart) {
-	const i = (part.input ?? {}) as Record<string, unknown>;
-	const v = i.query ?? i.command ?? i.text ?? i.url;
-	return typeof v === "string" ? v : undefined;
-}
+const ICONS: Record<string, LucideIcon> = {
+	web_search: SearchIcon,
+	web_fetch: GlobeIcon,
+	browser: GlobeIcon,
+	computer_browser: GlobeIcon,
+	computer_shell: SquareTerminalIcon,
+	view_file: FileTextIcon,
+	share_file: FileTextIcon,
+	media: ImageIcon,
+	video: ImageIcon,
+};
 
 export function ToolRow({ part }: { part: EveToolPart }) {
 	const [manual, setManual] = useManualOpen(`t:${part.callId}`);
 	const running = RUNNING.has(part.state);
 	const failed = part.state === "failed" || part.state === "rejected";
-	const Icon =
-		part.name === "web_search" || part.name === "web_fetch"
-			? GlobeIcon
-			: WrenchIcon;
-	const g = gist(part);
+	const Icon = ICONS[part.name] ?? WrenchIcon;
+	const { title, chip } = toolGist(part.label, part.input);
 	return (
 		<TraceCollapsible
 			open={manual ?? false}
@@ -40,19 +53,28 @@ export function ToolRow({ part }: { part: EveToolPart }) {
 				part.state === "completed" ? "ok" : failed ? "failed" : undefined
 			}
 		>
-			<TraceCollapsibleTrigger>
+			<TraceCollapsibleTrigger className="group/row [&>[data-slot=trace-icon]]:hidden">
 				<TraceLine // A failure shows as the red dot (and the error inside), not a red label.
 					status={running ? "running" : undefined}
 				>
-					<TraceIcon>
-						{running ? <LoaderCircleIcon className="animate-spin" /> : <Icon />}
+					{/* Pointing at the row turns its icon into the arrow that opens it. */}
+					<TraceIcon className="grid *:[grid-area:1/1] *:transition-[opacity,transform]">
+						{running ? (
+							<LoaderCircleIcon className="animate-spin" />
+						) : (
+							<>
+								<Icon className="group-hover/row:opacity-0 group-data-panel-open/row:opacity-0" />
+								<ChevronRightIcon className="opacity-0 group-hover/row:opacity-100 group-data-panel-open/row:rotate-90 group-data-panel-open/row:opacity-100" />
+							</>
+						)}
 					</TraceIcon>
-					{/* Both trim, the gist (URL, command) far faster; the › chevron never moves out. */}
-					<TraceTitle>{part.label}</TraceTitle>
-					{g && (
-						<TraceDescription className="min-w-0 shrink-[10] truncate">
-							{g}
-						</TraceDescription>
+					<TraceTitle className={chip && "max-w-3/4 shrink-0"}>
+						{title}
+					</TraceTitle>
+					{chip && (
+						<span className="min-w-0 truncate rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[11.5px] leading-4">
+							{chip}
+						</span>
 					)}
 				</TraceLine>
 			</TraceCollapsibleTrigger>

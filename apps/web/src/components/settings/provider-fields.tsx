@@ -10,10 +10,15 @@ export function ProviderFields({
 	provider: p,
 	error,
 	setError,
+	note,
+	onKey,
 }: {
 	provider: Provider;
 	error?: { text: string; field?: string };
 	setError: (e: { text: string; field?: string }) => void;
+	// Said under the secret field.
+	note?: string;
+	onKey: (key: string) => boolean;
 }) {
 	const values = useFormValues();
 	return (
@@ -21,6 +26,7 @@ export function ProviderFields({
 			{p.fields.map((f, i) => {
 				const id = `pf-${p.id}-${f.name}`;
 				const bad = error?.field === f.name;
+				const said = bad ? error.text : f.type === "secret" ? note : undefined;
 				return (
 					<div key={f.name} className="flex flex-col gap-1.5">
 						<label htmlFor={id} className="text-xs font-medium">
@@ -85,11 +91,31 @@ export function ProviderFields({
 										? "Enter it again to save changes"
 										: f.placeholder
 								}
+								onPaste={(e) => {
+									if (
+										f.type === "secret" &&
+										onKey(e.clipboardData.getData("text").trim())
+									)
+										e.preventDefault();
+								}}
+								aria-describedby={said ? `${id}-note` : undefined}
 								// A saved custom endpoint keeps its name (it is its id).
 								readOnly={f.name === "name" && p.kind === "custom" && !!p.saved}
 								aria-invalid={bad}
 								className={cn("h-8", f.type === "secret" && "font-mono")}
 							/>
+						)}
+						{said && (
+							<p
+								id={`${id}-note`}
+								role={bad ? "alert" : "status"}
+								className={cn(
+									"animate-in text-xs fade-in slide-in-from-top-1",
+									bad ? "text-destructive" : "text-muted-foreground",
+								)}
+							>
+								{said}
+							</p>
 						)}
 					</div>
 				);

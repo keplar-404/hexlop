@@ -43,7 +43,7 @@ The script was tested against a fake Cloudflare and Railway (2026-12-23), not ye
 |---|---|
 | Railway Pro | Monitors for CPU, memory and disk; `railway redis ha convert --service Redis --replicas 2`. Low urgency: limits fall back to memory if Redis is down, but queued jobs wait. |
 | Before a launch | A load test against a copy, not production. |
-| More than 10 cloud computers on at once | E2B Hobby stops at 10. Pro ($300 a month) allows 100, up to 1,100 with paid add-ons (e2b.dev/pricing, 2026-12-23). |
+| More than 10 cloud computers on at once | E2B Hobby stops at 10. Pro ($150 a month) allows 100, up to 1,100 with paid add-ons ($500 a month per 500) (e2b.dev/pricing, 2026-12-23). |
 | More than about 100 database queries at once | Neon at its smallest size (0.25 CU) runs about 100; 1 CU runs about 405. Raise the autoscaling maximum. |
 | One agent copy is full (watch its CPU and memory) | Several agent copies need shared sessions: try `@workflow-worlds/redis` on a test environment with its own Redis. Community package, untested here. Never the Postgres world. |
 | `agent_event` gets big (steps already go after 14 days) | Move chats idle for months to R2 (about 36 KB a chat on 2026-12-23). |

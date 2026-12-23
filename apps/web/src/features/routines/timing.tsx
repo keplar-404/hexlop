@@ -1,7 +1,4 @@
-"use client";
-
-import { REPEATS, type Repeat } from "@repo/shared/repeats";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import type { Repeat } from "@repo/shared/repeats";
 
 export type { Repeat };
 
@@ -14,30 +11,6 @@ const LABEL: Record<Repeat, string> = {
 };
 
 export const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-export function RepeatPicker({
-	value,
-	onChange,
-}: {
-	value: Repeat;
-	onChange: (r: Repeat) => void;
-}) {
-	return (
-		<ToggleGroup
-			variant="outline"
-			size="sm"
-			className="flex-wrap"
-			value={[value]}
-			onValueChange={(v: string[]) => v[0] && onChange(v[0] as Repeat)}
-		>
-			{REPEATS.map((r) => (
-				<ToggleGroupItem key={r} value={r} aria-label={LABEL[r]}>
-					{LABEL[r]}
-				</ToggleGroupItem>
-			))}
-		</ToggleGroup>
-	);
-}
 
 // App ids are lowercase slugs (googlecalendar): known ones get their real names, others a capital.
 const APP_NAMES: Record<string, string> = {

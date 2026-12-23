@@ -3,7 +3,6 @@
 import { AS_MEMBER } from "@repo/shared/groups-input";
 import type { EveToolPart } from "eve/react";
 import { BotIcon, LoaderCircleIcon, MessageSquareTextIcon } from "lucide-react";
-import { Streamdown } from "streamdown";
 import { Badge } from "@/components/ui/badge";
 import {
 	TraceCollapsible,
@@ -16,6 +15,7 @@ import {
 } from "@/components/ui/trace";
 import { useManualOpen } from "@/lib/chat-ui";
 import { RUNNING } from "./message-time";
+import { ReplyText } from "./reply-text";
 import { splitTurn } from "./split-turn";
 import { childMessages, STATUS, statusOf } from "./subagent-status";
 import { useSource } from "./subagent-store";
@@ -106,9 +106,7 @@ export function SubagentRow({
 					<p className="text-xs text-destructive">{part.error.message}</p>
 				)}
 				{result && status !== "working" && (
-					<Streamdown className="min-w-0 text-sm leading-relaxed">
-						{result}
-					</Streamdown>
+					<ReplyText text={result} className="text-sm leading-relaxed" />
 				)}
 			</TraceCollapsibleContent>
 		</TraceCollapsible>

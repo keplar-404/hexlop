@@ -9,6 +9,7 @@ import { ComposerBar } from "@/components/chat/composer-bar";
 import type { usePrompt } from "@/components/chat/prompt-box";
 import { PromptBox } from "@/components/chat/prompt-box";
 import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import { useMessageScroller } from "@/components/ui/message-scroller";
 
 // The prompt form: the @ and / menu, chips and the file, the prompt, and the bar under it.
 export function Composer({
@@ -35,6 +36,7 @@ export function Composer({
 	view: ReturnType<typeof useEveAgent>["view"];
 }) {
 	const { input, setInput, inputRef, fileRef, menu, voice } = prompt;
+	const { scrollToEnd } = useMessageScroller();
 	const formRef = useRef<HTMLFormElement>(null);
 	// Picking a flagship model shimmers the box once.
 	const [sweep, setSweep] = useState(0);
@@ -46,6 +48,7 @@ export function Composer({
 				onSubmit={(e) => {
 					e.preventDefault();
 					onSend();
+					scrollToEnd();
 				}}
 			>
 				{menu.menu}

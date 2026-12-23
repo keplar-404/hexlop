@@ -78,20 +78,20 @@ Last checked against code: 2026-12-12.
 | 70 | A routine tick can start 200 runs at once | **Fixed** 2026-12-23 | Each group of 20 waits for its starts. | `apps/ai-agent/agent/schedules/routines.ts` |
 | 71 | The domain script replaces other Cloudflare rules | **Fixed** 2026-12-23 | It adds or updates only its own rules, found by description. | `scripts/domain.ts` |
 | 72 | Cloudflare SSL mode is "full", not "strict" | By design | Railway's docs warn strict fails while a certificate renews. Accepted risk: Cloudflare doesn't check Railway's certificate. | `scripts/domain.ts` |
+| 73 | "Only 4 (or 10) agents can use a computer" | **Changed** 2026-12-23 | No fixed 4: a desktop opens while 1.2 GB of memory is free and the CPU isn't overloaded (12 at most, for the ports). Full: the step waits 90 s, then tells the agent to try again; a desktop unused for 2 minutes is closed first. | `packages/shared/scripts/hexlop-agent.sh`, `src/computer-run.ts` |
+| 74 | A size change copies to a new computer instead of resizing | By design | E2B refuses resizable templates on this account (private beta) and can't rebuild a snapshot at another size (both tested 2026-12-23). The old computer is dropped only after the new one works. System settings changed by hand outside `/home` don't move; installed apt packages are installed again. | `packages/shared/src/computer-resize.ts` |
+| 75 | A user keeps a big computer after moving to a smaller plan | By design | They pay its higher rate per minute; the plan limit applies when they pick a size. | `apps/backend/src/computer-size.ts` |
+| 76 | Connected apps took 37 s when the server had no saved list | **Fixed** 2026-12-23 | Read 1,000 a page (3 s), warmed at server start; an old connections list shows at once and refreshes behind. | `apps/backend/src/composio-catalog.ts`, `composio.ts` |
+| 77 | The Resource monitor trusts a note the browser sends back (computer id, plan, credits) | By design | AES-256-GCM tied to the user, for display only; size changes and charges read Neon. Even with a leaked key, `powerOf` checks the owner label E2B keeps on the computer. | `apps/backend/src/computer-note.ts`, `packages/shared/src/computer-state.ts` |
+| 78 | A server that dies while a computer changes size locks the user out and leaves a second computer | **Fixed** | A 2-minute lock renewed while the copy runs; the next use repairs it. Tested by killing a real server before and after the switch. | `packages/shared/src/computer-move.ts` |
+| 79 | A step longer than 5 minutes was cut off by the computer's idle timer and then ran a second time | **Fixed** | `keepOn` resets and pays for the timer each minute while a command runs. Tested on a real computer with a 455 s step. | `packages/shared/src/computer-run.ts` |
+| 80 | The toast's x looks broken | **Fixed** | The same message could be shown twice, one exactly behind the other; the x now closes every copy and has a bigger target. | `apps/web/src/components/ui/sonner.tsx` |
 
 ## Still open (minor)
 
 - `decodeURIComponent` on a malformed file id can throw (agent `viewLink`, backend `last()` in `apps/backend/src/files.ts`).
 - `viewLink` with a missing `fileId` object: `headFile` throws instead of returning "No such file.".
 - `r2ToComputer` / `fromComputer`: a thrown `onComputer` skips the temp-object cleanup.
-| 54 | "Only 4 (or 10) agents can use a computer" | **Changed** 2026-12-23 | No fixed 4: a desktop opens while 1.2 GB of memory is free and the CPU isn't overloaded (12 at most, for the ports). Full: the step waits 90 s, then tells the agent to try again; a desktop unused for 2 minutes is closed first. | `packages/shared/scripts/hexlop-agent.sh`, `src/computer-run.ts` |
-| 55 | A size change copies to a new computer instead of resizing | By design | E2B refuses resizable templates on this account (private beta) and can't rebuild a snapshot at another size (both tested 2026-12-23). The old computer is dropped only after the new one works. System settings changed by hand outside `/home` don't move; installed apt packages are installed again. | `packages/shared/src/computer-resize.ts` |
-| 56 | A user keeps a big computer after moving to a smaller plan | By design | They pay its higher rate per minute; the plan limit applies when they pick a size. | `apps/backend/src/computer-size.ts` |
-| 57 | Connected apps took 37 s when the server had no saved list | **Fixed** 2026-12-23 | Read 1,000 a page (3 s), warmed at server start; an old connections list shows at once and refreshes behind. | `apps/backend/src/composio-catalog.ts`, `composio.ts` |
-| 58 | The Resource monitor trusts a note the browser sends back (computer id, plan, credits) | By design | AES-256-GCM tied to the user, for display only; size changes and charges read Neon. Even with a leaked key, `powerOf` checks the owner label E2B keeps on the computer. | `apps/backend/src/computer-note.ts`, `packages/shared/src/computer-state.ts` |
-| 59 | A server that dies while a computer changes size locks the user out and leaves a second computer | **Fixed** | A 2-minute lock renewed while the copy runs; the next use repairs it. Tested by killing a real server before and after the switch. | `packages/shared/src/computer-move.ts` |
-| 60 | A step longer than 5 minutes was cut off by the computer's idle timer and then ran a second time | **Fixed** | `keepOn` resets and pays for the timer each minute while a command runs. Tested on a real computer with a 455 s step. | `packages/shared/src/computer-run.ts` |
-| 61 | The toast's x looks broken | **Fixed** | The same message could be shown twice, one exactly behind the other; the x now closes every copy and has a bigger target. | `apps/web/src/components/ui/sonner.tsx` |
 
 ## Adding to this file
 

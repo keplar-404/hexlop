@@ -1,0 +1,42 @@
+import { expect, test } from "bun:test";
+import type { EveMessage } from "eve/react";
+import { turnSources } from "./sources";
+
+const tool = (name: string, input: unknown, output?: unknown) =>
+	({ type: "tool", state: "completed", name, input, output }) as never;
+const found = (...urls: string[]) =>
+	tool(
+		"web_search",
+		{},
+		{ results: urls.map((url) => ({ url, title: url, snippet: "s" })) },
+	);
+const urls = (parts: EveMessage["parts"], reply: string) =>
+	turnSources(parts, reply).map((s) => s.url);
+
+test("cited pages first, then opened ones; unused results and unseen links are left out", () => {
+	expect(
+		urls(
+			[
+				found("https://a.dev/", "https://b.dev/x", "https://unused.dev"),
+				tool("web_fetch", { url: "https://c.dev/doc" }),
+			],
+			"See [B](https://b.dev/x#top), https://a.dev. And https://made-up.dev",
+		),
+	).toEqual(["https://b.dev/x", "https://a.dev/", "https://c.dev/doc"]);
+});
+
+test("one page's address inside another's is not a match", () => {
+	expect(urls([found("https://a.dev")], "https://a.dev/other")).toEqual([]);
+});
+
+test("only web links become cards", () => {
+	expect(
+		urls(
+			[
+				found("javascript:alert(1)"),
+				tool("web_fetch", { url: "file:///etc/x" }),
+			],
+			"javascript:alert(1)",
+		),
+	).toEqual([]);
+});

@@ -2,8 +2,8 @@
 
 import { type UseEveAgentOptions, useEveAgent } from "eve/react";
 import { useMemo } from "react";
-import { Streamdown } from "streamdown";
 import { AssistantMessage } from "@/components/chat/messages";
+import { ReplyText } from "@/components/chat/reply-text";
 import { useSavedChat } from "@/components/chat/saved-chat-data";
 import { startOrder } from "@/components/chat/split-turn";
 import { StepFace } from "@/components/chat/step-face";
@@ -95,9 +95,7 @@ export function RunSummary({ run }: { run: AgentRun }) {
 						</TraceCollapsibleContent>
 					</TraceCollapsible>
 					{run.reply && (
-						<div className="text-sm leading-relaxed">
-							<Streamdown>{run.reply}</Streamdown>
-						</div>
+						<ReplyText text={run.reply} className="text-sm leading-relaxed" />
 					)}
 				</MessageContent>
 			</Message>

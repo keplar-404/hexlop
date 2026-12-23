@@ -346,7 +346,7 @@ The settings tab where users add, edit and remove provider credentials, and the 
 Settings -> Model providers -> find provider (search) -> Add -> enter key (plus region/resource/etc.) -> Save -> toast; the row turns green "Saved · …1234"; open chat model picker -> new tab for that provider with its models; select a model -> chat messages use the user's key. Edit = re-enter all secrets. Remove = trash icon (no confirm dialog in code).
 
 ### 4. Frontend components
-`ProvidersSettings`, `ProviderForm` in `settings-dialog.tsx`; `Rows`, `SectionHead`, `Input`, `Textarea`, `Button` UI primitives; picker `chat/pickers.tsx:105-136` builds tabs: `tabOf(x) = x.id.startsWith("byok:") ? "byok:"+x.via : x.via` (a user's own key for a provider also hosted via OpenRouter gets its own tab), merges `[...models, ...own]`.
+`components/settings/providers.tsx`, `provider-row.tsx`, `provider-form.tsx`, `provider-fields.tsx`. A key pasted in the wrong provider's form moves to its own (`key-owner.ts`, by the key's prefix, in the browser); a saved key is tested at once and a refused one is marked "Not valid". `Rows`, `SectionHead`, `Input`, `Textarea`, `Button` UI primitives; picker `chat/pickers.tsx:105-136` builds tabs: `tabOf(x) = x.id.startsWith("byok:") ? "byok:"+x.via : x.via` (a user's own key for a provider also hosted via OpenRouter gets its own tab), merges `[...models, ...own]`.
 
 ### 5. Backend
 Endpoints of Feature 4.

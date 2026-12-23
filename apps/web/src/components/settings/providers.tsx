@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { changeProviders, getProviders, type Provider } from "@/lib/providers";
 
+import { keyOwner } from "./key-owner";
 import { Empty, Loading, Rows, SearchBox, SectionHead } from "./layout";
 import { ProviderRow } from "./provider-row";
 
@@ -12,6 +13,8 @@ export function ProvidersSettings() {
 	const [list, setList] = useState<Provider[]>();
 	const [q, setQ] = useState("");
 	const [open, setOpen] = useState<string>();
+	// A key pasted into the wrong provider's form, on its way to its own.
+	const [moved, setMoved] = useState<{ id: string; key: string }>();
 	const [busy, setBusy] = useState<string>();
 
 	const load = () => void getProviders().then((s) => setList(s.providers));
@@ -58,7 +61,20 @@ export function ProvidersSettings() {
 						p={p}
 						open={open === p.id}
 						busy={busy === p.id}
-						onOpen={() => setOpen(p.id)}
+						onOpen={() => {
+							setMoved(undefined);
+							setOpen(p.id);
+						}}
+						moved={moved?.id === p.id ? moved.key : undefined}
+						onKey={(key) => {
+							const to = list?.find((x) => x.id === keyOwner(key));
+							// Azure and the like take other makers' keys: only a plain key form is checked.
+							if (!to || to.id === p.id || p.kind !== "key") return false;
+							setQ("");
+							setMoved({ id: to.id, key });
+							setOpen(to.id);
+							return true;
+						}}
 						onRemove={() => void remove(p)}
 						onClose={() => setOpen(undefined)}
 						onSaved={() => {

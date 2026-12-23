@@ -70,10 +70,10 @@ Routine schedule model: stores a first-run wall-clock time + repeat + IANA timez
 - `createRun(db, r, trigger)`: see Feature 3.
 
 ### 3. User flow
-User picks first run + repeat in create dialog/edit panel; browser timezone is attached automatically; the page header shows "`<describeTiming> · <tz> · next <local time>` / `paused` / `no more runs`".
+User fills one sentence in the create dialog/edit panel ("Run it [every month] on day 24 at [09:00] from [date]", or "when [app event]"; `sentence.tsx`, `when-chip.tsx`, `time-fields.tsx`); browser timezone is attached automatically; the page header shows "`<describeTiming> · <tz> · next <local time>` / `paused` / `no more runs`".
 
 ### 4. Frontend
-`timing.tsx`: duplicate of `REPEATS` (client copy), `RepeatPicker` (ToggleGroup single-select), `timezone()` = `Intl.DateTimeFormat().resolvedOptions().timeZone`, `describeTiming()` ("Once on DATE at TIME", "Every <Weekday> at TIME" (weekday derived from `startAt` date at 12:00 local), "Monthly on day N at TIME", "Daily/Weekdays at TIME"). `create-dialog.tsx` default = tomorrow 09:00 local (`tomorrowNine`) in a `datetime-local` input.
+`timing.tsx`: duplicate of `REPEATS` (client copy), `timezone()` = `Intl.DateTimeFormat().resolvedOptions().timeZone`, `describeTiming()` ("Once on DATE at TIME", "Every <Weekday> at TIME" (weekday derived from `startAt` date at 12:00 local), "Monthly on day N at TIME", "Daily/Weekdays at TIME"). `create-dialog.tsx` default = tomorrow 09:00 local (`tomorrowNine`) in a `datetime-local` input.
 
 ### 5. Backend
 `nextRun` is called by: `POST /api/routines` (create), `PATCH /api/routines/:id` (edit), `tools/routine.ts` create, and the scheduler claim (`schedules/routines.ts`).

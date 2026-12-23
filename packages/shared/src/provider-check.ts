@@ -49,7 +49,7 @@ export function checkCredentials(
 		}
 		if (f.type === "secret") {
 			if (!TOKEN.test(v))
-				return { error: `That doesn't look like a ${f.label}.`, field: f.name };
+				return { error: `This doesn't look right: ${f.label}.`, field: f.name };
 			secret[f.name] = v;
 		} else if (f.type === "json") {
 			const sa = serviceAccount(v);

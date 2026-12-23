@@ -230,6 +230,12 @@ Reply markdown rendered by Streamdown (not raw HTML here); web-search result lin
 - Attachment markers depend on the exact text format produced by chat.tsx; messages sent through other clients show the raw suffix.
 - Files only display if `share_file` output has all three typed fields.
 
+### Reading extras (2026-12-23)
+- Streaming text: `reply-text.tsx` shows new words with Streamdown's own `animated` blur and a thin caret.
+- Tool chips: `tool-gist.ts` splits a tool row into a label and chips (app, site, command); one icon per tool.
+- Sources: `sources.ts` collects the pages a turn searched or opened; `source-cards.tsx` shows them as cards. Letter tiles, so no request goes to those sites.
+- Ask about a selection: select text in a reply for Ask, Explain and more (`selection-actions.tsx`, `use-selected-text.ts`, `quote-actions.ts`).
+
 ### 12 Background
 `useElapsed` 100 ms interval while running.
 
@@ -245,15 +251,17 @@ Human-in-the-loop UI: show what the agent is waiting on above the composer and s
 1. `i.call?.name === "connect_app"` -> `ConnectApp`.
 2. `i.request.kind === "approval"` with `options.length` -> `Approval`: one-click card "Allow this action?" with the action derived from `title ?? prompt` minus leading "Approve " and trailing "?"; option buttons sorted so "yes-like" labels (`/^(approve|allow|yes)/i`) come last/primary; collapsible "Details" with the call's JSON input (hidden when `{}`); clicking disables all buttons, shows spinner on the clicked one, calls `onAnswer([{interactionId, optionId}])`, re-enables if the promise rejects.
 3. `kind === "sign-in"` -> `SignIn`: instructions/prompt text and a "Sign in" link (`signIn.url`, new tab, `noopener noreferrer`); eve resumes itself on callback (no answer sent).
-4. Else -> `Question`: a `Questionnaire` (ui/questionnaire, wraps `@shadcn/react/questionnaire`) with radio choices from `options` (label + description) and a free-text `QuestionnaireInput` when `allowFreeform || options.length === 0`; shows the call input in a `CodeBlock`; submit sends `{interactionId, optionId}` if the value matches an option id else `{interactionId, text}`; "Sending..." state until settled.
+4. Else -> `QuestionCard` (question-card.tsx, question-item.tsx, question-footer.tsx): every open question on one card, one shown at a time, options plus a free-text field when `allowFreeform || options.length === 0`. A pick moves to the next question; back keeps earlier picks; "Send all" answers them together (`{interactionId, optionId}` or `{interactionId, text}`). A normal message typed below also answers an open question that takes free text (eve does this).
 `ConnectApp`: reads `call.input.app` (slug), `GET /api/me/apps/:slug` -> `{name, logo, connected}`. If connected it auto-answers `optionId: "connected"` (retries up to 5x at 1 s, because eve refuses answers while resuming) and renders nothing; if not, shows "Connect {name} so the assistant can continue." with Connect (`POST /api/me/apps/:slug/connect {returnTo: location.pathname}` -> redirect `window.location.href = url` to the provider page) and Cancel (`optionId: "cancel"`). A `useRef` guard ensures one answer per request.
 In `chat.tsx` the `onAnswer` is `agent.respond(answers)`; errors other than the "resuming" message produce toast "Could not send your answer. Try again." and rethrow so the card re-enables. `OpenRequests` is not rendered while `resuming`.
+
+**After an answer** (`settled-requests.tsx`): the turn keeps a line "Make an image? Approved" or the question with its answer. A request left behind by a new message shows as a "Not answered" card with "Ask again", which sends a normal message. Approvals never time out, so there is no countdown.
 
 ### 3 User flow
 Agent calls a tool needing approval (mode `ask`) / `ask_question` / `connect_app` -> card appears above the prompt bar and the Steps block opens (`waiting`) -> user clicks/answers -> `agent.respond` -> eve settles the interaction on the stream -> card disappears and the turn continues.
 
 ### 4 Components
-`Approval`, `Question`, `SignIn`, `ConnectApp`, `Questionnaire*`, `CodeBlock*`, `Button`, `ShieldCheckIcon`.
+`Approval`, `QuestionCard`, `SignIn`, `ConnectApp`, `CodeBlock*`, `Button`, `ShieldCheckIcon`.
 
 ### 5 Backend
 `GET /api/me/apps/:slug`, `POST /api/me/apps/:slug/connect` (in `apps/backend/src/me.ts`; handler internals not read for this doc - Composio-backed per code comments). eve respond endpoint via `agent.respond`.
@@ -268,7 +276,7 @@ Composio (app connections; logos at `logos.composio.dev`), eve.
 Computer panel: a running `ask_question` after computer use opens the panel (chat.tsx). Subagents: helper requests are relayed to the parent and answered here (subagents.tsx comment).
 
 ### 9 Tech
-`@shadcn/react@^0.3.1` questionnaire primitive; `eve/events` `openInteractions`.
+`eve/events` `openInteractions`.
 
 ### 10 Security
 Approval card exposes the exact tool input for inspection; clickjacking prevented by CSP `frame-ancestors 'none'`. Authorization of the answer is enforced by eve/agent (session owner check).
@@ -578,7 +586,6 @@ Usage (by files that import them, from grep):
 | message | messages.tsx |
 | message-scroller | chat.tsx |
 | popover | pickers.tsx (ModelPicker) |
-| questionnaire | open-requests.tsx |
 | resizable | dashboard-shell |
 | sheet | dashboard-shell, ui/sidebar |
 | sidebar | dashboard layout, app-sidebar, chat-history, dashboard-shell, nav-groups, nav-user, routines-group |
@@ -596,7 +603,6 @@ Custom / AI-elements components (read in full):
 - **message-scroller.tsx**: wrappers over `@shadcn/react/message-scroller` (`Provider`, `Root`, `Viewport` [scroll-fade-b, scrollbar-thin, `data-pending-scroll:invisible`], `Content`, `Item` [`content-visibility:auto`, intrinsic size 10rem], `Button` scroll-to-end with `data-active` transitions) plus hooks `useMessageScroller`, `useMessageScrollerScrollable`, `useMessageScrollerVisibility`. Provider prop `autoScroll` used in chat.tsx.
 - **code-block.tsx**: `CodeBlock` (variants default/destructive, size default/sm), `CodeBlockHeader/Title/Actions/CopyButton/Content`(wrap option, scroll fades). Used for tool input/output and approval inputs (`CodeBlockContent wrap`).
 - **attachment.tsx**: `Attachment` (states idle|uploading|processing|error|done; sizes default/sm/xs; orientation), `AttachmentMedia`, `AttachmentContent`, `AttachmentTitle` (shimmer while uploading/processing), `AttachmentDescription`, `AttachmentActions`, `AttachmentAction`, plus `AttachmentTrigger` and `AttachmentGroup` (horizontal list wrapper, line 184). Used for the composer upload chip.
-- **questionnaire.tsx**: `Questionnaire`, `QuestionnaireProgress`, `QuestionnaireItem/Title/Description/Choices/Choice/ChoiceDescription/Input/Actions/Submit` wrapping `@shadcn/react/questionnaire`. Used by `Question` card.
 - **glide.tsx**: `Glide({items, className})` - a child span that marks its parent `data-glide`, sets `isolation:isolate`/`position:relative`, listens to `pointerover`/`focusin` (focus-visible only)/`pointerleave`/`focusout` on the parent and animates one highlight to the hovered/focused item matched by `items` selector; stays visible while a submenu (`[data-popup-open]`) is open; first show fades in place (`jump`).
 - **marker.tsx**: `Marker` (variants default/separator/border), `MarkerIcon`, `MarkerContent` - timeline/divider label component; **not used anywhere** in the app.
 - **sonner.tsx**: dark Toaster, custom icons, CSS vars mapped to popover tokens.
@@ -623,7 +629,7 @@ Custom / AI-elements components (read in full):
 
 ### Verified (code read in full unless noted)
 - Full contents of: `chat.tsx`, `messages.tsx`, `prompt-menu.tsx`, `pickers.tsx`, `open-requests.tsx`, `split-turn.ts`, `voice.ts`, `saved-chat.tsx`, `chat-cache-owner.tsx`, `chat-not-found-toast.tsx`, `chat-skeleton.tsx`, `chat-stats.tsx`, `app-sidebar.tsx`, `chat-history.tsx`, `nav-groups.tsx`, `dashboard-shell.tsx`, `lib/chat-cache.ts`, `lib/chat-ui.ts`, `lib/api.ts`, `lib/auth-client.ts`, `lib/providers.ts`, `lib/session.ts`, `hooks/use-mobile.ts`, `globals.css`, `proxy.ts`, `next.config.ts`, `app/layout.tsx`, `app/page.tsx`, `app/dh/layout.tsx`, both chat pages, `ui/trace|bubble|message|marker|glide|message-scroller|sonner|kbd.tsx`, `apps/backend/src/transcribe.ts`.
-- Read in part: `ui/questionnaire.tsx` (first ~120 lines), `ui/code-block.tsx` (~100), `ui/attachment.tsx` (~110), `ui/sidebar.tsx` (lines 25-125 plus grep), `ui/input-group.tsx` (~40), `chat/subagents.tsx` (~60), `nav-user.tsx` (~60), `apps/backend/src/chats.ts` (lines 1-260, the whole chats routes), `apps/ai-agent/agent/channels/eve.ts` (lines 1-260), `packages/shared/src/schema.ts` (chat, agentEvent only), `right-panel.tsx` / `computer-panel.tsx` (keyboard handler snippets only).
+- Read in part: `ui/code-block.tsx` (~100), `ui/attachment.tsx` (~110), `ui/sidebar.tsx` (lines 25-125 plus grep), `ui/input-group.tsx` (~40), `chat/subagents.tsx` (~60), `nav-user.tsx` (~60), `apps/backend/src/chats.ts` (lines 1-260, the whole chats routes), `apps/ai-agent/agent/channels/eve.ts` (lines 1-260), `packages/shared/src/schema.ts` (chat, agentEvent only), `right-panel.tsx` / `computer-panel.tsx` (keyboard handler snippets only).
 - Keyboard shortcut status table; absence of retry/regenerate/rename/functional-search/functional-groups.
 - Utility sources for `shimmer`/`scroll-fade` (shadcn tailwind.css).
 

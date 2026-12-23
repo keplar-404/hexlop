@@ -38,7 +38,14 @@ export function Steps({
 	);
 	const open = manual ?? (running || waiting);
 	const secs = useElapsed(running, id === "pending");
-	const count = steps.filter((p) => p.type !== "text").length;
+	const said = steps.filter((p) => p.type === "text" && p.text.trim()).length;
+	const calls = steps.filter((p) => p.type === "tool").length;
+	const count = [
+		calls && `${calls} tool ${calls === 1 ? "call" : "calls"}`,
+		said && `${said} ${said === 1 ? "message" : "messages"}`,
+	]
+		.filter(Boolean)
+		.join(", ");
 	return (
 		<Trace>
 			<TraceCollapsible open={open} onOpenChange={setManual}>
@@ -53,11 +60,7 @@ export function Steps({
 							className="gap-1.5 text-xs font-medium"
 						>
 							<TraceTitle>
-								{running
-									? "Deep diving"
-									: count > 0
-										? `${count} ${count === 1 ? "step" : "steps"}`
-										: "Steps"}
+								{running ? "Deep diving" : count || "Thought"}
 							</TraceTitle>
 							{running ? (
 								<TraceDescription className="font-mono">
