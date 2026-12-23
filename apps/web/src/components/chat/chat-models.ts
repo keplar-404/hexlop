@@ -1,7 +1,7 @@
 import {
 	defaultModelId,
 	type Effort,
-	isImageModelId,
+	isPlatformImageId,
 	mediaModels,
 	videoModelId,
 	visionModels,
@@ -31,7 +31,7 @@ export function useChatModels() {
 		"k4.image",
 		mediaModels.image[0].id,
 		// The server checks a your-key pick again (parseMediaRef).
-		(v) => v.startsWith("byok:") || isImageModelId(v),
+		(v) => v.startsWith("byok:") || isPlatformImageId(v),
 	);
 	const [video, setVideo] = useStored(
 		"k4.video",

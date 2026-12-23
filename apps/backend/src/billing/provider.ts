@@ -11,8 +11,11 @@ export type SubscriptionSnapshot = Extract<
 
 export interface PaymentProvider {
 	name: string;
-	// Keys present: otherwise checkout is off (404) and the app falls back to test payments or "Coming soon".
+	// Keys present: otherwise billing is off (404) and the app falls back to test payments or "Coming soon".
+	// Webhooks and existing plans need only this, never `sells`: one missing plan must not stop renewals.
 	ready(): boolean;
+	// This item can be bought (its plan is set up at the provider).
+	sells(item: Item): boolean;
 	// Real money (not a sandbox).
 	live(): boolean;
 	// A hosted checkout for this user; `returnUrl` is where the buyer lands after paying. `upgrade`: a higher

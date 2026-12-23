@@ -75,7 +75,7 @@ export async function signedEvents() {
 	check(
 		"chargeback takes the 10,000 back from pack credits",
 		(await creditsOf(victim))?.extra === 0 &&
-			(await creditsOf(victim))?.monthly === 1000,
+			(await creditsOf(victim))?.monthly === 0,
 		JSON.stringify(await creditsOf(victim)),
 	);
 	const blocked = (

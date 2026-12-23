@@ -55,6 +55,10 @@ flowchart LR
 - `/api/files` - file presign/list/download/delete.
 - `/api/me/skills`, `/api/me/mcp`, `/api/me/providers`, `/api/me` - skills, MCP, providers, memory/apps.
 - `/api/routines` - routines/runs/approvals.
+- `/api/routine-triggers` - app events that start routines.
+- `/api/groups`, `/api/me/avatars` - agent groups and faces.
+- `/api/me/usage`, `/api/billing` - credits, plans and checkout; `/api/me/test-payments` is for development only.
+- `/api/billing/webhook`, `/api/computer/webhook` - Whop and E2B webhooks (signed, no session).
 - `/api/transcribe` - audio transcription.
 
 ## AI Agent Architecture (`apps/ai-agent`)
@@ -77,6 +81,7 @@ flowchart TB
 - Mode/approval policy enforced in agent/tool layer.
 - Dynamic instructions inject MCP/skills/routine context.
 - Routine dispatcher starts unattended runs; routine gate restricts risky actions.
+- A daily schedule (`schedules/cleanup.ts`) deletes chat steps older than 14 days.
 
 ## Shared Package Role (`packages/shared`)
 
@@ -86,6 +91,7 @@ flowchart TB
 - Provider/model catalog and BYOK credential validation/sealing.
 - R2/files key ownership rules.
 - MCP/skills/routines/computer/agent-user helpers.
+- Plans, credits, holds and billing rules.
 
 This reduces drift between backend and agent implementations.
 

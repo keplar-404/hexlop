@@ -24,7 +24,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 		test("partial and full refunds take back their share once; used credits become debt", async () => {
 			const u = newUser();
 			await pay(u, `a-${u}`, "pack", "pack", 1000);
-			await spend(u, 1000 + 6000); // Basic's 1,000 first, then 6,000 of the pack
+			await spend(u, 6000); // no plan credits: all from the pack
 			await applyEvent(db, P, {
 				type: "refunded",
 				refundId: `r1-${u}`,
@@ -104,7 +104,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			);
 			const c = await credits(db, u);
 			expect(c.plan).toBe("basic");
-			expect(c.monthly).toBe(1000);
+			expect(c.monthly).toBe(0);
 		});
 	},
 );

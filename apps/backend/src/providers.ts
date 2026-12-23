@@ -11,7 +11,6 @@ import {
 	providerModels,
 } from "@repo/shared/provider-refs";
 import { CUSTOM, catalog, findProvider } from "@repo/shared/providers";
-import { overLimit } from "@repo/shared/rate-limit";
 import { userProviderKey } from "@repo/shared/schema-user";
 import { and, count, eq, sql } from "drizzle-orm";
 import { Hono } from "hono";
@@ -19,6 +18,7 @@ import { z } from "zod";
 import { type Env, requireUser } from "./auth";
 import { db } from "./db";
 import { providersTest } from "./providers-test";
+import { quota } from "./redis";
 
 const MAX_PER_USER = 60;
 const idParam = zValidator(
@@ -98,7 +98,7 @@ export const providers = new Hono<Env>()
 			const { id } = c.req.valid("param");
 			const p = findProvider(id);
 			if (!p || p.id === "custom") return c.json({ error: "Not found" }, 404);
-			if (await overLimit(db, `provider-save:${userId}`, 20, 60 * 60_000))
+			if (await quota(`provider-save:${userId}`, 20, 60 * 60_000))
 				return c.json({ error: "Too many changes. Try again later." }, 429);
 			const { values } = c.req.valid("json");
 			const checked = checkCredentials(p, values);

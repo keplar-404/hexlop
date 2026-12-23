@@ -15,6 +15,7 @@ export const whop: PaymentProvider = {
 			process.env.WHOP_STANDARD_VARIANT &&
 			process.env.WHOP_PREMIUM_VARIANT
 		),
+	sells: (item) => item === "pack" || !!VARIANTS()[item],
 
 	live: () => process.env.WHOP_SANDBOX !== "1",
 

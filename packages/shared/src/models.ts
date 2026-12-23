@@ -20,19 +20,12 @@ export type ModelOption = {
 	vision?: false;
 	pdf?: false;
 	flagship?: true;
-	/** Required: USD per million tokens (input, output, cached input), from OpenRouter. Free models: [0, 0, 0]. */
+	/** Required: USD per million tokens (input, output, cached input), from OpenRouter. */
 	price: [number, number, number];
 };
 export const defaultModelId = models[0].id;
 
 export const visionModels = [
-	{ id: "nvidia/nemotron-3.5-super-vl:free", name: "Nemotron 3.5 VL (free)" },
-	{ id: "google/gemma-4-31b-it:free", name: "Gemma 4 31B (free)" },
-	{ id: "google/gemma-4-26b-a4b-it:free", name: "Gemma 4 26B (free)" },
-	{
-		id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
-		name: "Nemotron 3 Nano Omni (free)",
-	},
 	{ id: "openai/gpt-6-luna", name: "GPT-6 Luna" },
 	{ id: "google/gemini-3.8-flash", name: "Gemini 3.8 Flash" },
 ];
@@ -117,13 +110,11 @@ export const mediaModels = {
 	],
 };
 
-// USD for one image: listed models their price, free ones 0, any other the dearest listed price
+// USD for one image: listed models their price, any other the dearest listed price
 // (shortcut: a flat ceiling, real per-model prices if image use grows).
 export const imagePrice = (id: string) =>
-	id.endsWith(":free")
-		? 0
-		: (mediaModels.image.find((m) => m.id === id)?.price ??
-			Math.max(...mediaModels.image.map((m) => m.price)));
+	mediaModels.image.find((m) => m.id === id)?.price ??
+	Math.max(...mediaModels.image.map((m) => m.price));
 
 // Only priced models: the price list sets what the user pays, so no other id is accepted.
 export const videoModelId = z.enum(
@@ -132,6 +123,10 @@ export const videoModelId = z.enum(
 
 export const isImageModelId = (v: unknown): v is string =>
 	typeof v === "string" && /^[a-z0-9-]+\/[a-z0-9.:-]{1,100}$/i.test(v);
+
+// On our key: never a `:free` id (rate-limited for the whole account). On the user's own key they're fine.
+export const isPlatformImageId = (v: unknown): v is string =>
+	isImageModelId(v) && !v.endsWith(":free");
 
 export function pickMediaModel<K extends keyof typeof mediaModels>(
 	kind: K,

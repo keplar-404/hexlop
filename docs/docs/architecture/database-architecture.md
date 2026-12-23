@@ -15,14 +15,24 @@ K4 uses Neon Postgres with Drizzle ORM. The app schema lives in `packages/shared
 | Table | Purpose | Key fields | Notes |
 |---|---|---|---|
 | `chat` | Chat = agent: name, instructions, own memory, eve session linkage | `id`, `user_id`, `title`, `instructions`, `admin`, `memory`, `eve_session_id` | Indexed by `user_id`. `instructions` (0017, max 4000 via API); `admin` (0018, unique partial index `chat_one_admin_idx`: one Admin chat per user); `memory` (0019, text, default `''`, max 8000). See [../features/admin-chat-agents-memory.md](../features/admin-chat-agents-memory.md). |
-| `agent_event` | Persisted eve stream events | `session_id`, `line`, `index`, `user_id`, `type`, `scope`, `data` | PK `(session_id,line,index)`. |
+| `agent_event` | Persisted eve stream events; steps older than 14 days are deleted daily | `session_id`, `line`, `index`, `user_id`, `type`, `scope`, `data` | PK `(session_id,line,index)`. |
 | `agent_memory` | Per-user memory text | `user_id`, `content`, `updated_at` | One row per user. |
 | `user_computer` | Per-user E2B computer metadata | `user_id`, `sandbox_id`, `stream_password`, `stream_key` | `stream_key` nullable for legacy rows. |
-| `app_cache` | Composio catalog/connected cache | `key`, `data`, `updated_at` | Shared catalog and per-user connected cache keys. |
-| `rate_limit` | DB-backed counters | `key`, `count`, `last_request` | Used by `overLimit`. |
+| `app_cache` | Composio catalog/connected cache (used only without Redis) | `key`, `data`, `updated_at` | Shared catalog and per-user connected cache keys. |
+| `rate_limit` | DB-backed counters | `key`, `count`, `last_request` | Used by `overLimit`: the agent's limits, daily quotas, and the backend's other quotas without Redis. |
 | `user_skill` | Uploaded skill metadata | `user_id`, `name`, `description`, `prefix`, `files` | Files stored in R2 under prefix. |
 | `user_mcp` | Custom MCP connectors | `user_id`, `name`, `url`, `slug`, `auth` | Slug indexed; shared toolkit caveats on free plan. |
 | `user_provider_key` | BYOK provider sealed secrets/config | `user_id`, `provider`, `sealed`, `hint`, `config` | Secrets encrypted; config plain jsonb. |
+
+### Other module tables
+
+| Table | Purpose | Where |
+|---|---|---|
+| `user_credit`, `credit_ledger`, `credit_hold` | Balance and plan, every change, credits reserved for running work | `credits.ts`, `credit-holds.ts` |
+| `billing_subscription`, `billing_payment` | Whop subscriptions and payments | `billing.ts` |
+| `user_group`, `user_group_member` | Agent groups | `groups.ts` |
+| `user_avatar` | Custom agent faces | `schema-user.ts` |
+| `user_routine_trigger` | App events that start a routine | `routine-triggers.ts` |
 
 ### Routine tables (from `packages/shared/src/routines.ts`)
 
@@ -39,8 +49,8 @@ Behavior is covered in [../features/routines-scheduling.md](../features/routines
 ## Migrations
 
 - Location: `apps/backend/drizzle/`.
-- Drizzle config: `apps/backend/drizzle.config.ts` (schema: `packages/shared/src/schema.ts` and `routines.ts`; needs `DATABASE_URL_UNPOOLED`; `tablesFilter` lists 11 tables and does not include `user_computer`).
-- Journal: `apps/backend/drizzle/meta/_journal.json` (20 entries, tags 0000-0019, matching the `.sql` files in `drizzle/`).
+- Drizzle config: `apps/backend/drizzle.config.ts` (needs `DATABASE_URL_UNPOOLED`; `tablesFilter` lists every app table except `user_computer`).
+- Files `0000`–`0036`. Run them with `bun run db:migrate` in the root; on `main` CI runs them before the deploy.
 
 | Migration | High-level change (from filename/history) | Status |
 |---|---|---|
@@ -54,7 +64,17 @@ Behavior is covered in [../features/routines-scheduling.md](../features/routines
 | 0016 | Routines | Present |
 | 0017 | `chat.instructions` (per-chat agent instructions) | Present |
 | 0018 | `chat.admin` + one-Admin-chat-per-user index | Present |
-| 0019 | `chat.memory` (per-agent memory) | Present (uncommitted 2026-12-03) |
+| 0019 | `chat.memory` (per-agent memory) | Present |
+| 0020 | Agent groups | Present |
+| 0021-0023 | Event routines (added, dropped, rebuilt as `user_routine_trigger`) | Present |
+| 0024 | Avatars | Present |
+| 0025 | Index for open interactions | Present |
+| 0026-0028 | Trigger's app, a routine's agent, routine caps | Present |
+| 0029-0030 | Credits and holds | Present |
+| 0031, 0034, 0035 | Billing, promo codes (once per user) | Present |
+| 0032 | `user_credit.granted` | Present |
+| 0033 | `chat.past_sessions` | Present |
+| 0036 | Partial index on `agent_event` for the step cleanup | Present |
 
 > Migration intent should be confirmed from SQL before operational use.
 
@@ -66,7 +86,9 @@ Behavior is covered in [../features/routines-scheduling.md](../features/routines
 | App metadata/events | Neon Postgres (app schema) | User-scoped rows. |
 | File bytes/skill files/media artifacts | Cloudflare R2 | Keys must be ownership-scoped. |
 | Computer filesystem | E2B sandbox disk | Ephemeral/rebuild risks; persistence caveats. |
-| In-memory caches/rate state | Process memory | Non-durable; serverless/instance caveats. |
+| Backend rate limits, app cache, job queue | Redis when `REDIS_URL` is set | Otherwise process memory and Neon. |
+| Agent sessions (running work) | Disk volume of the agent | One agent copy only. |
+| In-memory caches | Process memory | Lost on restart; per copy. |
 
 ## Data Access Patterns
 
@@ -79,4 +101,4 @@ Behavior is covered in [../features/routines-scheduling.md](../features/routines
 - No DB-level foreign keys to Neon Auth users; integrity relies on app logic.
 - `agent_event` rows with null `user_id` are documented as a cleanup/listing caveat.
 - R2 deletion and DB deletion ordering should be reviewed for destructive flows.
-- Production migration discipline and backup/restore procedures are not fully documented in-repo.
+- Backup and restore procedures are not documented in-repo.

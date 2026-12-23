@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { OutOfCredits } from "@repo/shared/credits";
+import { credits, OutOfCredits } from "@repo/shared/credits";
 import { findModel, pickEffort } from "@repo/shared/models";
 import { decryptKey } from "@repo/shared/provider-keys";
 import {
@@ -8,8 +8,8 @@ import {
 	resolveModel,
 } from "@repo/shared/provider-refs";
 import { type defineAgent, defineDynamic } from "eve";
-import { turnCredits } from "./credits";
-import { appUserId } from "./db";
+import { stopped, turnCredits } from "./credits";
+import { appUserId, db } from "./db";
 import { savedCreds } from "./own";
 import { userModel } from "./providers";
 
@@ -23,8 +23,19 @@ export const agentModel: Extract<
 	const attrs = ctx.session.auth.current?.attributes ?? {};
 	// Credits module: hooks/credits.ts reserved this turn's credits; none left stops the next model call.
 	const held = turnCredits.get();
-	if (held.payer && held.out) throw new OutOfCredits();
 	const own = parseRef(attrs.model);
+	// One plan read per turn.
+	const plan = (id: string) =>
+		ctx.memo(
+			["plan", ctx.turn?.id ?? null],
+			async () => (await credits(db(), id)).plan,
+		);
+	if (await stopped(held, !!own, plan))
+		throw own
+			? new Error(
+					"Chat on your own API keys needs a plan. Choose one in Settings > Plan & usage.",
+				)
+			: new OutOfCredits();
 	if (own) {
 		const userId = appUserId(ctx.session.auth.current);
 		if (!userId) throw new Error("Sign in to use your own providers.");

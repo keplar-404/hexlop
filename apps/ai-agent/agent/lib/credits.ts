@@ -1,5 +1,6 @@
 // Credits module: a turn reserves credits in chunks before it spends them (see hooks/credits.ts).
 
+import type { Plan } from "@repo/shared/credits";
 import { slugsIn } from "@repo/shared/routines";
 import { defineState } from "eve/context";
 import { appUserId } from "./db";
@@ -27,6 +28,14 @@ type Auth = Parameters<typeof appUserId>[0];
 // The active caller pays; a helper's or routine's session falls back to who started it.
 export const payerOf = (auth: { current: Auth; initiator: Auth }) =>
 	appUserId(auth.current) ?? appUserId(auth.initiator);
+
+// Must the next model call stop? Our models need credits; the user's own key needs a paid plan instead
+// (a credit pack alone pays only for our models). `plan` is read only for an own key.
+export const stopped = async (
+	t: { payer: string | null; out: boolean },
+	ownKey: boolean,
+	plan: (userId: string) => Promise<Plan>,
+) => !!t.payer && (ownKey ? (await plan(t.payer)) === "basic" : t.out);
 
 // Tools we pay for per call, in credits at about 2x cost; added to the turn's bill (hooks/credits.ts).
 // Firecrawl search ≈ $0.002-0.005 (more with page content); a Composio action ≈ $0.00015, one

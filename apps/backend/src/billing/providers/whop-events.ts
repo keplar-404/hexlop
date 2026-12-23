@@ -1,6 +1,6 @@
 // Whop as the payment provider: the only file that knows Whop. Docs: docs.whop.com (webhooks, checkout
 // configurations, memberships). Env: WHOP_API_KEY, WHOP_ACCOUNT_ID (biz_), WHOP_WEBHOOK_SECRET (ws_),
-// WHOP_STANDARD_VARIANT and WHOP_PREMIUM_VARIANT (plan_, monthly, no initial price, unlimited stock),
+// WHOP_STARTER_VARIANT, WHOP_STANDARD_VARIANT and WHOP_PREMIUM_VARIANT (plan_, monthly, no initial price, unlimited stock),
 // WHOP_SANDBOX=1 for sandbox.whop.com.
 import type { BillingEvent, Item } from "@repo/shared/billing";
 
@@ -21,11 +21,14 @@ export async function whopEvents(
 			};
 			const plan = planOf(d.variant_id);
 			const item: Item | undefined =
-				plan === "standard" || plan === "premium"
+				plan && plan !== "basic"
 					? plan
 					: meta.item === "pack"
 						? "pack"
 						: undefined;
+			// Ours, but its plan's variant isn't set: fail, so Whop retries instead of the payment being lost.
+			if (!item && meta.item)
+				throw new Error(`no plan for variant ${d.variant_id} (${meta.item})`);
 			if (!item) break; // not one of ours
 			const why = String(d.billing_reason);
 			const sub = d.membership_id ? String(d.membership_id) : undefined;

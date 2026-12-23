@@ -7,7 +7,7 @@ import {
 	paymentsWithUse,
 } from "@repo/shared/billing";
 import { applyEvent } from "@repo/shared/billing-apply";
-import { credits } from "@repo/shared/credits";
+import { credits, PAID } from "@repo/shared/credits";
 
 import { utc } from "@repo/shared/time";
 import { Hono } from "hono";
@@ -32,6 +32,7 @@ export const billing = new Hono<Env>()
 		return c.json(
 			{
 				ready: provider.ready(),
+				plans: PAID.filter((p) => provider.sells(p)),
 				blocked: await billingBlocked(db, userId),
 				subscription: sub?.active
 					? {
@@ -50,12 +51,10 @@ export const billing = new Hono<Env>()
 	// Buy a pack, or a first plan. Plan changes go through /change.
 	.post(
 		"/checkout",
-		zValidator(
-			"json",
-			z.object({ item: z.enum(["standard", "premium", "pack"]) }),
-		),
+		zValidator("json", z.object({ item: z.enum([...PAID, "pack"]) })),
 		async (c) => {
-			if (!provider.ready()) return c.json(off, 404);
+			const { item } = c.req.valid("json");
+			if (!provider.ready() || !provider.sells(item)) return c.json(off, 404);
 			const userId = c.get("user").id;
 			if (await limited(`checkout:${userId}`, 10, 60_000))
 				return c.json({ error: "Too many requests" }, 429);
@@ -67,7 +66,6 @@ export const billing = new Hono<Env>()
 					},
 					403,
 				);
-			const { item } = c.req.valid("json");
 			if (item !== "pack" && (await latestSubscription(db, userId))?.active)
 				return c.json(
 					{ error: "You already have a plan. Change it instead." },

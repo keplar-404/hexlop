@@ -14,13 +14,20 @@ const BRANCH: Record<string, string> = {
 };
 // Next to the Neon database (ap-southeast-1).
 const REGION = "asia-southeast1-eqsg3a";
+// Only web and backend reach the agent, over the private network. Its PORT variable must match.
+const AGENT = "EVE_NEXT_PRODUCTION_ORIGIN=http://agent.railway.internal:3000";
+// A crash restarts the copy; a deploy gives running requests 30 s to finish.
+const SAFE = {
+	restart: { policy: "ON_FAILURE", maxRetries: 10 },
+	drainingSeconds: 30,
+} as const;
 
 export default defineRailway((ctx) => {
 	const branch = BRANCH[ctx.environment];
 	if (!branch)
 		throw new Error(`No branch for environment "${ctx.environment}"`);
 	// checkSuites: wait for GitHub CI (.github/workflows/ci.yml) to pass before deploying.
-	const source = github("keplar-404/k4-bot", { branch, checkSuites: true });
+	const source = github("keplar-404/hexlop", { branch, checkSuites: true });
 
 	// The agent's sessions (eve's local Workflow world). One replica only: two would run steps twice.
 	const sessions = volume("agent-sessions", { region: REGION, sizeMB: 500 });
@@ -44,27 +51,29 @@ export default defineRailway((ctx) => {
 		start: "bun apps/backend/src/server.ts",
 		healthcheck: "/",
 		replicas: { [REGION]: 2 },
+		tracing: { enabled: true },
+		...SAFE,
 	});
 
-	// `next start` also runs the built agent (eve/next), so build the agent first.
-	// One replica: the agent's local Workflow world lives on its volume (never a Postgres world).
-	const web = service("web", {
+	// The eve agent, on its own so a web deploy never stops a running chat. No public domain.
+	// One replica: its local Workflow world lives on the volume (never a Postgres world).
+	const agent = service("agent", {
 		source,
 		build: {
-			buildCommand:
-				"cd apps/ai-agent && bun run build && cd ../web && bun run build",
+			buildCommand: "cd apps/ai-agent && bun run build",
 			watchPatterns: [
-				"apps/web/**",
 				"apps/ai-agent/**",
 				"packages/**",
 				"package.json",
 				"bun.lock",
 			],
 		},
-		start: "cd apps/web && bun run start",
+		start: "cd apps/ai-agent && bun run start --host :: --port 3000",
 		healthcheck: "/eve/v1/health",
 		healthcheckTimeout: 120,
 		replicas: { [REGION]: 1 },
+		tracing: { enabled: true },
+		...SAFE,
 		// Daily: a lost disk loses at most a day of open sessions (chat history itself is in Neon).
 		volumeMounts: {
 			"/app/apps/ai-agent/.eve/.workflow-data": {
@@ -74,9 +83,33 @@ export default defineRailway((ctx) => {
 		},
 	});
 
+	// Next.js only, nothing on disk: add replicas as traffic grows. Next bakes the agent's address in
+	// at build time, so it is set for both build and start.
+	const web = service("web", {
+		source,
+		build: {
+			buildCommand: `cd apps/web && ${AGENT} bun run build`,
+			watchPatterns: [
+				"apps/web/**",
+				"apps/backend/**",
+				"packages/**",
+				"package.json",
+				"bun.lock",
+			],
+		},
+		start: `cd apps/web && ${AGENT} bun run start`,
+		healthcheck: "/privacy",
+		healthcheckTimeout: 120,
+		replicas: { [REGION]: 2 },
+		tracing: { enabled: true },
+		// Static files only: pages carry a per-request nonce and must never be cached.
+		cdn: { enabled: true, htmlCaching: "never" },
+		...SAFE,
+	});
+
 	// Secrets live in Railway (set with the CLI), never in this file.
 	return project("k4", {
 		variables: { managed: false },
-		resources: [backend, web, sessions, cache],
+		resources: [backend, agent, web, sessions, cache],
 	});
 });

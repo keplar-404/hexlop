@@ -2,6 +2,7 @@ import { Composio } from "@composio/core";
 import { appCache } from "@repo/shared/schema";
 import { eq } from "drizzle-orm";
 import { db } from "./db";
+import { viaRedis } from "./redis";
 
 export const composio = () => {
 	client ??= new Composio();
@@ -10,13 +11,28 @@ export const composio = () => {
 
 export const appSession = (userId: string) =>
 	composio().create(userId, { sandbox: { enable: false } });
-export const cached = async <T>(key: string) =>
-	(await db.select().from(appCache).where(eq(appCache.key, key)))[0] as
-		| { data: T; updatedAt: Date }
-		| undefined;
 
-export const forget = (userId: string) =>
-	db.delete(appCache).where(eq(appCache.key, `connected:${userId}`));
+// Composio answers kept for a while: in Redis, or in Neon's app_cache without Redis (or with it
+// down). A week in Redis: callers judge the age themselves and can serve an old copy.
+export const cached = async <T>(key: string) => {
+	const hit = await viaRedis("GET", [`cache:${key}`]);
+	if (hit !== undefined) {
+		if (hit === null) return undefined;
+		const { data, at } = JSON.parse(String(hit)) as { data: T; at: number };
+		return { data, updatedAt: new Date(at) };
+	}
+	const [row] = await db.select().from(appCache).where(eq(appCache.key, key));
+	return row as { data: T; updatedAt: Date } | undefined;
+};
+
+// Both copies: Neon may still hold one from a moment when Redis was down.
+export const forget = async (userId: string) => {
+	const key = `connected:${userId}`;
+	await Promise.all([
+		viaRedis("DEL", [`cache:${key}`]),
+		db.delete(appCache).where(eq(appCache.key, key)),
+	]);
+};
 
 export const tooMany = { error: "Too many requests" } as const;
 
@@ -40,14 +56,18 @@ export const DAY = 86_400_000;
 // Backstop for connections made outside this app.
 export const CONNECTED_MS = 10 * 60_000;
 
-export const store = (key: string, data: unknown) =>
-	db
+export const store = async (key: string, data: unknown) => {
+	const value = JSON.stringify({ data, at: Date.now() });
+	const args = [`cache:${key}`, value, "EX", String(7 * 86_400)];
+	if ((await viaRedis("SET", args)) !== undefined) return;
+	await db
 		.insert(appCache)
 		.values({ key, data, updatedAt: new Date() })
 		.onConflictDoUpdate({
 			target: appCache.key,
 			set: { data, updatedAt: new Date() },
 		});
+};
 
 // Composio returns at most 50 per page.
 export async function allToolkits(userId: string, isConnected?: true) {

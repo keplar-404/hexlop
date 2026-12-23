@@ -230,7 +230,7 @@ No scheduler. Async pieces: E2B's server-side idle timer (auto-pause), `maybeSwe
 Builds the E2B template every user computer starts from: `packages/shared/scripts/computer-template.ts`.
 
 ### 2.2 How it works
-Run manually (comment L2-3): `cd packages/shared && bun --env-file=../../apps/ai-agent/.env scripts/computer-template.ts`.
+Run manually (comment L2-3): `cd packages/shared && bun --env-file=../../.env scripts/computer-template.ts`.
 Uses the E2B `Template` builder:
 1. `Template({ fileContextPath: import.meta.dir }).fromTemplate("desktop")`. The base is E2B's `desktop` template (Ubuntu 22.04 +
    XFCE + LibreOffice, xfce4-terminal, gedit, galculator, pcmanfm, xpdf per the file comment L7-8). The base also provides
@@ -915,7 +915,7 @@ Code evidence this was anticipated and handled (comments at computer.ts L57-63 a
 `E2B_API_KEY` (read by the SDK), `NEON_AUTH_JWKS_URL`, `WEB_URL`, `NODE_ENV`, `DATABASE_URL` (via `@repo/shared/db`), `PORT` (default 8787), `K4_MAX_AGENTS` (inside VM, default 4). No E2B domain or region is configured in code (SDK defaults).
 
 ### 11.5 Operational procedures evidenced in code/docs
-- Build/refresh image: `cd packages/shared && bun --env-file=../../apps/ai-agent/.env scripts/computer-template.ts` (computer-template.ts L2-3).
+- Build/refresh image: `cd packages/shared && bun --env-file=../../.env scripts/computer-template.ts` (computer-template.ts L2-3).
 - Give a user a new image: delete their `user_computer` row (and the E2B sandbox); next `userDesktop` creates from the new template (consistent with the code).
 - Replace legacy: rows with `stream_key IS NULL` are replaced automatically.
 

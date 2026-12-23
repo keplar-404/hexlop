@@ -20,18 +20,21 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			expect(Number((await row(d)).extra)).toBe(9_985);
 		});
 
-		test("the plan's grant survives the monthly refill", async () => {
+		test("a paid plan past its end is not refilled by the clock, only by a payment", async () => {
 			const [, , , d] = users;
 			await buy(d, "standard");
 			await db.execute(
 				sql`update user_credit set monthly = 7, period_end = now() - interval '1 minute' where user_id = ${d}`,
 			);
 			const c = await credits(db, d);
-			expect([c.plan, c.monthly]).toEqual(["standard", 25_000]);
+			expect([c.plan, c.monthly]).toEqual(["standard", 7]);
 		});
 
 		test("usage tags purchases by reason and keeps users apart", async () => {
 			const [a, , c] = users;
+			await buy(a, "pack");
+			await buy(c, "pack");
+			await buy(c, "standard");
 			const ua = await usage(a, "/purchases");
 			expect(ua.purchases.map((p: { reason: string }) => p.reason)).toEqual([
 				"pack",

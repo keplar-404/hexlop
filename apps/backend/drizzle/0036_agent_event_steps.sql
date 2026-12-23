@@ -1,0 +1,1 @@
+CREATE INDEX "agent_event_steps_idx" ON "agent_event" USING btree ("created_at") WHERE "agent_event"."type" = 'model.started';

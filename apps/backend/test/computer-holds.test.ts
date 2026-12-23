@@ -7,12 +7,13 @@ import { billingSetup } from "./billing-setup";
 describe.skipIf(!process.env.TEST_DATABASE_URL)(
 	"computer holds (TEST_DATABASE_URL)",
 	async () => {
-		const { cleanup, db, credits, newUser, spend } = await billingSetup();
+		const { cleanup, db, credits, newUser, pay, spend } = await billingSetup();
 		afterAll(cleanup);
 		const IDLE = 5 * 60_000;
 
 		test("a second call in a held window passes even with nothing left", async () => {
 			const u = newUser();
+			await pay(u, `p-${u}`, "pack", "pack", 1000);
 			const c = await credits(db, u);
 			await spend(u, c.available - 100);
 			await prepayComputer(db, u, IDLE, "test");
@@ -22,6 +23,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 
 		test("earlier windows stay held while it runs", async () => {
 			const u = newUser();
+			await pay(u, `p-${u}`, "pack", "pack", 1000);
 			const held = async () => {
 				const c = await credits(db, u);
 				return c.left - c.available;

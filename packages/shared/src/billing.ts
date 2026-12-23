@@ -11,11 +11,10 @@ import {
 	timestamp,
 	uniqueIndex,
 } from "drizzle-orm/pg-core";
-import { PLANS, type Plan } from "./credits";
+import { type PaidPlan, PLANS, type Plan } from "./credits";
 import { type Db, rowsOf } from "./db";
 
-export type Item = Exclude<Plan, "basic"> | "pack";
-export const PAID: Exclude<Plan, "basic">[] = ["standard", "premium"];
+export type Item = PaidPlan | "pack";
 
 // One row per provider payment: what it granted and how much came back.
 export const billingPayment = pgTable(
@@ -93,8 +92,7 @@ export type BillingEvent =
 export const at = (d: Date) =>
 	sql`(${d.toISOString()}::timestamptz at time zone 'utc')`;
 
-// A plan ended now (cancelled at period end, refunded, charged back): Basic from now, with Basic's
-// credits and a new period. The old plan's credits don't stay (they were only valid for its period).
+// A plan ended now (cancelled at period end, refunded, charged back): no plan and no plan credits from now. The old plan's credits don't stay (they were only valid for its period).
 export const toBasic = sql`plan = 'basic', monthly = ${PLANS.basic.credits}, granted = ${PLANS.basic.credits},
 	period_end = now() + interval '1 month'`;
 

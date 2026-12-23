@@ -36,7 +36,7 @@ export const FEATURES = [
 	"About 50 model providers",
 ];
 export const PERKS = {
-	basic: "Try every feature",
+	starter: "Bring your own model keys",
 	standard: "For daily work with agents and the computer",
 	premium: "For heavy computer and media use",
 };
@@ -44,7 +44,7 @@ export const PERKS = {
 export const STATS = [
 	["2,500+", "apps to connect"],
 	["~50", "model providers"],
-	["1,000", "free credits every month"],
+	["$10", "a month to start"],
 	["24/7", "agents that work while you sleep"],
 ];
 // Only what the other sections don't already show.

@@ -383,6 +383,8 @@ Login form maps a 429 from Neon Auth to a message (Neon's own limiter, not this 
 
 ### 5 Backend: inventory of limit keys found in code
 
+With `REDIS_URL` set, the backend counts everything below in Redis except daily limits and `routine-create`, which stay in Neon. The Store column is what is used without Redis or while it is down.
+
 | Key | Limit | Store | Where |
 | --- | --- | --- | --- |
 | `api:<user>` | 240 / 60 s (GET, HEAD) | memory | `auth.ts` requireUser |
@@ -399,7 +401,7 @@ Login form maps a 429 from Neon Auth to a message (Neon's own limiter, not this 
 | `files-list:<user>` | 20 / 60 s | memory | `files.ts` GET /list |
 | `terminal:<user>` | 10 / 60 s | Neon | `terminal.ts` open() |
 | `stt:<user>` | 1 / 2 s | memory | `transcribe.ts` |
-| `stt:all` | 60 / 60 s (all users) | memory | `transcribe.ts` |
+| `stt:all` | 300 / 60 s (all users) | memory | `transcribe.ts` |
 | `stt-day:<user>` | 1800 audio-seconds / day (`by` = est. seconds at 4 KB/s) | Neon | `transcribe.ts` |
 
 ### 6 DB
@@ -635,23 +637,23 @@ In dev, `withEve` spawns an agent process.
 How the repo builds, formats and runs; how the three apps connect locally and what a deployment needs.
 
 ### 2 Details
-**Root `package.json`**: name `bot`, private; scripts `build`/`dev` -> `turbo run ...` (no `test` script); Biome scripts `format`, `check`, `check:fix`, `lint:biome`, `format:check`, `ci`, `migrate`. Dev deps: `@biomejs/biome 2.6.7`, `shadcn ^4.23.0`, `turbo ^2.11.11`, `typescript 7.0.2`. `engines.node: 26.x`; `devEngines.packageManager: bun 1.4.4`. Workspaces `apps/*`, `packages/*`. Dependency `@neon/env ^2.1.3` (no import found in files read).
+**Root `package.json`**: name `bot`, private; scripts `build`, `dev`, `test`, `typecheck` -> `turbo run ...` (`dev` and `test` load the root `.env`), `db:migrate`, `db:generate`, `dev:tui`, `max-lines`; Biome scripts `format`, `check`, `check:fix`, `lint:biome`, `format:check`, `ci`, `migrate`. Dev deps: `@biomejs/biome 2.6.7`, `shadcn ^4.23.0`, `turbo ^2.11.11`, `typescript 7.0.2`. `engines.node: 26.x`; `devEngines.packageManager: bun 1.4.4`. Workspaces `apps/*`, `packages/*`. Dependency `@neon/env ^2.1.3` (no import found in files read).
 **`turbo.json`**: `ui: "tui"`; tasks: `build` (dependsOn `^build`, inputs `$TURBO_DEFAULT$` + `.env*`, outputs `.next/**` minus cache/dev), `dev` (no cache, persistent), `test` (dependsOn `^test`). Only `web` and `ai-agent` define `build`; `web` defines `dev` and `start`, `backend` defines `dev` (so `bun run dev` runs web + backend; the agent is started by the web app's `withEve`), `ai-agent` defines `start`, `dev:tui`, `deploy`, `eval`, `typecheck`. `shared`, `backend` and `ai-agent` define `test` (`bun test`); see [../testing/README.md](../testing/README.md).
 **`biome.json`**: tabs, double quotes, recommended lint preset (`noNonNullAssertion` off), organize-imports on, Tailwind CSS directives parser; ignores `node_modules`, `.next`, `.turbo`, `dist`, `.eve`, `**/.output`, `.commandcode`, `.agents`, `.claude`, `**/*.md`, `skills-lock.json`, `**/components/ui`, `**/public`, `auth-schema.ts`, `lib/highlighter.tsx`; `vcs.enabled: false`.
-**`.gitignore`** (root): node_modules, `.env`, `.env.local` and variants, coverage, `.turbo`, `.vercel`, `.next/`, `out/`, `build`, `dist`, logs, `.DS_Store`, `*.pem`, `.neon`. `apps/backend/.gitignore` ignores `.env`, `.env.production`; `apps/web/.gitignore` ignores `.env*`.
+**`.gitignore`** (root): `.env*` except `.env.example`, node_modules, coverage, `.turbo`, `.vercel`, `.next/`, `out/`, `build`, `dist`, logs, `.DS_Store`, `*.pem`, `.neon`.
 **`.npmrc`**: empty. **`codegraph.json`**: excludes `.agents/ .claude/ .commandcode/` from the CodeGraph index. **`.mcp.json`**: MCP servers for developer tooling `codegraph` (stdio `codegraph serve --mcp`, alwaysLoad) and `shadcn` (`bunx shadcn@latest mcp`). **`skills-lock.json`**: lock file (version 2) of third-party developer agent skills with source repo and hash (e.g. turborepo, better-auth, biome); developer tooling only, not runtime. `AGENTS.md` (root): primary navigation document for AI coding agents (project overview, apps/packages table, architecture diagram, doc map). Per-area `AGENTS.md` files exist in `apps/web` and `apps/ai-agent` only. `.vscode/mcp.json` configures the `codegraph` MCP server for VS Code.
 **TypeScript**: `typescript 7.0.2` in backend/agent/root; web lists `typescript ^5` in its devDependencies (mismatch noted). Backend/shared tsconfigs minimal (`strict`, `types: ["bun"]`); agent uses `moduleResolution: bundler`, `imports` map `#*` -> `./agent/*`; web uses path alias `@/*` -> `./src/*` and excludes `**/*.test.ts`.
 **Shared package**: exports map per module (`./auth`, `./schema`, `./db`, `./rate-limit`, `./memory`, `./models`, `./tools`, `./computer`, `./agent-users`, `./files`, `./r2`, `./skills`, `./mcp`, `./providers`, `./routines`, `./time`, `./math`). Consumed as TS source (no build). Its deps: `@aws-sdk/client-s3 ^3.1171.0`, `@aws-sdk/s3-request-presigner 3.1171.0`, `@e2b/desktop ^2.5.0`, `drizzle-orm ^0.45.4`, `e2b ^2.64.0`, `fflate 0.8.3`, `jose ^6.2.17`, `mathjs 15.3.0`. Scripts: `test` (`bun test`), `providers:sync` (`scripts/sync-providers.ts`, rebuilds `src/provider-catalog.json` from models.dev).
 
 ### 3 Local dev flow (README + code)
 1. `bun install`.
-2. Create `apps/backend/.env`, `apps/ai-agent/.env`, `apps/web/.env.local`. (README says "copy/fill each app's .env/.env.example as needed"; **no `.env.example` files are tracked in git**: `git ls-files` shows none.) `.env` files exist locally for all three apps; their contents were not read.
-3. `cd apps/backend && bun run db:migrate`.
+2. `cp .env.example .env` in the root and fill it in (one file for all apps, since 2026-12-23).
+3. `bun run db:migrate` in the root.
 4. `bun run dev` at root -> turbo runs web (`next dev`, port 3000) and backend (`bun run --hot src/index.ts`, port `PORT` default 8787). `withEve` in `next.config.ts` starts/reuses `eve dev` for `../ai-agent` and proxies `/eve/v1/*`.
-5. Agent terminal UI: `cd apps/ai-agent && bun run dev:tui` (sets `K4_LOCAL_DEV_AUTH=1`); the former PROJECT.md (now deleted; doc only) said to stop `bun run dev` first so only one agent takes jobs.
+5. Agent terminal UI: `bun run dev:tui` in the root (sets `K4_LOCAL_DEV_AUTH=1`); the former PROJECT.md (now deleted; doc only) said to stop `bun run dev` first so only one agent takes jobs.
 
-### 4 Deployment topology (what the code implies; no deploy manifests exist in the repo)
-- No Dockerfile, no CI workflow, no `vercel.json`/`wrangler` found in tracked files (`git ls-files` list). `.vercel` is gitignored; `vercel` mentioned in agent comments (Workflow world) and the former PROJECT.md (now deleted; doc only: "Vercel uses Vercel Workflow"). `apps/ai-agent` has `build`/`deploy`/`start` scripts (`eve build`, `eve deploy`, `eve start`).
+### 4 Deployment topology (Railway)
+- `.railway/railway.ts` describes the services; [scaling.md](../architecture/scaling.md) says which parts are live. `.github/workflows/ci.yml` checks every pull request; on `dev-alpha` and `main` it then runs the migrations, and Railway deploys after the whole workflow passes. No Dockerfile. Each service has its own variables on Railway.
 - Required wiring:
   - Web: `NEXT_PUBLIC_API_URL` -> backend base URL (browser calls backend directly with CORS); `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`.
   - Backend: `WEB_URL` must equal the web origin (CORS + terminal origin); `NODE_ENV=production` to drop the localhost allowance; `EVE_URL` (defaults to `WEB_URL`, i.e. goes through the web proxy) for session-end calls; `PORT`.
@@ -678,7 +680,7 @@ Versions listed above; backend/agent/web versions from each `package.json`. Agen
 Env-file hygiene (`.env*` ignored). Secrets only via env. `K4_LOCAL_DEV_AUTH` is the one dangerous switch. `NODE_ENV` default behaviour (dev allowances) noted in feature 4.
 
 ### 11 Limits
-No CI workflow or container/deploy definitions are clearly documented in-repo; serverless caveats for in-memory state are noted in code comments (`rate-limit.ts`) and were noted in the former PROJECT.md (now deleted).
+The agent runs as one copy (its sessions are on a disk volume); web and backend can have several.
 
 ### 12 Background
 Turbo `dev` tasks persistent; agent dev server spawned by Next.
@@ -687,7 +689,7 @@ Turbo `dev` tasks persistent; agent dev server spawned by Next.
 
 ## 12. Database schema reference (all tables)
 
-Source: `packages/shared/src/schema.ts` (9 tables: `chat`, `agent_event`, `agent_memory`, `user_computer`, `app_cache`, `rate_limit`, `user_skill`, `user_mcp`, `user_provider_key`) and `packages/shared/src/routines.ts` (3 tables: `user_routine`, `user_routine_run`, `user_routine_approval`) = **12 tables**, matching the table list in `drizzle/meta/0016_snapshot.json`. No Postgres enums are defined (`pgEnum` is not used; status/type columns are `text` with TypeScript literal types via `$type<>()`). No foreign keys or Drizzle `relations()` are defined anywhere; all relationships below are logical (by matching id columns).
+Newer tables (groups, avatars, event triggers, credits, billing) are listed in [database-architecture.md](../architecture/database-architecture.md), not here. Source: `packages/shared/src/schema.ts` (9 tables: `chat`, `agent_event`, `agent_memory`, `user_computer`, `app_cache`, `rate_limit`, `user_skill`, `user_mcp`, `user_provider_key`) and `packages/shared/src/routines.ts` (3 tables: `user_routine`, `user_routine_run`, `user_routine_approval`) = **12 tables**, matching the table list in `drizzle/meta/0016_snapshot.json`. No Postgres enums are defined (`pgEnum` is not used; status/type columns are `text` with TypeScript literal types via `$type<>()`). No foreign keys or Drizzle `relations()` are defined anywhere; all relationships below are logical (by matching id columns).
 
 `userId` columns hold the Neon Auth user id (`neon_auth.user.id`), no FK.
 
@@ -914,7 +916,7 @@ Variables set by the `eve`/Next frameworks themselves (not read in repo code) we
 ### Unknown / not verifiable from the repo
 - Neon Auth behavior: token lifetime, password policy, email verification, Google OAuth config, trusted origins, sign-in rate limits, cookie internals (SDK `@neon/auth` source not read).
 - What `createNeonAuth` does when env vars are unset.
-- Actual production deployment (no Dockerfile/CI/vercel config tracked); hosting for backend (Bun process) vs Vercel is not defined in code.
+- What is applied on Railway right now: the repo holds the setup, not the live state.
 - Contents of local `.env` files (deliberately not read), so actual values and which optional vars are set are unknown.
 - Effect of the `tablesFilter` omission of `user_computer` on `drizzle-kit push`.
 - Whether eve applies channel auth to `GET /routines/health`.

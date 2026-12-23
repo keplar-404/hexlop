@@ -27,6 +27,35 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			expect(big.status).toBe(400);
 		});
 
+		test("a missing Starter variant turns off only Starter", async () => {
+			const names = ["API_KEY", "ACCOUNT_ID", "WEBHOOK_SECRET"].concat(
+				["STARTER", "STANDARD", "PREMIUM"].map((p) => `${p}_VARIANT`),
+			);
+			const before = names.map((n) => process.env[`WHOP_${n}`]);
+			for (const n of names) process.env[`WHOP_${n}`] = "x";
+			delete process.env.WHOP_STARTER_VARIANT;
+			const post = (path: string, body: object) =>
+				as(users[0], `/api/billing/${path}`, {
+					method: "POST",
+					body: JSON.stringify(body),
+				});
+			try {
+				const state = await (await as(users[0], "/api/billing")).json();
+				expect(state).toMatchObject({
+					ready: true,
+					plans: ["standard", "premium"],
+				});
+				expect((await post("checkout", { item: "starter" })).status).toBe(404);
+				// 409 = reached the plan check (this user has none); 404 would be "payments are off".
+				expect((await post("change", { plan: "basic" })).status).toBe(409);
+			} finally {
+				names.forEach((n, i) => {
+					if (before[i] === undefined) delete process.env[`WHOP_${n}`];
+					else process.env[`WHOP_${n}`] = before[i];
+				});
+			}
+		});
+
 		test("the rate limit counts per key and refuses over the max", async () => {
 			const key = `test:${users[0]}`;
 			expect(await overLimit(db, key, 2, 60_000)).toBe(false);

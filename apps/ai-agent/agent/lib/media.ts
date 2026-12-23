@@ -43,7 +43,7 @@ export const overQuota = (
 ) => overLimit(db(), `media:${kind}:${userId}`, QUOTA[kind], DAY_MS, amount);
 
 export const NO_CREDITS =
-	"You're out of credits for this. Upgrade your plan in Settings > Plan & usage, or wait for the monthly refill.";
+	"You're out of credits for this. Choose a plan or buy a credit pack in Settings > Plan & usage.";
 
 // Reserves a media call's expected cost before it runs (null = not enough credits), like a turn's hold.
 // pay() charges the real cost once; free() releases an unpaid hold and is a no-op after pay():

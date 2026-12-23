@@ -1,5 +1,4 @@
 import { zValidator } from "@hono/zod-validator";
-import { overLimit } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, webUrl } from "./auth";
@@ -18,8 +17,7 @@ import {
 	slug,
 	toolkitDetails,
 } from "./composio-catalog";
-import { db } from "./db";
-import { limited } from "./redis";
+import { limited, quota } from "./redis";
 
 export const meApps = new Hono<Env>()
 	.get(
@@ -121,7 +119,7 @@ export const meApps = new Hono<Env>()
 			z.object({ returnTo: z.string().regex(/^\/dashboard(\/[\w-]*)*$/) }),
 		),
 		async (c) => {
-			if (await overLimit(db, `apps-change:${c.get("user").id}`, 10, 60_000))
+			if (await quota(`apps-change:${c.get("user").id}`, 10, 60_000))
 				return c.json(tooMany, 429);
 			if (await othersCustom(c.get("user").id, c.req.valid("param").slug))
 				return c.json({ error: "Not found" }, 404);
@@ -136,7 +134,7 @@ export const meApps = new Hono<Env>()
 	)
 	// Only an account found in this user's own connected toolkits can be deleted.
 	.delete("/apps/:slug", slug, async (c) => {
-		if (await overLimit(db, `apps-change:${c.get("user").id}`, 10, 60_000))
+		if (await quota(`apps-change:${c.get("user").id}`, 10, 60_000))
 			return c.json(tooMany, 429);
 		const session = await appSession(c.get("user").id);
 		const { items } = await session.toolkits({ isConnected: true });

@@ -15,15 +15,15 @@ export function CancelPlan({ usage }: { usage: Usage }) {
 			<div>
 				<p className="text-sm font-medium">Cancel subscription</p>
 				<p className="text-xs text-muted-foreground">
-					{name} stays active until {date(sub.periodEnd)}, then you move to
-					Basic. Payments already made aren't refunded.
+					{name} stays active until {date(sub.periodEnd)}, then your plan ends.
+					Payments already made aren't refunded.
 				</p>
 			</div>
 			<ChangeButton
 				plan="basic"
 				label="Cancel subscription"
 				variant="destructive"
-				message={`You'll keep ${name} and its credits until ${date(sub.periodEnd)}. Then your subscription ends and you move to Basic (1,000 credits a month). Payments already made aren't refunded.`}
+				message={`You'll keep ${name} and its credits until ${date(sub.periodEnd)}. Then your plan ends and your agents stop, unless you have bought credits left. Payments already made aren't refunded.`}
 				done={`Cancelled. You keep ${name} until ${date(sub.periodEnd)}.`}
 			/>
 		</div>

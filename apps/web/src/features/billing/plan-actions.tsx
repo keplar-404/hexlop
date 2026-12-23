@@ -1,5 +1,6 @@
 "use client";
 
+import type { PaidPlan } from "@repo/shared/credits";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -31,10 +32,17 @@ export function PlanAction({ target, usage }: { target: Plan; usage: Usage }) {
 	const sub = billing.subscription;
 	const now = sub?.plan ?? usage.plan;
 	if (usage.plans[target].price <= usage.plans[now].price) return null;
-	if (!billing.ready) return <Buy item={target} label="Upgrade" />;
+	const label = now === "basic" ? "Choose" : "Upgrade";
+	if (!billing.ready) return <Buy item={target} label={label} />;
+	if (!billing.plans.includes(target))
+		return (
+			<Button size="sm" className="w-full" disabled>
+				Not available
+			</Button>
+		);
 	return (
 		<CheckoutButton
-			label="Upgrade"
+			label={label}
 			variant="secondary"
 			disabled={billing.blocked}
 			go={async () =>
@@ -44,7 +52,7 @@ export function PlanAction({ target, usage }: { target: Plan; usage: Usage }) {
 								.$post({ json: { plan: target } })
 								.catch(() => undefined),
 						)
-					: goToCheckout(target as "standard" | "premium")
+					: goToCheckout(target as PaidPlan)
 			}
 		/>
 	);

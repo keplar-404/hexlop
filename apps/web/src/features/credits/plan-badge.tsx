@@ -7,6 +7,7 @@ import { useUsage } from "./usage";
 // Each plan has its own look; Premium gets a moving sheen (plan-premium in globals.css).
 const PLAN_LOOK = {
 	basic: "",
+	starter: "",
 	standard: "plan-standard border-transparent",
 	premium: "plan-premium border-transparent text-white",
 } as const;
@@ -16,7 +17,7 @@ export function PlanBadge({ className }: { className?: string }) {
 	const plan = usage?.plan ?? "basic";
 	return (
 		<Badge variant="secondary" className={cn(className, PLAN_LOOK[plan])}>
-			{usage ? usage.plans[plan].name : "Basic"}
+			{usage ? usage.plans[plan].name : "No plan"}
 		</Badge>
 	);
 }

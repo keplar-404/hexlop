@@ -62,8 +62,8 @@ export function UsageCard({ usage }: { usage: Usage }) {
 			<Extra usage={usage} />
 			{usage.left <= 0 && (
 				<p className="mt-2 text-sm text-destructive">
-					You're out of credits. Chat and the computer are paused until the
-					refill or an upgrade.
+					You're out of credits. Your agents are paused: choose a plan or buy a
+					credit pack. On a plan, chat on your own keys keeps working.
 				</p>
 			)}
 		</>

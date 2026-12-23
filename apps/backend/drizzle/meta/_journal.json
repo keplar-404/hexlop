@@ -253,6 +253,13 @@
       "when": 1797937194891,
       "tag": "0035_billing_promo_once",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797997933681,
+      "tag": "0036_agent_event_steps",
+      "breakpoints": true
     }
   ]
 }

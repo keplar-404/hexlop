@@ -1,18 +1,18 @@
 import { zValidator } from "@hono/zod-validator";
-import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
+import { DAY_MS } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { AVATAR_PROMPT } from "./avatar-prompt";
 import { GEN_MODEL, save } from "./avatars-lib";
-import { db } from "./db";
+import { quota } from "./redis";
 
 export const avatarGenerate = new Hono<Env>().post(
 	"/generate",
 	zValidator("json", z.object({ prompt: z.string().trim().min(2).max(300) })),
 	async (c) => {
 		const userId = c.get("user").id;
-		if (await overLimit(db, `avatar-gen:${userId}`, 10, DAY_MS))
+		if (await quota(`avatar-gen:${userId}`, 10, DAY_MS))
 			return c.json(
 				{ error: "You've generated 10 avatars today. Try again tomorrow." },
 				429,
