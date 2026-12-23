@@ -1,5 +1,6 @@
 {
 	"name": "hexlop",
+	"license": "Apache-2.0",
 	"private": true,
 	"scripts": {
 		"build": "turbo run build",

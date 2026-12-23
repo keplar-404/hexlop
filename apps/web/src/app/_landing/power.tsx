@@ -28,11 +28,13 @@ export function Power() {
 							: go up or down any time. Files, logins and apps move over.
 						</li>
 						<li>
-							<strong>Pay for what you pick</strong>: {small.perMin} to{" "}
-							{big.perMin} credits a minute, charged by the second.
+							<strong>Pay only while it runs</strong>: {small.perMin} to{" "}
+							{big.perMin} credits a minute, counted by the second. Switch it
+							off and the cost stops.
 						</li>
 						<li>
-							<strong>One switch</strong> turns it on or off. Off costs nothing.
+							<strong>One balance for everything</strong>: the computer, chat
+							and media all draw from the same credits.
 						</li>
 						<li>
 							<strong>See every agent's share</strong> of the CPU and memory,

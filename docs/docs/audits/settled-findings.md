@@ -86,6 +86,8 @@ Last checked against code: 2026-12-12.
 | 78 | A server that dies while a computer changes size locks the user out and leaves a second computer | **Fixed** | A 2-minute lock renewed while the copy runs; the next use repairs it. Tested by killing a real server before and after the switch. | `packages/shared/src/computer-move.ts` |
 | 79 | A step longer than 5 minutes was cut off by the computer's idle timer and then ran a second time | **Fixed** | `keepOn` resets and pays for the timer each minute while a command runs. Tested on a real computer with a 455 s step. | `packages/shared/src/computer-run.ts` |
 | 80 | The toast's x looks broken | **Fixed** | The same message could be shown twice, one exactly behind the other; the x now closes every copy and has a bigger target. | `apps/web/src/components/ui/sonner.tsx` |
+| 81 | Resource monitor jumps when pointing at the chart | **Fixed** | The time has its own line that is always there, and the numbers keep the width of "100%". | `apps/web/src/features/computer/load-chart.tsx` |
+| 82 | OpenRouter could send prompts to providers that train on them | **Fixed** | `data_collection: "deny"` on every call with our key; a user's own key follows their own account settings. All built-in chat, image, voice, music and video models still have a provider. | `packages/shared/src/models.ts` (`NO_TRAINING`), `apps/ai-agent/test/no-training.test.ts` |
 
 ## Still open (minor)
 

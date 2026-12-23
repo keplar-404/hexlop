@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { NO_TRAINING } from "@repo/shared/models";
 import { DAY_MS } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -27,6 +28,7 @@ export const avatarGenerate = new Hono<Env>().post(
 			body: JSON.stringify({
 				model: GEN_MODEL,
 				max_tokens: 1500,
+				provider: NO_TRAINING,
 				messages: [
 					{ role: "system", content: AVATAR_PROMPT },
 					{ role: "user", content: c.req.valid("json").prompt },

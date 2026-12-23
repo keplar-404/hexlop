@@ -21,15 +21,18 @@ export function LoadChart({ history }: { history: Use["history"] }) {
 	const peak = Math.max(0, ...cols.map((c) => c?.cpu ?? 0));
 	return (
 		<div className="font-mono text-[11px] text-muted-foreground">
-			<div className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-1 tabular-nums">
+			<div className="flex flex-wrap items-center gap-x-5 gap-y-1 tabular-nums">
 				<Key className="bg-primary" name="CPU" value={read?.cpu} />
 				<Key className="bg-foreground" name="Memory" value={read?.mem} />
-				<span>Peak CPU {peak}%</span>
-				<span className="ml-auto text-foreground">
-					{read &&
-						`${agoText(read.ago)} · ${new Date(read.at).toLocaleTimeString()}`}
+				<span>
+					Peak CPU <Percent value={peak} />
 				</span>
 			</div>
+			{/* Its own line, always there: a longer time must not push the chart down. */}
+			<p className="mt-1 mb-3 h-4 truncate text-foreground tabular-nums">
+				{read &&
+					`${agoText(read.ago)} · ${new Date(read.at).toLocaleTimeString()}`}
+			</p>
 			<div className="flex gap-2">
 				<div className="flex w-8 flex-col justify-between text-right">
 					<span>100%</span>
@@ -131,7 +134,16 @@ function Key({
 		<span className="flex items-center gap-1.5">
 			<span className={cn("size-2 rounded-[2px]", className)} />
 			{name}
-			<span className="font-semibold text-foreground">{value ?? "–"}%</span>
+			<Percent value={value} className="font-semibold text-foreground" />
+		</span>
+	);
+}
+
+// As wide as "100%", so the row never re-wraps when a number grows.
+function Percent({ value, className }: { value?: number; className?: string }) {
+	return (
+		<span className={cn("inline-block min-w-[4ch]", className)}>
+			{value ?? "–"}%
 		</span>
 	);
 }

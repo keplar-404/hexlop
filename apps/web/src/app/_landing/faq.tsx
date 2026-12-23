@@ -11,7 +11,11 @@ const QA: [string, string][] = [
 	],
 	[
 		"Is my data safe?",
-		"App sign-ins and keys are held by the connector and never stored by Hexlop. Your files and agent memories are strictly scoped to your account.",
+		"Your chats, files and agent memories are tied to your account. We never sell them, never use them for ads and never use them to train AI models. App sign-ins are held by our connector, not by Hexlop, and your own model keys are stored encrypted.",
+	],
+	[
+		"Is Hexlop open source?",
+		"Yes. The code is on GitHub under the Apache License 2.0. You can read it, change it and run your own copy. Plans pay for the version we host for you: the models, the cloud computers and the storage.",
 	],
 	[
 		"What can the cloud computer do?",

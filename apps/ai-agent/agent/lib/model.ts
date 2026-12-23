@@ -1,6 +1,6 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { credits, OutOfCredits } from "@repo/shared/credits";
-import { findModel, pickEffort } from "@repo/shared/models";
+import { findModel, NO_TRAINING, pickEffort } from "@repo/shared/models";
 import { decryptKey } from "@repo/shared/provider-keys";
 import {
 	parseRef,
@@ -76,14 +76,15 @@ export const agentModel: Extract<
 				// session_id keeps one provider so its prompt cache stays warm.
 				session_id: ctx.session.id,
 				// Pinned to the model's provider; others only when the user chose to retry elsewhere.
-				...(model.endpoint
-					? {
-							provider: {
+				provider: {
+					...NO_TRAINING,
+					...(model.endpoint
+						? {
 								order: [model.endpoint],
 								allow_fallbacks: attrs.route === "any",
-							},
-						}
-					: {}),
+							}
+						: {}),
+				},
 			},
 		}),
 		reasoning: pickEffort(model, attrs.reasoning) ?? "provider-default",

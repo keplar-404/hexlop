@@ -7,7 +7,7 @@ export default function AcceptableUsePage() {
 	return (
 		<LegalPage
 			title="Acceptable use policy"
-			intro="Your agents can browse, send messages and run code. This policy sets out what they, and you, must not use Hexlop for."
+			intro="Your agents can browse, send messages and run code. This policy sets out what they, and you, must not use the service we host for. The open-source code has its own license, Apache 2.0."
 		>
 			<h2>Do not use Hexlop to</h2>
 			<ul>
@@ -37,8 +37,12 @@ export default function AcceptableUsePage() {
 					music you generate.
 				</li>
 				<li>
-					Overload or disrupt Hexlop, or resell it without our written
-					permission.
+					Make fake images, video or voice of real people without their
+					permission, or pass AI work off as human to deceive someone.
+				</li>
+				<li>
+					Overload or disrupt our service, or resell accounts or credits on it.
+					Running or selling your own copy of the code is fine.
 				</li>
 			</ul>
 
@@ -54,6 +58,13 @@ export default function AcceptableUsePage() {
 				We may stop a running task, pause the cloud computer, remove content, or
 				limit, suspend or close the account. Where the law requires it, we may
 				report illegal activity.
+			</p>
+
+			<h2>Copyright complaints</h2>
+			<p>
+				If something on Hexlop uses your work without permission, write to{" "}
+				<Mail /> with a description of it and where it is, how you own the work,
+				and your contact details. We will remove it if the claim holds up.
 			</p>
 
 			<h2>Report a problem</h2>

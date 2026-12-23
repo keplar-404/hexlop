@@ -1,6 +1,6 @@
 # Hexlop
 
-![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs) ![Bun](https://img.shields.io/badge/Bun-1.4-000?logo=bun) ![Hono](https://img.shields.io/badge/Hono-API-E36002?logo=hono) ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs) ![Bun](https://img.shields.io/badge/Bun-1.4-000?logo=bun) ![Hono](https://img.shields.io/badge/Hono-API-E36002?logo=hono) ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white) [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](LICENSE)
 
 Hexlop is a personal team of AI agents. You sign in to an Admin agent, create named agents (each a chat with its own instructions and memory), and group them into teams the Admin runs. Agents search the web, remember you and work on your cloud computer. Your chats and the agents' memory are saved to your account.
 
@@ -10,7 +10,7 @@ Hexlop is a personal team of AI agents. You sign in to an Admin agent, create na
 - **Model and reasoning picker.** Models come through OpenRouter (default: Claude Haiku 5.5), and the reasoning effort is set per model. Chatting needs a paid plan or bought credits.
 - **Your own model providers.** In **Settings → Model providers**, add your own credentials for 57 providers (OpenAI, Anthropic, Google, xAI, Perplexity, Bedrock, Vertex, Azure, Groq, …) or any OpenAI-compatible https endpoint; their models join the picker, billed to you by that provider. Using your own key needs a paid plan. Secrets are stored encrypted (`PROVIDER_KEY_SECRET`, the same in `apps/backend` and `apps/ai-agent`) and never sent back to the browser; to rotate it, move the old value to `PROVIDER_KEY_SECRET_PREVIOUS`, set a new one, then run `bun run providers:reseal` in `apps/backend`. The provider and model list is a [models.dev](https://models.dev) snapshot: `bun run providers:sync` in `packages/shared` refreshes it.
 - **Three modes:**
-  - **Ask:** the agent answers and explains; nothing it can do changes anything, so there is nothing to approve.
+  - **Ask:** the agent asks you before each action that changes something.
   - **Plan:** the agent only plans and can only search the web.
   - **Full:** the agent acts without asking, except risky actions in your apps (send, delete, pay…), which always ask.
 - **Web search** with cited sources (Firecrawl).
@@ -71,3 +71,13 @@ CI runs all four on every pull request. Tests that need a database skip themselv
 The app runs on Railway. A push to `main` runs CI, then the database migrations, then the deploy. Railway has no `.env` file: each service has its own variables. The setup is in `.railway/railway.ts`; [docs/docs/architecture/scaling.md](docs/docs/architecture/scaling.md) covers what is live, the next steps and moving to your own domain.
 
 See [PROJECT.md](PROJECT.md) for the detailed layout, current status and known limitations.
+
+## Your data
+
+Hexlop does not sell user data, show ads or use user data to train AI models. Calls on the platform's OpenRouter key are limited to providers that don't collect prompts for training (`NO_TRAINING` in `packages/shared/src/models.ts`). The hosted service's policies are at `/privacy`, `/terms`, `/acceptable-use` and `/cookies`. If you run your own copy, you are responsible for your users' data: write your own policies and change the contact address in `apps/web/src/lib/contact.ts`.
+
+## License
+
+Hexlop is open source under the [Apache License 2.0](LICENSE): you may use, change and share it, also for business, if you keep the license and [NOTICE](NOTICE). Contributions are accepted under the same license. Parts made by others keep their own licenses ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). The license does not cover the Hexlop name and logo.
+
+The software comes as it is, without warranty. Found a security problem? Please don't open a public issue: write to the address on the site's privacy page.

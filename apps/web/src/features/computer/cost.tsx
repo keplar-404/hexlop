@@ -27,21 +27,15 @@ export function Cost({
 		],
 	];
 	return (
-		<>
-			<dl className="mt-4 grid grid-cols-3 gap-3">
-				{cells.map(([k, v]) => (
-					<div key={k}>
-						<dt className="font-mono text-[11px] text-muted-foreground uppercase">
-							{k}
-						</dt>
-						<dd className="mt-0.5 text-sm font-medium tabular-nums">{v}</dd>
-					</div>
-				))}
-			</dl>
-			<p className="mt-2 text-xs text-muted-foreground">
-				Charged by the second, only while the computer is on. Chat and media use
-				the same credits, so they shorten that time.
-			</p>
-		</>
+		<dl className="mt-4 grid grid-cols-3 gap-3">
+			{cells.map(([k, v]) => (
+				<div key={k}>
+					<dt className="font-mono text-[11px] text-muted-foreground uppercase">
+						{k}
+					</dt>
+					<dd className="mt-0.5 text-sm font-medium tabular-nums">{v}</dd>
+				</div>
+			))}
+		</dl>
 	);
 }

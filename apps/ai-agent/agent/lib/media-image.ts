@@ -2,6 +2,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import {
 	imagePrice,
 	isPlatformImageId,
+	NO_TRAINING,
 	pickMediaModel,
 } from "@repo/shared/models";
 import { parseMediaRef } from "@repo/shared/provider-media";
@@ -17,7 +18,10 @@ import {
 import { DAILY, source } from "./media-source";
 import { ownCreds, ownImageModel } from "./own";
 
-const provider = createOpenRouter({ apiKey: process.env.OPENROUTER_API_KEY });
+const provider = createOpenRouter({
+	apiKey: process.env.OPENROUTER_API_KEY,
+	extraBody: { provider: NO_TRAINING },
+});
 
 type Input = {
 	kind: "image" | "edit";

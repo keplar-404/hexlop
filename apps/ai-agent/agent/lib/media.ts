@@ -1,24 +1,26 @@
 import { reserve, settle } from "@repo/shared/credit-holds";
 import { mediaCredits } from "@repo/shared/credit-prices";
-import { mediaModels } from "@repo/shared/models";
+import { mediaModels, NO_TRAINING } from "@repo/shared/models";
 import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
 import { db } from "./db";
 
 export async function openrouter(
 	path: string,
-	body?: unknown,
+	body?: object,
 	timeoutMs = 60_000,
 	// The user's own OpenRouter key; else ours.
 	apiKey = process.env.OPENROUTER_API_KEY,
 ) {
+	const ours = apiKey === process.env.OPENROUTER_API_KEY;
+	const sent = ours && body ? { ...body, provider: NO_TRAINING } : body;
 	for (let attempt = 1; ; attempt++) {
 		const res = await fetch(`https://openrouter.ai/api/v1/${path}`, {
-			method: body === undefined ? "GET" : "POST",
+			method: sent === undefined ? "GET" : "POST",
 			headers: {
 				authorization: `Bearer ${apiKey}`,
 				"content-type": "application/json",
 			},
-			body: body === undefined ? undefined : JSON.stringify(body),
+			body: sent === undefined ? undefined : JSON.stringify(sent),
 			signal: AbortSignal.timeout(timeoutMs),
 		});
 		if (res.ok || attempt === 3 || (res.status !== 429 && res.status < 500))

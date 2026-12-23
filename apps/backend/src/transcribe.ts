@@ -2,6 +2,7 @@
 
 import { mediaCredits } from "@repo/shared/credit-prices";
 import { charge, VOICE_MARKUP } from "@repo/shared/credits";
+import { NO_TRAINING } from "@repo/shared/models";
 import { DAY_MS } from "@repo/shared/rate-limit";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -51,6 +52,7 @@ export const transcribe = new Hono<Env>().use(requireUser).post(
 				body: JSON.stringify({
 					model: MODEL,
 					input_audio: { data: Buffer.from(audio).toString("base64"), format },
+					provider: NO_TRAINING,
 				}),
 				signal: AbortSignal.timeout(60_000),
 			},

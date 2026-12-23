@@ -2,7 +2,7 @@ import { PLANS } from "@repo/shared/credits";
 import { HOME } from "@repo/shared/paths";
 import Image from "next/image";
 import Link from "next/link";
-import { CONTACT, POLICIES } from "@/lib/contact";
+import { CONTACT, POLICIES, REPO } from "@/lib/contact";
 
 // Every link goes somewhere real: a section of the home page, the app, or a policy page.
 export function LandingFooter({ signedIn }: { signedIn: boolean }) {
@@ -84,7 +84,10 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
 					Hexlop
 				</p>
 				<div className="footer-bottom">
-					<span>© 2026 Hexlop. All rights reserved.</span>
+					<span>
+						© 2026 Hexlop contributors. <a href={REPO}>Open source</a> under
+						Apache 2.0.
+					</span>
 					<span className="footer-bottom-links">
 						<Link href="/privacy">Privacy</Link>
 						<Link href="/terms">Terms</Link>

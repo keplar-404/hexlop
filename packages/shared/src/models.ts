@@ -25,6 +25,10 @@ export type ModelOption = {
 };
 export const defaultModelId = models[0].id;
 
+// Sent with every OpenRouter call on our key: only providers that don't train on what users send.
+// The privacy policy promises this.
+export const NO_TRAINING = { data_collection: "deny" } as const;
+
 // `credits`: what one image usually costs, measured on 3 images (2026-12-23); the real cost is charged.
 export const visionModels = [
 	{ id: "openai/gpt-6-luna", name: "GPT-6 Luna", credits: "2–3" },

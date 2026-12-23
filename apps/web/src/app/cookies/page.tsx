@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage, Mail } from "../legal-page";
 
 export const metadata: Metadata = { title: "Cookie policy · Hexlop" };
@@ -27,7 +28,9 @@ export default function CookiesPage() {
 				your chats, agent faces, routines, credit use, color theme and chosen
 				model (IndexedDB, local and session storage). It stays on your device.
 				Logging out clears the copy of your chats; clearing your browser data
-				removes the rest.
+				removes the rest. Our error reporter keeps a short-lived ID in session
+				storage, so that if a page breaks it can send the masked replay
+				described in our <Link href="/privacy">privacy policy</Link>.
 			</p>
 
 			<h2>Third parties</h2>

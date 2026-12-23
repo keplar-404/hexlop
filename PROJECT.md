@@ -4,6 +4,8 @@
 
 Turborepo monorepo (bun workspaces), hosted on Railway: Next.js web UI, Hono API backend, Neon Auth (Managed Better Auth) for login, Neon Postgres, Redis (optional), Cloudflare R2 for files, E2B for computers, and an `eve` agent on OpenRouter (or the user's own provider keys).
 
+**License and data.** Open source under Apache 2.0 (`LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`). The policy pages (`src/app/{privacy,terms,acceptable-use,cookies}`) promise no selling, no ads and no AI training on user data; every OpenRouter call on our key carries `NO_TRAINING` (`packages/shared/src/models.ts`). New data collected or a new outside service: add it to `src/app/privacy/data.tsx` in the same change.
+
 **Docs map.** This file is the short overview. Details per feature: `docs/docs/features/` (index `features/README.md`); architecture, DB and security: `docs/docs/architecture/`. Before a review or audit, read `docs/docs/audits/settled-findings.md` (by design or already fixed: don't re-report). The big docs can lag the code: check the code before trusting a "bug" they list.
 
 ## 1. Folder structure
