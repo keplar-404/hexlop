@@ -26,6 +26,9 @@ export async function whopEvents(
 					: meta.item === "pack"
 						? "pack"
 						: undefined;
+			// Ours, but its plan's variant isn't set: fail, so Whop retries instead of the payment being lost.
+			if (!item && meta.item)
+				throw new Error(`no plan for variant ${d.variant_id} (${meta.item})`);
 			if (!item) break; // not one of ours
 			const why = String(d.billing_reason);
 			const sub = d.membership_id ? String(d.membership_id) : undefined;

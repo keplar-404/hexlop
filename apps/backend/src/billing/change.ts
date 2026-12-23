@@ -40,6 +40,7 @@ export const billingChange = new Hono<Env>()
 				snap = await provider.cancelAtPeriodEnd(id, true);
 				done = "cancelling";
 			} else if (PLANS[plan].price > PLANS[sub.plan].price) {
+				if (!provider.sells(plan)) return c.json(off, 404);
 				if (await billingBlocked(db, userId))
 					return c.json(
 						{ error: "Purchases are paused on this account." },

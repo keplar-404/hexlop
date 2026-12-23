@@ -34,6 +34,12 @@ export function PlanAction({ target, usage }: { target: Plan; usage: Usage }) {
 	if (usage.plans[target].price <= usage.plans[now].price) return null;
 	const label = now === "basic" ? "Choose" : "Upgrade";
 	if (!billing.ready) return <Buy item={target} label={label} />;
+	if (!billing.plans.includes(target))
+		return (
+			<Button size="sm" className="w-full" disabled>
+				Not available
+			</Button>
+		);
 	return (
 		<CheckoutButton
 			label={label}

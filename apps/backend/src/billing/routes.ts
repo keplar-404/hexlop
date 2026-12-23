@@ -32,6 +32,7 @@ export const billing = new Hono<Env>()
 		return c.json(
 			{
 				ready: provider.ready(),
+				plans: PAID.filter((p) => provider.sells(p)),
 				blocked: await billingBlocked(db, userId),
 				subscription: sub?.active
 					? {
@@ -52,7 +53,8 @@ export const billing = new Hono<Env>()
 		"/checkout",
 		zValidator("json", z.object({ item: z.enum([...PAID, "pack"]) })),
 		async (c) => {
-			if (!provider.ready()) return c.json(off, 404);
+			const { item } = c.req.valid("json");
+			if (!provider.ready() || !provider.sells(item)) return c.json(off, 404);
 			const userId = c.get("user").id;
 			if (await limited(`checkout:${userId}`, 10, 60_000))
 				return c.json({ error: "Too many requests" }, 429);
@@ -64,7 +66,6 @@ export const billing = new Hono<Env>()
 					},
 					403,
 				);
-			const { item } = c.req.valid("json");
 			if (item !== "pack" && (await latestSubscription(db, userId))?.active)
 				return c.json(
 					{ error: "You already have a plan. Change it instead." },

@@ -10,6 +10,7 @@ export type Plan = Usage["plan"];
 
 type Billing = {
 	ready: boolean;
+	plans: Plan[]; // on sale
 	blocked: boolean;
 	subscription: {
 		plan: Plan;
