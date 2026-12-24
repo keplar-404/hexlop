@@ -28,5 +28,7 @@ export async function computerOn(db: Db, userId: string) {
 export async function powerOf(sandboxId: string, userId: string) {
 	const { Sandbox } = await import("e2b");
 	const info = await Sandbox.getInfo(sandboxId).catch(() => null);
-	return info?.metadata.userId === userId ? info.state : undefined;
+	if (info?.metadata.userId !== userId) return undefined;
+	// Its time is up but E2B is still saving it: opening it now would start it again.
+	return info.endAt.getTime() <= Date.now() ? "paused" : info.state;
 }

@@ -3,7 +3,7 @@
 > For navigation, see [README.md](./README.md).
 # 04 - Agent Core & Chat Runtime (apps/ai-agent + chat persistence)
 
-Scope: the eve agent definition, the chat channel, system prompt, Ask/Plan/Full modes and approval policy, user-approval flow, ask_question, token budget/compaction, session lifecycle, memory/profile, chat/event persistence (agent hook + backend `chats.ts` + web cache), helper sub-agents, and the small general tools (`calculate`, `time`). Auth internals (`userFromBearer`, `requireUser`) belong to doc #3; model-provider/BYOK internals (`resolveModel`, `userModel`, `decryptKey`) belong to doc #6; browser/computer/files/media/skills/connectors/routines tools belong to other docs. Interfaces to them are noted.
+Scope: the eve agent definition, the chat channel, system prompt, Ask/Plan/Full modes and approval policy, user-approval flow, ask_question, compaction, session lifecycle, memory/profile, chat/event persistence (agent hook + backend `chats.ts` + web cache), helper sub-agents, and the small general tools (`calculate`, `time`). Auth internals (`userFromBearer`, `requireUser`) belong to doc #3; model-provider/BYOK internals (`resolveModel`, `userModel`, `decryptKey`) belong to doc #6; browser/computer/files/media/skills/connectors/routines tools belong to other docs. Interfaces to them are noted.
 
 Everything below was read in code. Where something comes from eve's bundled docs (`apps/ai-agent/node_modules/eve/docs`) rather than repo code it is labelled "(eve docs)". Line numbers refer to the files as read.
 
@@ -106,7 +106,7 @@ sequenceDiagram
 ## Feature 1. Agent definition: model selection, limits, session lifetime (`agent/agent.ts`)
 
 ### 1 Feature name & purpose
-Root eve agent definition `defineAgent({...})` (`agent.ts:60-166`): picks the LLM per turn from what the web picker sent, applies the approval policy, the session timeout, run-data retention and the token-budget prompt.
+Root eve agent definition `defineAgent({...})` (`agent.ts:60-166`): picks the LLM per turn from what the web picker sent, applies the approval policy, the session timeout and run-data retention.
 
 ### 2 What it does & how it works
 - **Dynamic model** (`model: defineDynamic(async ctx => ...)`, lines 63-114). Reads `ctx.session.auth.current.attributes` (set by the channel, Feature 2).
@@ -114,7 +114,7 @@ Root eve agent definition `defineAgent({...})` (`agent.ts:60-166`): picks the LL
   - Otherwise `findModel(attrs.model)` (static list in `packages/shared/src/models.ts`, falls back to `models[0]`) and `openrouter(model.id, {...})` using `@openrouter/ai-sdk-provider` with `OPENROUTER_API_KEY` env (value never read here). For ids starting `anthropic/` it adds top-level `cache_control: {type:"ephemeral"}`; for all, `extraBody: { session_id: ctx.session.id }` (keeps a chat on one provider so prompt cache stays warm), plus, when the model has an `endpoint` (2026-12-22), `provider: { order: [endpoint], allow_fallbacks: attrs.route === "any" }`: calls go only to that provider unless the user chose "Run on another provider" for that message (`components/chat/turn-error.tsx`). The list is `models-list.ts` (hand-picked + `models-catalog.json` from `packages/shared/scripts/sync-models.ts`); the default `models[0]` is `anthropic/claude-haiku-5.5`. `reasoning: pickEffort(model, attrs.reasoning) ?? "provider-default"`; `modelContextWindowTokens: model.contextWindow` (needed because OpenRouter models are not in the AI Gateway catalog).
 - **Approval policy** - see Feature 4/5.
 - **Workflow retention:** `experimental: { workflow: { retention: 0 } }` (line 152). Comment: no Postgres Workflow World (it exhausted Neon transfer); `eve dev` stores runs under `.eve/`; on Railway the same local world keeps them on a volume. After a session ends the World deletes its run data, so history must come from `agent_event`.
-- **Limits:** `sessionTimeoutMs: 7 days` idle (line 154); `sessionUsage` budget callback (Feature 7).
+- **Limits:** `sessionTimeoutMs: 7 days` idle (line 154); `sessionUsage: false`, no token limit per chat (Feature 7).
 - **Compaction:** not configured in `agent.ts`. eve's default is on, threshold 0.9 of the context window (eve docs `agent-config.md#compaction`, `concepts/default-harness.md`). The window it compacts against is `modelContextWindowTokens` supplied above.
 
 ### 3 User flow
@@ -303,7 +303,7 @@ none.
 
 ---
 
-## Feature 5. User-approval flow end-to-end (incl. budget prompts and sign-ins)
+## Feature 5. User-approval flow end-to-end (incl. sign-ins)
 
 ### 1 Purpose
 Pause a run until the user clicks Approve/Deny (writes in Ask mode, memory updates always), or answers a question.
@@ -315,7 +315,7 @@ Pause a run until the user clicks Approve/Deny (writes in Ask mode, memory updat
    - `call.name === "connect_app"` -> `ConnectApp` card (connect link flow; `GET/POST /api/me/apps/:slug[/connect]`, other doc).
    - `request.kind === "approval" && options.length` -> `Approval` card: title "Allow this action?", action text = request title/prompt with `^Approve ` and `?` stripped, buttons from `request.options` (affirmative ones - label matches `/^(approve|allow|yes)/i` - get the default variant and are sorted last), collapsed "Details" showing `JSON.stringify(call.input, null, 2)`.
    - `kind === "sign-in"` -> `SignIn` (instructions + "Sign in" link to `signIn.url`).
-   - else -> `Question` (shadcn Questionnaire: options as choices, optional free-text input when `allowFreeform` or no options, shows `call.input` JSON). This also renders budget prompts and `ask_question`.
+   - else -> `Question` (shadcn Questionnaire: options as choices, optional free-text input when `allowFreeform` or no options, shows `call.input` JSON). This also renders `ask_question`.
 4. Click -> `onAnswer([{interactionId, optionId}])` or `{interactionId, text}` -> in `chat.tsx:558-567` `agent.respond(answers)`; on failure toast "Could not send your answer. Try again." (except a "resuming" error) and rethrows so the card re-enables its button. The cards show a spinner ("Sending…") until eve settles the request on the stream.
 5. eve resumes the turn: approved -> tool executes; denied -> tool result is a rejection (tool part state `rejected`, rendered as failed in `ToolRow`).
 6. `OpenRequests` is hidden while `resuming` (`chat.tsx:555`) because eve refuses answers until the stream has caught up.
@@ -338,7 +338,7 @@ User asks "email Bob" -> model calls an app tool (`*COMPOSIO_MULTI_EXECUTE_TOOL`
 none.
 
 ### 8 Connections
-Modes, memory (every update), routines (`request_approval` replaces approvals in unattended runs), helpers, budget prompt (Feature 7), `connect_app`.
+Modes, memory (every update), routines (`request_approval` replaces approvals in unattended runs), helpers, `connect_app`.
 
 ### 9 Tech
 `eve/events` (`openInteractions`, `Interaction`, `SessionView`), `eve/react` (`useEveAgent`, `agent.respond`), shadcn UI components (`Questionnaire`, `Button`, `CodeBlock`).
@@ -391,18 +391,18 @@ none.
 
 ---
 
-## Feature 7. Token budget, compaction and usage stats
+## Feature 7. Compaction and usage stats
 
 ### 1 Purpose
-Prevent runaway spend per chat and keep long chats inside the model context window; show usage to the user.
+Keep long chats inside the model context window; show usage to the user.
 
 ### 2 How it works
-- **Budget (`agent.ts:158-164`):** `sessionUsage({total, window})`: `used = total.inputTokens - total.cacheReadTokens` (new input tokens, cache reads excluded); `approvedAt = used - (window.inputTokens - window.cacheReadTokens)` (usage when the last continuation was approved, 0 at first); `next` starts at 200,000 and doubles while `next <= approvedAt`; returns `used >= next`. So the user is prompted at 200k new input tokens, then 400k, 800k, ... (comment). eve calls it before each model call; the crossing call finishes, then eve pauses the turn (`turn.paused`) and sends a continuation prompt with **Continue** (new window, resume same turn) / **Stop** (turn settles `cancelled`, session resumable but prompts again if still over budget) (eve docs, Runtime limits). Subagent sessions check their own usage against the same (root) callback; a child's usage also counts toward the parent. Sessions that cannot ask a human fail with `SESSION_USAGE_LIMIT_REACHED` (eve docs).
+- **No token limit:** `sessionUsage: false`. Left out, eve would ask to continue at 40M new input tokens. Spending is stopped by credits: `agentModel` (`lib/model.ts`) throws `OutOfCredits` before the next model call when the user has none left.
 - **Compaction:** default eve behaviour (threshold 0.9) - no `compaction` key in `agent.ts`. The window it uses is `model.contextWindow` from `shared/models.ts` (or the BYOK model's `contextWindow`). A tool comment (`view_file.ts:88`) says the file id lets the model reopen a file "after compaction drops it".
-- **Stats UI:** `ChatStats` (`chat-stats.tsx`) from `runs(view)`, `usage(view).total`, `turns(view)`: turns, steps, tokens/second of the last run (`outputTokens / seconds`), total tokens (input + output, compact notation), percent of input read from prompt cache (`cacheReadTokens/inputTokens`), and "context used" ring = last run's `usage.inputTokens / contextWindow`. A fixed-height slot under the prompt bar (`chat.tsx:764-766`) prevents layout shift.
+- **Stats UI:** `ChatStats` (`chat-stats.tsx`) from `runs(view)`, `usage(view).total`, `turns(view)`: turns, steps, tokens/second of the last run (`outputTokens / seconds`), total tokens (input + output, compact notation), percent of input read from prompt cache (`cacheReadTokens/inputTokens`), and "context used" (`15K / 1M context (1%)`): `contextUsed` in `context-used.ts` = the last prompt plus its reply, of the picked model's window; right after `/compact`, the summary plus the chat's smallest prompt. A fixed-height slot under the prompt bar (`chat.tsx:764-766`) prevents layout shift.
 
 ### 3 User flow
-Long/expensive chat -> at threshold a card appears (rendered by `Question`, because it is a generic interaction with options) -> user clicks Continue or Stop. Context ring approaches 90% -> eve compacts silently (older turns summarized).
+Context ring approaches 90% -> eve compacts silently (older turns summarized).
 
 ### 4 Frontend
 `chat-stats.tsx`, `open-requests.tsx` (`Question`), `chat.tsx`.
@@ -737,7 +737,7 @@ Connected to routines doc; Security: only offered in a verified own-user run (`r
 **Verified (read in full in code):** `agent.ts`, `channels/eve.ts`, `instructions.md`, `instructions/subagents.md`, `lib/mode.ts`, `lib/helpers.ts`, `lib/owner.ts`, `lib/db.ts`, `lib/page-text.ts`, `hooks/persist.ts`, `hooks/helpers.ts`, `memory/profile.ts`, tools `ask_question`, `request_approval`, `calculate`, `time`, `agent`; shared `memory.ts`, `math.ts`, `time.ts`, `tools.ts`, `agent-users.ts`; `backend/chats.ts`; `me.ts` memory endpoints; web `chat.tsx`, `open-requests.tsx`, `subagents.tsx`, `saved-chat.tsx`, `chat-stats.tsx`, `chat-cache.ts`, `split-turn.ts`, `chat-cache-owner.tsx`, `chat-not-found-toast.tsx`, mode picker, `chat-history.tsx` (list/delete parts), `MemorySettings`; `package.json`, `tsconfig.json`, README/AGENTS/CLAUDE; schema tables `chat`, `agent_event`, `agent_memory`; `rate-limit.ts` `overLimit`. Eve behaviours labelled "(eve docs)" were read from `apps/ai-agent/node_modules/eve/docs` (budget prompt, compaction default 0.9, idle timeout, history import, user-approval return value).
 
 **Unknown / not verifiable from repo code:**
-1. Exact eve option labels/ids and request titles for approvals and budget prompts (generated by eve; UI only regex-matches labels).
+1. Exact eve option labels/ids and request titles for approvals (generated by eve; UI only regex-matches labels).
 2. Input schema/behavior of eve built-ins `ask_question`, `agent`, `eve__task_wait`, `eve__task_cancel`, `web_fetch`.
 3. Whether `agent_event.user_id` is populated for helper (child) session rows (`ctx.session.auth.initiator` of child sessions) - affects `GET /:id` and delete for helper rows.
 4. How imported reseed history appears in the new session's stream (`metadata.imported` is only inferred from the UI filter).

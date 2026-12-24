@@ -8,6 +8,8 @@ import {
 	GaugeIcon,
 	MessagesSquareIcon,
 } from "lucide-react";
+import { contextUsed } from "@/components/chat/context-used";
+import { tokens as short } from "@/components/chat/pickers";
 
 const fmt = new Intl.NumberFormat("en", { notation: "compact" });
 
@@ -22,7 +24,9 @@ export function ChatStats({
 	const all = runs(view);
 	const total = usage(view).total;
 	const last = all.findLast((r) => r.usage);
-	const context = last?.usage ? last.usage.inputTokens / contextWindow : 0;
+	const used = contextUsed(all);
+	// Of the picked model's window: that is the one the next message goes to.
+	const context = used / contextWindow;
 	const ms =
 		last?.startedAt && last.endedAt
 			? Date.parse(last.endedAt) - Date.parse(last.startedAt)
@@ -91,7 +95,8 @@ export function ChatStats({
 						/>
 					</svg>
 					<span className="sr-only">Context used</span>
-					{Math.round(context * 100)}% context
+					{fmt.format(used)} / {short(contextWindow)} context (
+					{Math.round(context * 100)}%)
 				</span>
 			}
 		</p>

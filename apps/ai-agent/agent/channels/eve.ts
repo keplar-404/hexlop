@@ -14,6 +14,7 @@ import { defaultEveAuth, eveChannel } from "eve/channels/eve";
 import { appSession } from "../lib/app-session";
 import { chatHistory } from "../lib/chat-history";
 import { membersOf } from "../lib/group";
+import { HARNESS_RULE } from "../lib/harness";
 import { MODES } from "../lib/mode";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -109,6 +110,7 @@ export default eveChannel({
 			// Local time rides with the message so the cached prompt prefix stays stable.
 			clientContext: JSON.stringify({
 				...rest,
+				computerRule: HARNESS_RULE,
 				...(zone ? { userLocalTime: localTime(new Date(), zone) } : {}),
 			}),
 			...(history?.length ? { history } : {}),

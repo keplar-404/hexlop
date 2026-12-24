@@ -13,6 +13,6 @@ export function toolGist(label: string, input: unknown) {
 		.replace(/[“”`"]/g, "")
 		.replace(/\s+/g, " ")
 		.trim()
-		.replace(/(\s+for|:)$/, "");
+		.replace(/\s+for\s*(?=,|$)|:$/, "");
 	return { title: title || label, chip };
 }

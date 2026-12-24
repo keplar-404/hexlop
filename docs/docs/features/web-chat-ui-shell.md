@@ -248,6 +248,7 @@ Human-in-the-loop UI: show what the agent is waiting on above the composer and s
 
 ### 2 How it works
 `OpenRequests` (open-requests.tsx:35) renders `openInteractions(view)` (eve selector). Dispatch per interaction `i`:
+The card is titled with what it is for, with the tool's icon (`tool-look.tsx`): "Update what your agents remember about you" for memory, and for a connected app the app's own logo and action (`tool-app.ts`), never Composio's.
 1. `i.call?.name === "connect_app"` -> `ConnectApp`.
 2. `i.request.kind === "approval"` with `options.length` -> `Approval`: one-click card "Allow this action?" with the action derived from `title ?? prompt` minus leading "Approve " and trailing "?"; option buttons sorted so "yes-like" labels (`/^(approve|allow|yes)/i`) come last/primary; collapsible "Details" with the call's JSON input (hidden when `{}`); clicking disables all buttons, shows spinner on the clicked one, calls `onAnswer([{interactionId, optionId}])`, re-enables if the promise rejects.
 3. `kind === "sign-in"` -> `SignIn`: instructions/prompt text and a "Sign in" link (`signIn.url`, new tab, `noopener noreferrer`); eve resumes itself on callback (no answer sent).
@@ -255,7 +256,7 @@ Human-in-the-loop UI: show what the agent is waiting on above the composer and s
 `ConnectApp`: reads `call.input.app` (slug), `GET /api/me/apps/:slug` -> `{name, logo, connected}`. If connected it auto-answers `optionId: "connected"` (retries up to 5x at 1 s, because eve refuses answers while resuming) and renders nothing; if not, shows "Connect {name} so the assistant can continue." with Connect (`POST /api/me/apps/:slug/connect {returnTo: location.pathname}` -> redirect `window.location.href = url` to the provider page) and Cancel (`optionId: "cancel"`). A `useRef` guard ensures one answer per request.
 In `chat.tsx` the `onAnswer` is `agent.respond(answers)`; errors other than the "resuming" message produce toast "Could not send your answer. Try again." and rethrow so the card re-enables. `OpenRequests` is not rendered while `resuming`.
 
-**After an answer** (`settled-requests.tsx`): the turn keeps a line "Make an image? Approved" or the question with its answer. A request left behind by a new message shows as a "Not answered" card with "Ask again", which sends a normal message. Approvals never time out, so there is no countdown.
+**After an answer** (`settled-requests.tsx`): a question keeps one line with its answer; a decided approval or usage-limit prompt leaves no line, since the steps show what happened. A request left behind by a new message shows as a "Not answered" card with "Ask again", which sends a normal message. Approvals never time out, so there is no countdown.
 
 ### 3 User flow
 Agent calls a tool needing approval (mode `ask`) / `ask_question` / `connect_app` -> card appears above the prompt bar and the Steps block opens (`waiting`) -> user clicks/answers -> `agent.respond` -> eve settles the interaction on the stream -> card disappears and the turn continues.

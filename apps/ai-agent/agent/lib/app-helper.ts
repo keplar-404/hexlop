@@ -1,15 +1,8 @@
-export const HELPER = `import json, os, subprocess, sys, time
-SESSION = os.environ["HEXLOP_SESSION"]
-STATE = os.path.expanduser("~/.hexlop-app.json")
-SKIP = {"Xfdesktop", "Xfce4-panel", "Wrapper-2.0"}
+import { CUA } from "./cua-helper";
 
-def call(tool, args):
-    r = subprocess.run(["cua-driver", "call", tool], input=json.dumps({"session": SESSION, **args}),
-                       capture_output=True, text=True, timeout=90)
-    try:
-        return json.loads(r.stdout)
-    except Exception:
-        sys.exit((r.stdout or r.stderr).strip()[-1500:] or tool + " failed")
+// Python behind the app tool: windows by title, items by number, and the browser's own window and tabs.
+export const HELPER = `${CUA}${String.raw`
+STATE = os.path.expanduser("~/.hexlop-app.json")
 
 def load():
     try:
@@ -20,11 +13,8 @@ def load():
 def save(d):
     json.dump(d, open(STATE, "w"))
 
-def pick(title=None, pid=None):
-    wins = [w for w in call("list_windows", {}).get("windows", [])
-            if w.get("is_on_screen") and w.get("app_name") not in SKIP]
-    if pid:
-        wins = [w for w in wins if w["pid"] == pid] or wins
+def pick(title=None):
+    wins = windows()
     if title:
         t = title.lower()
         match = [w for w in wins if t in (w.get("title", "") + " " + w.get("app_name", "")).lower()]
@@ -32,15 +22,12 @@ def pick(title=None, pid=None):
             sys.exit("No window matches %r. Open windows: %s" % (title, "; ".join(w.get("app_name", "") + ": " + w.get("title", "") for w in wins) or "none"))
         wins = match
     else:
-        st = load()
-        same = [w for w in wins if w.get("window_id") == st.get("window_id")]
-        wins = same or wins
-    if not wins:
-        sys.exit("No app window is open. Use action open first.")
-    return max(wins, key=lambda w: w.get("z_index", 0))
+        wins = [w for w in wins if w.get("window_id") == load().get("window_id")] or wins
+    return top(wins) or sys.exit("No app window is open. Use action open first.")
 
-def read(title=None, pid=None):
-    w = pick(title, pid)
+def read(title=None, w=None):
+    w = w or pick(title)
+    show(w)
     st = call("get_window_state", {"pid": w["pid"], "window_id": w["window_id"],
                                    "include_screenshot": False, "max_elements": 150})
     save({"pid": w["pid"], "window_id": w["window_id"], "snapshot": st.get("snapshot_id")})
@@ -48,7 +35,7 @@ def read(title=None, pid=None):
     if st.get("follow_up"):
         print("Note:", st["follow_up"])
     print(st.get("tree_markdown", "")[:6000])
-    print("\\n(Use a [number] above with click or type.)")
+    print("\n(Use a [number] above with click or type.)")
 
 def act(tool, n, extra):
     st = load()
@@ -61,4 +48,80 @@ def act(tool, n, extra):
     if r.get("hint"):
         print("Hint:", r["hint"])
     return ok
-`;
+
+def opened(start, seconds):
+    was = windows()
+    before = {w["window_id"] for w in was}
+    pid = start()
+    new = []
+    if any(w["pid"] == pid for w in was):
+        seconds = 1  # it was open already, so there may be no new window to wait for
+    for _ in range(seconds * 2):
+        time.sleep(0.5)
+        if any(w["window_id"] not in before for w in windows()):
+            time.sleep(1)  # a splash screen gives way to the real window
+            new = [w for w in windows() if w["window_id"] not in before]
+            break
+    return top(new) or top([w for w in windows() if w["pid"] == pid])
+
+def launch(name):
+    r = call("launch_app", {"name": name})
+    if r.get("code") == "launch_handoff_timeout":  # already open: it passed the request to its own window
+        w = top([w for w in windows() if name.split()[0].lower() in (w.get("app_name", "") + " " + w.get("title", "")).lower()])
+        if w:
+            return w["pid"]
+    return r.get("pid") if r.get("running") else sys.exit(r.get("message") or "Could not open %s. Try the app's command name (e.g. libreoffice --calc, gimp, gedit, galculator)." % name)
+
+def start_browser():
+    # The command in agent-desktop.ts: the driver won't open a browser the browser harness can reach.
+    port = os.environ["BU_CDP_URL"].rsplit(":", 1)[1]
+    return subprocess.Popen(["google-chrome", "--remote-debugging-port=" + port, "--user-data-dir=" + os.path.expanduser("~/.chrome-agent"),
+        "--password-store=basic", "--no-first-run", "--no-default-browser-check", "--start-maximized", "about:blank"],
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True).pid
+
+def open_browser():
+    w = browser_window() or opened(start_browser, 20) or sys.exit("The browser did not open. Try again.")
+    show(w)
+    return w
+
+def open_app(name):
+    if any(b in name.lower() for b in ("chrome", "chromium", "browser", "firefox")):
+        open_browser()
+        print("The browser is open and in front. Use new_tab for another tab, and the browser tool inside pages.")
+    else:
+        read(w=opened(lambda: launch(name), 10))
+
+def keys(w, *combo):
+    call("hotkey" if len(combo) > 1 else "press_key", {"pid": w["pid"], "window_id": w["window_id"], "delivery_mode": "foreground",
+         **({"keys": list(combo)} if len(combo) > 1 else {"key": combo[0]})})
+    time.sleep(0.4)
+
+def new_tab(url):
+    w = open_browser()
+    point(w["x"] + 300, w["y"] + 63)  # the address bar
+    keys(w, "ctrl", "t")
+    if url:
+        call("type_text", {"pid": w["pid"], "window_id": w["window_id"], "text": url, "delivery_mode": "foreground"})
+        keys(w, "delete")  # drops the address bar's own completion
+        keys(w, "return")
+        time.sleep(1.5)
+    print("Opened a new tab in front. Use the browser tool to read it.")
+
+def close_tab():
+    w = browser_window() or sys.exit("The browser is not open.")
+    show(w)
+    point(w["x"] + 130, w["y"] + 20)  # the tabs
+    keys(w, "ctrl", "w")
+    print("Closed the front tab. In front now: %s" % (browser_window() or {}).get("title", "nothing, the browser closed"))
+
+def close_app(title):
+    w = pick(title)
+    show(w)
+    keys(w, "alt", "F4")
+    time.sleep(0.8)
+    if any(x["window_id"] == w["window_id"] for x in windows()):
+        print("It is still open; it may be asking something:")
+        read(w=top(windows()))
+    else:
+        print("Closed %s." % w.get("title"))
+`}`;

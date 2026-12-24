@@ -17,6 +17,11 @@ that cannot be seen from the repo, it is marked **UNKNOWN** or **INFERRED**. Cod
 ---------------------------------------------------------------------------------------------------
 
 
+## Agent script and older computers (2026-12-24)
+
+- The script that starts an agent's desktop is `packages/shared/src/agent-desktop.ts`. `installLocks` (`computer-locks.ts`) writes it to `/usr/local/bin/hexlop-agent` with `hexlop-install` and the sudoers line; `LOCKED` checks all three by hash each time the computer is started. It is no longer part of the image, so a change reaches every computer.
+- Computers made before the K4 to Hexlop rename had no `hexlop-agent` or `hexlop` group, so every agent step failed. `installLocks` moves them over once: old agent processes stop, users join `hexlop`, and `/home/shared/.k4` (saved logins) becomes `.hexlop`. Files stay. Remove that part when no such computer is left.
+
 ## Sizes and the Resource monitor (2026-12-23)
 
 - Sizes: `packages/shared/src/computer-sizes.ts` (`SIZES`, credits per minute, `PLAN_SIZE`: Starter up to 4 CPU/8 GB, Standard 6/8, Premium 8/8). One E2B template per size, all built by `scripts/computer-template.ts`. Every plan, Premium too, can pick any size up to its limit, before the first computer or any time after; the pick is `user_credit.computer_size` (migration `0038_computer_size_pick`; null = the plan's biggest). E2B Hobby stops at 8 CPU/8 GB; more needs E2B Pro and their support.
@@ -38,15 +43,16 @@ Every signed-in user owns exactly one E2B sandbox ("the computer"), created from
 `hexlop-desktop` (Ubuntu 22.04 + XFCE from E2B's `desktop` template, plus Chrome, GIMP, LibreOffice
 (from base), Cua Driver, Browser Use, yt-dlp, ffmpeg, iptables, python3-jwcrypto). The sandbox id and
 two secrets (VNC password, JWT signing key) live in Postgres table `user_computer` (PK `user_id`).
-The sandbox is created with `timeoutMs = 5 min`, `onTimeout: "pause"`, `autoResume: true`, so E2B
-pauses it after 5 idle minutes (memory snapshot) and wakes it when traffic arrives. Every code path that
+The sandbox is created with `timeoutMs = 10 min`, `onTimeout: "pause"`, `autoResume: false`, so E2B
+pauses it after 10 idle minutes (memory snapshot) and it stays off until someone uses it (computers made before
+2026-12-23 still have `autoResume: true`: traffic wakes them, so the live view never reconnects without asking). Every code path that
 needs the computer calls `userDesktop(db, userId)`, which reads the row, `Sandbox.connect`s (resuming and
-resetting the 5 min timer), recreates the sandbox if E2B no longer knows it, and then runs `ensureStream`,
+resetting the 10 min timer), recreates the sandbox if E2B no longer knows it, and then runs `ensureStream`,
 an idempotent "make sure the VM is in the expected state" routine (Xvfb :0, XFCE, x11vnc, `hexlop-keep`
 watchdog, websockify with JWT plugin, iptables firewall, sudoers + `hexlop-install`). The browser watches the
 desktop through noVNC served by the VM itself (port 6080, public, token-gated); the backend only signs a
 15 minute JWT naming the VNC port. Each chat's agent gets its own Linux user, X display, VNC port, Chrome
-and Cua Driver daemon through `/usr/local/bin/hexlop-agent` (installed from `hexlop-agent.sh`).
+and Cua Driver daemon through `/usr/local/bin/hexlop-agent` (written from `agent-desktop.ts`).
 
 There is **no background health-checker, no cron, no webhook from E2B, no heartbeat**. Health is verified
 and repaired lazily: on every `userDesktop()` call (panel open/refresh, agent call with a cold cache, terminal
@@ -59,7 +65,7 @@ agent call.
 |---|---|---|
 | `packages/shared/src/computer.ts` | 419 | Core: constants, firewall, sudoers/hexlop-install, watchdog script, `ensureXfce`, `ensureStream`, `streamToken`, `create`, `userDesktop`, `agentDisplay`, warm cache, `runOnComputer`, `computerOn`, `pauseComputer`, `agentName` |
 | `packages/shared/scripts/computer-template.ts` | 70 | One-off template build script (`Template.build(...)`, name `hexlop-desktop`, 4 vCPU / 8192 MB) |
-| `packages/shared/scripts/hexlop-agent.sh` | 100 | Installed in the image as `/usr/local/bin/hexlop-agent`; per-agent Linux user + display + VNC + Chrome + Cua Driver; slot allocation and LRU eviction (flock) |
+| `packages/shared/src/agent-desktop.ts` | 100 | Written to the computer at start as `/usr/local/bin/hexlop-agent`; per-agent Linux user + display + VNC + Chrome + Cua Driver; slot allocation and LRU eviction (flock) |
 | `apps/backend/src/computer.ts` | 64 | Hono router mounted at `/api/me/computer`: `GET /`, `GET /status`, `POST /pause` |
 | `apps/backend/src/terminal.ts` | 91 | Hono WebSocket route `/api/terminal`: root PTY in the computer |
 | `packages/shared/src/agent-users.ts` | 123 | Removal / sweep of agent Linux users (deleted chats); `sessionTree`, `removeChatUsers`, `sweepAgentUsers`, `maybeSweep` |
@@ -104,8 +110,8 @@ sandbox simply 404s (`Sandbox.getInfo` throws `SandboxNotFoundError`, `index.js`
 stateDiagram-v2
     [*] --> NoRow: user never used computer
     NoRow --> Running: userDesktop -> create() (Sandbox.create hexlop-desktop, INSERT user_computer)
-    Running --> Paused: 5 min without connect/setTimeout (onTimeout=pause) OR POST /pause (Sandbox.pause)
-    Paused --> Running: Sandbox.connect (userDesktop) = memory restore, timer reset to 5 min
+    Running --> Paused: 10 min without connect/setTimeout (onTimeout=pause) OR POST /pause (Sandbox.pause)
+    Paused --> Running: Sandbox.connect (userDesktop) = memory restore, timer reset to 10 min
     Paused --> Running: traffic to a public port / envd (autoResume=true; E2B-side, not driven by repo)
     Paused --> Running: connect fails with GuestUnresponsiveError -> connect(onResume:"reboot") = cold boot from disk
     Running --> Gone: killed on E2B side (console, plan limits, ...) -> connect throws NotFoundError
@@ -171,7 +177,7 @@ retrying only `ServiceBusyError` (HTTP 503) after 1 s then 2 s; returns `true` r
 **Idle timer semantics.** The timer is reset by: `create` (`timeoutMs`), `Sandbox.connect` in `userDesktop` (`timeoutMs`), and
 `sbx.setTimeout(IDLE_MS)` from the terminal route (at most once per 60 s while the user types) and from `keepOn` in
 `computer-run.ts` (every 60 s while an agent's command runs; each minute is prepaid, so it stops at 0 credits). `runOnComputer`'s
-warm path skips `connect` for 60 s (`FRESH_MS`) - safe because 60 s << 300 s. So it turns off 4 to 5 minutes after the last step ends.
+warm path skips `connect` for 60 s (`FRESH_MS`) - safe because 60 s << 600 s. So it turns off 9 to 10 minutes after the last step ends.
 Only watching the live view doesn't refresh it; Take control does (`apps/web/src/components/computer-keep-on.ts`).
 
 ### 1.3 Complete user flow
@@ -180,7 +186,7 @@ Only watching the live view doesn't refresh it; Take control does (`apps/web/src
    so merely opening the tab never starts (or bills) a computer (`computer-panel.tsx` L40-55).
 2. User clicks the power button ("Turn on") or the agent starts a `computer_*` tool (`busy` flips true) -> `GET /api/me/computer`
    -> backend `userDesktop` -> create or resume -> `ensureStream` -> returns the signed live view URL.
-3. Computer runs; after 5 min without a `connect`/`setTimeout`, E2B pauses it (free while paused).
+3. Computer runs; after 10 min without a `connect`/`setTimeout`, E2B pauses it (free while paused).
 4. User clicks power button ("Turn off") -> panel drops the iframe first (E2B auto-resumes on traffic), then `POST /api/me/computer/pause`.
 5. Any later panel open, agent call or terminal open calls `userDesktop` again, which resumes it (memory restore, so
    open windows/logins are still there), or cold-boots if it hung, or recreates if E2B lost it.
@@ -254,7 +260,7 @@ Uses the E2B `Template` builder:
    `apt-get install -y /tmp/chrome.deb gimp ristretto file-roller fonts-noto-core fonts-noto-color-emoji ffmpeg poppler-utils`; clean.
 3. As `user`: `curl -fsSL https://cua.ai/driver/install.sh | bash` (Cua Driver, drives apps via accessibility tree); install `uv`
    (`astral.sh/uv/install.sh`); `uv tool install 'browser-use==1.0.6'` (pinned); sanity `cua-driver --version && browser-use --version`.
-4. `.copy("hexlop-agent.sh", "/usr/local/bin/hexlop-agent", { user: "root", mode: 0o755 })`.
+4. (Removed 2026-12-24: the agent script is written at start, see above.)
 5. As root: install `cua-driver` to `/usr/local/bin`; install browser-use and `yt-dlp` system-wide with
    `UV_TOOL_DIR=/opt/uv/tools UV_TOOL_BIN_DIR=/usr/local/bin UV_PYTHON_INSTALL_DIR=/opt/uv/python`; `groupadd -f hexlop && usermod -aG hexlop user
    && install -d -m 2775 -g hexlop /home/shared && ln -sfn /home/shared /home/user/Shared`; version checks for all tools.
@@ -283,7 +289,7 @@ None.
 E2B template build API; Google (Chrome .deb), cua.ai (install script), astral.sh (uv), PyPI (browser-use 1.0.6, yt-dlp), Ubuntu apt mirrors.
 
 ### 2.8 Connections
-`hexlop-agent.sh` (Feature 6) is baked in; `ensureStream` (Feature 5) assumes `iptables`, `python3-jwcrypto`, noVNC, group `hexlop`,
+The agent script (Feature 6) is written at start; `ensureStream` (Feature 5) assumes `iptables`, `python3-jwcrypto`, noVNC, group `hexlop`,
 `/home/shared`, `hexlop-agent`, Cua Driver and Browser Use exist.
 
 ### 2.9 Technologies
@@ -313,7 +319,7 @@ browser, without the video passing through the backend.
 Inside the VM (set up by `ensureStream`, Feature 5):
 - `x11vnc -display :0 ... -rfbport 5900 -usepw` serves the user's own screen. Password file `~/.vnc/passwd` is written by
   `x11vnc -storepasswd <streamPassword>` (computer.ts L154-156). Agent desktops have their own x11vnc on `5900+N` using a copy of the same password
-  file (`hexlop-agent.sh` L52-58, L88).
+  file (`agent-desktop.ts` L52-58, L88).
 - **One** `websockify` on port 6080 (constant `WEBSOCKIFY`, L17-18):
   `cd /opt/noVNC/utils/websockify && exec python3 -m websockify --web /opt/noVNC --token-plugin JWTTokenApi --token-source /etc/hexlop/stream-key 6080 > /tmp/websockify.log 2>&1`,
   run as root, background, `timeoutMs: 0`. It serves noVNC's static pages (`/vnc.html`) and, for WebSocket connections, validates a JWT with
@@ -333,7 +339,7 @@ URL/token, so it is good for 15 minutes (comment L175-179). There is no refresh 
 3. `agentDisplay(sbx, session)` if `?session=` given: asks the VM which display that eve session's agent owns (Feature 6). Else `null`.
 4. `token = streamToken(streamKey, 5900 + (display ?? 0))`.
 5. URL: `https://${sbx.getHost(6080)}/vnc.html` with query `autoconnect=true`, `resize=scale`, `path=websockify?token=<jwt>`, `password=<streamPassword>`,
-   `reconnect=true`, `reconnect_delay=1000`.
+   No `reconnect` (2026-12-24): retries woke a sleeping computer.
 6. `sbx.getInfo()` -> `startedAt` for the panel's uptime clock.
 7. Response `200 { url, desktop: "yours" | "agent", startedAt: ISO }`.
 
@@ -403,8 +409,8 @@ noVNC + websockify (`JWTTokenApi`, `python3-jwcrypto`), x11vnc, `jose` (HS256), 
   the exact on-screen noVNC behaviour is not in the repo.
 - Panel short-circuit: if already showing this chat's agent desktop (`view.desktop === "agent" && view.session === session`) the effect returns without a new GET (L80), so agent
   activity alone does not re-trigger `userDesktop`/`agentDisplay` healing from the panel.
-- Idle pause while watching: viewing does not refresh the E2B timer (nothing in the repo does), so a user watching/controlling for >5 min with no agent/terminal activity depends
-  on E2B behaviour (UNKNOWN whether proxied traffic extends the timer). If E2B pauses, `autoResume: true` is what lets noVNC's reconnect wake it.
+- Idle pause while watching: viewing does not refresh the E2B timer (nothing in the repo does), so a user watching for >10 min with no agent/terminal activity depends
+  on E2B behaviour (UNKNOWN whether proxied traffic extends the timer). Once E2B pauses it, it stays off (tested 2026-12-24).
 - `GET /api/me/computer` can be slow on cold paths (create takes a while; `agentDisplay` up to 90 s via `hexlop-agent`); no server-side timeout besides each SDK call's own.
 - `agentDisplay` swallows `hexlop-agent` failures; it still returns the display number, so the stream may point at a port that is not up yet.
 
@@ -445,7 +451,7 @@ DEBIAN_FRONTEND=noninteractive exec apt-get install -y --no-install-recommends -
 ```
 `SUDOERS = "%hexlop ALL=(root) NOPASSWD: /usr/local/bin/hexlop-install\n"` written to `/etc/hexlop/sudoers`, `chmod 440`, validated with `visudo -cf`, then moved to
 `/etc/sudoers.d/hexlop-agents`; if validation fails the target is **removed** (agents lose sudo rather than keep an old rule) (L151). Agent Linux users are in group `hexlop`
-(`useradd -G hexlop`, `hexlop-agent.sh` L53). The regex forbids a leading `-` so no apt options (`-o`) and no local `.deb` paths (comment L32-34).
+(`useradd -G hexlop`, `agent-desktop.ts` L53). The regex forbids a leading `-` so no apt options (`-o`) and no local `.deb` paths (comment L32-34).
 
 Integrity probe (`LOCKED`, L45): `sha256sum -c --status` against the SHA-256 of the two files computed at import time; if either file is missing or differs, `up` is false and
 `ensureStream` rewrites everything.
@@ -476,7 +482,7 @@ iptables (+conntrack), sudo/visudo, sha256sum, apt-get.
   `Sandbox.create` until `ensureStream` finishes, but websockify/x11vnc/Chrome are not yet listening then (Xvfb uses `-nolisten tcp`).
 - `x11vnc` is not started with `-localhost`; it relies on the firewall + VNC password.
 - The `streamKey` file is root-only (`chmod 600`); agent homes are group-readable by `hexlop`; whether `~/.vnc/passwd` is mode 0600 depends on x11vnc `-storepasswd` (not verified in repo).
-- Agents can read each other's homes by design (`chgrp hexlop`, `chmod 750`, `hexlop-agent.sh` L60-62).
+- Agents can read each other's homes by design (`chgrp hexlop`, `chmod 750`, `agent-desktop.ts` L60-62).
 
 ### 4.11 Errors / limitations
 The firewall command runs through `commands.run` (default 60 s timeout); a non-zero exit throws `CommandExitError` and aborts `userDesktop`. In that same shell line the pkill steps are separated
@@ -549,7 +555,7 @@ sequenceDiagram
   participant API as backend/agent process
   participant E2B as E2B API
   participant VM as VM (envd)
-  API->>E2B: Sandbox.connect(id, {timeoutMs:5min})  (or create)
+  API->>E2B: Sandbox.connect(id, {timeoutMs:10min})  (or create)
   E2B-->>API: running sandbox handle
   API->>VM: xdpyinfo -display :0 (errors swallowed)
   alt no X
@@ -608,9 +614,9 @@ Give every chat's agent (eve session) its own Linux user, X display, XFCE, VNC p
 
 ### 6.2 How it works
 
-**Naming.** `agentName(sessionId) = "a" + sha256(sessionId).hex.slice(0,10)` (L50-51). The regex `^a[0-9a-f]{10}$` is enforced in `hexlop-agent.sh` L17 and `agent-users.ts` L18.
+**Naming.** `agentName(sessionId) = "a" + sha256(sessionId).hex.slice(0,10)` (L50-51). The regex `^a[0-9a-f]{10}$` is enforced in `agent-desktop.ts` L17 and `agent-users.ts` L18.
 
-**`hexlop-agent NAME` (root, `hexlop-agent.sh`)**
+**`hexlop-agent NAME` (root, `agent-desktop.ts`)**
 - Takes a global `flock` on `/var/lib/hexlop/.lock` (fd 9; closed for children with `9>&-`).
 - Slot registry: file `/var/lib/hexlop/<name>` containing display number `n` (1..`HEXLOP_MAX_AGENTS`, default 12). `--peek NAME` prints `n` if the file exists, else nothing, and exits without side effects.
 - New agent: first free number in `1..max` (`grep -qsx "$i" "$state"/a*`). If all taken: evict the **least recently used idle** agent (`ls -tr`, skipping any user running a `^bash /tmp/hexlop-` command),
@@ -680,7 +686,7 @@ Separate Linux users; only sudo is `hexlop-install`; homes mutually readable by 
 - **Timed-out or connection-broken command is executed twice**: a command timeout is a `TimeoutError` (DeadlineExceeded -> `TimeoutError`, `index.js` L1861-1862), not a `CommandExitError`, so the `catch` clears the warm entry and runs the whole thing once more (unless the signal aborted). Whether the first process is killed on the VM is **UNKNOWN**.
 - `userDesktop` failures inside `warmDesktop` are thrown to the caller immediately (no retry); failures of a warm sandbox (paused/killed/network) cause one retry through a fresh `userDesktop`.
 - `hexlop-agent` failure (busy/not up) is returned as output with its exit code; the `agents` confirmation is not set, so the next call retries `hexlop-agent`.
-- A 120 s/600 s command can outlive the 5 min idle timer (see 1.11).
+- A 120 s/600 s command can outlive the 10 min idle timer (see 1.11).
 - Within 60 s after "Stop", in the *same process*, the warm sandbox object is reused; whether that call wakes the paused sandbox via autoResume (likely) or errors/retries is E2B-dependent (**INFERRED**).
 - Eviction: a fifth concurrent chat evicts the LRU idle agent's desktop (its Chrome/apps close, files stay); if none idle, exit 75.
 - `HEXLOP_MAX_AGENTS` env var (default 12; `HEXLOP_AGENT_MB`, default 1200, is the free memory a new desktop needs; read inside the VM; nothing in the repo sets it).
@@ -703,7 +709,7 @@ Right panel > Terminal: an xterm.js shell as **root** on the user's own computer
   Any failure -> `open` returns `null` -> `ws.close(1008, "Unauthorized")`. Nothing touches the computer before this check.
 - `open()` calls `userDesktop(db, user.id)` (so opening the terminal **starts/resumes** the computer) and `sbx.pty.create({ cols, rows, user: "root", cwd: "/root", timeoutMs: 3_600_000, onData: d => ws.send(Uint8Array) })`.
 - `pty.wait().catch(()=>{}).finally(() => ws.close())` closes the socket when the shell ends or the connection to the VM breaks (comment: `kill()` is SIGKILL so `wait()` rejects; an uncaught rejection would crash Bun).
-- Input: later messages are decoded to text and re-encoded; `sbx.pty.sendInput(pid, bytes)`. Keep-alive: if >60 s since the last extension, `sbx.setTimeout(IDLE_MS)` (fire-and-forget), so typing keeps the 5 min timer from expiring; output alone does not extend it.
+- Input: later messages are decoded to text and re-encoded; `sbx.pty.sendInput(pid, bytes)`. Keep-alive: if >60 s since the last extension, `sbx.setTimeout(IDLE_MS)` (fire-and-forget), so typing keeps the 10 min timer from expiring; output alone does not extend it.
 - `onClose` -> `sbx.pty.kill(pid)`.
 - A shell lives at most 1 hour (`MAX_MS`); the user opens a new one.
 
@@ -866,7 +872,7 @@ Code evidence this was anticipated and handled (comments at computer.ts L57-63 a
 
 - The stream is browser to VM only; the backend sees nothing. websockify closes the connection; x11vnc runs with `-forever -shared`, so it stays up for the next viewer. No DB change, no recreate.
 - The panel unmounts with the tab (Base UI Tabs unmount inactive tabs), so no more requests are made; no stop/pause is sent (the only pause calls are the power button and E2B's own idle timer).
-- The computer keeps running until E2B's idle timer (5 min since the last `connect`/`setTimeout`/create) expires, then E2B pauses it (`onTimeout: "pause"`, memory kept) and it is free while paused. Agents that keep calling tools keep it alive (each cold call re-`connect`s with a fresh 5 min timer; warm calls do not).
+- The computer keeps running until E2B's idle timer (10 min since the last `connect`/`setTimeout`/create) expires, then E2B pauses it (`onTimeout: "pause"`, memory kept) and it is free while paused. Agents that keep calling tools keep it alive (each cold call re-`connect`s with a fresh 10 min timer; warm calls do not).
   Whether bytes still flowing through the proxy during the session extend E2B's timer is **UNKNOWN**.
 - Reopening: `GET /status` -> `Sandbox.getInfo`: `running` -> panel immediately fetches a new URL (new JWT, same password); `paused` -> panel stays "Off" until the user clicks "Turn on" (or an agent starts, `busy`), then `userDesktop` resumes it by `connect` (memory restore: open windows/logins are still there).
 - If the tab was closed with the noVNC page still reconnecting, no cost is incurred beyond E2B's autoResume: note that stray traffic to a paused sandbox would auto-resume it (`autoResume: true`; this is why the panel drops the stream *before* calling pause, `computer-panel.tsx` L115-121).
@@ -890,15 +896,15 @@ Code evidence this was anticipated and handled (comments at computer.ts L57-63 a
 ### 11.1 Timeouts / TTLs / limits
 | Item | Value | Source |
 |---|---|---|
-| Sandbox idle timeout then pause | 5 min (`IDLE_MS`), `onTimeout:"pause"`, `autoResume:true` | computer.ts L14, L190-193 |
+| Sandbox idle timeout then pause | 10 min (`IDLE_MS`), `onTimeout:"pause"`, `autoResume:false` | computer.ts L14, L190-193 |
 | Timer refresh points | create; `Sandbox.connect` in `userDesktop`; terminal `setTimeout` (<= 1/min, only on keystrokes); `removeChatUsers` connect (no timeout arg: unknown effect) | computer.ts L246-253, terminal.ts L49-55 |
 | Warm cache | 60 s per user/agent, max 50 users | computer.ts L306-307 |
 | Stream JWT | HS256, 15 min, claims `{host:"localhost", port}` | computer.ts L180-186 |
 | `userDesktop` attempts | 3 | L224 |
 | Pause retry | 3 attempts on `ServiceBusyError`, 1 s then 2 s backoff | L410-418 |
 | Command timeouts | `runOnComputer` default 120 s; `computer_shell` input 1-600 s; `hexlop-agent` run 120 s; `agentDisplay`'s `hexlop-agent` 90 s; SDK default for other commands 60 s | computer.ts, computer_shell.ts |
-| Waits | Xvfb/netstat 10 s (ignored on timeout); XFCE 60 s (ignored); `hexlop-agent` readiness 60 s | computer.ts, hexlop-agent.sh L93-98 |
-| Agent desktops | While 1.2 GB is free and load ≤ 2 per CPU, 12 at most; the one unused longest (2+ minutes) is closed for room; else exit 75 and `runOnComputer` waits 90 s | hexlop-agent.sh |
+| Waits | Xvfb/netstat 10 s (ignored on timeout); XFCE 60 s (ignored); `hexlop-agent` readiness 60 s | computer.ts, agent-desktop.ts L93-98 |
+| Agent desktops | While 1.2 GB is free and load ≤ 2 per CPU, 12 at most; the one unused longest (2+ minutes) is closed for room; else exit 75 and `runOnComputer` waits 90 s | agent-desktop.ts |
 | Sweep | hourly per process per user; grace 30 min | agent-users.ts |
 | Terminal | 10 opens/min/user, shell max 1 h, hello <= 8192 token chars | terminal.ts |
 | API rate limits | GET 240/min/user (memory), writes 60/min/user (DB) | auth.ts |
@@ -938,7 +944,7 @@ Code evidence this was anticipated and handled (comments at computer.ts L57-63 a
 
 ### Verified in code (read in full)
 - One row per user, PK `user_id`; creation race resolved by `onConflictDoNothing` + kill loser; legacy `stream_key IS NULL` rows are killed and replaced; `NotFoundError` on connect deletes the row and recreates.
-- Sandbox created with `timeoutMs 5 min`, `lifecycle {onTimeout:"pause", autoResume:true}`, `allowPublicTraffic:true`, `metadata {userId}`, 1280x800.
+- Sandbox created with `timeoutMs 10 min`, `lifecycle {onTimeout:"pause", autoResume:false}`, `allowPublicTraffic:true`, `metadata {userId}`, 1280x800.
 - `connect` is used for resume and timer reset; `GuestUnresponsiveError` -> `connect(onResume:"reboot")`.
 - `SandboxNotFoundError extends NotFoundError`; `Sandbox.getInfo` throws it on 404; `connect` of a missing sandbox throws it (e2b 2.64.0 source).
 - The three HTTP endpoints, their auth (`requireUser`), rate limits, response shapes, and the WebSocket terminal flow (origin check, first-message token, rate limit, root PTY, 1 h cap, keystroke timer extension).

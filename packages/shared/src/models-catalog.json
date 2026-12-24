@@ -113,7 +113,7 @@
 		"host": "OpenAI",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1050000,
+		"contextWindow": 922000,
 		"price": [8, 40, 0.4]
 	},
 	{
@@ -126,7 +126,7 @@
 		"host": "OpenAI",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1050000,
+		"contextWindow": 922000,
 		"price": [8, 40, 0.4]
 	},
 	{
@@ -139,7 +139,7 @@
 		"host": "OpenAI",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1050000,
+		"contextWindow": 922000,
 		"price": [8, 40, 0.4]
 	},
 	{
@@ -152,7 +152,7 @@
 		"host": "OpenAI",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1050000,
+		"contextWindow": 922000,
 		"price": [2, 10, 0.1]
 	},
 	{
@@ -165,7 +165,7 @@
 		"host": "OpenAI",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1050000,
+		"contextWindow": 922000,
 		"price": [2, 10, 0.1]
 	},
 	{
@@ -178,7 +178,7 @@
 		"host": "OpenAI",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1050000,
+		"contextWindow": 922000,
 		"price": [1, 5, 0.05]
 	},
 	{
@@ -191,7 +191,7 @@
 		"host": "OpenAI",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1050000,
+		"contextWindow": 922000,
 		"price": [1, 5, 0.05]
 	},
 	{
@@ -204,7 +204,7 @@
 		"host": "OpenAI",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1050000,
+		"contextWindow": 922000,
 		"price": [2, 10, 0.1]
 	},
 	{
@@ -770,7 +770,7 @@
 		"host": "Alibaba",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1000000,
+		"contextWindow": 983616,
 		"price": [4, 12, 0.5]
 	},
 	{
@@ -783,7 +783,7 @@
 		"host": "Alibaba",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1000000,
+		"contextWindow": 983616,
 		"price": [0.15, 0.47, 0.016]
 	},
 	{
@@ -796,7 +796,7 @@
 		"host": "Alibaba",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1000000,
+		"contextWindow": 983616,
 		"price": [0.15, 0.47, 0.016]
 	},
 	{
@@ -836,7 +836,7 @@
 		"host": "Alibaba",
 		"efforts": ["low", "medium", "high"],
 		"defaultEffort": "medium",
-		"contextWindow": 1000000,
+		"contextWindow": 983616,
 		"price": [0.03, 0.13, 0.006]
 	},
 	{

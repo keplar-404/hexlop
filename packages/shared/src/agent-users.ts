@@ -7,7 +7,7 @@ import { type Db, rowsOf } from "./db";
 const GRACE_MIN = 30;
 const NAME = /^a[0-9a-f]{10}$/;
 
-// Takes hexlop-agent.sh's lock, so no desktop starts mid-removal.
+// Takes hexlop-agent's lock (agent-desktop.ts), so no desktop starts mid-removal.
 const REMOVE = `set -u
 grace=$1; shift
 state=/var/lib/hexlop

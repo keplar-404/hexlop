@@ -3,7 +3,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { keepOn } from "@repo/shared/computer-run";
 import type { Desktop } from "@repo/shared/computer-stream";
-import { prepayComputer } from "@repo/shared/credit-holds";
+import { IDLE_MS, prepayComputer } from "@repo/shared/credit-holds";
 import { billingSetup } from "./billing-setup";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)(
@@ -11,7 +11,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 	async () => {
 		const { cleanup, db, credits, newUser, pay, spend } = await billingSetup();
 		afterAll(cleanup);
-		const IDLE = 5 * 60_000;
+		const IDLE = IDLE_MS;
 
 		test("a second call in a held window passes even with nothing left", async () => {
 			const u = newUser();
@@ -40,8 +40,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			} finally {
 				Date.now = realNow;
 			}
-			// Two windows plus the one ahead: 3 × 5 min × 15.
-			expect((await held()) - before).toBe(225);
+			// Two windows plus the one ahead: 3 × 10 min × 15.
+			expect((await held()) - before).toBe(450);
 		});
 
 		test("a long step keeps the computer on, and only while there are credits", async () => {

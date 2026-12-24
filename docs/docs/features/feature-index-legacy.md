@@ -65,7 +65,7 @@ Each bullet names the owning doc; sections 1–12 in that doc give the full deta
 
 **03 Platform:** Neon Auth sign-in/up/out; route protection; bearer/JWKS verification; backend pipeline/CORS/errors; Drizzle + migrations (0000–0016); rate limiting; AES-256-GCM sealing + `providers:reseal`; agent request auth; `/api/me` + Account/Appearance/Memory settings; web shell and security headers; monorepo tooling.
 
-**04 Agent core:** agent definition; chat channel; instructions assembly; Ask/Plan/Full; approval flow; `ask_question`; token budget (200k, doubling) and compaction; session lifecycle (7-day idle, reseed); memory/profile; chat persistence + all `/api/chats` endpoints; helper sub-agents (cap 5); `calculate`; `time`; `request_approval`; config (tests: `apps/ai-agent/test/`).
+**04 Agent core:** agent definition; chat channel; instructions assembly; Ask/Plan/Full; approval flow; `ask_question`; compaction; session lifecycle (7-day idle, reseed); memory/profile; chat persistence + all `/api/chats` endpoints; helper sub-agents (cap 5); `calculate`; `time`; `request_approval`; config (tests: `apps/ai-agent/test/`).
 
 **05 Web chat:** chat lifecycle (`useEveAgent`, steer/stop, reseed, pagination); message rendering; open requests (approval, question, sign-in, connect_app); composer attachments; `@`/`/` menu; model/effort/mode/vision pickers; voice input + read-aloud; sidebar history/delete; IndexedDB cache; chat stats; app shell and right-panel host; theme; mobile; UI primitive inventory.
 
@@ -89,7 +89,7 @@ Take control = a client-side toggle of noVNC's `view_only` URL parameter (`compu
 | Logout of the user's desktop (`:0`) | Heals in seconds: `hexlop-keep` loop (`while sleep 2`, `shared/computer.ts:113` **(lead-verified)**) restarts x11vnc/XFCE; `ensureXfce` runs on every `userDesktop`. Row and sandbox reused. |
 | Logout of an agent desktop | No `hexlop-keep` equivalent. Repaired via `agentDisplay → ensureXfce` (panel GET with session); `hexlop-agent` alone won't (its `pgrep` counts the defunct session). Desktop-app steps may fail; browser tool may still work. |
 | Kill x11vnc | User desktop: back in ~2 s. Agent desktop: next agent call (60 s+) or panel GET with session. websockify/hexlop-keep/Xvfb: next `userDesktop()`. Nothing recreated. |
-| Close the browser tab | Nothing server-side. `x11vnc -forever -shared`; sandbox runs until the 5-min idle timer (`IDLE_MS`, `computer.ts:14` **(lead-verified)**) pauses it (`onTimeout:"pause"`, `autoResume:true`, `computer.ts:193` **(lead-verified)**). Terminal PTY is killed. Reopen → `GET /status`; new JWT, same password. |
+| Close the browser tab | Nothing server-side. `x11vnc -forever -shared`; sandbox runs until the 10-min idle timer (`IDLE_MS`, `computer.ts:14` **(lead-verified)**) pauses it (`onTimeout:"pause"`, `autoResume:false`, `computer-boot.ts`). Terminal PTY is killed. Reopen → `GET /status`; new JWT, same password. |
 
 Related facts: live-view tokens are HS256 JWTs valid **15 minutes** (`setExpirationTime("15m")`, `computer.ts:184` **(lead-verified)**) and the panel never refreshes them; view-only is browser-enforced only; the VNC password appears in the iframe URL; the panel does not poll, so after a silent rebuild the iframe can show a frozen screen with "Live" still ticking.
 

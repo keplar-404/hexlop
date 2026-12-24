@@ -3,7 +3,7 @@ import { defaultBuildLogger, Template } from "e2b";
 import { SIZE_IDS, SIZES, templateOf } from "../src/computer-sizes";
 
 // Ubuntu's chromium is a snap stub (no snapd), so use Google Chrome's .deb.
-const template = Template({ fileContextPath: import.meta.dir })
+const template = Template()
 	.fromTemplate("desktop")
 	.runCmd(
 		[
@@ -25,10 +25,6 @@ const template = Template({ fileContextPath: import.meta.dir })
 		],
 		{ user: "user" },
 	)
-	.copy("hexlop-agent.sh", "/usr/local/bin/hexlop-agent", {
-		user: "root",
-		mode: 0o755,
-	})
 	.runCmd(
 		[
 			"install -m 755 /home/user/.local/bin/cua-driver /usr/local/bin/cua-driver",

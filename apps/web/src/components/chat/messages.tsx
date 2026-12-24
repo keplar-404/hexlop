@@ -12,7 +12,7 @@ import { MessageMedia } from "./message-media";
 import { isRunning } from "./message-time";
 import { ReplyText } from "./reply-text";
 import { SettledRequests } from "./settled-requests";
-import { SourceCards, SourcesToggle } from "./source-cards";
+import { SourceList, SourcesToggle } from "./source-list";
 import { turnSources } from "./sources";
 import { memberReplies, type StartOrder, splitTurn } from "./split-turn";
 import { StepFace } from "./step-face";
@@ -26,6 +26,7 @@ export const AssistantMessage = memo(
 		a.streaming === b.streaming &&
 		a.speaker === b.speaker &&
 		a.failed === b.failed &&
+		a.retry === b.retry &&
 		(!b.streaming || a.order === b.order),
 );
 function AssistantMessageView({
@@ -34,6 +35,7 @@ function AssistantMessageView({
 	order,
 	speaker,
 	failed,
+	retry,
 }: {
 	message: EveMessage;
 	streaming: boolean;
@@ -41,6 +43,8 @@ function AssistantMessageView({
 	// Group chat: who answered, shown by the face when the turn has no Steps block.
 	speaker?: string;
 	failed?: boolean;
+	// The last answer: what the user asked, to ask it again.
+	retry?: string;
 }) {
 	const turn = splitTurn(message.parts, order);
 	const steps = turn.steps;
@@ -67,8 +71,8 @@ function AssistantMessageView({
 			{reply && <ReplyText text={reply} streaming={streaming} />}
 			<MessageMedia parts={message.parts} />
 			{!streaming && copy && (
-				<MessageFooter className="-ml-2 px-0">
-					<Actions text={copy} />
+				<MessageFooter className="-mt-1 -ml-1 gap-1.5 px-0">
+					<Actions text={copy} retry={retry} />
 					{sources.length > 0 && (
 						<SourcesToggle
 							sources={sources}
@@ -78,7 +82,7 @@ function AssistantMessageView({
 					)}
 				</MessageFooter>
 			)}
-			{cited && <SourceCards sources={sources} />}
+			{cited && <SourceList sources={sources} />}
 		</>
 	);
 	return (

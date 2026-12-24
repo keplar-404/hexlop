@@ -92,7 +92,7 @@ export async function settle(
 // runs, each window of IDLE_MS (E2B keeps it on that long after each connect) holds that window's credits,
 // so a user with none can't start or keep it running. Holds are freed when the run is billed.
 // How long E2B keeps the computer on after each connect; one hold window.
-export const IDLE_MS = 5 * 60_000;
+export const IDLE_MS = 10 * 60_000;
 export const computerOwner = (userId: string) => `computer:${userId}`;
 
 // Each window keeps its own hold until billComputer settles the run (time used stays reserved),

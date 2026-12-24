@@ -7,7 +7,7 @@ import { AssistantMessage, PendingAssistant } from "@/components/chat/messages";
 import { OlderMessages } from "@/components/chat/older-messages";
 import { PastSessions } from "@/components/chat/past-sessions";
 import type { startOrder } from "@/components/chat/split-turn";
-import { UserMessage } from "@/components/chat/user-message";
+import { textOf, UserMessage } from "@/components/chat/user-message";
 import {
 	MessageScroller,
 	MessageScrollerButton,
@@ -68,6 +68,9 @@ export function ChatMessages({
 			) ?? { id: group.admin ?? chatId ?? "new", name: "Admin" }
 		);
 	};
+	// The last answer can be asked for again.
+	const asked = rows.at(-2)?.[0];
+	const retry = !busy && asked?.role === "user" ? textOf(asked) : undefined;
 	const runsBefore = placeRuns(rows.slice(hidden), runs, events);
 	// The runs that go before row i.
 	const runItems = (i: number) =>
@@ -109,6 +112,7 @@ export function ChatMessages({
 											order={o}
 											// The red error under the chat belongs to the last turn: its face shows it.
 											failed={failed && hidden + i === rows.length - 1}
+											retry={hidden + i === rows.length - 1 ? retry : undefined}
 										/>
 									</ChatFace>
 								)}

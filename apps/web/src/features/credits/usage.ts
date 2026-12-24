@@ -1,8 +1,10 @@
 "use client";
-// Credits module (web): one cached read of /api/me/usage, shared by the badge,
-// the glance popover and Settings. Refetched only when shown and over a minute old.
+// Credits module (web): one store of /api/me/usage. The badge, the ring, its popover and Settings all
+// read it, so one new answer updates every place at once.
 import type { Plan } from "@repo/shared/credits";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { create } from "zustand";
+import { COMPUTER_CHANGED } from "@/features/computer/monitor-data";
 import { api } from "@/lib/api";
 
 export type Usage = {
@@ -25,8 +27,6 @@ export type Usage = {
 };
 export type Kind = "chat" | "computer" | "media";
 
-const EVENT = "hexlop:usage";
-const FRESH_MS = 60_000;
 // Last read, per tab: a refresh shows it at once while the fresh read runs.
 // Tab-scoped (not localStorage) so another account in this browser never sees it after the tab closes.
 const SAVED = "hexlop.usage.v2"; // v2: bought + lastPurchase replace the purchase list
@@ -37,37 +37,53 @@ const saved = (): Usage | null => {
 		return null;
 	}
 };
-let cache: { at: number; data: Promise<Usage | null> } | undefined;
+const useStore = create<{ usage: Usage | null }>(() => ({ usage: null }));
+export const useUsage = () => useStore((s) => s.usage);
 
-function load(force = false) {
-	if (!force && cache && Date.now() - cache.at < FRESH_MS) return cache.data;
-	const data = api.api.me.usage
-		.$get()
-		.then(async (r) => (r.ok ? ((await r.json()) as Usage) : null))
-		.catch(() => null);
-	cache = { at: Date.now(), data };
-	void data.then((u) => {
-		if (u) sessionStorage.setItem(SAVED, JSON.stringify(u));
-	});
-	void data.then(() => window.dispatchEvent(new Event(EVENT)));
-	return data;
+let sent = 0;
+let shown = 0; // an answer older than the one shown is dropped
+async function load() {
+	const id = ++sent;
+	const r = await api.api.me.usage.$get().catch(() => undefined);
+	const usage = r?.ok ? ((await r.json().catch(() => null)) as Usage) : null;
+	if (!usage || id < shown) return;
+	shown = id;
+	useStore.setState({ usage });
+	sessionStorage.setItem(SAVED, JSON.stringify(usage));
 }
 
-// After a turn ends: it may have spent credits, so the badge refetches at once.
-// shortcut: waits 1.5 s for the settle hook to write; push the balance on the stream if this lags.
-export const refreshUsage = () => setTimeout(() => void load(true), 1500);
+// After something that may have spent credits.
+// shortcut: waits 1.5 s for the settle to be written, and looks again for a slow one.
+export const refreshUsage = () => {
+	setTimeout(load, 1_500);
+	setTimeout(load, 6_000);
+};
 
-// `refresh` refetches when stale; call it where the numbers become visible.
-export function useUsage() {
-	const [usage, setUsage] = useState<Usage | null>(null);
+// The app shell calls this once: shows the last numbers at once, then reads fresh ones, also when
+// the user comes back to the tab or the computer goes on or off (its run is billed then).
+export function useUsageSync() {
 	useEffect(() => {
-		const read = () => void cache?.data.then(setUsage);
-		window.addEventListener(EVENT, read);
-		if (!cache) setUsage(saved());
-		void load().then((u) => setUsage((now) => u ?? now));
-		return () => window.removeEventListener(EVENT, read);
+		const back = () => void (document.hidden || load());
+		if (!useStore.getState().usage) useStore.setState({ usage: saved() });
+		void load();
+		document.addEventListener("visibilitychange", back);
+		window.addEventListener(COMPUTER_CHANGED, refreshUsage);
+		return () => {
+			document.removeEventListener("visibilitychange", back);
+			window.removeEventListener(COMPUTER_CHANGED, refreshUsage);
+		};
 	}, []);
-	return { usage, refresh: () => void load() };
+}
+
+// Keeps the numbers live while `on`: on screen now, or work that spends is running.
+// Never on an idle page: polling would keep the database awake for nothing.
+export function useLiveUsage(on: boolean, everyMs = 5_000) {
+	useEffect(() => {
+		if (!on) return;
+		void load();
+		const t = setInterval(() => void (document.hidden || load()), everyMs);
+		return () => clearInterval(t);
+	}, [on, everyMs]);
 }
 
 export const spentOn = (u: Usage, k: Kind) =>

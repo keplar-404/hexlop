@@ -43,7 +43,7 @@ const ADAPTERS: Record<string, Make> = {
 		(await import("@ai-sdk/deepinfra")).createDeepInfra(keyed(p, m, c))(m.id),
 	"@ai-sdk/cohere": async (p, m, c) =>
 		(await import("@ai-sdk/cohere")).createCohere(keyed(p, m, c))(m.id),
-	// includeUsage: the budget prompt (agent.ts) needs stream token counts.
+	// includeUsage: billing (hooks/credits.ts) and the chat stats need stream token counts.
 	"@ai-sdk/openai-compatible": async (p, m, c) => {
 		const custom = p.kind === "custom";
 		const baseURL = custom

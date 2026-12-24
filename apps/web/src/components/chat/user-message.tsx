@@ -11,7 +11,7 @@ import { isCommand } from "@/components/chat/prompt-commands";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { Message, MessageContent } from "@/components/ui/message";
 
-const textOf = (m: EveMessage) =>
+export const textOf = (m: EveMessage) =>
 	m.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("");
 
 const ATTACHED = /\n\n\(Attached .+, file id `([^`]+)`\.\)[\s\S]*$/;

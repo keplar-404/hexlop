@@ -8,13 +8,7 @@ export default defineAgent({
 	experimental: { workflow: { retention: 0 } },
 	limits: {
 		sessionTimeoutMs: 2 * 24 * 60 * 60_000,
-		// Asks the user to approve more tokens mid-chat; spending itself is capped per user by credit holds.
-		sessionUsage: ({ total, window }) => {
-			const used = total.inputTokens - total.cacheReadTokens;
-			const approvedAt = used - (window.inputTokens - window.cacheReadTokens);
-			let next = 200_000;
-			while (next <= approvedAt) next *= 2;
-			return used >= next;
-		},
+		// No token prompt: credits stop a chat (lib/model.ts). Left out, eve would ask at 40M tokens.
+		sessionUsage: false,
 	},
 });

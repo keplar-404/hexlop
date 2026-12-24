@@ -7,6 +7,13 @@ Scope: user-uploaded skills, bundled product skills (`browser-use`, `cua-driver`
 
 All paths are relative to the repository root unless noted. Line numbers refer to the files as read.
 
+## Harnesses and live view (2026-12-24, wins over older text below)
+
+- **Which harness.** Apps, windows, the browser itself and tabs: CUA computer harness (`app`, `computer_app`). Inside a web page: browser harness (`browser`, `computer_browser`). Rule text `HARNESS_RULE` goes out with every message; `wrongHarness` (`agent/lib/harness.ts`) refuses a script or command that crosses over, and the shell has no display.
+- **`app`** also has `close`, `new_tab` and `close_tab`. The skills are now `browser-harness` and `cua-computer-harness`.
+- **Why the live view looked idle:** apps opened behind the full-screen browser, page clicks had no pointer, and clicks came too fast to see. Now each step raises its window (`cua-helper.ts`), and lifts the cursor, which the driver draws in its own window and any raised window covers. The cursor glides to each click; in the browser (`browser-live.ts`) it also follows page opens (address bar, then the heading), typing, scripted clicks and scrolling.
+- **One tab, in front.** The 4 parallel background tabs are gone: browser steps run one at a time in the front tab, under the same lock as app steps (`desktopStep`, waits up to 90 s).
+
 ## 0. Key findings (read first)
 
 These correct what the file names suggest:
@@ -25,15 +32,15 @@ These correct what the file names suggest:
 |---|---|
 | A. User skills (upload, store, list, delete) | `packages/shared/src/skills.ts`, `apps/backend/src/skills.ts`, `packages/shared/src/schema.ts` (`userSkill`), `apps/web/src/components/settings-dialog.tsx` (`SkillsSettings`), `apps/web/src/components/chat/prompt-menu.tsx` |
 | B. User skills at agent run time | `apps/ai-agent/agent/instructions/skills.ts`, `agent/lib/skills.ts`, `agent/tools/{find_skill,load_skill,read_skill_file,search_skill}.ts` |
-| C. Bundled skills (`agent/skills/**`) | `skills/browser-use/SKILL.md`, `skills/cua-driver/{SKILL,WORKFLOW,RUNTIME,BROWSER,LINUX}.md` |
-| D. `browser` tool | `agent/tools/browser.ts`, `agent/lib/browser.ts`, `agent/lib/computer.ts`, `packages/shared/src/computer.ts`, `packages/shared/scripts/{hexlop-agent.sh,computer-template.ts}` |
+| C. Bundled skills (`agent/skills/**`) | `skills/browser-harness/SKILL.md`, `skills/cua-computer-harness/{SKILL,WORKFLOW,RUNTIME,BROWSER,LINUX}.md` |
+| D. `browser` tool | `agent/tools/browser.ts`, `agent/lib/browser.ts`, `agent/lib/computer.ts`, `packages/shared/src/computer.ts`, `packages/shared/src/agent-desktop.ts`, `packages/shared/scripts/computer-template.ts` |
 | E. `web_search` / `web_fetch` | `agent/tools/web_search.ts`, `packages/shared/src/tools.ts` (`SearchOutput`), `agent/lib/page-text.ts`, `agent/hooks/persist.ts`, `apps/web/src/components/chat/messages.tsx` |
 | F. Shell (`bash` disabled, `computer_shell`) | `agent/tools/bash.ts`, `agent/tools/computer_shell.ts`, `agent/lib/computer.ts` |
 | Gating (shared) | `agent/agent.ts` (PLAN_TOOLS, WRITE_TOOLS, `approval`), `agent/lib/mode.ts` |
 
 ### Files read in full for this document
 
-`packages/shared/src/skills.ts`, `apps/backend/src/skills.ts`, `apps/backend/src/index.ts` (lines 20-80), `apps/ai-agent/agent/lib/skills.ts`, `instructions/skills.ts`, `tools/{find_skill,load_skill,read_skill_file,search_skill,browser,bash,web_search,computer_shell,computer_browser}.ts`, `lib/browser.ts`, `lib/computer.ts`, `lib/mode.ts`, `lib/db.ts` (first 21 lines), `lib/page-text.ts` (first 60 lines), `agent.ts`, `instructions.md` (lines 1-60), `skills/browser-use/SKILL.md` (all 234), `skills/cua-driver/SKILL.md` (all), `WORKFLOW.md` (all), `RUNTIME.md` (all), headings plus opening sections only of `BROWSER.md` (616 lines) and `LINUX.md` (523 lines) (see Section 12 for what that means), `packages/shared/src/computer.ts` (lines 1-60 and 255-460), `packages/shared/scripts/hexlop-agent.sh` (lines 1-140), `computer-template.ts` (lines 20-60), `settings-dialog.tsx` (lines 650-830), `messages.tsx` (380-420), `prompt-menu.tsx` (340-360), eve docs `skills.mdx` and `built-in-tools.md` (parts), `.eve/agent-summary.json` (tools, skills).
+`packages/shared/src/skills.ts`, `apps/backend/src/skills.ts`, `apps/backend/src/index.ts` (lines 20-80), `apps/ai-agent/agent/lib/skills.ts`, `instructions/skills.ts`, `tools/{find_skill,load_skill,read_skill_file,search_skill,browser,bash,web_search,computer_shell,computer_browser}.ts`, `lib/browser.ts`, `lib/computer.ts`, `lib/mode.ts`, `lib/db.ts` (first 21 lines), `lib/page-text.ts` (first 60 lines), `agent.ts`, `instructions.md` (lines 1-60), `skills/browser-harness/SKILL.md` (all 234), `skills/cua-driver/SKILL.md` (all), `WORKFLOW.md` (all), `RUNTIME.md` (all), headings plus opening sections only of `BROWSER.md` (616 lines) and `LINUX.md` (523 lines) (see Section 12 for what that means), `packages/shared/src/computer.ts` (lines 1-60 and 255-460), `packages/shared/scripts/hexlop-agent.sh` (lines 1-140), `computer-template.ts` (lines 20-60), `settings-dialog.tsx` (lines 650-830), `messages.tsx` (380-420), `prompt-menu.tsx` (340-360), eve docs `skills.mdx` and `built-in-tools.md` (parts), `.eve/agent-summary.json` (tools, skills).
 
 ## 2. Feature A: User-installed skills (upload, storage, management)
 

@@ -81,3 +81,14 @@ test("member replies: finished group hand-offs only, in order", () => {
 		{ id: "e", name: "Researcher", text: "Fact." },
 	]);
 });
+
+test("a usage prompt in the turn doesn't hide the reply", () => {
+	const budget = {
+		type: "interaction",
+		status: "settled",
+		request: { kind: "budget" },
+	} as unknown as EveMessagePart;
+	const { steps, reply } = splitTurn([budget, say("12", 0), budget]);
+	expect(steps).toEqual([]);
+	expect(reply).toBe("12");
+});

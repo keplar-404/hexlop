@@ -21,6 +21,9 @@ export type Row = {
 	app?: App;
 };
 
+export const logoOf = (slug: string) =>
+	`https://logos.composio.dev/api/${slug}`;
+
 export const COMMON: App[] = [
 	["gmail", "Gmail"],
 	["googlecalendar", "Google Calendar"],
@@ -35,7 +38,7 @@ export const COMMON: App[] = [
 ].map(([slug, name]) => ({
 	slug,
 	name,
-	logo: `https://logos.composio.dev/api/${slug}`,
+	logo: logoOf(slug),
 	connected: false,
 }));
 

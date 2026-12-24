@@ -1,6 +1,6 @@
 "use client";
-import { CheckIcon, CopyIcon, Volume2Icon } from "lucide-react";
-import { useState } from "react";
+import { CheckIcon, CopyIcon, RotateCwIcon, Volume2Icon } from "lucide-react";
+import { useContext, useState } from "react";
 import { speak, stopSpeaking } from "@/components/chat/voice";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,8 +8,10 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { SendMessage } from "./send-context";
 
-export function Actions({ text }: { text: string }) {
+export function Actions({ text, retry }: { text: string; retry?: string }) {
+	const send = useContext(SendMessage);
 	const [copied, setCopied] = useState(false);
 	const btn = (
 		label: string,
@@ -22,6 +24,7 @@ export function Actions({ text }: { text: string }) {
 					<Button
 						variant="ghost"
 						size="icon-sm"
+						className="size-6 rounded-md text-muted-foreground [&_svg]:size-3.75!"
 						aria-label={label}
 						{...props}
 					/>
@@ -41,6 +44,9 @@ export function Actions({ text }: { text: string }) {
 					setTimeout(() => setCopied(false), 2000);
 				},
 			})}
+			{send &&
+				retry &&
+				btn("Try again", <RotateCwIcon />, { onClick: () => send(retry) })}
 			{btn("Read aloud", <Volume2Icon />, {
 				onClick: () =>
 					speechSynthesis.speaking ? stopSpeaking() : speak(text),

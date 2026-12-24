@@ -58,6 +58,7 @@ const chatMemory = defineMemoryProvider({
 				description:
 					"Replace your whole note with new text, one fact per line: what you learned doing your job in this chat (decisions, how the user wants this work done, where things are). Facts about the user in general go in profile memory instead. Send every fact still true plus the new ones. The user must approve each call.",
 				inputSchema: z.object({ content: z.string().max(MAX_MEMORY_CHARS) }),
+				label: { start: () => "Save this agent's notes" },
 				approval: always(),
 				async execute({ content }) {
 					const saved = await replaceChatMemory(

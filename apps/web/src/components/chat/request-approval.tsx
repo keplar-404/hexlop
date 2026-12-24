@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AskCard } from "./ask-card";
 import type { Answer } from "./open-requests";
+import { useToolLook } from "./tool-look";
 
 export function Approval({
 	request: { interactionId, request, call },
@@ -16,9 +17,11 @@ export function Approval({
 }) {
 	const [sending, setSending] = useState<{ label: string }>();
 	const options = request.options ?? [];
-	const action = (request.title ?? request.prompt)
+	const look = useToolLook(call?.name ?? "", call?.input);
+	const asked = (request.title ?? request.prompt)
 		.replace(/^Approve\s+/i, "")
 		.replace(/\?$/, "");
+	const action = look.action ?? asked;
 	const yes = (label: string) => /^(approve|allow|yes)/i.test(label);
 	const input =
 		call?.input != null && JSON.stringify(call.input) !== "{}"
@@ -29,15 +32,16 @@ export function Approval({
 	);
 	return (
 		<AskCard
-			title="Allow this action?"
-			reason={action}
+			icon={call && look.icon}
+			title={action}
+			reason={call ? `${look.name} · Allow this action?` : "Allow this action?"}
 			busy={
 				sending &&
 				(yes(sending.label) ? "Allowed, carrying on…" : `${sending.label}…`)
 			}
 			evidence={
 				call && {
-					head: call.name.replaceAll("_", " ").toLowerCase(),
+					head: look.name,
 					rows: rows.slice(0, 3).map((r) => r.slice(0, 60)),
 					chip: (
 						<>

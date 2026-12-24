@@ -5,10 +5,6 @@ type Ctx = {
 	session: { id: string; auth: { current: Parameters<typeof appUserId>[0] } };
 };
 
-// One shared desktop per agent: steps run one at a time.
-export const oneAtATime = (command: string) =>
-	`flock -w 30 -E 75 /tmp/hexlop-app-$USER.lock ${command} || { s=$?; [ $s = 75 ] && echo "Another desktop step of yours is still running. Try again in a moment." >&2; exit $s; }`;
-
 export function onComputer(
 	ctx: Ctx,
 	command: string,
@@ -18,3 +14,19 @@ export function onComputer(
 	if (!userId) throw new Error("Sign in to use your computer.");
 	return runOnComputer(db(), userId, ctx.session.id, command, opts);
 }
+
+type StepOptions = Parameters<typeof runOnComputer>[4] & { before?: string };
+
+// One screen per agent, shared by its apps and its browser: steps run one at a time.
+// -o: the lock must not leak into a daemon the command starts.
+export const desktopStep = (
+	ctx: Ctx,
+	command: string,
+	{ before = "", ...opts }: StepOptions,
+) =>
+	onComputer(
+		ctx,
+		`export HEXLOP_SESSION=${JSON.stringify(`hexlop-${ctx.session.id}`)}
+${before}flock -o -w 90 -E 75 /tmp/hexlop-app-$USER.lock ${command} || { s=$?; [ $s = 75 ] && echo "Another desktop step of yours is still running. Try again in a moment." >&2; exit $s; }`,
+		opts,
+	);

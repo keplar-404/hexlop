@@ -2,17 +2,7 @@
 
 import type { SearchOutput } from "@repo/shared/tools";
 import type { EveToolPart } from "eve/react";
-import {
-	ChevronRightIcon,
-	FileTextIcon,
-	GlobeIcon,
-	ImageIcon,
-	LoaderCircleIcon,
-	type LucideIcon,
-	SearchIcon,
-	SquareTerminalIcon,
-	WrenchIcon,
-} from "lucide-react";
+import { ChevronRightIcon, LoaderCircleIcon } from "lucide-react";
 import { CodeBlock, CodeBlockContent } from "@/components/ui/code-block";
 import {
 	TraceCollapsible,
@@ -25,25 +15,14 @@ import {
 import { useManualOpen } from "@/lib/chat-ui";
 import { RUNNING } from "./message-time";
 import { toolGist } from "./tool-gist";
-
-const ICONS: Record<string, LucideIcon> = {
-	web_search: SearchIcon,
-	web_fetch: GlobeIcon,
-	browser: GlobeIcon,
-	computer_browser: GlobeIcon,
-	computer_shell: SquareTerminalIcon,
-	view_file: FileTextIcon,
-	share_file: FileTextIcon,
-	media: ImageIcon,
-	video: ImageIcon,
-};
+import { useToolLook } from "./tool-look";
 
 export function ToolRow({ part }: { part: EveToolPart }) {
 	const [manual, setManual] = useManualOpen(`t:${part.callId}`);
 	const running = RUNNING.has(part.state);
 	const failed = part.state === "failed" || part.state === "rejected";
-	const Icon = ICONS[part.name] ?? WrenchIcon;
-	const { title, chip } = toolGist(part.label, part.input);
+	const look = useToolLook(part.name, part.input);
+	const { title, chip } = toolGist(look.action ?? part.label, part.input);
 	return (
 		<TraceCollapsible
 			open={manual ?? false}
@@ -63,7 +42,9 @@ export function ToolRow({ part }: { part: EveToolPart }) {
 							<LoaderCircleIcon className="animate-spin" />
 						) : (
 							<>
-								<Icon className="group-hover/row:opacity-0 group-data-panel-open/row:opacity-0" />
+								<span className="flex justify-center group-hover/row:opacity-0 group-data-panel-open/row:opacity-0">
+									{look.icon}
+								</span>
 								<ChevronRightIcon className="opacity-0 group-hover/row:opacity-100 group-data-panel-open/row:rotate-90 group-data-panel-open/row:opacity-100" />
 							</>
 						)}

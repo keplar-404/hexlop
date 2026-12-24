@@ -44,10 +44,14 @@ async function open(hello: string, ws: WSContext) {
 		onData: (d) => ws.send(new Uint8Array(d)),
 	});
 	// kill() is SIGKILL, so wait() rejects on every close; an uncaught rejection crashes Bun.
+	let over = false;
 	pty
 		.wait()
 		.catch(() => {})
-		.finally(() => ws.close());
+		.finally(() => {
+			over = true;
+			ws.close();
+		});
 	// Typing keeps the computer on: E2B's pause timer restarts at most once a minute.
 	let awake = Date.now();
 	return {
@@ -65,7 +69,8 @@ async function open(hello: string, ws: WSContext) {
 			}
 			return sbx.pty.sendInput(pty.pid, d);
 		},
-		kill: () => sbx.pty.kill(pty.pid).catch(() => false),
+		// Already over (the computer paused): a message to it would wake it up again.
+		kill: () => over || sbx.pty.kill(pty.pid).catch(() => false),
 	};
 }
 

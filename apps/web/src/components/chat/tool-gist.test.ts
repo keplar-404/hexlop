@@ -8,6 +8,9 @@ test("the label and the chip don't say the same thing twice", () => {
 	expect(
 		toolGist("Search the web for “bun $& tips”", { query: "bun $& tips" }),
 	).toEqual({ title: "Search the web", chip: "bun $& tips" });
+	expect(
+		toolGist("Searched tools for mail, found 3", { query: "mail" }).title,
+	).toBe("Searched tools, found 3");
 	const command = `echo ${"a".repeat(90)}`;
 	expect(
 		toolGist(`Run \`${command.slice(0, 60)}\` on the computer`, { command }),

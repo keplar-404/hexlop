@@ -9,6 +9,14 @@ All statements below come from code read in full in this session. Where code can
 
 ---
 
+## Harnesses and live view (2026-12-24, wins over older text below)
+
+- **Which harness.** Apps, windows, the browser itself and tabs: CUA computer harness (`app`, `computer_app`). Inside a web page: browser harness (`browser`, `computer_browser`). Rule text `HARNESS_RULE` goes out with every message; `wrongHarness` (`agent/lib/harness.ts`) refuses a script or command that crosses over, and the shell has no display.
+- **`app`** also has `close`, `new_tab` and `close_tab`. The skills are now `browser-harness` and `cua-computer-harness`.
+- **Work in the named app.** Asked for an app, the agent opens it first and works in its window (`HARNESS_RULE`, `instructions.md`). GIMP shows no numbered items, so `app` `draw` (`lib/gimp-helper.ts`) sends Script-Fu to the GIMP that is open, with short words for shapes, layers, text and `save-png`; errors come back as text. Limit: other apps with no readable items still need `computer_app`.
+- **Why the live view looked idle:** apps opened behind the full-screen browser, page clicks had no pointer, and clicks came too fast to see. Now each step raises its window (`cua-helper.ts`), and lifts the cursor, which the driver draws in its own window and any raised window covers. The cursor glides to each click; in the browser (`browser-live.ts`) it also follows page opens (address bar, then the heading), typing, scripted clicks and scrolling.
+- **One tab, in front.** The 4 parallel background tabs are gone: browser steps run one at a time in the front tab, under the same lock as app steps (`desktopStep`, waits up to 90 s).
+
 ## 0. Overview
 
 Hexlop gives each signed-in user **one** E2B desktop sandbox ("the computer", template `hexlop-desktop`, Ubuntu 22.04 + XFCE). Every chat's agent (an eve *session*) works on it as its **own Linux user on its own X display**; the user's own desktop is display `:0`. The agent drives the computer through 5 tools that all reduce to "run a bash script as the agent's Linux user on the VM":
@@ -39,7 +47,7 @@ Agent side (apps/ai-agent/agent):
 - `tools/computer_shell.ts`, `computer_browser.ts`, `computer_app.ts`, `browser.ts`, `app.ts`, `bash.ts`, `download_file.ts`, `share_file.ts`, `ask_question.ts`, `agent.ts`
 - `agent.ts` (166) - approval policy (Ask/Plan/Full)
 - `instructions.md` (43), `instructions/subagents.md`, `instructions/skills.ts`
-- `skills/browser-use/SKILL.md`, `skills/cua-driver/{SKILL,RUNTIME,LINUX,...}.md` (eve skills the model loads before the advanced tools)
+- `skills/browser-harness/SKILL.md`, `skills/cua-computer-harness/{SKILL,RUNTIME,LINUX,...}.md` (eve skills the model loads before the advanced tools)
 
 Web side (apps/web/src):
 - `components/computer-panel.tsx` (247) - live view, Take control, pause/turn on, activity
@@ -154,7 +162,7 @@ flowchart LR
 - Output is the raw `{exitCode, stdout, stderr}`; Cua's JSON is in stdout. Label "Desktop: <tool>". Description tells the model to load the `cua-driver` skill first.
 
 **Instructions/prompt text (apps/ai-agent/agent/instructions.md)** - the "Tools" section says: the user has an Ubuntu desktop computer; you work as your own Linux user on your own desktop and Chrome, which the user watches live in the Computer panel; prefer `web_search`/apps tools when enough; `~/Shared` is shared; `browser` first for web, `app` for desktop apps, `computer_shell` for commands/files/install (`sudo hexlop-install`), `computer_browser`/`computer_app` advanced (load the `browser-use` / `cua-driver` skill first); calls can run in parallel (several `browser` calls get own tabs); every agent's home is readable by others. **Handoff rule (take control):** "Captcha, sign-in, 2FA or a payment step: don't try to get past it. Call `ask_question` saying what the step is and asking the user to click **Take control** in the Computer panel, do it, and answer 'Done'; then continue from where the page is." The prompt also says memory/mode: the mode is deliberately **kept out of the model's context** (channels/eve.ts comment) and enforced by tools and approval.
-- `skills/browser-use/SKILL.md` and `skills/cua-driver/SKILL.md` start with an "In Hexlop" banner redirecting the model to the `computer_browser` / `computer_app` tools (not CLI/MCP), noting Linux/XFCE, own display per chat, the user watching live, and "Keep one controller for a shared desktop".
+- `skills/browser-harness/SKILL.md` and `skills/cua-driver/SKILL.md` start with an "In Hexlop" banner redirecting the model to the `computer_browser` / `computer_app` tools (not CLI/MCP), noting Linux/XFCE, own display per chat, the user watching live, and "Keep one controller for a shared desktop".
 - `instructions/skills.ts`: tells the model user skill files are **never on the computer**.
 - `instructions/subagents.md`: helpers (`agent` tool) have "its own desktop"; files between main agent and helpers go via `/home/shared`; helpers cannot use `share_file`/`download_file`.
 
@@ -319,6 +327,8 @@ State (React, local to the component): `view {url, desktop: "yours"|"agent", sta
 
 1. **Mount (panel tab shown)**: `GET /api/me/computer/status` -> `{on}` (only asks E2B, never resumes). If `on`, `turnOn()` (sets `paused=false`, bumps `attempt`). Opening the tab never starts or bills a computer by itself.
 2. **Fetch effect** (deps `[attempt, session, busy]`): returns early if `paused && !busy` (an agent starting a computer tool resumes the computer, so `busy` un-pauses); returns early if the view already is `desktop === "agent"` for this `session` ("keep the stream, no new link"); else `GET /api/me/computer?session=<eveSession>`. If the new link has the same `desktop` and `session` as shown, the old view object is kept so the iframe does not reload. If the answer is `desktop: "yours"` while a session exists and (`busy` or already retrying), it re-asks every 2 s, at most 15 times (`retries.current`), because the agent's desktop is created inside its first computer call. Errors set `error=true` -> "Couldn't start your computer." + **Try again** (`turnOn`).
+**Video (2026-12-24).** The picture is H.264, 60 a second, not VNC: `hexlop-video` (`packages/shared/src/computer-video.ts`) runs one `ffmpeg` per viewer behind a unix socket in each desktop's home; websockify passes it on for a token naming that socket (`video` in `GET /api/me/computer`). The page decodes it with WebCodecs onto a canvas (`lib/live-video.ts`, `lib/video-units.ts`, `computer-screen.tsx`), in software: Intel graphics kept up with only 11-44 a second. noVNC is loaded only under the video during Take control (mouse and keys), or as the picture when a browser can't play the video. When the stream ends, `computer-video-end.ts` asks `/status` first: off stays off, on opens a new view. Measured with a 230 ms round trip: x11vnc 2.75 pictures a second, video 60, about 2 Mbit/s and half a CPU core while watched, nothing when not. The iframe notes below describe that noVNC layer.
+
 3. **Iframe**: `src = control ? url : url + "&view_only=true"`; `<iframe key={src} allow="clipboard-read; clipboard-write">`. The `url` is the noVNC page built by the backend: `https://<sandbox-host-6080>/vnc.html?autoconnect=true&resize=scale&path=websockify?token=<JWT>&password=<VNC password>&reconnect=true&reconnect_delay=1000`.
 4. **Take control** is the pointer-click icon button (`aria-pressed`, title "Take control"/"Give control back", disabled until a url exists) and toggles `control`. It is **purely client-side**: it adds/removes noVNC's `view_only=true` query parameter. Because `key={src}` changes, **the iframe is remounted and the VNC/WebSocket session reconnects** on every toggle. Nothing is sent to the backend or the agent; no lock, no flag, no message. The `control` state survives switching tabs and closing the panel (the Computer content stays mounted); it is lost on a page reload and is reset to view-only by `pause()`.
 5. **Power button**: when on -> `pause()`: sets `paused=true`, `control=false`, drops the view *first* (comment: E2B resumes a paused computer when traffic reaches it), then `POST /api/me/computer/pause`; on failure toast "Could not stop the computer. Try again.". When off -> `turnOn()`. Off text: "Your computer is off. Nothing is billed; files are kept."
@@ -368,7 +378,7 @@ Next.js 16.4.6, React 19.3.0, zustand ^5.1.0, lucide-react ^1.73.0, Hono 4.13.18
 - Link fetch failure (non-ok or network error) -> `error` state with Try again.
 - The token lasts 15 minutes and is verified only when the stream connects; noVNC's automatic reconnects reuse the same URL/token (code comment). The panel never refreshes the URL on its own: it fetches only on `attempt`/`session`/`busy` changes and skips the fetch while the same agent desktop is shown. So **after 15 minutes a reconnect (not an already-open connection) presents an expired token** and would keep failing until the panel remounts (switch tab and back, power off/on, reload). What noVNC displays then is inferred.
 - Opening the Computer tab on a paused computer shows "Your computer is off"; an agent starting a computer tool un-pauses the panel (`busy`).
-- Idle timeout: the computer is created with `timeoutMs = IDLE_MS (5 min)`, `onTimeout: "pause"`, `autoResume: true`. While an agent's command runs, `keepOn` (`computer-run.ts`) pays for and resets the timer every minute, so a long step isn't cut off (tested 2026-12-23: a 455 s step). With Take control on, the panel does the same each minute while the window has the focus, for at most an hour (`computer-keep-on.ts`). Only watching doesn't keep it on. A job started in the background (`setsid ... &`) isn't a running step: it stops with the computer.
+- Idle timeout: the computer is created with `timeoutMs = IDLE_MS (10 min)`, `onTimeout: "pause"`, `autoResume: false`. While an agent's command runs, `keepOn` (`computer-run.ts`) pays for and resets the timer every minute, so a long step isn't cut off (tested 2026-12-23: a 455 s step). With Take control on, the panel asks `POST /api/me/computer/keep` each minute, which resets the timer only if the mouse or keys were used on a screen in the last 70 s (`computer-awake.ts`, X's own idle time). Only watching doesn't keep it on. A job started in the background (`setsid ... &`) isn't a running step: it stops with the computer.
 - The agent's `warm` cache lives in the agent process, so Stop in the panel does not clear it; the agent's next call within 60 s may hit a paused sandbox (handled by the retry path / E2B autoResume).
 
 ### 4.12 Background
@@ -488,7 +498,7 @@ Definitions: "control" is only a client flag (section 4). The backend and the ag
 ### 8.5 Close the browser tab (or the Computer panel)
 
 - The panel unmounts only on a page reload (Computer is `keepMounted`): then the iframe and websocket die and `control` is lost; nothing is sent to the backend; closing the Terminal tab/socket kills its PTY (`onClose -> sbx.pty.kill`).
-- The computer keeps running (x11vnc is `-forever -shared`); the agent continues unaffected. After E2B's 5-minute idle timer (`IDLE_MS`, reset by every `userDesktop` connect, every minute of a running step, Terminal typing and Take control) it **pauses** (`onTimeout: "pause"`): files, apps, logins kept.
+- The computer keeps running (x11vnc is `-forever -shared`); the agent continues unaffected. After E2B's 10-minute idle timer (`IDLE_MS`, reset by every `userDesktop` connect, every minute of a running step, Terminal typing and Take control) it **pauses** (`onTimeout: "pause"`): files, apps, logins kept.
 - Reopen: the panel shows "Off" until `/status` says on, then GET `/api/me/computer` issues a fresh token/URL; control is back to view-only.
 - If the user closes the tab **while holding control and the agent is blocked on `ask_question`**, the agent waits for the answer (eve session state; `sessionTimeoutMs` 7 days in `agent.ts`) until the user returns or answers from another tab; nothing hands control back automatically.
 
@@ -527,7 +537,7 @@ Definitions: "control" is only a client flag (section 4). The backend and the ag
 **Unknown / not verifiable from this repo**
 - What E2B does when the guest OS is shut down (`poweroff`) from inside: killed, paused, errored or left "running", and therefore which `userDesktop` branch applies.
 - Whether E2B throws a non-`CommandExitError` on a command timeout (so the retry re-runs it): inferred, not seen.
-- Whether proxied live-view websocket traffic counts as activity for E2B's idle timer, and whether a sandbox paused by the 5-minute timeout resumes on websocket traffic (repo comments say E2B resumes on traffic).
+- Answered 2026-12-24: an open live view doesn't extend the idle timer, and its socket closes about 5 s after the pause. A *new* request wakes a computer with `autoResume: true` only.
 - What noVNC displays on token expiry or disconnect (noVNC runtime is not in the repo).
 - Whether an agent desktop's Chrome, x11vnc and cua-driver survive an XFCE logout of that agent's session, and whether `hexlop-agent`'s `pgrep -f xfce4-session` treats a defunct session as alive.
 - Whether eve imposes its own tool-call timeout beyond the E2B `timeoutMs` values.

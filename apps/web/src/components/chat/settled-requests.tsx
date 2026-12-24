@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { useManualOpen } from "@/lib/chat-ui";
 import { SendMessage } from "./send-context";
 
-// eve: "Approved" or "Declined" only for accepted and declined; every other outcome is no decision.
+const DECIDED = new Set(["accepted", "declined"]);
+const NO_LINE = new Set<string>(["approval", "budget"]);
+
+// Every other outcome is no decision.
 const LAPSED: Record<string, [label: string, text: string]> = {
 	expired: ["Expired", "Nobody answered in time"],
 	withdrawn: ["Not answered", "The chat moved on without it"],
@@ -27,13 +30,17 @@ export function SettledRequests({ parts }: { parts: EveMessage["parts"] }) {
 				: p.type === "tool"
 					? p.interaction
 					: undefined;
-		return i?.status === "settled" ? [i] : [];
+		// A decided approval needs no line: the step shows it. "budget" is a prompt only older chats have.
+		return i?.status === "settled" &&
+			!(NO_LINE.has(i.request.kind) && DECIDED.has(i.outcome ?? ""))
+			? [i]
+			: [];
 	});
 	if (!settled.length) return null;
 	return (
 		<div className="flex flex-col gap-2">
 			{settled.map((i) =>
-				i.outcome === "accepted" || i.outcome === "declined" ? (
+				DECIDED.has(i.outcome ?? "") ? (
 					<Decided key={i.interactionId} request={i} />
 				) : (
 					<Lapsed key={i.interactionId} request={i} />
@@ -46,16 +53,12 @@ export function SettledRequests({ parts }: { parts: EveMessage["parts"] }) {
 const subject = ({ request }: Interaction) =>
 	(request.title ?? request.prompt).replace(/^Approve\s+/i, "");
 
-// Decided: the card folds to one quiet line.
+// An answered question: the card folds to one quiet line.
 function Decided({ request: i }: { request: Interaction }) {
 	const yes = i.outcome === "accepted";
 	const picked = i.request.options?.find((o) => o.id === i.answer?.optionId);
 	const said =
-		i.request.kind === "approval"
-			? yes
-				? "Approved"
-				: "Declined"
-			: (picked?.label ?? i.answer?.text ?? (yes ? "Answered" : "Declined"));
+		picked?.label ?? i.answer?.text ?? (yes ? "Answered" : "Declined");
 	return (
 		<p className="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
 			<span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-muted">

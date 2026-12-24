@@ -30,7 +30,7 @@ Add a built-in model: one entry with its `price` in `models.ts` (`models` or `me
 
 ## Web (`apps/web/src/features/credits/`)
 
-- `usage.ts`: one cached read shared by every view; refetched only when shown and over a minute old. Settings > Plan & usage shows skeletons until it arrives; the purchase list has its own skeleton.
+- `usage.ts`: one zustand store of `/api/me/usage` read by the badge, ring, popover and Settings, so all change together. It reads again 1.5 s and 6 s after a turn, purchase or computer on/off, when the user returns to the tab, every 15 s while a chat works, and every 5 s while the popover or the plan page is open. An idle page never polls (it would keep the database awake). Settings > Plan & usage shows skeletons until it arrives; the purchase list has its own skeleton.
 - User card: plan badge, a ring that fills as plan credits are used, and a quick-glance popover (two-row dot meter, per-kind block meters, refill date, "See all").
 - Settings > Plan & usage: usage card (orange = earlier this period, white = last 24 hours), Extra credits bar (only after a purchase; credits and dollars used/left), plan cards (Premium has the `.orbit-border` light in `globals.css`), pack, scrollable purchase history.
 - Computer panel: shows the 402 message with "See plans".
@@ -61,7 +61,7 @@ Work whose cost isn't known yet reserves credits first, as LibreChat and LiteLLM
 - `settle` and `reserve` throw on a NaN or infinite amount. Media with a bad real cost pays its held estimate.
 - `user_credit.held` has no repair job: only `reserve` and `settle` change it, each in one atomic statement. The check script asserts it matches `credit_hold`.
 - Check: `cd apps/ai-agent && bun --env-file=../../.env scripts/check-credit-holds.ts` (uses a throwaway user, deleted after).
-- Web: the credits badge refetches 1.5 s after any chat turn ends (`refreshUsage` in `features/credits/usage.ts`, called from the busy → idle effect in `chat.tsx`). The computer panel's out-of-credits card has "Try again" and its label reads "Off", so a top-up doesn't need a page reload.
+- Web: the credits numbers refetch 1.5 s after any chat turn ends (`refreshUsage` in `features/credits/usage.ts`, called from the busy → idle effect in `chat-agent.ts`). The computer panel's out-of-credits card has "Try again" and its label reads "Off", so a top-up doesn't need a page reload.
 - Outage test: `apps/ai-agent/agent/hooks/credits.test.ts` (settle retries, carry-over, and blocking the next turn).
 
 ## Payments (billing module) — 2026-12-21

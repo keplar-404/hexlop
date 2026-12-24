@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { isDeadSession, saveSession } from "@/components/chat/chat-session";
 import { followNew } from "@/components/chat/chat-view";
 import { useSubagents } from "@/components/chat/subagent-store";
-import { refreshUsage } from "@/features/credits/usage";
+import { refreshUsage, useLiveUsage } from "@/features/credits/usage";
 import { notifyStatus } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
 import { putCachedChat, recorded } from "@/lib/chat-cache";
@@ -71,8 +71,10 @@ export function useChatAgent({
 	// A turn paused on a question isn't running: no timer, normal Send.
 	const open = openInteractions(agent.view).length;
 	const waiting = open > 0;
-	const running = activeTurn(agent.view) !== undefined && !waiting;
-	const busy = agent.status === "busy" || running;
+	// A dead session never ends its turn, so it counts as idle: the next message starts a new one.
+	const running = activeTurn(agent.view) !== undefined && !waiting && !dead;
+	const busy = (agent.status === "busy" && !dead) || running;
+	useLiveUsage(busy, 15_000);
 	// When a turn ends, its last reply becomes the sidebar's second line.
 	const wasBusy = useRef(false);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only on busy -> idle

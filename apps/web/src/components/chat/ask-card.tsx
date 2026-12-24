@@ -21,6 +21,7 @@ export type Evidence = {
 // One thing the agent asks for: what, why, the buttons, and on the right what made it ask.
 // The stack draws the surface around it.
 export function AskCard({
+	icon,
 	title,
 	reason,
 	busy,
@@ -28,6 +29,8 @@ export function AskCard({
 	details,
 	children,
 }: {
+	// The tool or app that asks.
+	icon?: React.ReactNode;
 	title: string;
 	reason?: React.ReactNode;
 	// Said while the answer is on its way, instead of the buttons.
@@ -42,7 +45,10 @@ export function AskCard({
 			<div className="flex min-h-33 gap-3">
 				<div className="flex min-w-0 flex-1 flex-col gap-3 py-3 pl-3.5 @max-md:pr-3.5">
 					<div className="flex min-w-0 flex-col gap-1">
-						<h3 className="truncate text-sm font-medium">{title}</h3>
+						<h3 className="flex min-w-0 items-center gap-2 text-sm font-medium [&_svg]:size-4 [&_svg]:shrink-0">
+							{icon}
+							<span className="truncate">{title}</span>
+						</h3>
 						{reason && (
 							<div className="line-clamp-3 text-[13px] leading-relaxed break-words text-muted-foreground">
 								{reason}
@@ -102,9 +108,9 @@ function EvidencePanel({ head, rows, chip }: Evidence) {
 	return (
 		<div
 			aria-hidden
-			className="relative w-52 shrink-0 overflow-hidden bg-muted/40 @max-md:hidden"
+			className="flex w-52 shrink-0 flex-col justify-between gap-3 overflow-hidden bg-muted/40 py-3 pl-3.5 @max-md:hidden"
 		>
-			<div className="absolute top-3.5 -right-3 left-3.5 rounded-lg border bg-card py-2 pl-2.5 text-[11.5px] leading-4 shadow-sm">
+			<div className="-mr-3 overflow-hidden rounded-lg border bg-card py-2 pl-2.5 text-[11.5px] leading-4 shadow-sm">
 				<p className="truncate pr-5 font-medium">{head}</p>
 				<div className="mt-1 flex flex-col gap-0.5 whitespace-nowrap text-muted-foreground">
 					{rows.map((r) => (
@@ -112,7 +118,7 @@ function EvidencePanel({ head, rows, chip }: Evidence) {
 					))}
 				</div>
 			</div>
-			<span className="absolute right-3 bottom-3 left-3.5 flex items-center gap-1.5 truncate text-[11.5px] leading-4 font-medium">
+			<span className="flex items-center gap-1.5 truncate text-[11.5px] leading-4 font-medium">
 				{chip}
 			</span>
 		</div>

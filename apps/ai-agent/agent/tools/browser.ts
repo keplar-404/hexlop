@@ -5,6 +5,8 @@ import { notInPlan } from "../lib/mode";
 
 const READ = `
 def __hexlop_read():
+    time.sleep(0.4)
+    __hexlop_front()  # a link may have opened its own tab
     wait_for_load()
     info = js("""(() => {
       const els = [...document.querySelectorAll('a[href],button,input:not([type=hidden]),textarea,select,[role=button],[role=link],[contenteditable=true]')]
@@ -28,10 +30,7 @@ def __hexlop_read():
 
 const ACTIONS = {
 	open: (a: { url?: string }) => `
-if current_tab() and current_tab()["url"] not in ("about:blank", ""):
-    goto_url(${JSON.stringify(a.url)})
-else:
-    new_tab(${JSON.stringify(a.url)})
+goto_url(${JSON.stringify(a.url)})
 __hexlop_read()`,
 	read: () => "__hexlop_read()",
 	click: (a: { element?: number }) => `
@@ -64,7 +63,7 @@ __hexlop_read()`,
 
 const tool = defineTool({
 	description:
-		"Use Chrome on the user's computer, step by step: `open` a URL, `read` the page (text plus numbered links, buttons and fields), `click` an element by its number, `type` text into a field by its number (submit: true presses Enter), or go `back`. Each action returns the page again. The user watches live; for a captcha or sign-in, ask the user to take control.",
+		"The browser harness: work inside web pages in the front tab of your browser, step by step: `open` a URL in that tab, `read` the page (text plus numbered links, buttons and fields), `click` an element by its number, `type` text into a field by its number (submit: true presses Enter), or go `back`. Each action returns the page again. It can't open or close the browser or tabs: `app` does that. The user watches live; for a captcha or sign-in, ask the user to take control.",
 	inputSchema: z.object({
 		action: z.enum(["open", "read", "click", "type", "back"]),
 		url: z.string().url().max(2000).optional().describe("For open"),

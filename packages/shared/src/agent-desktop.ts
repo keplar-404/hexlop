@@ -1,15 +1,17 @@
-#!/bin/bash
+// The script that makes and starts one agent's Linux user and desktop. It is written to the computer at
+// run time (computer-locks.ts), so a change here reaches computers made from an older image too.
+export const AGENT_DESKTOP = `#!/bin/bash
 # Usage: hexlop-agent NAME (prints display N) | hexlop-agent --peek NAME
 set -euo pipefail
 
 peek=0
-[ "${1:-}" = "--peek" ] && { peek=1; shift; }
-name="${1:-}"
+[ "\${1:-}" = "--peek" ] && { peek=1; shift; }
+name="\${1:-}"
 [[ "$name" =~ ^a[0-9a-f]{10}$ ]] || { echo "bad agent name" >&2; exit 2; }
 state=/var/lib/hexlop
 # Ports 5901-5912 and 9223-9234. Free memory and CPU are the real limit (see full).
-max="${HEXLOP_MAX_AGENTS:-12}"
-need_mb="${HEXLOP_AGENT_MB:-1200}"
+max="\${HEXLOP_MAX_AGENTS:-12}"
+need_mb="\${HEXLOP_AGENT_MB:-1200}"
 mkdir -p "$state"
 exec 9>"$state/.lock"
 flock 9
@@ -39,7 +41,7 @@ else
 		[ -n "$n" ] && [ "$(free_mb)" -ge "$need_mb" ] && break
 		# Full: close the desktop unused for longest, if its agent has been away for 2 minutes.
 		old=""
-		for f in $(find "$state" -name 'a*' -mmin +2 -printf '%T@ %p\n' | sort -n | cut -d' ' -f2); do
+		for f in $(find "$state" -name 'a*' -mmin +2 -printf '%T@ %p\\n' | sort -n | cut -d' ' -f2); do
 			pgrep -u "$(basename "$f")" -f '^bash /tmp/hexlop-' >/dev/null || { old=$f; break; }
 		done
 		[ -n "$old" ] || full "memory"
@@ -88,6 +90,7 @@ EOF
 fi
 up "xfce4-session" || bg "startxfce4" xfce
 up "x11vnc -display :$n " || bg "x11vnc -display :$n -forever -shared -wait 50 -rfbport $((5900 + n)) -usepw" vnc
+up "UNIX-LISTEN:$home/" || bg hexlop-video video
 up "remote-debugging-port=$((9222 + n))" ||
 	bg "google-chrome --remote-debugging-port=$((9222 + n)) --user-data-dir=$home/.chrome-agent --password-store=basic --no-first-run --no-default-browser-check --start-maximized about:blank" chrome
 up "cua-driver serve" || bg "cua-driver serve" driver
@@ -100,3 +103,4 @@ for _ in $(seq 1 120); do
 done
 echo "Agent desktop $n did not come up; see $home/.hexlop-*.log" >&2
 exit 4
+`;

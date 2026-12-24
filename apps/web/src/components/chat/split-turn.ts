@@ -44,6 +44,8 @@ export function splitTurn(
 			(p): p is Step =>
 				p.type !== "file" &&
 				!(p.type === "tool" && p.hidden) &&
+				// Answered by the chat itself (open-requests.tsx); as a step it would fold the reply above it away.
+				!(p.type === "interaction" && p.request.kind === "budget") &&
 				// Providers emit empty (redacted) reasoning parts around tool calls.
 				!(p.type === "reasoning" && !p.text.trim()),
 		)

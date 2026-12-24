@@ -43,6 +43,7 @@ const profileMemory = defineMemoryProvider({
 				description:
 					"Replace the whole memory note with new text, one fact per line. Use it to correct, merge or remove facts. The user must approve each call.",
 				inputSchema: z.object({ content: z.string().max(MAX_MEMORY_CHARS) }),
+				label: { start: () => "Update what your agents remember about you" },
 				approval: always(),
 				async execute({ content }) {
 					return { saved: await replaceMemory(db(), userId, content) };

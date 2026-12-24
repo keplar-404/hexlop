@@ -3,6 +3,7 @@
 import type { Interaction, SessionView } from "eve/events";
 import { openInteractions } from "eve/events";
 import type { UseEveAgentReturn } from "eve/react";
+import { useEffect, useRef } from "react";
 import { useAgentDrafts } from "@/features/routines/agent-drafts";
 import { ApprovalStack, type StackItem } from "./approval-stack";
 import { QuestionCard } from "./question-card";
@@ -11,6 +12,17 @@ import { ConnectApp, SignIn } from "./request-connect";
 
 type Answers = Parameters<UseEveAgentReturn["respond"]>[0];
 export type Answer = (answers: Answers) => Promise<unknown> | undefined;
+
+// eve's "usage limit" prompt, from before it was turned off (agent.ts): it stays open and holds the chat
+// until someone presses Continue. Credits are the limit, so it is answered here and never shown.
+function useContinue(id: string | undefined, onAnswer: Answer) {
+	const sent = useRef<string>(undefined);
+	useEffect(() => {
+		if (!id || sent.current === id) return;
+		sent.current = id;
+		void onAnswer([{ interactionId: id, optionId: "approve" }]);
+	}, [id, onAnswer]);
+}
 
 // What the chat waits on: its open requests, and its routines' drafts (`chatId`).
 export function OpenRequests({
@@ -24,7 +36,12 @@ export function OpenRequests({
 }) {
 	// One step can ask several approvals; eve resumes once all are answered. An answered one
 	// stays open until then (with its `answer`), so skip it and the next comes to the front.
-	const open = openInteractions(view).filter((i) => !i.answer);
+	const all = openInteractions(view).filter((i) => !i.answer);
+	const open = all.filter((i) => i.request.kind !== "budget");
+	useContinue(
+		all.find((i) => i.request.kind === "budget")?.interactionId,
+		onAnswer,
+	);
 	const drafts = useAgentDrafts(chatId);
 	const isQuestion = (i: Interaction) =>
 		i.call?.name !== "connect_app" &&

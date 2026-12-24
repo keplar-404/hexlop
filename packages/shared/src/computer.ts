@@ -127,9 +127,11 @@ export async function agentDisplay(sbx: Desktop, sessionId: string) {
 	return n;
 }
 
-export async function streamToken(streamKey: string, vncPort: number) {
+// Opens one screen of this computer: its VNC port, or its video's socket (websockify takes both).
+export async function streamToken(streamKey: string, target: number | string) {
 	const { SignJWT } = await import("jose");
-	return new SignJWT({ host: "localhost", port: vncPort })
+	const host = typeof target === "string" ? "unix_socket" : "localhost";
+	return new SignJWT({ host, port: target })
 		.setProtectedHeader({ alg: "HS256" })
 		.setExpirationTime("15m")
 		.sign(Buffer.from(streamKey, "base64url"));

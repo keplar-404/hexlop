@@ -21,7 +21,9 @@ import {
 	spentToday,
 	spentTotal,
 	usedOf,
+	useLiveUsage,
 	useUsage,
+	useUsageSync,
 } from "./usage";
 
 export const KINDS: { id: Kind; label: string; icon: typeof ImageIcon }[] = [
@@ -37,20 +39,16 @@ export const day = (iso: string) =>
 
 // A ring of credits left beside the user card; opens a quick glance.
 export function UsageGlance() {
-	const { usage, refresh } = useUsage();
+	const usage = useUsage();
 	const [open, setOpen] = useState(false);
+	useUsageSync();
+	useLiveUsage(open);
 	if (!usage) return null;
 	// Fills as credits are used, like the meters.
 	const share = Math.max(0, Math.min(1, usedOf(usage) / (usage.grant || 1)));
 	const low = usage.left <= usage.grant * 0.1;
 	return (
-		<Popover
-			open={open}
-			onOpenChange={(o) => {
-				setOpen(o);
-				if (o) refresh();
-			}}
-		>
+		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger
 				aria-label={`${usage.left.toLocaleString()} credits left`}
 				title={`${usage.left.toLocaleString()} credits left`}

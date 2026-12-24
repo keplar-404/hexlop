@@ -1,5 +1,5 @@
 ---
-name: cua-driver
+name: cua-computer-harness
 description: Drive a native GUI app (macOS, Windows, Linux) via the cua-driver CLI (default) or MCP server; snapshot its accessibility tree, act through snapshot-bound element tokens, native menu paths, exact window geometry, or pixel coordinates, and verify from fresh state. Use when the user asks you to operate, drive, automate, or perform a GUI task in a real application on the host.
 metadata:
   version: 0.54.0 # x-release-please-version
@@ -29,7 +29,7 @@ metadata:
     homepage: https://cua.ai/docs/cua-driver
 ---
 
-> **In Hexlop:** call driver tools with the `computer_app` tool (`tool` = the driver tool name, `args` = its JSON arguments), not the CLI or MCP. The daemon already runs on the user's computer: Ubuntu 22.04, XFCE on your own X11 display (each chat's agent has its own Linux user and screen), so read [LINUX.md](LINUX.md). The user is watching this desktop live. Your desktop steps run one at a time; prefer background element actions and never use foreground or desktop-scope input unless nothing else works.
+> **In Hexlop:** this is the CUA computer harness; call it that when you talk about it. Use the simpler `app` tool first (it opens and closes apps, the browser and its tabs). Call driver tools with the `computer_app` tool (`tool` = the driver tool name, `args` = its JSON arguments), not the CLI or MCP. The daemon already runs on the user's computer: Ubuntu 22.04, XFCE on your own X11 display (each chat's agent has its own Linux user and screen), so read [LINUX.md](LINUX.md). The user is watching this desktop live. Your desktop steps run one at a time, and the window you act on is raised so the user sees it. Work inside web pages with the `browser` tool: the `browser_*` driver tools are refused.
 
 # cua-driver
 

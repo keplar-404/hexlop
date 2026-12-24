@@ -3,6 +3,7 @@
 import { cn } from "cn";
 import { Streamdown } from "streamdown";
 import "streamdown/styles.css";
+import { SourceLink } from "./source-chip";
 
 // Tables keep readable columns and scroll sideways; a long link is cut, not broken letter by letter.
 const TABLES =
@@ -14,6 +15,9 @@ const CARET =
 
 // Words come out of a blur as they arrive (Beautiful UI's Streaming Text, drawn by Streamdown).
 const BLUR = { animation: "blurIn", duration: 240, stagger: 24 } as const;
+
+// Outside the component, or every new word would rebuild each block.
+const PARTS = { a: SourceLink };
 
 // An agent's words, as formatted text. `data-reply`: words picked here can be asked about.
 export function ReplyText({
@@ -34,6 +38,7 @@ export function ReplyText({
 					streaming && CARET,
 					className,
 				)}
+				components={PARTS}
 				animated={BLUR}
 				isAnimating={streaming}
 			>

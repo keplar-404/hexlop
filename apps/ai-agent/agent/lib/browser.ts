@@ -1,16 +1,11 @@
-import { onComputer } from "./computer";
+import { LIVE } from "./browser-live";
+import { desktopStep, type onComputer } from "./computer";
 
 type Ctx = Parameters<typeof onComputer>[0] & { abortSignal: AbortSignal };
 
-// Slot = lock dir with owner pid; flock would leak into the daemon.
-const SLOT = `for i in 1 2 3 4; do
-  L=/tmp/hexlop-bu-$USER-$i
-  if mkdir "$L" 2>/dev/null || { p=$(cat "$L/pid" 2>/dev/null); [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && rm -rf "$L" && mkdir "$L"; }; then
-    echo $$ > "$L/pid"; trap 'rm -rf "$L"' EXIT; export BU_NAME="$USER-$i"; break
-  fi
-done
-[ -n "\${L:-}" ] && [ -f "$L/pid" ] || { echo "All 4 browser slots are busy; wait for one to finish." >&2; exit 75; }
-browser-use`;
+// Tabs and windows belong to the CUA harness: this one only works in the tab that is in front.
+const CLOSED = `curl -sf -o /dev/null "$BU_CDP_URL/json/version" || { echo "The browser is closed. Open it first: app, action open, name browser." >&2; exit 1; }
+`;
 
 const WRAP = (script: string) => `import json, os, time, fcntl
 __hexlop_jar_path = "/home/shared/.hexlop/cookies.json"
@@ -64,6 +59,7 @@ try:
 except Exception as e:
     print("(shared logins not loaded: %s)" % e)
 
+${LIVE}
 __hexlop_script = ${JSON.stringify(script)}
 try:
     exec(__hexlop_script, globals())
@@ -73,14 +69,23 @@ finally:
     except Exception:
         pass
     try:
-        activate_tab(current_tab())
+        if current_tab()["targetId"] != __hexlop_tab:
+            activate_tab(current_tab())
     except Exception:
         pass
 `;
 
-export const runBrowser = (ctx: Ctx, script: string) =>
-	onComputer(ctx, SLOT, {
+export async function runBrowser(ctx: Ctx, script: string) {
+	// "default": a named daemon opens a blank tab of its own; this one takes the page that is there.
+	const r = await desktopStep(ctx, "env BU_NAME=default browser-use", {
+		before: CLOSED,
 		stdin: WRAP(script),
 		timeoutMs: 180_000,
 		signal: ctx.abortSignal,
 	});
+	// The agent repeats names it reads; the user only knows it as the browser harness.
+	return {
+		...r,
+		stderr: r.stderr.replace(/browser[-_]use/gi, "browser harness"),
+	};
+}

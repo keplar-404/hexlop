@@ -1,6 +1,6 @@
 # apps/ai-agent/agent/agent.ts
 
-The root configuration of Hexlop's eve agent. It picks the language model for every turn (a built-in OpenRouter model, or a model on the user's own provider key), runs the single approval policy that enforces the Ask / Plan / Full chat modes, routine safety and the helper-agent limit, and sets session lifetime, workflow retention and the token budget prompt.
+The root configuration of Hexlop's eve agent. It picks the language model for every turn (a built-in OpenRouter model, or a model on the user's own provider key), runs the single approval policy that enforces the Ask / Plan / Full chat modes, routine safety and the helper-agent limit, and sets session lifetime and workflow retention.
 
 ## Features
 
@@ -10,7 +10,6 @@ The root configuration of Hexlop's eve agent. It picks the language model for ev
 - **Routines / jobs**: unattended routine runs cannot send, post, merge or delete through connected apps; they must save a draft with `request_approval` (via `routineGate`).
 - **Sub-agents (helpers)**: caps how many `agent` (helper) calls work at once per chat.
 - **Prompt caching** on OpenRouter (Anthropic models) and provider stickiness per chat.
-- **Budget prompt**: asks the user to Continue or Stop as a chat's input token use grows.
 - **Chat lifetime**: a session ends after 7 idle days; history is reseeded from `agent_event` by `channels/eve.ts`.
 
 ## What's inside
@@ -26,7 +25,7 @@ The root configuration of Hexlop's eve agent. It picks the language model for ev
 | `approval` | async policy | Input: eve approval context (`session`, `toolName`, `callId`, `toolInput`). Output: a denial object, `"user-approval"`, or `undefined` (allow). |
 | `experimental.workflow.retention` | `0` | Run data is deleted when a session ends. No custom Workflow world is set (local `.eve/` in dev, Vercel Workflow in production). |
 | `limits.sessionTimeoutMs` | 7 days | Idle timeout for a chat session. |
-| `limits.sessionUsage` | function | Returns `true` (ask Continue/Stop) when uncached input tokens cross the next threshold: 200k, then 400k, 800k, ... above the amount already approved. |
+| `limits.sessionUsage` | `false` | No token limit per chat; running out of credits is what stops one. |
 
 ## How it works
 
@@ -51,10 +50,6 @@ Checked in this order:
 3. For `agent` (helper sub-agents), `helperSlot(callId)` (`apps/ai-agent/agent/lib/helpers.ts`) denies when the chat's limit is reached (1 helper in a normal chat, 10 in the Admin chat or a group), and otherwise records the call (freed by `hooks/helpers.ts`).
 4. In Ask mode, `computer_*` tools, `WRITE_TOOLS` and any connection tool ending in `COMPOSIO_MULTI_EXECUTE_TOOL` return `"user-approval"`.
 5. Everything else is allowed.
-
-### Budget prompt (`sessionUsage`, lines 158-164)
-
-`used` = total input tokens minus cache reads. `approvedAt` = usage before the current window (the point the user last approved). The threshold starts at 200k and doubles until it is above `approvedAt`; the prompt fires when `used` reaches it.
 
 ## Connections
 
@@ -81,13 +76,11 @@ TypeScript, eve framework (dynamic config, memo, approval policy, runtime limits
 - Lines 135-140: in Ask mode only Composio's `COMPOSIO_MULTI_EXECUTE_TOOL` is gated among connection tools. Any future eve connection whose tools write (named `<connection>__<tool>`) would run unprompted in Ask mode.
 - Lines 131-134: `helperSlot` reserves a slot inside the approval policy. If a later check or the runtime rejects the call, the slot depends on `hooks/helpers.ts` to free it; nothing here releases it.
 - Line 90: `JSON.parse(decryptKey(...))` has no friendly error; a corrupted or old-format secret surfaces as a raw parse/decrypt error instead of "re-save your key".
-- Line 157 comment notes the budget is per chat, not per user per day, so a user can bypass it by starting new chats.
 
-**Rating: 4 / 5.** Compact, well-documented and safety-minded, with fail-safe defaults. Held back by the hand-maintained tool-name allow/deny lists, which can drift from the tools folder (the `routine` case), and by the missing per-user spend cap.
+**Rating: 4 / 5.** Compact, well-documented and safety-minded, with fail-safe defaults. Held back by the hand-maintained tool-name allow/deny lists, which can drift from the tools folder (the `routine` case).
 
 ## Notes
 
 - Tool sets are matched by name; adding a new write tool requires adding it to `WRITE_TOOLS` (and keeping it out of `PLAN_TOOLS`) by hand.
-- `sessionUsage` explicitly flags a "shortcut": add a per-user spend limit before launch.
 - `retention: 0` plus the 7-day timeout means eve run data is gone after a week idle; old chats rely on `agent_event` history and `channels/eve.ts` to reseed.
 - The OpenRouter key comes from `OPENROUTER_API_KEY`; if unset, built-in models fail at call time.

@@ -1,8 +1,15 @@
 // Stream goes browser to computer directly; token signed here per screen.
 import { zValidator } from "@hono/zod-validator";
-import { agentDisplay, streamToken, userDesktop } from "@repo/shared/computer";
+import {
+	agentDisplay,
+	agentName,
+	streamToken,
+	userDesktop,
+} from "@repo/shared/computer";
+import { keepIfUsed } from "@repo/shared/computer-awake";
 import { pauseComputer } from "@repo/shared/computer-power";
 import { computerOn } from "@repo/shared/computer-state";
+import { videoSocket } from "@repo/shared/computer-video";
 import { Hono } from "hono";
 import { z } from "zod";
 import { type Env, requireUser } from "./auth";
@@ -26,15 +33,17 @@ export const myComputer = new Hono<Env>()
 			url.searchParams.set("autoconnect", "true");
 			url.searchParams.set("resize", "scale");
 			url.searchParams.set("path", `websockify?token=${token}`);
-			// noVNC reconnects by itself (with the same token, valid 15 minutes).
-			url.searchParams.set("reconnect", "true");
-			url.searchParams.set("reconnect_delay", "1000");
 			// In the #fragment (noVNC reads both): never sent to E2B's proxy or in a Referer.
 			url.hash = `password=${encodeURIComponent(streamPassword)}`;
+			const videoToken = await streamToken(
+				streamKey,
+				videoSocket(session && display !== null ? agentName(session) : "user"),
+			);
 			const { startedAt } = await sbx.getInfo();
 			return c.json(
 				{
-					url: url.toString(),
+					url: url.toString(), // noVNC: mouse and keys
+					video: `wss://${url.host}/websockify?token=${videoToken}`,
 					desktop: display === null ? "yours" : "agent",
 					startedAt: startedAt.toISOString(),
 				},
@@ -44,6 +53,9 @@ export const myComputer = new Hono<Env>()
 	)
 	.get("/status", async (c) =>
 		c.json({ on: await computerOn(db, c.get("user").id) }, 200),
+	)
+	.post("/keep", async (c) =>
+		c.json({ kept: await keepIfUsed(db, c.get("user").id) }, 200),
 	)
 	.post("/pause", async (c) =>
 		c.json({ paused: await pauseComputer(db, c.get("user").id) }, 200),

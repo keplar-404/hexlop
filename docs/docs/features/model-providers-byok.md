@@ -30,7 +30,7 @@ The chosen model is one string in the browser (localStorage `hexlop.model`), sen
 | `apps/backend/drizzle/0014_user_provider_key.sql`, `0015_user_provider_key_config.sql` | Table migrations | - |
 | `packages/shared/src/schema.ts:139-153` | Drizzle table `userProviderKey` | - |
 | `apps/ai-agent/agent/lib/providers.ts` | Per-package AI SDK adapters (`userModel`), SSRF guard for custom endpoints (`publicFetch`, `publicLookup`, `isPublicHost`) | 189 |
-| `apps/ai-agent/agent/agent.ts` | `model: defineDynamic(...)` (the resolution point), `savedCreds`, OpenRouter default path, budget prompt (`limits.sessionUsage`) | 166 |
+| `apps/ai-agent/agent/agent.ts` | `model: defineDynamic(...)` (the resolution point), `savedCreds`, OpenRouter default path | 166 |
 | `apps/ai-agent/agent/channels/eve.ts:153-206` | `onMessage`: validates `clientContext`, writes `model`/`reasoning`/`vision` attributes | - |
 | `apps/ai-agent/agent/tools/view_file.ts`, `tools/read_skill_file.ts` | Vision/PDF fallback consumers (documented by #9; interface in section 4) | - |
 | `apps/web/src/lib/providers.ts` | Client cache/hook: `getProviders`, `changeProviders`, `useOwnModels`, `modelIn` | 62 |
@@ -137,7 +137,7 @@ Other versions: `ai` ^7.0.181, `eve` ^1.0.0-rc.18 (agent and web 1.0.0-rc.18), `
 Static allowlist of Hexlop-paid OpenRouter models and the default; guards cost/security (the browser picks the model, the server only honours allowlisted ids) and maps reasoning-effort choices to values the model supports.
 
 ### 2. What it does / how it works
-- `models` (`models-list.ts`): 86 entries on 2026-12-23, 6 hand-picked (`anthropic/claude-haiku-5.5` first, so the default; `anthropic/claude-sonnet-5.5` flagship; `openai/gpt-6.1-sol`, `openai/gpt-6-luna`, `z-ai/glm-5.3-prime`, `deepseek/deepseek-v4.1-flash`) and the rest from `models-catalog.json` (`packages/shared/scripts/sync-models.ts`). None is a `:free` model: those run only on the user's own key. Each has `price`, `efforts` (empty = no control), `defaultEffort`, `contextWindow`, `via: "OpenRouter"` (the picker tab), and `vision: false` when it can't read images.
+- `models` (`models-list.ts`): 87 entries on 2026-12-24, 7 hand-picked (`anthropic/claude-haiku-5.5` first, so the default; `anthropic/claude-sonnet-5.5` flagship; `openai/gpt-6.1-sol`, `openai/gpt-6-luna`, `z-ai/glm-5.3-prime`, `deepseek/deepseek-v4.1-flash`, `deepseek/deepseek-v4.1-flash-1214` pinned to DeepInfra because DeepSeek's own service trains on prompts) and the rest from `models-catalog.json` (`packages/shared/scripts/sync-models.ts`). None is a `:free` model: those run only on the user's own key. Each has `price`, `efforts` (empty = no control), `defaultEffort`, `contextWindow` (the largest prompt it accepts when that is below its window), `via: "OpenRouter"` (the picker tab), and `vision: false` when it can't read images.
 - `defaultModelId = models[0].id` = `anthropic/claude-haiku-5.5`.
 - `findModel(id)`: allowlist hit or `models[0]` (unknown/undefined ids silently fall back to the default, Claude Haiku 5.5).
 - `pickEffort(model, effort)`: returns the requested effort only if in `model.efforts`, else `model.defaultEffort` (may be undefined). E.g. Sonnet cannot be set to `none` or `max`.
@@ -476,7 +476,6 @@ Decryption only in the agent process after an authenticated `neon-auth` principa
 - Effort: `defaultEffort` is never set for BYOK, so `pickEffort` yields undefined unless the user selected a supported level; then `reasoning: "provider-default"`.
 - User-named models: efforts empty (no effort UI), vision/pdf false (always routed through the vision fallback).
 - The memo key includes `ctx.turn?.id`, so a credential change takes effect on the next turn.
-- Budget/usage: `limits.sessionUsage` (below) counts uncached input tokens regardless of who pays.
 
 ### 12. Background
 None (all synchronous within a turn). Eve sessions end after 2 idle days (`sessionTimeoutMs`), workflow `retention: 0` (agent.ts comments).
@@ -507,14 +506,14 @@ No external services; communicates with Features 4, 6, 7; Drizzle ORM ^0.45.4 on
 
 ---
 
-## Feature 9: Per-chat token accounting, context window and budget prompt
+## Feature 9: Per-chat token accounting, and context window
 
 ### 1. Name & purpose
-Show token usage/context fill in the chat and stop to ask the user before a chat burns large amounts of input tokens.
+Show token usage/context fill in the chat.
 
 ### 2. How it works
-- Agent `limits.sessionUsage` (`agent.ts:153-165`): `used = total.inputTokens - total.cacheReadTokens`; `approvedAt = used - (window.inputTokens - window.cacheReadTokens)`; thresholds double from 200,000 (200k, 400k, 800k...); returns true (prompt the user to Continue or Stop) when `used >= next`. Comment: per chat, not per user per day; "add a per-user spend limit before launch" (known shortcut).
-- Web `chat-stats.tsx`: using `eve/events` `usage(view).total`, last run's `inputTokens / contextWindow` as context fill, output tokens per second, total tokens, and cache-read percentage; `contextWindow` comes from the current model (`modelIn(own, model).contextWindow`, so BYOK models use catalog window, user-configured window for custom/azure, else 128,000).
+- Agent `limits.sessionUsage: false`: no token limit per chat; credits are the only stop.
+- Web `chat-stats.tsx`: using `eve/events` `usage(view).total`, `contextUsed(runs) / contextWindow` as context fill, output tokens per second, total tokens, and cache-read percentage; `contextWindow` comes from the current model (`modelIn(own, model).contextWindow`, so BYOK models use catalog window, user-configured window for custom/azure, else 128,000).
 - `modelContextWindowTokens` passed to eve for compaction (both OpenRouter and BYOK branches).
 - No dollar cost calculation, price table or stored per-chat usage was found in the files I read (`chat-stats.tsx` was only partially viewed via grep; see unknown list).
 
@@ -531,7 +530,7 @@ Chat shows stats while streaming; once usage crosses a threshold eve asks the us
 None for usage (events persisted in `agent_event` by other features).
 
 ### 7-12.
-No external services beyond the providers; relates to Feature 7 (BYOK users still hit the budget prompt, although they pay for their own tokens); no jobs.
+No external services beyond the providers; relates to Feature 7; no jobs.
 
 ---
 

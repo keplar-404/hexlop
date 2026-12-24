@@ -24,7 +24,7 @@ Packages installed from npm keep their own licenses too; they are not part of th
 ## Beautiful UI
 
 Parts of the chat interface are adapted from [Beautiful UI](https://www.beautifului.dev/):
-the approval stack, question card, tool chips, source cards, selection actions, key form and
+the approval stack, question card, tool chips, streaming text with its sources, selection actions, key form and
 routine sentence in `apps/web/src`.
 
 ## MIT License (the text for every MIT part above)

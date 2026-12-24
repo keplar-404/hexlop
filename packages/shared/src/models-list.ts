@@ -31,7 +31,7 @@ const picked: ModelOption[] = [
 	{
 		id: "openai/gpt-6.1-sol",
 		price: [2, 10, 0.1],
-		contextWindow: 1_050_000,
+		contextWindow: 922_000,
 		name: "GPT-6.1 Sol",
 		description: "Deep reasoning for hard problems",
 		provider: "OpenAI",
@@ -42,7 +42,7 @@ const picked: ModelOption[] = [
 	{
 		id: "openai/gpt-6-luna",
 		price: [0.1, 0.5, 0.01],
-		contextWindow: 1_050_000,
+		contextWindow: 922_000,
 		name: "GPT-6 Luna",
 		description: "Fast, focused answers",
 		provider: "OpenAI",
@@ -68,6 +68,20 @@ const picked: ModelOption[] = [
 		contextWindow: 1_048_576,
 		name: "DeepSeek V4.1 Flash",
 		description: "Low-cost reasoning and code",
+		provider: "DeepSeek",
+		via: "OpenRouter",
+		efforts: ["none", "low", "high"],
+		defaultEffort: "high",
+	},
+	{
+		// Not in the synced list, which skips dated versions, so its provider is pinned here.
+		id: "deepseek/deepseek-v4.1-flash-1214",
+		endpoint: "deepinfra/fp8",
+		host: "DeepInfra",
+		price: [0.098, 0.294, 0.003],
+		contextWindow: 1_048_576,
+		name: "DeepSeek V4.1 Flash 1214",
+		description: "The December 14 update: low-cost reasoning and code",
 		provider: "DeepSeek",
 		via: "OpenRouter",
 		efforts: ["none", "low", "high"],

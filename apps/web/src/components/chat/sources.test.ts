@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { EveMessage } from "eve/react";
-import { turnSources } from "./sources";
+import { isBareCite, turnSources } from "./sources";
 
 const tool = (name: string, input: unknown, output?: unknown) =>
 	({ type: "tool", state: "completed", name, input, output }) as never;
@@ -39,4 +39,12 @@ test("only web links become cards", () => {
 			"javascript:alert(1)",
 		),
 	).toEqual([]);
+});
+
+test("a link that only names its source is just the chip; other words stay in the text", () => {
+	const url = "https://www.a.dev/x?q=1";
+	for (const words of ["", "1", "[2]", "Source", "a.dev", url])
+		expect(isBareCite(words, url)).toBe(true);
+	for (const words of ["the release notes", "b.dev", "2026"])
+		expect(isBareCite(words, url)).toBe(false);
 });

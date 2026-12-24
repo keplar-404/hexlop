@@ -13,6 +13,7 @@ import {
 } from "@/lib/chat-ui";
 import { ComputerFace } from "./computer-face";
 import { ComputerHeader } from "./computer-header";
+import { ComputerScreen } from "./computer-screen";
 import { ScreenNote } from "./computer-screen-note";
 import { ScreenPicker } from "./computer-screens";
 import { ComputerSteps } from "./computer-steps";
@@ -42,6 +43,8 @@ export function ComputerPanel() {
 		views,
 		key,
 		view,
+		noVideo,
+		videoEnded,
 		error,
 		control,
 		setControl,
@@ -51,8 +54,6 @@ export function ComputerPanel() {
 	} = useComputer({ session, busy, steps });
 	const [expanded, setExpanded] = useExpanded();
 	const url = view?.url;
-	const srcOf = (k: string, u: string) =>
-		control && k === key ? u : `${u}&view_only=true`;
 	return (
 		<div className="flex h-full min-h-0 min-w-0 flex-col gap-3 scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain p-3 [scrollbar-width:auto]! *:shrink-0">
 			{(group || screens.size > 0) && (
@@ -62,7 +63,7 @@ export function ComputerPanel() {
 					setPick={setPick}
 				/>
 			)}
-			{/* Restyled, not moved: moving remounts the iframe and its stream. */}
+			{/* Restyled, not moved: moving remounts the screen and its stream. */}
 			<div
 				aria-hidden
 				onClick={() => setExpanded(false)}
@@ -102,12 +103,13 @@ export function ComputerPanel() {
 				>
 					{!paused &&
 						Object.entries(views).map(([k, v]) => (
-							<iframe
-								key={srcOf(k, v.url)}
-								src={srcOf(k, v.url)}
-								title="Your computer, live"
-								className={`absolute inset-0 size-full border-0 ${k === key && !noScreen ? "" : "invisible"}`}
-								allow="clipboard-read; clipboard-write"
+							<ComputerScreen
+								key={k}
+								url={v.url}
+								video={noVideo ? undefined : v.video}
+								shown={k === key && !noScreen}
+								control={control}
+								onEnd={videoEnded}
 							/>
 						))}
 					<ScreenNote

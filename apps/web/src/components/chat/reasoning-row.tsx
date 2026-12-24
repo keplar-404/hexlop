@@ -21,6 +21,8 @@ export function ReasoningRow({
 	running: boolean;
 }) {
 	const [open, setOpen] = useManualOpen(k);
+	// The user knows the tool by this name only; a model can still think of its package name.
+	const said = text.replace(/browser[-_]use/gi, "browser harness");
 	return (
 		<TraceCollapsible open={open ?? running} onOpenChange={setOpen}>
 			<TraceCollapsibleTrigger>
@@ -32,7 +34,7 @@ export function ReasoningRow({
 				</TraceLine>
 			</TraceCollapsibleTrigger>
 			<TraceCollapsibleContent>
-				<FadeScroll follow={running}>{text}</FadeScroll>
+				<FadeScroll follow={running}>{said}</FadeScroll>
 			</TraceCollapsibleContent>
 		</TraceCollapsible>
 	);

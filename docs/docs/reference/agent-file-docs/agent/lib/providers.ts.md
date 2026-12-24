@@ -5,7 +5,7 @@ Builds an AI SDK `LanguageModel` from one of the user's own model providers (cat
 ## Features
 
 - **3.4 Own model providers**: 57 catalog providers plus a custom OpenAI-compatible endpoint. This file is the agent-side piece that turns saved credentials into a callable model.
-- **3.8 Budget prompt**: the OpenAI-compatible adapter sets `includeUsage: true` so streamed responses report token counts, which the budget logic in `apps/ai-agent/agent/agent.ts` needs.
+- **3.8 Usage counts**: the OpenAI-compatible adapter sets `includeUsage: true` so streamed responses report token counts, which billing (`hooks/credits.ts`) needs.
 - **11. Behind the scenes** (security): SSRF guard for custom endpoints.
 
 ## What's inside

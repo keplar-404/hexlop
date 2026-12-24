@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CancelPlan } from "@/features/billing/cancel-plan"; // billing module
 import { PlanCards } from "./plan-cards";
 import { Purchases } from "./plan-history";
 import { UsageCard } from "./plan-usage";
-import { useUsage } from "./usage";
+import { useLiveUsage, useUsage } from "./usage";
 
 const Label = ({ children, title }: { children: string; title?: string }) => (
 	<div className="mb-3">
@@ -23,9 +22,8 @@ export function PlanSettings({
 }: {
 	Head: (p: { title: string; children: string }) => React.ReactNode;
 }) {
-	const { usage, refresh } = useUsage();
-	// biome-ignore lint/correctness/useExhaustiveDependencies: once on open
-	useEffect(refresh, []);
+	const usage = useUsage();
+	useLiveUsage(true);
 	return (
 		<>
 			<Head title="Plan & usage">

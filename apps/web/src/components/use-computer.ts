@@ -3,17 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { COMPUTER_CHANGED } from "@/features/computer/monitor-data";
 import { api } from "@/lib/api";
+import { isOn } from "./computer-is-on";
 import { useKeepOn } from "./computer-keep-on";
 import { usePowerOffWatch } from "./computer-power-off";
+import { useVideoEnd } from "./computer-video-end";
 
-type View = { url: string; desktop: string; startedAt: string };
-
-// undefined: couldn't be asked. Asking never wakes it.
-const isOn = () =>
-	api.api.me.computer.status
-		.$get()
-		.then(async (r) => (r.ok ? (await r.json()).on : undefined))
-		.catch(() => undefined);
+type View = { url: string; video: string; desktop: string; startedAt: string };
 
 // The cloud computer behind the Computer tab: its live views per screen, on/off, errors.
 // Off until known to be on: opening the tab must not start (and bill) it.
@@ -26,8 +21,7 @@ export function useComputer({
 	busy: boolean;
 	steps: EveToolPart[];
 }) {
-	// One live view per screen seen, kept connected so switching is instant.
-	// ponytail: hidden screens keep streaming (max 5); drop the oldest if bandwidth matters.
+	// One live view per screen seen; only the shown one streams.
 	const [views, setViews] = useState<Record<string, View>>({});
 	// Off until we know it's on: opening the tab must not start (and bill) the computer.
 	const [paused, setPaused] = useState(true);
@@ -50,6 +44,10 @@ export function useComputer({
 		setControl(false);
 		setViews({});
 	};
+	const { noVideo, videoEnded } = useVideoEnd(off, () => {
+		setViews({});
+		turnOn();
+	});
 	const turningOff = usePowerOffWatch(steps, off, turnOn);
 	const showIfOn = () => isOn().then((on) => on && turnOn());
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once per mount
@@ -109,8 +107,9 @@ export function useComputer({
 				if (
 					next.desktop === "yours" &&
 					session &&
-					(busy || retries.current > 0) &&
-					retries.current < 15
+					// The agent's screen can take over a minute (a full computer waits for room):
+					// keep asking while it works, or the user is left on their own empty desktop.
+					(busy || (retries.current > 0 && retries.current < 15))
 				) {
 					retries.current++;
 					timer = setTimeout(() => setAttempt((a) => a + 1), 2000);
@@ -126,7 +125,7 @@ export function useComputer({
 	}, [attempt, session, busy]);
 
 	async function pause() {
-		// Drop the stream first: E2B resumes a paused computer when traffic reaches it.
+		// Drop the stream first: traffic wakes a computer made before 2026-12-23 (computer-boot.ts).
 		off();
 		const res = await api.api.me.computer.pause.$post().catch(() => undefined);
 		if (!res?.ok) toast.error("Could not stop the computer. Try again.");
@@ -136,6 +135,8 @@ export function useComputer({
 		views,
 		key,
 		view,
+		noVideo,
+		videoEnded,
 		error,
 		control,
 		setControl,

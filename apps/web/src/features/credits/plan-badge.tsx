@@ -13,7 +13,7 @@ const PLAN_LOOK = {
 } as const;
 
 export function PlanBadge({ className }: { className?: string }) {
-	const { usage } = useUsage();
+	const usage = useUsage();
 	const plan = usage?.plan ?? "basic";
 	return (
 		<Badge variant="secondary" className={cn(className, PLAN_LOOK[plan])}>

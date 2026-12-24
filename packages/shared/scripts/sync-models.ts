@@ -8,7 +8,8 @@ const LABS: Record<string, { name: string; own?: string }> = {
 	openai: { name: "OpenAI", own: "openai" },
 	google: { name: "Google", own: "google-vertex" },
 	"x-ai": { name: "xAI", own: "xai" },
-	deepseek: { name: "DeepSeek", own: "deepseek" },
+	// Its own service trains on prompts, so our calls (NO_TRAINING) are refused there.
+	deepseek: { name: "DeepSeek" },
 	mistralai: { name: "Mistral", own: "mistral" },
 	"z-ai": { name: "Z.ai", own: "z-ai" },
 	moonshotai: { name: "Moonshot AI", own: "moonshotai" },
@@ -36,6 +37,7 @@ type Endpoint = {
 	status: number;
 	uptime_last_30m: number | null;
 	context_length: number;
+	max_prompt_tokens?: number | null;
 	supported_parameters?: string[];
 	pricing: { prompt: string; completion: string; input_cache_read?: string };
 };
@@ -111,7 +113,11 @@ for (const [author, lab] of Object.entries(LABS)) {
 			host: e.provider_name,
 			efforts: reasoning ? ["low", "medium", "high"] : [],
 			...(reasoning ? { defaultEffort: "medium" as const } : {}),
-			contextWindow: e.context_length,
+			// Some take a smaller prompt than their window, which also holds the reply.
+			contextWindow: Math.min(
+				e.context_length,
+				e.max_prompt_tokens ?? e.context_length,
+			),
 			...(m.architecture.input_modalities.includes("image")
 				? {}
 				: { vision: false as const }),

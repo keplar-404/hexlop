@@ -8,6 +8,22 @@ const bare = (url: string) => url.replace(/[#?].*$/, "").replace(/\/+$/, "");
 export const domainOf = (url: string) =>
 	new URL(url).hostname.replace(/^www\./, "");
 
+// A link that only points at its source ("1", "source", the address itself): the chip says it all.
+export const isBareCite = (words: string, url: string) => {
+	const w = words
+		.trim()
+		.toLowerCase()
+		.replace(/^\[|\]$/g, "");
+	return (
+		!w ||
+		/^(\d{1,2}|sources?|links?|here)$/.test(w) ||
+		bare(w)
+			.replace(/^https?:\/\//, "")
+			.replace(/^www\./, "")
+			.split("/")[0] === domainOf(url)
+	);
+};
+
 // The pages a reply stands on: those it links to that a search found or that the agent opened,
 // then the other pages it opened. A link the agent never looked at is not a source.
 export function turnSources(
