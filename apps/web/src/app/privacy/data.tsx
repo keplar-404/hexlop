@@ -21,6 +21,21 @@ const COLLECTED: [string, string, string][] = [
 		"to do the task you gave them.",
 	],
 	[
+		"Telegram and Slack",
+		"if you link them: your account's id and name there, and the messages, files and voice notes you send our bot.",
+		"to answer you there. Voice notes are turned into text and not kept.",
+	],
+	[
+		"Meetings",
+		"if you send an agent to one: what is said and written there, with the speakers' names, and a recording. The agent tells everyone that it records; make sure you are allowed to record them.",
+		"to answer in the meeting and give you notes.",
+	],
+	[
+		"Calls on the cloud computer",
+		"if your agent talks in a call there: what is said, turned into text that becomes part of the chat. The sound itself is not stored.",
+		"to answer in the call and do the work you asked for.",
+	],
+	[
 		"Cloud computer",
 		"the files, browser logins and apps that you or your agents leave on it, and its CPU and memory use.",
 		"so your work is still there next time, and to show you its load.",
@@ -53,6 +68,11 @@ const HELPERS = [
 	],
 	["Composio", "connections to your apps and MCP servers."],
 	["Firecrawl", "web search and page reading."],
+	["Telegram and Slack", "carry your chats with the bot, if you link them."],
+	[
+		"MeetStream",
+		"joins and records the meetings you send an agent to, and carries the sound to and from our server.",
+	],
 	["Google", "sign-in."],
 	["Whop", "payments and sales tax."],
 	["Sentry", "error reports (Germany)."],

@@ -5,22 +5,10 @@ import { routine, routineRun } from "@repo/shared/routines";
 import { and, eq, gt } from "drizzle-orm";
 import { defineChannel, POST } from "eve/channels";
 import { db } from "../lib/db";
+import { readCapped } from "../lib/read-capped";
 import { startRun } from "../lib/start-run";
 
 const MAX_BODY = 256 * 1024;
-
-// The body, or null once it passes `max` bytes (stops reading there).
-async function readCapped(request: Request, max: number) {
-	if (Number(request.headers.get("content-length") ?? 0) > max) return null;
-	const chunks: Uint8Array[] = [];
-	let size = 0;
-	for await (const chunk of request.body ?? []) {
-		size += chunk.byteLength;
-		if (size > max) return null;
-		chunks.push(chunk);
-	}
-	return Buffer.concat(chunks);
-}
 
 // shortcut: repeats are dropped per server copy for 5 min (the signature's max age); share it if we run many copies.
 const seen = new Map<string, number>();

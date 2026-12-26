@@ -8,10 +8,9 @@ import {
 } from "@repo/shared/files";
 import { deleteFile, headFile } from "@repo/shared/r2";
 import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
-import { chat } from "@repo/shared/schema";
-import { and, eq } from "drizzle-orm";
 import { onComputer } from "./computer";
-import { appUserId, db } from "./db";
+import { appUserId } from "./db";
+import { chatOf } from "./file-chat";
 
 export type Ctx = Parameters<typeof onComputer>[0] & {
 	abortSignal?: AbortSignal;
@@ -24,15 +23,6 @@ export type SavedFile = {
 };
 type Failed = { error: string };
 
-async function chatOf(ctx: Ctx) {
-	const userId = appUserId(ctx.session.auth.current);
-	if (!userId) return null;
-	const [own] = await db()
-		.select({ id: chat.id })
-		.from(chat)
-		.where(and(eq(chat.eveSessionId, ctx.session.id), eq(chat.userId, userId)));
-	return own ? { userId, chatId: own.id } : null;
-}
 const NOT_SAVED = {
 	error: "This chat isn't saved yet. Try again in a moment.",
 };

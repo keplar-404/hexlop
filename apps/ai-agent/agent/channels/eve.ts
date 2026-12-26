@@ -10,7 +10,7 @@ import { parseMediaRef } from "@repo/shared/provider-media";
 import { resolveModel } from "@repo/shared/provider-refs";
 import { localTime, validTimezone } from "@repo/shared/time";
 import { localDev } from "eve/channels/auth";
-import { defaultEveAuth, eveChannel } from "eve/channels/eve";
+import { defaultEveAuth, type EveAuthFn, eveChannel } from "eve/channels/eve";
 import { appSession } from "../lib/app-session";
 import { chatHistory } from "../lib/chat-history";
 import { membersOf } from "../lib/group";
@@ -19,11 +19,18 @@ import { MODES } from "../lib/mode";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// This computer's own requests, for `eve dev`'s terminal and the evals, which replace tools with stubs.
+const local = localDev();
+const localCaller: EveAuthFn = async (request) => {
+	const caller = await local(request);
+	return caller ? { ...caller, allowToolStubs: true } : null;
+};
+
 export default eveChannel({
-	// localDev() only on request: it let LAN devices read sessions tokenless.
+	// localCaller only on request: it let LAN devices read sessions tokenless.
 	auth: [
 		appSession,
-		...(process.env.HEXLOP_LOCAL_DEV_AUTH === "1" ? [localDev()] : []),
+		...(process.env.HEXLOP_LOCAL_DEV_AUTH === "1" ? [localCaller] : []),
 	],
 	async onMessage(ctx, message) {
 		const auth = defaultEveAuth(ctx);

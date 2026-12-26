@@ -18,6 +18,9 @@ Hexlop integrates with external services for auth, persistence, file storage, co
 | Firecrawl | ai-agent | Web search (`web_search` replaces eve's built-in; `web_fetch` is eve's) | `agent/tools/web_search.ts` | Implemented (key-dependent) | External API availability/quotas; content untrusted. |
 | Whop | backend | Checkout, subscriptions, credit packs | `apps/backend/src/billing/`, `packages/shared/src/billing.ts` | Implemented (sandbox only) | A missing Starter variant turns off only Starter; without the keys or the Standard and Premium variants all billing is off. |
 | Redis (Railway) | backend | Rate limits, app cache, job queue | `apps/backend/src/redis.ts`, `jobs.ts` | Implemented (optional) | Falls back to memory and Neon. |
+| Telegram | backend, ai-agent | Talk to agents, approve, get routine results | `agent/channels/telegram.ts`, `agent/lib/telegram/`, `apps/backend/src/messengers.ts` | Implemented (not tried with a real bot) | Private chats only. |
+| Slack | backend, ai-agent | Agents in a workspace | `agent/channels/slack.ts`, `apps/backend/src/slack-oauth.ts` | Implemented (not tried in a real workspace) | Organization-wide installs aren't supported. |
+| MeetStream | ai-agent | Carries sound and chat in and out of Zoom, Meet, Teams | `agent/lib/meeting/`, `agent/channels/meetings.ts` | Implemented (one short real Google Meet) | Paid by the hour; the talk itself is ours (`lib/voice/`). |
 | Sentry | web, backend, ai-agent | Error reports | see PROJECT.md, item 3a | Implemented (optional) | No chat content is sent. |
 
 ## Environment Variables (Names Only)
@@ -30,6 +33,7 @@ The full list, with who reads each one and which are needed in dev, is the root 
 - **Storage:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
 - **Computer:** `E2B_API_KEY` (read by the E2B SDK), `E2B_WEBHOOK_SECRET`
 - **Connectors/search:** `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET`, `FIRECRAWL_API_KEY`
+- **Messaging and meetings:** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET_TOKEN`, `TELEGRAM_BOT_USERNAME`, `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET`, `SLACK_SIGNING_SECRET`, `MEETSTREAM_API_KEY`, `MEETING_BASE_URL` (dev), `MEETSTREAM_API_URL` (tests)
 - **Payments:** `WHOP_SANDBOX`, `WHOP_API_KEY`, `WHOP_ACCOUNT_ID`, `WHOP_WEBHOOK_SECRET`, `WHOP_STARTER_VARIANT`, `WHOP_STANDARD_VARIANT`, `WHOP_PREMIUM_VARIANT`
 - **Shared state and errors:** `REDIS_URL`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_AGENT_DSN`
 - **Local dev:** `HEXLOP_LOCAL_DEV_AUTH` (set to `1` by `ai-agent`'s `dev:tui` script; enables a local dev auth in `channels/eve.ts`)

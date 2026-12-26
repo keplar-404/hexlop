@@ -1,11 +1,11 @@
 import { zValidator } from "@hono/zod-validator";
+import { MAX_PAST_SESSIONS } from "@repo/shared/chat-session";
 import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { sessionEvents, toEvents } from "./chat-events";
-import { MAX_PAST_SESSIONS } from "./chat-session";
 import { db } from "./db";
 import { uuidParam as chatId } from "./params";
 

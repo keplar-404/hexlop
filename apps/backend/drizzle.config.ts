@@ -17,6 +17,9 @@ export default defineConfig({
 		"../../packages/shared/src/credits.ts",
 		"../../packages/shared/src/credit-holds.ts",
 		"../../packages/shared/src/billing.ts",
+		"../../packages/shared/src/messengers.ts",
+		"../../packages/shared/src/slack.ts",
+		"../../packages/shared/src/meetings.ts",
 	],
 	// push only touches these tables
 	tablesFilter: [
@@ -40,6 +43,11 @@ export default defineConfig({
 		"credit_hold",
 		"billing_payment",
 		"billing_subscription",
+		"messenger_link",
+		"slack_install",
+		"slack_thread",
+		"meeting",
+		"meeting_line",
 	],
 	out: "./drizzle",
 	dialect: "postgresql",

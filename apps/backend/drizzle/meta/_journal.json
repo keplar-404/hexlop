@@ -274,6 +274,41 @@
       "when": 1798007402173,
       "tag": "0038_computer_size_pick",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1798261305428,
+      "tag": "0039_messenger_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1798263127060,
+      "tag": "0040_slack",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1798263756294,
+      "tag": "0041_meetings",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798277620269,
+      "tag": "0042_live_meetings",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1798280798577,
+      "tag": "0043_meeting_speaks",
+      "breakpoints": true
     }
   ]
 }

@@ -1,14 +1,15 @@
 import { zValidator } from "@hono/zod-validator";
+import { nextSession } from "@repo/shared/chat-session";
 import { MAX_MEMORY_CHARS, memoryFacts } from "@repo/shared/memory";
 import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { ownsAvatar } from "./avatars";
 import { avatar, instructions } from "./chat-fields";
-import { MAX_PAST_SESSIONS, sessionTaken } from "./chat-session";
+import { sessionTaken } from "./chat-session";
 import { db } from "./db";
 import { uuidParam as chatId } from "./params";
 
@@ -44,13 +45,7 @@ export const chatPatch = new Hono<Env>().patch(
 			.update(chat)
 			.set({
 				...rest,
-				// A new session replaces an ended one: keep the old one's turns reachable,
-				// the newest MAX_PAST_SESSIONS of them (the past route reads each one).
-				...(rest.eveSessionId
-					? {
-							pastSessions: sql`case when ${chat.eveSessionId} is not null and ${chat.eveSessionId} <> ${rest.eveSessionId} then (array_append(${chat.pastSessions}, ${chat.eveSessionId}))[greatest(cardinality(${chat.pastSessions}) + 2 - ${MAX_PAST_SESSIONS}, 1):] else ${chat.pastSessions} end`,
-						}
-					: {}),
+				...(rest.eveSessionId ? nextSession(rest.eveSessionId) : {}),
 				...(memory === undefined
 					? {}
 					: { memory: memoryFacts(memory).join("\n") }),

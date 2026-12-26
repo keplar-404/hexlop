@@ -11,7 +11,7 @@
 		"build": "eve build",
 		"deploy": "eve deploy",
 		"dev:tui": "HEXLOP_LOCAL_DEV_AUTH=1 eve dev",
-		"eval": "eve eval",
+		"eval": "HEXLOP_LOCAL_DEV_AUTH=1 eve eval",
 		"start": "eve start",
 		"dev:triggers": "bun scripts/trigger-listen.ts",
 		"test": "bun test",

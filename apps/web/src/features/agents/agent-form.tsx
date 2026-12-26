@@ -5,6 +5,7 @@ import { Form, FormField, SubmitButton } from "@/components/form";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { FieldGroup } from "@/components/ui/field";
+import { cn } from "@/lib/utils";
 import { AvatarStudio } from "./avatar-studio";
 import { Stepper } from "./stepper";
 
@@ -60,18 +61,22 @@ export function AgentForm({
 			}
 		>
 			<Stepper step={step} onStep={go} />
-			{/* Both steps stay mounted: the form reads every field on submit. */}
+			{/* Both steps stay mounted: the form reads every field on submit.
+			    h-0: the hidden one must not stretch the dialog. */}
 			<div className="overflow-hidden">
 				<div
 					className="flex transition-transform duration-300 ease-out motion-reduce:transition-none"
 					style={{ transform: `translateX(${step === 1 ? 0 : -100}%)` }}
 				>
-					<div className="w-full shrink-0 px-0.5" inert={step !== 1}>
+					<div
+						className={cn("w-full shrink-0 px-0.5", step !== 1 && "h-0")}
+						inert={step !== 1}
+					>
 						<AvatarStudio seed={seed} initial={avatar} name={name} />
 					</div>
 					<div
 						ref={title}
-						className="w-full shrink-0 px-0.5"
+						className={cn("w-full shrink-0 px-0.5", step !== 2 && "h-0")}
 						inert={step !== 2}
 						onInput={(e) => {
 							const t = e.target as HTMLInputElement;
@@ -90,6 +95,7 @@ export function AgentForm({
 								name="instructions"
 								label="Instructions"
 								rows={3}
+								className="max-h-44"
 								maxLength={4000}
 								placeholder="Answer in short bullets and cite sources."
 							/>
@@ -98,6 +104,7 @@ export function AgentForm({
 									name="memory"
 									label="Memory"
 									rows={3}
+									className="max-h-44"
 									maxLength={8000}
 									placeholder="Nothing saved yet."
 								/>

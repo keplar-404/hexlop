@@ -10,12 +10,12 @@ type Input = {
 	model?: string;
 };
 
-export async function speech(
-	ctx: Ctx,
+// Text as speech, paid by `userId`.
+export async function speak(
 	userId: string,
-	{ prompt, model }: Input,
-) {
-	if (!prompt) return { error: "speech needs prompt" };
+	prompt: string,
+	model?: string,
+): Promise<{ mp3: Uint8Array } | { error: string }> {
 	// About 15 characters a second of speech.
 	if (await overQuota(userId, "speech", Math.ceil(prompt.length / 15)))
 		return { error: DAILY };
@@ -35,10 +35,22 @@ export async function speech(
 			};
 		const mp3 = new Uint8Array(await res.arrayBuffer());
 		await hold.pay(prompt.length * m.price, `Speech · ${m.id}`);
-		return saveBytes(ctx, "speech.mp3", "audio/mpeg", mp3);
+		return { mp3 };
 	} finally {
 		await hold.free();
 	}
+}
+
+export async function speech(
+	ctx: Ctx,
+	userId: string,
+	{ prompt, model }: Input,
+) {
+	if (!prompt) return { error: "speech needs prompt" };
+	const said = await speak(userId, prompt, model);
+	return "error" in said
+		? said
+		: saveBytes(ctx, "speech.mp3", "audio/mpeg", said.mp3);
 }
 
 export async function makeMusic(

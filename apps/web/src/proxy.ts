@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/server";
 
 // /eve is excluded: the agent checks its own bearer token. /routines/events is Composio's webhook
-// (forwarded to the agent in next.config.ts; the agent checks its signature). /.well-known/workflow
+// and /telegram/webhook is Telegram's (forwarded to the agent in next.config.ts; the agent checks both). /.well-known/workflow
 // is the agent's step callbacks (eve checks them).
 const authed = auth.middleware({
 	loginUrl: "/login",
@@ -12,6 +12,7 @@ const authed = auth.middleware({
 		"/login",
 		"/eve",
 		"/routines/events",
+		"/telegram/webhook",
 		"/.well-known/workflow",
 		"/login-bots.webp",
 		"/privacy",

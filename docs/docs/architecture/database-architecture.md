@@ -50,7 +50,7 @@ Behavior is covered in [../features/routines-scheduling.md](../features/routines
 
 - Location: `apps/backend/drizzle/`.
 - Drizzle config: `apps/backend/drizzle.config.ts` (needs `DATABASE_URL_UNPOOLED`; `tablesFilter` lists every app table except `user_computer`).
-- Files `0000`–`0036`. Run them with `bun run db:migrate` in the root; on `main` CI runs them before the deploy.
+- Files `0000`–`0043`. Run them with `bun run db:migrate` in the root; on `main` CI runs them before the deploy.
 
 | Migration | High-level change (from filename/history) | Status |
 |---|---|---|
@@ -75,6 +75,10 @@ Behavior is covered in [../features/routines-scheduling.md](../features/routines
 | 0032 | `user_credit.granted` | Present |
 | 0033 | `chat.past_sessions` | Present |
 | 0036 | Partial index on `agent_event` for the step cleanup | Present |
+| 0037, 0038 | Computer size | Present |
+| 0039 | `messenger_link` (Telegram and Slack accounts) | Present |
+| 0040 | `slack_install`, `slack_thread` | Present |
+| 0041–0043 | `meeting`, `meeting_line` | Present |
 
 > Migration intent should be confirmed from SQL before operational use.
 

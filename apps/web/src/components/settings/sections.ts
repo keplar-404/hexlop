@@ -6,6 +6,7 @@ import {
 	LayoutGridIcon,
 	MailIcon,
 	PlugIcon,
+	SendIcon,
 	SparklesIcon,
 	UserIcon,
 } from "lucide-react";
@@ -25,6 +26,7 @@ export const GROUPS = [
 		items: [
 			{ id: "memory", label: "Memory", icon: BrainIcon },
 			{ id: "apps", label: "Connected apps", icon: LayoutGridIcon },
+			{ id: "messaging", label: "Messaging", icon: SendIcon },
 			{ id: "monitor", label: "Resource monitor", icon: GaugeIcon },
 			{ id: "skills", label: "Skills", icon: SparklesIcon },
 			{ id: "mcp", label: "Custom connectors", icon: PlugIcon },

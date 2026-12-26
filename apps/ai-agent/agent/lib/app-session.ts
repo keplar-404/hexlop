@@ -6,6 +6,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { type AuthFn, ForbiddenError } from "eve/channels/auth";
 import { sessions } from "eve/server";
 import { db } from "./db";
+import { answeredIn, openInteraction } from "./open-interaction";
 import { assertSessionOwner } from "./owner";
 
 const owners = new Map<string, string>();
@@ -47,6 +48,9 @@ async function ownerFromStream(sessionId: string): Promise<string | null> {
 	}
 }
 
+export const assertOwnSession = (sessionId: string, userId: string) =>
+	assertSessionOwner(() => sessionOwner(sessionId), userId);
+
 // eve route auth doesn't check session ownership, so we do.
 export const appSession: AuthFn<Request> = async (request) => {
 	const user = await userFromBearer(request.headers.get("authorization"));
@@ -56,7 +60,7 @@ export const appSession: AuthFn<Request> = async (request) => {
 		new URL(request.url).pathname,
 	)?.[1];
 	const [, limited] = await Promise.all([
-		sessionId && assertSessionOwner(() => sessionOwner(sessionId), user.id),
+		sessionId && assertOwnSession(sessionId, user.id),
 		request.method === "POST" &&
 			overLimit(db(), `agent:${user.id}`, 60, 60_000),
 	]);
@@ -66,10 +70,14 @@ export const appSession: AuthFn<Request> = async (request) => {
 			message: "Too many messages. Wait a minute and try again.",
 		});
 	}
+	const answered =
+		sessionId && request.method === "POST" ? await answeredIn(request) : null;
+	const open = answered ? await openInteraction(user.id, answered) : null;
 	return {
 		authenticator: "neon-auth",
 		principalId: user.id,
 		principalType: "user",
+		...(open?.issuer ? { issuer: open.issuer } : {}),
 		attributes: {},
 	};
 };

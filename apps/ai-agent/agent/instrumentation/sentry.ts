@@ -18,7 +18,15 @@ export default defineInstrumentation({
 		recordOutputs: false,
 	}),
 	setup: async () => {
-		Sentry.init({ dsn: process.env.SENTRY_AGENT_DSN });
+		Sentry.init({
+			dsn: process.env.SENTRY_AGENT_DSN,
+			// Telegram's addresses carry the bot's token, and error reports list recent requests.
+			beforeBreadcrumb: (crumb) => {
+				if (typeof crumb.data?.url === "string")
+					crumb.data.url = crumb.data.url.replace(/\/bot[^/]+/, "/bot<token>");
+				return crumb;
+			},
+		});
 	},
 	events: {
 		"turn.settled": report("turn"),

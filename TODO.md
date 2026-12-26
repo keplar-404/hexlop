@@ -1,56 +1,68 @@
-# Chat and computer work (started 2026-12-24)
+# Telegram, evals, Slack, meeting agent (started 2026-12-26)
 
-Each box is ticked only after the step is really done. Notes under a step say what was found.
+A box is ticked only after the step was tested. What the test showed is written next to it.
+"Needs you" marks what can't be finished without an account or key only the owner can make.
 
 ## 0. Understand first
-- [x] Read the code behind every item, why it is built that way, and its known issues
-- [x] Read the skills and docs that apply (browser-use, eve, Cua driver, Beautiful UI)
-- [x] Write the plan for each item below
+- [x] Agent, backend, web and shared code these features touch
+- [x] eve's docs: Telegram, Slack, Recall, evals, custom channels, hooks
+- [x] Settled findings and security doc
+- [x] This list, rewritten with real steps
 
-## 1. Streaming text (image 1)
-- [x] Words come out of a blur, with a thin caret
-- [x] Sources show as small chips inside the text
-- [x] Action row and "N sources" look like the reference
-  - Copy, Try again, Read aloud. Thumbs up/down and follow-ups left out: nothing stores or produces them yet. Site letters instead of site icons, so no site list goes to an icon service.
+## 1. Telegram (one conversation per agent, the same one the website shows)
+- [x] Table for linked accounts, one-time link codes (10 minutes, used once): used twice, guessed and expired codes are refused (`apps/backend/test/messengers.test.ts`)
+- [x] Settings > Messaging: connect, shows who is linked, disconnect: seen in Chrome: not linked, linked, failed to load; a real link code was made
+- [x] Webhook: checks Telegram's secret, ignores repeats and group chats: wrong secret 401, group ignored, same update twice answered once
+- [x] Message goes to the picked agent (Admin first); "Name: message" reaches another one: both answered; a dead or cleared session starts a new one
+- [x] Replies in Telegram formatting, long ones split: `apps/ai-agent/test/telegram-format.test.ts`
+- [x] Approve / Deny and question buttons; typed answers: an agent was really deleted by button; old, forged and strangers' buttons refused
+- [x] Files in (photo, document) and out (shared files, visual replay page): photo stored in the chat, replay page arrived; a file shared from the computer was not tried
+- [ ] Voice notes become text: built, not proven. The dev OpenRouter key's $1 limit is nearly used up and audio needs $0.50 left
+- [x] Routine results and routine drafts (Approve / Cancel) pushed to the phone: a routine made and run by message; its draft approved once, second press refused
+- [x] Commands: /agents /mode /model /stop /usage /help /disconnect: all but /help sent and answered (/help is the text shown after linking)
+- [x] Dev script (no public address needed) and production setup script: both ran against a stand-in Telegram
+- [ ] Needs you: a bot from @BotFather, then one real test on a phone
 
-## 2. Approval card (image 2)
-- [x] The title says what is being approved, in plain words
-- [x] Every tool shows its icon
-- [x] A Composio tool shows the logo of the app it needs, not Composio's
-  - Seen with Gmail: its logo and "List labels in Gmail" (denied, nothing ran). Memory asks in every mode, Full too, by design.
+## 2. Evals
+- [x] Config and sign-in for a test user, cheap model only: `bun run eval` in `apps/ai-agent`; signs in as this computer, only while the evals run; tools give fixed answers, so no computer or search is paid for
+- [x] Web search, computer goes through its app tool, approval asked, Plan mode reads only, no needless tools: one file each in `apps/ai-agent/evals/`
+- [x] Run them and write down the results: 2026-12-26, DeepSeek V4.1 Flash, low: 5 of 5 pass, 17 s, about $0.001. With the Ask and Plan rules broken on purpose, both of their evals fail
 
-## 3. Tool steps (image 3)
-- [x] Restyle the rows like the reference; keep how they work today
-  - Undone on request (2026-12-24): the earlier rows are back, with only the new icons, app logos and names kept.
+## 3. Slack (tested with a stand-in Slack and a real chat model)
+- [x] Install to a workspace; each person links their own Hexlop account: only the person who started can finish, once; the token is stored encrypted (`apps/backend/test/slack.test.ts`). A bug where coming back from Slack did nothing was found in Chrome and fixed
+- [x] Mention or direct message runs that person's agent, replies in the thread: both answered; a stranger gets a link hint; a second person in the thread is refused
+- [x] Only the person who asked can approve: someone else's Approve did nothing, the owner's Approve and Deny worked
+- [x] Files both ways; a forged request gets 401; removing the app deletes its token
+- [ ] Needs you: a Slack app and a real test in a workspace
 
-## 4. Beautiful UI check
-- [x] List which of its components this project already uses, and which others fit
-  - Used: Streaming Text, Approval Card, Expired Approval, Agent Ask, Tool Chips, Selection Actions, Credential Setup, Automation Sentence.
-  - Could fit later: Task Plan, Diff Table, Records Table, Agent Screen, Insight Cards, Recommendation Card.
+## 4. Meeting agent: Zoom, Meet, Teams, through MeetStream (tested with a stand-in meeting, a real voice model and real sockets)
+- [x] Joins from a link, now or later; the same link twice at once sends one bot
+- [x] Talks live: answers after about 2 s (3.5 s with a search or hand-over), stops when cut into, answers the meeting chat, leaves after goodbye
+- [x] Does other work meanwhile: the job runs in the owner's chat and waits for the owner's OK while the call goes on
+- [x] Notes, transcript and recording link afterwards; paid once for the real time
+- [x] Real Google Meet, 3 minutes with one person (2026-12-26): let in, both sides heard, the speaker's name known, no echo of its own voice, a message from the owner's side spoken, left by itself, transcript, notes, recording, paid once (40 credits for the bot, 44 for voice and words)
+- [x] It dodged questions and pushed the brief's subject: new rules, checked on that call's recorded sentences
+- [x] Like Rakazo's bot: notes-only mode, a model decides who is spoken to in a group, booking from a calendar routine, who was there. Tested in a stand-in group call in both modes at once: 4 of 4 right, notes mode sent nothing
+- [x] Fixed: the number of people told before the talk started was lost, so in a group it thought it was alone
+- [ ] Calendar routine with a real calendar; a real group call
+- [ ] The small voice model misheard "I am doing great" as bad news in 8 of 8 tries; the full one got it right 3 of 3 at 16 times the price ($0.0124 an answer). The owner decides
+- [ ] Not yet in a real meeting: interrupting, a question in the meeting chat (its text's place in the message is a guess), a handed-over job, saying goodbye, groups, Zoom, Teams, long meetings, other languages
 
-## 5. Approved list in the chat (images 4 and 5)
-- [x] Remove the "Approved" lines under the steps
-  - The answered usage-limit prompt no longer leaves a line either.
+## 5. Finish
+- [x] check, max-lines, typecheck, test: all pass 2026-12-26. 49 backend tests are skipped without a test database; the 12 that cover these changes were run and pass
+- [x] PROJECT.md, feature docs, settled findings, privacy page, .env.example
 
-## 6. Browser and computer harness
-- [x] The instructions tell the agent which harness to use, firmly
-- [x] The same rule is enforced in code
-  - `apps/ai-agent/agent/lib/harness.ts`, with a test. The rule also goes out with every message.
-- [x] The name "browser-use" never shows to the user
-
-## 7. Contact us (image 6)
-- [x] Remove it from the sidebar
-
-## 8. Live view of the agent's work
-- [x] Find out why the work and the mouse cursor are not visible
-  - Apps opened behind the browser, clicks were too fast, page clicks had no pointer. On this account the computer also predates the Hexlop rename and lacked `hexlop-agent`, so every step failed.
-- [x] Fix it
-  - Windows come to the front and the cursor glides. Old computers get the script at start, files and logins kept.
-
-## 9. Prove it
-- [x] check, max-lines, typecheck and test all pass
-  - 42 backend database tests skipped: `TEST_DATABASE_URL` is not set.
-- [x] Tested in the browser, with screenshots
-- [x] Tested on the backend / the computer, with output
-  - Real tools run on a new and an old computer image, then in the app: 7 x 9 = 63 by clicks, new tab, page read.
-- [x] PROJECT.md, feature docs and settled-findings.md updated
+## 6. Own meeting bot, without Recall.ai (asked 2026-12-26)
+- [x] Trial: a clean E2B computer has Chrome, a virtual microphone and speaker, and ffmpeg. As a guest, Google Meet refused it ("You can't join this video call") and never asked the host, although the meeting let anyone with the link ask. Google says on that page that it checks for bots; we don't work around that
+- [x] Read Vexa's code (Apache 2.0): its meeting bot is one container (`vexaai/vexa-bot`) that needs only Redis, so the rest of Vexa isn't needed. It starts on E2B (trial image `vexa-trial`, 2 CPU / 4 GB). Free speech to text on the same CPU: 11 s of speech in 2.5 s (base.en), 4.3 s (small.en), with no meeting running beside it
+- [x] That bot with its browser disguise removed: Google Meet refused all 3 guest tries (HTTP 403). Not yet tried: a signed-in account, hearing, speaking and chat in a real meeting, Zoom, Teams
+- [x] Every guest step done in order (Continue as guest, name, "Ask to join"; microphone allowed beforehand, fake device), once from the owner's PC and once from E2B: both reached "Ask to join", then Google refused both (HTTP 403 on `CreateMeetingDevice`). So it is not only the cloud. Not checked: whether a person joining by hand gets in, and whether the host was in the call
+- [x] Composio: its Google Meet connection can create meetings and change their settings (default scopes); it is not a browser login. Not tested: whether an "Open" meeting lets a guest bot in
+- [x] The owner's own test: the Vexa bot got into Google Meet as a guest ("Visitor") and was admitted. Our bot without a disguise, same meeting: refused at "Ask to join" from the PC and from E2B (1 valid try each; not known if the host was still in the call). Two tries with the microphone off got stuck in the test script and count for nothing. Likely cause, not proven: Vexa's disguise
+- Decided: users will not be asked to make a spare Google account
+- [x] Owner's choice: the agent hosts calls itself, on its own computer, like a person. The computer could already do everything but sound
+- [x] `voice` tool: a live spoken conversation in Chrome. Whole test call on a real computer: answers after 1.6 to 2.1 s (4.1 s with a search), stops when interrupted, searched the web, said it is an AI when asked, hung up after goodbye
+- [x] Safety: once people talk to the agent, its browser, computer and the owner's apps and files are off in code until the call ends (`voice.test.ts`, `evals/voice.eval.ts`). The eval first showed a caller getting the owner's Gmail opened
+- [ ] A real Google Meet hosted by the agent: needs the owner to sign in to Google on the agent's screen
+- [x] Work side: the owner's agent does jobs with its normal tools during the meeting, each step after the owner's OK (section 4)
+- [x] Recall.ai removed: code, package, variables, docs, privacy page

@@ -12,6 +12,7 @@ import {
 } from "./helpers";
 import { modeOf } from "./mode";
 import { routineGate } from "./routine";
+import { offInCall, onCall } from "./voice/call";
 
 // Plan mode: read-only tools only (lib/mode.ts).
 const PLAN_TOOLS = new Set([
@@ -24,6 +25,7 @@ const PLAN_TOOLS = new Set([
 	"search_skill",
 	"time",
 	"calculate",
+	"meeting_notes",
 ]);
 const WRITE_TOOLS = new Set([
 	"browser",
@@ -42,6 +44,14 @@ export const approval: ApprovalPolicy = async (ctx) => {
 	const { session, toolName } = ctx;
 	const gate = await routineGate(ctx);
 	if (gate) return gate;
+	// Asked for the stricter stage first, so the tools that are always on cost no database read.
+	const stage =
+		offInCall(toolName, "talking") && (await onCall(session.auth.current));
+	if (stage && offInCall(toolName, stage))
+		return {
+			type: "denied",
+			reason: "Off during a call. Do it after `voice` stop.",
+		};
 	const mode = modeOf(session);
 	if (
 		mode === "plan" &&
@@ -91,6 +101,14 @@ export const approval: ApprovalPolicy = async (ctx) => {
 		mode === "ask" &&
 		(toolName.startsWith("computer_") ||
 			WRITE_TOOLS.has(toolName) ||
+			(toolName === "voice" &&
+				(ctx.toolInput as { action?: unknown } | undefined)?.action ===
+					"start") ||
+			// Joining costs money and shows up in front of others; so does speaking there.
+			(toolName === "meeting" &&
+				["join", "say"].includes(
+					String((ctx.toolInput as { action?: unknown } | undefined)?.action),
+				)) ||
 			// eve names connection tools `<connection>__<tool>`.
 			toolName.endsWith("COMPOSIO_MULTI_EXECUTE_TOOL"))
 	)

@@ -25,6 +25,7 @@ This section consolidates Hexlop feature documentation by product area. Detailed
 | Model Providers & BYOK | [model-providers-byok.md](./model-providers-byok.md) | web, backend, ai-agent, shared | Implemented |
 | Connectors: Composio & MCP | [connectors-composio-mcp.md](./connectors-composio-mcp.md) | web, backend, ai-agent, shared | Implemented / Partial |
 | Routines & Scheduling | [routines-scheduling.md](./routines-scheduling.md) | web, backend, ai-agent, shared | Implemented / Partial |
+| Telegram, Slack & meetings | [messaging-and-meetings.md](./messaging-and-meetings.md) | ai-agent, backend, web, shared | Configured but not verified (tested with stand-ins only) |
 | Files, Storage & Media | [files-storage-media.md](./files-storage-media.md) | web, backend, ai-agent, shared | Implemented / Partial |
 | Skills, Browser, Search & Shell | [skills-browser-search-shell.md](./skills-browser-search-shell.md) | web, backend, ai-agent, shared | Implemented / Partial |
 | E2B Computer Infrastructure | [e2b-computer-infrastructure.md](./e2b-computer-infrastructure.md) | backend, ai-agent, shared, web | Implemented (env-dependent) |

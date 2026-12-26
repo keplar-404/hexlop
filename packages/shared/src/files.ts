@@ -1,4 +1,6 @@
 export const MAX_FILE_BYTES = 100 * 1024 * 1024;
+// Counted in MB: the rate-limit counter is a 32-bit integer.
+export const UPLOAD_MB_PER_DAY = 2048;
 export const FILE_URL_TTL_SECONDS = 5 * 60;
 
 // octet-stream stays allowed for files `file --mime-type` can't name.

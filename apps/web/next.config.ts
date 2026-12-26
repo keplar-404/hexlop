@@ -77,10 +77,12 @@ const withAgent: typeof eve = async (...args) => {
 			...x,
 			destination: x.destination.replace("/_eve_internal/eve/", "/"),
 		}));
-		// Workflow step callbacks (WORKFLOW_LOCAL_BASE_URL is this site) and Composio's webhook.
-		const own = ["/.well-known/workflow/:path*", "/routines/events"].map(
-			(p) => ({ source: p, destination: agent + p }),
-		);
+		// Workflow step callbacks (WORKFLOW_LOCAL_BASE_URL is this site), Composio's and Telegram's webhooks.
+		const own = [
+			"/.well-known/workflow/:path*",
+			"/routines/events",
+			"/telegram/webhook",
+		].map((p) => ({ source: p, destination: agent + p }));
 		return { ...r, beforeFiles: [...eveRoutes, ...own] };
 	};
 	return config;

@@ -10,6 +10,7 @@ import { ContactSettings } from "@/components/settings/contact";
 import { SectionHead } from "@/components/settings/layout";
 import { McpSettings } from "@/components/settings/mcp";
 import { MemorySettings } from "@/components/settings/memory";
+import { MessagingSettings } from "@/components/settings/messaging";
 import { ProvidersSettings } from "@/components/settings/providers";
 import { GROUPS, type Section } from "@/components/settings/sections";
 import { useSettingsUrl } from "@/components/settings/settings-url";
@@ -98,6 +99,7 @@ export function SettingsDialog({
 						{open && section === "plan" && <PlanSettings Head={SectionHead} />}
 						{open && section === "memory" && <MemorySettings />}
 						{open && section === "apps" && <AppsSettings />}
+						{open && section === "messaging" && <MessagingSettings />}
 						{open && section === "monitor" && (
 							<ResourceMonitor Head={SectionHead} />
 						)}

@@ -4,6 +4,7 @@ import {
 	cleanFileName,
 	fileKey,
 	MAX_FILE_BYTES,
+	UPLOAD_MB_PER_DAY,
 } from "@repo/shared/files";
 import { ownChat } from "@repo/shared/own-chat";
 import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
@@ -13,7 +14,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { db } from "./db";
-import { SESSION_SECONDS, UPLOAD_MB_PER_DAY } from "./files-lib";
+import { SESSION_SECONDS } from "./files-lib";
 import { quota } from "./redis";
 
 export const fileUpload = new Hono<Env>().post(

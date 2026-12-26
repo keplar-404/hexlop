@@ -45,7 +45,7 @@ export async function routineRunOf(session: Session): Promise<Run> {
 export const forgetRoutineRun = (sessionId: string) => seen.delete(sessionId);
 
 const EVENT_OFF = new Set(
-	"browser app agent create_agent edit_agent delete_agent routine connect_app delete_file share_file".split(
+	"browser app agent create_agent edit_agent delete_agent routine connect_app delete_file share_file voice".split(
 		" ",
 	),
 );

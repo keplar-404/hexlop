@@ -22,6 +22,7 @@ import { files } from "./files";
 import { groups } from "./groups";
 import { mcp } from "./mcp";
 import { me } from "./me";
+import { messengers } from "./messengers";
 import { payments } from "./payments"; // test payments module
 import { providers } from "./providers";
 import { routineTriggers } from "./routine-triggers"; // trigger module
@@ -48,7 +49,6 @@ const webhookBody = bodyLimit({ maxSize: 1024 * 1024 });
 const skillUpload = bodyLimit({ maxSize: 11 * 1024 * 1024 });
 
 // Chained so the RPC client gets one inferred AppType (hono.dev/docs/guides/rpc).
-// Order follows the hono-middleware skill: id, log, security headers, CORS, routes.
 const app = new Hono()
 	.use(requestId())
 	.use(logger())
@@ -110,6 +110,7 @@ const app = new Hono()
 	.route("/api/me/skills", skills)
 	.route("/api/me/mcp", mcp)
 	.route("/api/me/providers", providers)
+	.route("/api/me/messengers", messengers)
 	.route("/api/routine-triggers", routineTriggers) // trigger module
 	.route("/api/routines", routines)
 	.route("/api/groups", groups)

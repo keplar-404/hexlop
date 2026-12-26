@@ -1,0 +1,1 @@
+ALTER TABLE "meeting" ADD COLUMN "speaks" boolean DEFAULT true NOT NULL;

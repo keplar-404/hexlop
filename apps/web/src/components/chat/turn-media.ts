@@ -2,7 +2,7 @@ import type { EveMessage } from "eve/react";
 import type { Replay } from "@/components/chat/replay-data";
 import { RUNNING } from "./message-time";
 
-const FILE_TOOLS = new Set(["share_file", "media", "video"]);
+const FILE_TOOLS = new Set(["share_file", "media", "video", "meeting_notes"]);
 
 // "16:9", or undefined for anything else.
 const ratio = (a: unknown) =>

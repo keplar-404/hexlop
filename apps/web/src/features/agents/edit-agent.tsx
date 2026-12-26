@@ -105,7 +105,7 @@ export function AgentMenu({
 					)}
 				>
 					<DialogHeader className="min-w-0">
-						<DialogTitle className="min-w-0 truncate pr-8" title={chat.title}>
+						<DialogTitle className="truncate pr-8 pb-1" title={chat.title}>
 							{editing || wantEdit ? "Change agent" : chat.title}
 						</DialogTitle>
 						<DialogDescription>

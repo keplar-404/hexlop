@@ -16,10 +16,12 @@ import {
 	HandIcon,
 	ImageIcon,
 	type LucideIcon,
+	MicIcon,
 	MonitorIcon,
 	PlugIcon,
 	SearchIcon,
 	SquareTerminalIcon,
+	VideoIcon,
 	WrenchIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -40,6 +42,8 @@ const LOOKS: [RegExp, LucideIcon, string][] = [
 	[/^media$/, ImageIcon, "Images and audio"],
 	[/^video$/, ClapperboardIcon, "Video"],
 	[/^visual_replay$/, ClapperboardIcon, "Visual replay"],
+	[/^voice$/, MicIcon, "Voice"],
+	[/^meeting/, VideoIcon, "Meetings"],
 	[/routine/, CalendarClockIcon, "Routines"],
 	[/agents?$/, BotIcon, "Agents"],
 	[/^use_connector$/, PlugIcon, "Your connector"],
