@@ -7,6 +7,7 @@ import { ownChat } from "./own-chat";
 import { deletePrefix } from "./r2";
 import { routineApproval, routineRun } from "./routines";
 import { agentEvent, chat } from "./schema";
+import { slackThread, threadsOfAgent } from "./slack";
 
 export type Writes = [BatchItem<"pg">, ...BatchItem<"pg">[]];
 
@@ -30,9 +31,13 @@ export async function wipeChat(
 		.where(ownChat(chatId, userId));
 	if (!row) return "not-found" as const;
 	if (row.admin && !opts.keep) return "admin" as const;
-	const sid = row.eveSessionId;
+	// The agent's Slack threads have sessions of their own.
+	const inSlack = threadsOfAgent(userId, chatId);
+	const threads = await db.select().from(slackThread).where(inSlack);
+	const live = threads.flatMap((t) => t.sessions);
+	if (row.eveSessionId) live.push(row.eveSessionId);
 	// A failure here must not block removing the user's data.
-	if (sid)
+	for (const sid of live)
 		await opts.end(sid).catch((e) => console.error("end session", sid, e));
 	await deletePrefix(chatPrefix(userId, chatId))
 		.then(({ failed }) => {
@@ -43,9 +48,7 @@ export async function wipeChat(
 	// Read before their rows go. Earlier sessions (replaced after an idle timeout) go too.
 	const sessions = (
 		await Promise.all(
-			[...row.pastSessions, ...(sid ? [sid] : [])].map((s) =>
-				sessionTree(db, userId, s),
-			),
+			[...row.pastSessions, ...live].map((s) => sessionTree(db, userId, s)),
 		)
 	).flat();
 	// Caller runs these in one transaction or batch (neon-http has no transactions).
@@ -64,9 +67,10 @@ export async function wipeChat(
 								inArray(agentEvent.sessionId, sessions),
 							),
 						),
+					d.delete(slackThread).where(inSlack),
 					row,
 				]
-			: [row];
+			: [d.delete(slackThread).where(inSlack), row];
 	});
 	void removeChatUsers(db, userId, sessions).catch((e) =>
 		console.error("chat agent users kept", chatId, e),

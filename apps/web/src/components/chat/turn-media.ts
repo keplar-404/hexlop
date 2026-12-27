@@ -1,8 +1,9 @@
+import { FILE_TOOLS } from "@repo/shared/files";
 import type { EveMessage } from "eve/react";
 import type { Replay } from "@/components/chat/replay-data";
 import { RUNNING } from "./message-time";
 
-const FILE_TOOLS = new Set(["share_file", "media", "video", "meeting_notes"]);
+type Made = { key?: unknown; name?: unknown; size?: unknown; type?: unknown };
 
 // "16:9", or undefined for anything else.
 const ratio = (a: unknown) =>
@@ -11,23 +12,24 @@ const ratio = (a: unknown) =>
 // A turn's files, media still being made, and replays: from its tool parts.
 export function turnMedia(parts: EveMessage["parts"]) {
 	const files = parts.flatMap((p) => {
-		const f = (
-			p.type === "tool" && FILE_TOOLS.has(p.name) ? p.output : undefined
-		) as
-			| { key?: unknown; name?: unknown; size?: unknown; type?: unknown }
-			| undefined;
-		return typeof f?.key === "string" &&
+		if (p.type !== "tool" || !FILE_TOOLS.includes(p.name)) return [];
+		// One file, or a list of them (the file tools).
+		const out = p.output as (Made & { files?: unknown }) | undefined;
+		const list = Array.isArray(out?.files) ? (out.files as Made[]) : [out];
+		return list.flatMap((f) =>
+			typeof f?.key === "string" &&
 			typeof f.name === "string" &&
 			typeof f.size === "number"
-			? [
-					{
-						key: f.key,
-						name: f.name,
-						size: f.size,
-						type: typeof f.type === "string" ? f.type : undefined,
-					},
-				]
-			: [];
+				? [
+						{
+							key: f.key,
+							name: f.name,
+							size: f.size,
+							type: typeof f.type === "string" ? f.type : undefined,
+						},
+					]
+				: [],
+		);
 	});
 	const isImage = (f: { type?: string }) =>
 		/^image\/(?!hei)/.test(f.type ?? "");

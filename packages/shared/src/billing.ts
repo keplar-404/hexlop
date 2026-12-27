@@ -28,7 +28,7 @@ export const billingPayment = pgTable(
 		refundedCents: integer("refunded_cents").notNull().default(0),
 		// The provider's promo code id when one was used: each code once per user (billing-apply.ts).
 		promo: text("promo"),
-		// paid | disputed | dispute_lost | underpaid | promo_reused: a disputed buyer can't check out again.
+		// paid | disputed | dispute_lost | underpaid | promo_reused | replaced: a disputed buyer can't check out again.
 		status: text("status").notNull().default("paid"),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 	},
@@ -49,6 +49,9 @@ export const billingSubscription = pgTable(
 		userId: text("user_id").notNull(),
 		plan: text("plan").$type<Plan>().notNull(),
 		active: boolean("active").notNull(),
+		// A newer subscription replaced it and the provider still has to end it: cancelled again on every
+		// event until the provider says it ended, and its payments grant nothing.
+		ending: boolean("ending").notNull().default(false),
 		cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
 		scheduledPlan: text("scheduled_plan").$type<Plan>(),
 		periodEnd: timestamp("period_end"),
@@ -96,6 +99,10 @@ export const at = (d: Date) =>
 export const toBasic = sql`plan = 'basic', monthly = ${PLANS.basic.credits}, granted = ${PLANS.basic.credits},
 	period_end = now() + interval '1 month'`;
 
+// In the ledger note of an upgrade: it kept the old plan's leftover credits, where any other plan payment
+// replaced them. A refund reads it (billing-refund.ts).
+export const UPGRADE = " (upgrade)";
+
 // What to do with the provider afterwards (the provider layer runs it).
 export type FollowUp = { cancelSubscription?: string };
 
@@ -125,14 +132,17 @@ export async function billingBlocked(db: Db, userId: string) {
 	return rows.length > 0;
 }
 
+// Credits spent since the payment `p` of the query around it.
+export const spentSince = sql`coalesce((select -sum(delta) from credit_ledger l
+	where l.user_id = p.user_id and l.delta < 0
+	and l.reason in ('chat', 'computer', 'media') and l.created_at >= p.created_at), 0)`;
+
 // For refund requests: each payment and the credits spent since it (spent > 0 → refuse, per the terms).
 export async function paymentsWithUse(db: Db, userId: string) {
 	return rowsOf(
 		await db.execute(sql`
 			select p.id, p.item, p.cents, p.credits, p.refunded_cents, p.status, p.created_at,
-				coalesce((select -sum(delta) from credit_ledger l
-					where l.user_id = p.user_id and l.delta < 0
-					and l.reason in ('chat', 'computer', 'media') and l.created_at >= p.created_at), 0) as spent_since
+				${spentSince} as spent_since
 			from billing_payment p where p.user_id = ${userId} order by p.created_at desc`),
 	);
 }

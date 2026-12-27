@@ -15,6 +15,7 @@ test("the computer is on to join a call and off once people talk; the owner's ap
 			"apps__COMPOSIO_MULTI_EXECUTE_TOOL",
 			"use_connector",
 			"share_file",
+			"extract_assets",
 			"routine",
 			"agent",
 			"added_tomorrow",

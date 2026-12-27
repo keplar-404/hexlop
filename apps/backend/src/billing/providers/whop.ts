@@ -2,7 +2,7 @@ import { PACK } from "@repo/shared/credits";
 import { unwrapWebhook } from "@whop/sdk/helpers";
 import type { PaymentProvider } from "../provider";
 
-import { client, update, VARIANTS } from "./whop-client";
+import { client, membership, update, VARIANTS } from "./whop-client";
 import { whopEvents } from "./whop-events";
 
 // Pay-later methods cost us 15-25% of a sale, and Whop has no way to pass that on to the buyer.
@@ -60,15 +60,25 @@ export const whop: PaymentProvider = {
 		return url;
 	},
 
-	scheduleChange: (id, plan) =>
-		update(id, {
+	async scheduleChange(id, plan) {
+		const snap = await update(id, {
 			scheduled_variant_id: plan
 				? VARIANTS()[plan as keyof ReturnType<typeof VARIANTS>]
 				: null,
-		}),
+		});
+		// Not in the SDK's types: if Whop ever ignores it, the buyer must not be told they switched.
+		if (snap.scheduledPlan !== plan)
+			throw new Error(`whop: ${id} did not schedule ${plan}`);
+		return snap;
+	},
 	cancelAtPeriodEnd: (id, on) => update(id, { cancel_at_period_end: on }),
 	async cancelNow(id) {
-		await client().memberships.cancel({ id });
+		try {
+			await client().memberships.cancel({ id });
+		} catch (e) {
+			// Asked again after it already ended: done.
+			if ((await membership(id)).active) throw e;
+		}
 	},
 
 	async parseWebhook(body, headers) {

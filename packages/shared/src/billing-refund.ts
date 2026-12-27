@@ -4,7 +4,9 @@ import {
 	type FollowUp,
 	type Item,
 	latestSubscription,
+	spentSince,
 	toBasic,
+	UPGRADE,
 } from "./billing";
 import { type Db, rowsOf } from "./db";
 
@@ -17,6 +19,23 @@ const takeBack = (n: unknown, item: Item) =>
 		: sql`
 	monthly = greatest(monthly - ${n}, 0),
 	extra = extra - greatest(${n} - monthly, 0)`;
+
+// What happened after this plan payment. `most`: the credits a refund may still take: none if a renewal or a
+// second purchase replaced them (an upgrade keeps them), only the spent ones if the plan ended and the rest
+// expired. `kept`: a later payment still pays for the plan.
+async function paidSince(db: Db, pay: string) {
+	const [r] = rowsOf<{ most: string | null; kept: boolean }>(
+		await db.execute(sql`
+			select bool_or(n.status = 'paid' and (n.cents = 0 or n.refunded_cents < n.cents)) as kept,
+				case when bool_or(nl.note not like ${`%${UPGRADE}`}) then 0
+					when c.plan = 'basic' then ${spentSince} end as most
+			from billing_payment p join user_credit c on c.user_id = p.user_id
+			left join (billing_payment n join credit_ledger nl on nl.id = n.id)
+				on n.user_id = p.user_id and n.item <> 'pack' and n.credits > 0 and n.created_at > p.created_at
+			where p.id = ${pay} and p.item <> 'pack' group by p.id, c.plan`),
+	);
+	return { most: Number(r?.most ?? Infinity), kept: !!r?.kept };
+}
 
 type Refund = Exclude<BillingEvent, { type: "paid" | "subscription" }>;
 
@@ -43,7 +62,8 @@ export async function applyRefund(
 	const cents = Number(p.cents);
 	const granted = Number(p.credits);
 	// Nothing was granted for it: its refund or dispute changes nothing here.
-	if (p.status === "underpaid") return {};
+	if (p.status === "underpaid" || (e.type === "refunded" && !granted))
+		return {};
 	const sub = await latestSubscription(db, p.user_id);
 	// Losing the money for a plan payment ends the plan now.
 	const endPlan = async () => {
@@ -55,11 +75,15 @@ export async function applyRefund(
 	};
 
 	if (e.type === "refunded") {
+		const since = await paidSince(db, pay);
 		const back = Math.min(
 			Math.round(Math.min(Math.max(e.share, 0), 1) * cents),
 			cents - Number(p.refunded_cents),
 		);
-		const n = Math.round((granted * Math.max(back, 0)) / Math.max(cents, 1));
+		const n = Math.min(
+			Math.round((granted * Math.max(back, 0)) / Math.max(cents, 1)),
+			since.most,
+		);
 		const rows = rowsOf(
 			await db.execute(sql`
 			with l as (
@@ -73,8 +97,9 @@ export async function applyRefund(
 			update user_credit set ${takeBack(n, p.item)}
 			where user_id = ${p.user_id} and exists (select 1 from l) returning 1`),
 		);
-		const full = Number(p.refunded_cents) + back >= cents;
-		return rows.length && full ? endPlan() : {};
+		// Asked again for a refund we already know: the provider may still have to cancel (routes.ts).
+		const total = Number(p.refunded_cents) + (rows.length ? back : 0);
+		return total >= cents && !since.kept ? endPlan() : {};
 	}
 
 	if (e.type === "disputed") {
@@ -94,7 +119,7 @@ export async function applyRefund(
 			update user_credit set ${takeBack(n, p.item)}
 			where user_id = ${p.user_id} and exists (select 1 from l) returning 1`),
 		);
-		return rows.length ? endPlan() : {};
+		return rows.length || p.status !== "paid" ? endPlan() : {};
 	}
 
 	if (e.type === "dispute_won") {

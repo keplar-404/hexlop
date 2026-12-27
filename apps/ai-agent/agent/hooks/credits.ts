@@ -17,6 +17,7 @@ import {
 	turnCredits,
 } from "../lib/credits";
 import { db } from "../lib/db";
+import { persistently } from "../lib/persistently";
 
 type Recorded = {
 	kind?: string;
@@ -53,19 +54,11 @@ async function holdMore(ctx: Ctx) {
 	}));
 }
 
-// eve never retries a hook, so this does: 3 tries, then true = paid.
-async function pay(d: { payer: string; owner: string; spent: number }) {
-	for (let i = 0; i < 3; i++) {
-		try {
-			await settle(db(), d.payer, d.owner, d.owner, d.spent, "chat");
-			return true;
-		} catch (e) {
-			console.error("credits settle failed", d.owner, e);
-			await new Promise((r) => setTimeout(r, 500 * 2 ** i));
-		}
-	}
-	return false;
-}
+// True = paid.
+const pay = (d: { payer: string; owner: string; spent: number }) =>
+	persistently(`credits settle failed ${d.owner}`, () =>
+		settle(db(), d.payer, d.owner, d.owner, d.spent, "chat"),
+	);
 
 async function finish(ctx: Ctx) {
 	const t = turnCredits.get();

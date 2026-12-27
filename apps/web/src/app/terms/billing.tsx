@@ -50,15 +50,22 @@ export const BillingTerms = () => (
 			Upgrades apply at once: you pay the new plan's full price and a new
 			monthly period starts that day. Credits left from your old plan are added
 			to the new ones, and all of them expire at the end of the new period. Your
-			old plan ends when the payment goes through and is not refunded. Plans
-			can't be downgraded.
+			old plan ends when the payment goes through and is not refunded.
+		</li>
+		<li>
+			<strong>Moving to a lower plan:</strong> it starts at your next renewal,
+			at that plan's price. Until then you keep your current plan and its
+			credits; what is left of them expires that day. Nothing is charged when
+			you ask for the switch, and you can undo it before the renewal. Cancelling
+			your plan also cancels the switch.
 		</li>
 		<li>
 			<strong>Refunds:</strong> payments are not refundable once their credits
 			have been used. If a payment is refunded or charged back, its credits are
 			taken back, and credits you already used become a negative balance that
-			must be paid before agents run again. Accounts with a chargeback can't
-			make new purchases.
+			must be paid before agents run again. A full refund of your current plan,
+			or a chargeback on any plan payment, ends the plan at once. Accounts with
+			a chargeback can't make new purchases.
 		</li>
 		<li>If a renewal payment fails, your plan ends until one goes through.</li>
 		<li>

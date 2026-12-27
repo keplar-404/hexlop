@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { type Db, rowsOf } from "./db";
+import { FILE_TOOLS } from "./files";
 
 export const STEP_DAYS = 14;
 const SESSIONS = 200;
@@ -24,7 +25,7 @@ export async function deleteOldSteps(
 		), keep as materialized (
 			select e.session_id, e.data->>'callId' id from agent_event e join s using (session_id)
 			where e.type = 'call.requested' and (
-				e.data->'capability'->>'name' in ('share_file', 'media', 'video', 'visual_replay')
+				e.data->'capability'->>'name' in ${[...FILE_TOOLS, "visual_replay"]}
 				or (e.data->'capability'->>'name' = 'agent'
 					and e.data->'input'->>'message' like 'You are the chat agent "%'))
 		), answered as materialized (

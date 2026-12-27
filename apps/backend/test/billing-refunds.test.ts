@@ -49,6 +49,29 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			expect(c.available).toBeLessThan(0);
 		});
 
+		test("refunded after the plan ended: only used credits become debt, not the expired ones", async () => {
+			for (const used of [0, 4_000]) {
+				const u = newUser();
+				await pay(u, `pack-${u}`, "pack", "pack", 1000);
+				await pay(u, `old-${u}`, "standard", "new", 2500);
+				await pay(u, `new-${u}`, "premium", "upgrade", 9500);
+				await spend(u, used);
+				await db.execute(
+					sql`insert into credit_ledger (id, user_id, delta, reason) values (${`use-${u}`}, ${u}, ${-used}, 'chat')`,
+				);
+				// The newest first: its refund ends the plan, and the older plan's credits go with it.
+				for (const id of ["new", "old"])
+					await applyEvent(db, P, {
+						type: "refunded",
+						refundId: `r-${id}-${u}`,
+						paymentId: `${id}-${u}`,
+						share: 1,
+					});
+				const c = await credits(db, u);
+				expect([c.plan, c.monthly, c.extra]).toEqual(["basic", 0, 8000 - used]);
+			}
+		});
+
 		test("chargeback: credits back, Basic, blocked; won restores them", async () => {
 			const u = newUser();
 			await pay(u, `a-${u}`, "premium", "new", 9500);

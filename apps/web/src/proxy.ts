@@ -25,10 +25,13 @@ const authed = auth.middleware({
 // Full script protection: a fresh nonce per request; only scripts carrying it, or files from this site,
 // run. No 'strict-dynamic' (it would trust scripts that running code creates). No 'unsafe-inline', so injected markup can't run a script. Next.js reads the
 // nonce from this request header and stamps its own scripts (pages render per request: app/layout.tsx).
+// 'wasm-unsafe-eval' lets the Office file viewer start its WebAssembly reader; it doesn't allow eval() of text.
 // Dev adds 'unsafe-eval' for React's dev tools.
 function policy(nonce: string) {
 	return [
-		`script-src 'self' 'nonce-${nonce}'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+		`script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+		// blob: the HEIC converter starts its worker from one. It keeps this policy, so it can't load other code.
+		"worker-src 'self' blob:",
 		"object-src 'none'",
 		"base-uri 'self'",
 		"frame-ancestors 'none'",

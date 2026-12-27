@@ -1,6 +1,6 @@
 import { call } from "eve/events";
 import { defineHook, type HookContext } from "eve/hooks";
-import { savedFile } from "../lib/saved-file";
+import { savedFiles } from "../lib/saved-file";
 import { telegram } from "../lib/telegram/api";
 import {
 	askedFrom,
@@ -39,9 +39,11 @@ export default defineHook({
 			return push(ctx, (link, chatId) => pushReply(link, chatId, text));
 		},
 		"call.settled"({ data }, ctx) {
-			const file = savedFile(data.output);
-			if (!file) return;
-			return push(ctx, (link, chatId) => pushFile(link, file, chatId));
+			const files = savedFiles(data.output);
+			if (!files.length) return;
+			return push(ctx, async (link, chatId) => {
+				for (const file of files) await pushFile(link, file, chatId);
+			});
 		},
 		"interaction.opened"({ data }, ctx) {
 			// eve's usage limit is answered by the website, never shown (open-requests.tsx).

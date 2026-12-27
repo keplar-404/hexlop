@@ -1,72 +1,29 @@
+import { isProgram, NO_PROGRAMS } from "@repo/shared/file-guard";
 import {
-	ALLOWED_FILE_TYPES,
-	cleanFileName,
 	fileKey,
 	MAX_FILE_BYTES,
+	nameOfKey,
 	ownsKey,
-	typeOf,
 } from "@repo/shared/files";
-import { deleteFile, headFile } from "@repo/shared/r2";
 import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
+import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
+import { storedFile } from "@repo/shared/stored-file";
+import { overUploads } from "@repo/shared/uploads";
 import { onComputer } from "./computer";
-import { appUserId } from "./db";
+import { appUserId, db } from "./db";
 import { chatOf } from "./file-chat";
+import { type Ctx, NOT_SAVED, type SavedFile, shareMany } from "./files-share";
 
-export type Ctx = Parameters<typeof onComputer>[0] & {
-	abortSignal?: AbortSignal;
-};
-export type SavedFile = {
-	key: string;
-	name: string;
-	size: number;
-	type: string;
-};
+export type { Ctx, SavedFile };
+
 type Failed = { error: string };
-
-const NOT_SAVED = {
-	error: "This chat isn't saved yet. Try again in a moment.",
-};
-
-// Path via stdin, never in the command: no shell injection.
-const LOCATE = `read -r p
-p=$(realpath -e -- "$p") || { echo "No such file." >&2; exit 3; }
-case "$p" in "$HOME"/*|/home/shared/*|/tmp/*) ;; *) echo "Only files in your home, ~/Shared or /tmp can be shared." >&2; exit 4;; esac
-[ -f "$p" ] || { echo "Not a file." >&2; exit 5; }
-printf '%s\\n%s\\n' "$p" "$(stat -c %s -- "$p")"`;
-const UPLOAD = `read -r p; read -r t; read -r u
-curl -sfS -T "$p" -H "Content-Type: $t" "$u"`;
 
 export async function fromComputer(
 	ctx: Ctx,
 	path: string,
 ): Promise<SavedFile | Failed> {
-	const owner = await chatOf(ctx);
-	if (!owner) return NOT_SAVED;
-	const found = await onComputer(ctx, LOCATE, { stdin: path });
-	if (found.exitCode !== 0) return { error: found.stderr.trim() };
-	const [real, sizeText] = found.stdout.trim().split("\n");
-	const type = typeOf(real);
-	const size = Number(sizeText);
-	const name = cleanFileName(real) ?? "file";
-	if (size > MAX_FILE_BYTES)
-		return { error: "Files over 100 MB can't be shared." };
-	if (!ALLOWED_FILE_TYPES.has(type))
-		return { error: `${type} files can't be shared.` };
-	const key = fileKey(owner.userId, owner.chatId, real);
-	const url = await presignUpload(key, { name, type, size });
-	const sent = await onComputer(ctx, UPLOAD, {
-		stdin: `${real}\n${type}\n${url}`,
-		timeoutMs: 300_000,
-		signal: ctx.abortSignal,
-	});
-	const landed = await headFile(key).catch(() => null);
-	if (sent.exitCode !== 0 || landed?.size !== size || landed.type !== type) {
-		await deleteFile(key).catch(() => {});
-		return {
-			error: `Upload failed: ${sent.stderr.trim() || "size or type changed"}`,
-		};
-	}
-	return { key, name, size, type };
+	const r = await shareMany(ctx, [path]);
+	return "error" in r ? r : (r.saved[0] ?? { error: r.failed[0] });
 }
 
 export async function saveBytes(
@@ -79,6 +36,9 @@ export async function saveBytes(
 	if (!owner) return NOT_SAVED;
 	if (bytes.byteLength > MAX_FILE_BYTES)
 		return { error: "The result is over 100 MB." };
+	if (isProgram(bytes)) return { error: NO_PROGRAMS };
+	// Counted, never refused: it is made and paid for, and media has its own daily limits.
+	await overUploads(db(), owner.userId, bytes.byteLength);
 	const key = fileKey(owner.userId, owner.chatId, name);
 	const url = await presignUpload(key, { name, type, size: bytes.byteLength });
 	const res = await fetch(url, {
@@ -93,14 +53,24 @@ export async function saveBytes(
 
 // Name and link via stdin, never in the command: no shell injection.
 const FETCH = `read -r d; read -r n; read -r u
-mkdir -p "$HOME/$d" && curl -sfS -o "$HOME/$d/$n" "$u" && echo "$HOME/$d/$n"`;
+mkdir -p "$HOME/$d" && curl -sfS --max-filesize ${MAX_FILE_BYTES} -o "$HOME/$d/$n" "$u" && echo "$HOME/$d/$n"`;
 
+// A looping model can't copy files all day.
+const COPIES_PER_DAY = 300;
+
+// One of the user's own files (the id is a key under their prefix) onto the computer.
 export async function r2ToComputer(
 	ctx: Ctx,
 	key: string,
-	name: string,
 	folder: string,
 ): Promise<{ path: string } | Failed> {
+	const userId = appUserId(ctx.session.auth.current);
+	if (!userId || !ownsKey(userId, key)) return { error: "No such file." };
+	if (await overLimit(db(), `file-copy:${userId}`, COPIES_PER_DAY, DAY_MS))
+		return { error: "Too many files were copied today. Try again tomorrow." };
+	const file = await storedFile(key);
+	if ("error" in file) return file;
+	const name = nameOfKey(key);
 	const url = await presignDownload(key, name, 60);
 	const r = await onComputer(ctx, FETCH, {
 		stdin: `${folder}\n${name}\n${url}`,
@@ -123,8 +93,9 @@ export async function viewLink(
 	let file: SavedFile | Failed;
 	if (fileId) {
 		if (!userId || !ownsKey(userId, fileId)) return { error: "No such file." };
-		const name = decodeURIComponent(fileId.split("/").pop() ?? "file");
-		file = { key: fileId, name, ...(await headFile(fileId)) };
+		const found = await storedFile(fileId);
+		if ("error" in found) return found;
+		file = { key: fileId, name: nameOfKey(fileId), ...found };
 	} else if (path) file = await fromComputer(ctx, path);
 	else return { error: "Give path or fileId." };
 	if ("error" in file) return file;

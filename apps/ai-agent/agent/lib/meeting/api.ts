@@ -12,16 +12,24 @@ export async function meetstream<T>(
 	path: string,
 	init: { body?: unknown; once?: string } = {},
 ): Promise<T> {
-	const res = await fetch(`${API}/bots/${path}`, {
-		method: init.body ? "POST" : "GET",
-		headers: {
-			authorization: `Token ${process.env.MEETSTREAM_API_KEY}`,
-			"content-type": "application/json",
-			...(init.once ? { "idempotency-key": init.once } : {}),
-		},
-		body: init.body ? JSON.stringify(init.body) : undefined,
-		signal: AbortSignal.timeout(30_000),
+	const send = () =>
+		fetch(`${API}/bots/${path}`, {
+			method: init.body ? "POST" : "GET",
+			headers: {
+				authorization: `Token ${process.env.MEETSTREAM_API_KEY}`,
+				"content-type": "application/json",
+				...(init.once ? { "idempotency-key": init.once } : {}),
+			},
+			body: init.body ? JSON.stringify(init.body) : undefined,
+			signal: AbortSignal.timeout(30_000),
+		});
+	let res = await send().catch((e) => {
+		if (!init.once) throw e;
 	});
+	// No clear answer, but the bot may have been made, and nobody could call it back: with the same key
+	// this returns that bot instead of a second one.
+	if (!res || (init.once && res.status >= 500 && res.status !== 507))
+		res = await send();
 	// 507: this meeting's bot was made already; the answer is that bot.
 	if (!res.ok && res.status !== 507)
 		throw new Error(`MeetStream ${res.status}: ${await res.text()}`);

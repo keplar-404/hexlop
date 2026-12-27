@@ -1,10 +1,5 @@
-import {
-	ALLOWED_FILE_TYPES,
-	cleanFileName,
-	fileKey,
-	typeOf,
-	UPLOAD_MB_PER_DAY,
-} from "@repo/shared/files";
+import { isProgram, NO_PROGRAMS, programName } from "@repo/shared/file-guard";
+import { ALLOWED_FILE_TYPES, cleanFileName, typeOf } from "@repo/shared/files";
 import type { Link } from "@repo/shared/messengers";
 import { findModel } from "@repo/shared/models";
 import { putFile } from "@repo/shared/r2";
@@ -16,6 +11,13 @@ import {
 	speechToText,
 	VOICE_SECONDS_PER_DAY,
 } from "@repo/shared/speech";
+import { uploadKey } from "@repo/shared/upload-age";
+import {
+	overUploads,
+	UPLOADS_TOO_FAST,
+	UPLOADS_USED_UP,
+	uploadsTooFast,
+} from "@repo/shared/uploads";
 import type { MessageContent } from "eve/channels";
 import { db } from "../db";
 import { download } from "./api";
@@ -77,26 +79,18 @@ export async function withFile(
 		file.mime_type && ALLOWED_FILE_TYPES.has(file.mime_type)
 			? file.mime_type
 			: typeOf(name);
+	if (await uploadsTooFast(db(), link.userId))
+		return { error: UPLOADS_TOO_FAST };
 	const bytes = await download(file.file_id, MAX_BYTES);
 	if (!bytes)
 		return {
 			error:
 				"Telegram only lets me read files up to 20 MB. Upload bigger ones on the website.",
 		};
-	const mb = Math.ceil(bytes.byteLength / 1024 ** 2);
-	if (
-		await overLimit(
-			db(),
-			`upload-mb:${link.userId}`,
-			UPLOAD_MB_PER_DAY,
-			DAY_MS,
-			mb,
-		)
-	)
-		return {
-			error: "Today's upload allowance (2 GB) is used up. Try again tomorrow.",
-		};
-	const key = fileKey(link.userId, chatId, name);
+	if (programName(name) || isProgram(bytes)) return { error: NO_PROGRAMS };
+	if (await overUploads(db(), link.userId, bytes.byteLength))
+		return { error: UPLOADS_USED_UP };
+	const key = uploadKey(link.userId, chatId, name);
 	await putFile(key, bytes, type);
 	const note = `${text || "Here is a file."}\n\n(Attached ${name}, file id \`${key}\`.)`;
 	if (!type.startsWith("image/") || findModel(link.model).vision === false)

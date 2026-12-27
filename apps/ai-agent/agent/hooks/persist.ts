@@ -2,6 +2,8 @@ import { agentEvent } from "@repo/shared/schema";
 import { defineHook } from "eve/hooks";
 import { appUserId, db } from "../lib/db";
 import { withoutPageText } from "../lib/page-text";
+import { persistently } from "../lib/persistently";
+import { storable } from "../lib/storable";
 
 type Row = typeof agentEvent.$inferInsert;
 
@@ -13,17 +15,11 @@ function flush() {
 	timer = undefined;
 	const batch = rows;
 	rows = [];
-	if (batch.length === 0) return Promise.resolve();
-	return db()
-		.insert(agentEvent)
-		.values(batch)
-		.onConflictDoNothing()
-		.then(
-			() => {},
-			// A failed copy must not break the chat.
-			(error: unknown) =>
-				console.error("agent_event insert failed", batch.length, error),
-		);
+	if (batch.length === 0) return Promise.resolve(true);
+	// Never throws: a failed copy must not break the chat. Rows already saved are skipped on a retry.
+	return persistently(`agent_event insert failed ${batch.length}`, () =>
+		db().insert(agentEvent).values(batch).onConflictDoNothing(),
+	);
 }
 
 const SETTLED = new Set([
@@ -44,9 +40,10 @@ export default defineHook({
 				userId: appUserId(ctx.session.auth.initiator),
 				type: event.type,
 				scope: ("scope" in event ? event.scope : undefined) ?? {},
-				data: withoutPageText(event.data) ?? null,
+				data: storable(withoutPageText(event.data) ?? null),
 			});
-			if (SETTLED.has(event.type) || rows.length >= 100) return flush();
+			if (SETTLED.has(event.type) || rows.length >= 100)
+				return flush().then(() => {});
 			// Not awaited: a crash loses at most the last second of a turn.
 			timer ??= setTimeout(flush, 1000);
 		},

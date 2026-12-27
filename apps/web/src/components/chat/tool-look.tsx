@@ -38,7 +38,7 @@ const LOOKS: [RegExp, LucideIcon, string][] = [
 	[/^web_search$/, SearchIcon, "Web search"],
 	[/^web_fetch$/, GlobeIcon, "Web page"],
 	[/skill/, BookOpenIcon, "Skills"],
-	[/file$/, FileTextIcon, "Files"],
+	[/file$|^file_|^extract_assets$/, FileTextIcon, "Files"],
 	[/^media$/, ImageIcon, "Images and audio"],
 	[/^video$/, ClapperboardIcon, "Video"],
 	[/^visual_replay$/, ClapperboardIcon, "Visual replay"],

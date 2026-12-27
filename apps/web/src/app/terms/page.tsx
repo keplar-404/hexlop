@@ -16,7 +16,8 @@ export default function TermsPage() {
 			<p>
 				Hexlop gives you a team of AI agents. They chat with you, remember what
 				you tell them, work on a cloud computer, act in apps you connect, run
-				routines and make images, video, music and voice.
+				routines, join online meetings and make images, video, music and voice.
+				You can also talk to them in Telegram and Slack.
 			</p>
 
 			<h2>2. Open source</h2>
@@ -41,6 +42,12 @@ export default function TermsPage() {
 				actions wait as drafts for your approval. You are responsible for the
 				actions you approve or allow, so check important work before it goes
 				out.
+			</p>
+
+			<p>
+				An agent you send to a meeting records it and writes down what is said.
+				It tells everyone so, but you must make sure that you are allowed to
+				record them and have their agreement where the law asks for it.
 			</p>
 
 			<h2>5. AI output</h2>

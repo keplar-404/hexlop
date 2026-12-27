@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import type { Db } from "./db";
 import { decryptKey, encryptKey } from "./provider-keys";
@@ -22,6 +22,8 @@ export const slackThread = pgTable("slack_thread", {
 	id: text("id").primaryKey(),
 	userId: text("user_id").notNull(),
 	agentId: text("agent_id").references(() => chat.id, { onDelete: "set null" }),
+	// Every eve session it had (one ends when idle): what was said is saved under these, not in the chat.
+	sessions: text("sessions").array().notNull().default(sql`'{}'::text[]`),
 	createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -75,3 +77,19 @@ export async function threadOf(db: Db, id: string) {
 		.where(eq(slackThread.id, id));
 	return row;
 }
+
+export const addThreadSession = (db: Db, id: string, sessionId: string) =>
+	db
+		.update(slackThread)
+		.set({
+			sessions: sql`array_append(${slackThread.sessions}, ${sessionId})`,
+		})
+		.where(
+			and(
+				eq(slackThread.id, id),
+				sql`not ${sessionId} = any(${slackThread.sessions})`,
+			),
+		);
+
+export const threadsOfAgent = (userId: string, agentId: string) =>
+	and(eq(slackThread.userId, userId), eq(slackThread.agentId, agentId));

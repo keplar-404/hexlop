@@ -1,6 +1,4 @@
 export const MAX_FILE_BYTES = 100 * 1024 * 1024;
-// Counted in MB: the rate-limit counter is a 32-bit integer.
-export const UPLOAD_MB_PER_DAY = 2048;
 export const FILE_URL_TTL_SECONDS = 5 * 60;
 
 // octet-stream stays allowed for files `file --mime-type` can't name.
@@ -80,6 +78,17 @@ export const typeOf = (name: string) =>
 	TYPES[name.split(".").pop()?.toLowerCase() ?? ""] ??
 	"application/octet-stream";
 
+// Agent tools whose results are files in the chat: shown as cards, and kept when old steps are deleted.
+export const FILE_TOOLS = [
+	"share_file",
+	"media",
+	"video",
+	"meeting_notes",
+	"extract_assets",
+	"split_file",
+	"file_tool",
+];
+
 export type FileMetadata = { name: string; type: string; size: number };
 
 export function cleanFileName(value: unknown): string | null {
@@ -90,6 +99,17 @@ export function cleanFileName(value: unknown): string | null {
 		?.replace(/\p{Cc}/gu, "")
 		.trim();
 	return name && name.length <= 255 ? name : null;
+}
+
+// The file's name inside its key; a broken key has none.
+export function nameOfKey(key: string) {
+	try {
+		return (
+			cleanFileName(decodeURIComponent(key.split("/").pop() ?? "")) ?? "file"
+		);
+	} catch {
+		return "file";
+	}
 }
 
 export const chatPrefix = (userId: string, chatId: string) =>

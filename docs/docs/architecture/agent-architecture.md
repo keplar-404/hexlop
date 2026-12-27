@@ -14,7 +14,7 @@ The ai-agent app runs Hexlop's conversational and tool-executing agent on the ev
 | Instructions | `agent/instructions.md`, `agent/instructions/*.ts`, `agent/instructions/subagents.md` | Static and dynamic system instructions (MCP/skills/routines in `.ts`; helpers in `subagents.md`). |
 | Tools | `agent/tools/*.ts` | User-facing and internal tool capabilities. |
 | Hooks | `agent/hooks/*.ts` | Event persistence, credit charges, group tasks, helper slot cleanup, routine run bookkeeping. |
-| Cleanup schedule | `agent/schedules/cleanup.ts` | Daily: deletes chat steps older than 14 days (`packages/shared/src/chat-steps.ts`). |
+| Cleanup schedule | `agent/schedules/cleanup.ts` | Daily: deletes chat steps older than 14 days (`packages/shared/src/chat-steps.ts`) and users' uploads older than 120 days (`upload-cleanup.ts`). |
 | Memory | `agent/memory/profile.ts`, `agent/memory/chat.ts` | Per-user memory and each agent's own memory. |
 | Lib helpers | `agent/lib/*.ts` | Mode/owner/db/files/media/computer/browser/page-text/routine/routine-notes/start-run/skills/providers/helpers (slot counter) helpers. |
 
@@ -54,7 +54,7 @@ Routine runs add an unattended safety gate (`routineGate`/`needsUser`) that forc
 
 - **General:** `web_search` (Firecrawl; `agent/tools/web_search.ts`), `web_fetch` (eve built-in), ask_question, time, calculate.
 - **Computer:** browser/app/computer_shell/computer_browser/computer_app.
-- **Files/media:** view/download/share/delete, media generation, video workflow.
+- **Files/media:** view/download/share/delete, media generation, video workflow, and the file tools `extract_assets`, `split_file`, `file_tool` (`agent/lib/file-kit/`, run on the user's computer).
 - **Skills:** find/load/read/search skill files.
 - **Connectors:** connect_app, Composio app tools, use_connector.
 - **Routines:** routine, request_approval, routine_steps, routine_auto_ok.

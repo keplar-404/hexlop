@@ -81,7 +81,7 @@ flowchart TB
 - Mode/approval policy enforced in agent/tool layer.
 - Dynamic instructions inject MCP/skills/routine context.
 - Routine dispatcher starts unattended runs; routine gate restricts risky actions.
-- A daily schedule (`schedules/cleanup.ts`) deletes chat steps older than 14 days.
+- A daily schedule (`schedules/cleanup.ts`) deletes chat steps older than 14 days and people's uploads older than 120 days.
 
 ## Shared Package Role (`packages/shared`)
 

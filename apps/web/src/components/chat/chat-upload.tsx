@@ -1,6 +1,8 @@
 "use client";
+import { ALLOWED_FILE_TYPES, MAX_FILE_BYTES } from "@repo/shared/files";
 import { PaperclipIcon, XIcon } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import {
 	Attachment,
 	AttachmentAction,
@@ -11,7 +13,7 @@ import {
 	AttachmentTitle,
 } from "@/components/ui/attachment";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { api } from "@/lib/api";
+import { api, errorOf } from "@/lib/api";
 
 export type Upload = {
 	name: string;
@@ -27,13 +29,24 @@ export function useUpload(chatIdRef: React.RefObject<string | undefined>) {
 	async function attach(file: File) {
 		const chatId = chatIdRef.current;
 		if (!chatId) return;
-		const type = file.type || "application/octet-stream";
+		if (file.size > MAX_FILE_BYTES) {
+			toast.error(`Files can be up to ${MAX_FILE_BYTES / 1024 ** 2} MB.`);
+			return;
+		}
+		// A type the storage doesn't know (a script, an archive) goes up as plain bytes.
+		const type = ALLOWED_FILE_TYPES.has(file.type)
+			? file.type
+			: "application/octet-stream";
 		setUpload({ name: file.name, state: "uploading" });
 		try {
 			const res = await api.api.files.upload.$post({
 				json: { chatId, name: file.name, type, size: file.size },
 			});
-			if (!res.ok) throw new Error(String(res.status));
+			// Why it was refused (a program, or today's allowance is used up).
+			if (!res.ok) {
+				toast.error(await errorOf(res, "Upload failed"));
+				throw new Error(String(res.status));
+			}
 			const { key, name, put, read } = await res.json();
 			const sent = await fetch(put, {
 				method: "PUT",

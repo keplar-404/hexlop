@@ -41,6 +41,10 @@ export default function AcceptableUsePage() {
 					permission, or pass AI work off as human to deceive someone.
 				</li>
 				<li>
+					Record or write down meetings and calls without the permission the law
+					asks for.
+				</li>
+				<li>
 					Overload or disrupt our service, or resell accounts or credits on it.
 					Running or selling your own copy of the code is fine.
 				</li>

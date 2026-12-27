@@ -31,7 +31,7 @@ Hexlop gives each signed-in user **one** E2B desktop sandbox ("the computer", te
 | `app` | `apps/ai-agent/agent/tools/app.ts` | simple, numbered-element desktop-app control (Cua Driver accessibility tree) | `onComputer` + `oneAtATime` flock |
 | `computer_app` | `apps/ai-agent/agent/tools/computer_app.ts` | raw Cua Driver tool calls | `onComputer` + `oneAtATime` |
 
-Plus file-movement tools that target the computer: `download_file` (R2 -> `~/Uploads`), `share_file` (computer -> R2 download card), `media`/`video` (`toComputer` -> `~/Media`), `view_file` (reads computer files via `fromComputer`). Built-in eve `bash` is disabled (`tools/bash.ts`: `disableTool()`).
+Plus file-movement tools that target the computer: `download_file` (R2 -> `~/Uploads`), `share_file` (computer -> R2 download card), `view_file` (reads computer files via `fromComputer`), and the file tools `extract_assets`, `split_file`, `file_tool`, which run on it (`lib/file-kit/`, [files-storage-media.md](./files-storage-media.md) section 20). Built-in eve `bash` is disabled (`tools/bash.ts`: `disableTool()`).
 
 The user sees the computer in the **Computer panel** (right panel, tab "Computer"): a noVNC iframe pointed **directly at the E2B sandbox** (no relay), view-only by default, with a **Take control** toggle, a power button (pause/turn on), an expand button, an uptime clock and an "Activity - computer steps" list. A separate **Terminal** tab gives a root shell (xterm.js <-> backend WebSocket <-> E2B PTY).
 
@@ -41,7 +41,7 @@ Agent side (apps/ai-agent/agent):
 - `lib/computer.ts` (25 lines) - `onComputer`, `oneAtATime`
 - `lib/browser.ts` (95) - `runBrowser`, slot/cookie-jar wrapper
 - `lib/mode.ts` (19) - `modeOf`, `notInPlan`
-- `lib/files.ts` (178) - `fromComputer`, `r2ToComputer`, `toComputer`, `viewLink`, `saveBytes`
+- `lib/files.ts` - `fromComputer`, `r2ToComputer`, `viewLink`, `saveBytes`; `lib/files-share.ts` - `shareMany`
 - `lib/page-text.ts` (42) - caps stored computer output
 - `lib/db.ts`, `lib/routine.ts` - `appUserId`, `db()`, routine gate (read for call paths)
 - `tools/computer_shell.ts`, `computer_browser.ts`, `computer_app.ts`, `browser.ts`, `app.ts`, `bash.ts`, `download_file.ts`, `share_file.ts`, `ask_question.ts`, `agent.ts`
@@ -169,7 +169,7 @@ flowchart LR
 ### 1.3 Complete user flow
 1. User sends a message in chat (mode picker: Ask/Plan/Full; stored in `localStorage hexlop.mode`, default `ask`, sent as client context; `channels/eve.ts` validates it into auth attribute `mode`).
 2. Model decides it needs a real browser/desktop and calls e.g. `browser {action:"open", url}`.
-3. **Ask mode**: `agent.ts approval` returns `"user-approval"` (every `computer_*`, `browser`, `app`, plus `share_file`, `download_file`, `delete_file`, `media`, `video`, `use_connector`, `*COMPOSIO_MULTI_EXECUTE_TOOL`). The web shows an "Allow this action?" card (`open-requests.tsx Approval`, tool input in a foldable Details). **Full mode**: no prompt. **Plan mode**: these tools are hidden (see 1.10).
+3. **Ask mode**: `agent.ts approval` returns `"user-approval"` (every `computer_*`, `browser`, `app`, plus `share_file`, `download_file`, `delete_file`, `extract_assets`, `split_file`, `file_tool`, `media`, `video`, `use_connector`, `*COMPOSIO_MULTI_EXECUTE_TOOL`). The web shows an "Allow this action?" card (`open-requests.tsx Approval`, tool input in a foldable Details). **Full mode**: no prompt. **Plan mode**: these tools are hidden (see 1.10).
 4. Tool runs on the VM (flow above). Chat marks the tool as running -> `computerBusy` true -> `DashboardShell` opens the right panel (at the last dragged width, 40% by default, on desktop) on the Computer tab -> `ComputerPanel` fetches the live-view URL.
 5. Results come back as text; model continues. When it hits a captcha/login it calls `ask_question` (eve built-in `eve/tools/ask_question`, `tools/ask_question.ts`); chat keeps the panel open (`asking && usedComputer`); the user clicks Take control, solves it, clicks again to hand back, and answers "Done"; the agent resumes ("continue from where the page is").
 
@@ -268,7 +268,7 @@ None.
 
 ---
 
-## 3. Feature: Files into and out of the computer (`download_file`, `share_file`, `media`/`video` saves, `view_file`)
+## 3. Feature: Files into and out of the computer (`download_file`, `share_file`, `view_file`)
 
 ### 3.1 Purpose
 Move bytes between the user's chat (Cloudflare R2) and the agent's computer. R2 holds only what the user attached and what the agent gives back; the computer is the agent's workspace (instructions.md "Files and media"). (Agent #9 documents file storage in depth; this is only the computer-facing side.)
@@ -276,8 +276,7 @@ Move bytes between the user's chat (Cloudflare R2) and the agent's computer. R2 
 ### 3.2 How it works (`apps/ai-agent/agent/lib/files.ts`)
 - `chatOf(ctx)`: finds `chat.id` where `chat.eve_session_id = ctx.session.id AND chat.user_id = userId`; null -> tools return `NOT_SAVED` = `{error: "This chat isn't saved yet. Try again in a moment."}` (the web saves the session id in the background on the first turn).
 - `fromComputer(ctx, path)` (used by `share_file`, and by `view_file`/`media` via `viewLink`): (1) `LOCATE` script on the VM: path read from **stdin**, `realpath -e`, must be under `$HOME`, `/home/shared/`, or `/tmp/`, must be a regular file, prints real path and size; (2) checks size <= `MAX_FILE_BYTES` (100 MB) and type in `ALLOWED_FILE_TYPES` (`@repo/shared/files`); (3) key = `fileKey(userId, chatId, realPath)` (keeps the path so deleting in the app deletes the VM copy); (4) `presignUpload(key, {name,type,size})` (60 s, exact size/type); (5) the **VM uploads straight to R2** with `curl -sfS -T` (timeout 300 s), so no bytes pass through the agent process; (6) `headFile(key)` verifies size and type, else deletes the object and returns `Upload failed: ...`. Result: `{key, name, size, type}`, rendered by the web as a download card.
-- `r2ToComputer(ctx, key, name, folder)`: `presignDownload(key, name, 60)`; VM runs `mkdir -p "$HOME/$d" && curl -sfS -o "$HOME/$d/$n" "$u" && echo path` with folder/name/url on stdin; returns `{path}` or `{error: "Copy to the computer failed: <stderr>"}`.
-- `toComputer(ctx, name, type, bytes)`: media bytes cannot ride a command's output, so they go to a short-lived R2 object (`saveBytes`, name prefixed with a base-36 timestamp), are copied to `~/Media` via `r2ToComputer`, and the temp object is deleted.
+- `r2ToComputer(ctx, key, folder)`: checks the owner, a limit of 300 copies a day and that it is no program; `presignDownload(key, name, 60)`; VM runs `mkdir -p "$HOME/$d" && curl -sfS -o "$HOME/$d/$n" "$u" && echo path` with folder/name/url on stdin; returns `{path}` or `{error: "Copy to the computer failed: <stderr>"}`.
 - `saveBytes`: presigned PUT, 120 s timeout. `viewLink`: either an owned attached file id (`ownsKey`) or a computer `path` (via `fromComputer`) -> presigned download URL valid 7 days (eve resends file URLs on each model call).
 - `download_file` (`tools/download_file.ts`): input `{fileId: string 1..1024}`; requires user id and `ownsKey(userId, fileId)` else `{error:"No such file."}`; name via `cleanFileName`; copies into `~/Uploads`.
 - `share_file` (`tools/share_file.ts`): input `{path: 1..4096, no newlines}`; label "Share <basename>".
@@ -299,7 +298,7 @@ Attach file (browser PUTs to R2 via a backend-signed link, `chat.tsx attach`) ->
 Cloudflare R2 (presigned URLs), curl on the VM.
 
 ### 3.8 Connections
-Computer tools (`onComputer`), chat persistence, Files tab, media/video tools (`~/Media`), `view_file` (vision-model description when the main model lacks vision).
+Computer tools (`onComputer`), chat persistence, Files tab, file tools (`~/Files`), `view_file` (vision-model description when the main model lacks vision).
 
 ### 3.9 Technologies
 Presigned URLs, curl, realpath, Drizzle.
@@ -527,7 +526,7 @@ Definitions: "control" is only a client flag (section 4). The backend and the ag
 
 **Verified in code (read in full)**
 - Tool names, schemas, labels, timeouts, result shaping (12 000/4 000 tail), error returns, exit-75 busy messages, retry-once logic, flock/slot mechanisms, cookie-jar merge, state file `~/.hexlop-app.json`, `session` spread order in `computer_app`.
-- Mode logic: unknown mode = Ask; Plan hides the tools (`defineDynamic` null) and denies others; Ask = `user-approval` for `computer_*`, `browser`, `app`, `share_file`, `download_file`, `delete_file`, `media`, `video`, `use_connector`, Composio executor.
+- Mode logic: unknown mode = Ask; Plan hides the tools (`defineDynamic` null) and denies others; Ask = `user-approval` for `computer_*`, `browser`, `app`, `share_file`, `download_file`, `delete_file`, `extract_assets`, `split_file`, `file_tool`, `media`, `video`, `use_connector`, Composio executor.
 - Panel behavior: status on mount, paused by default, fetch-effect rules, 15x2 s retry, control = `view_only` URL flag with iframe remount, no backend/agent signalling, power button, expand, activity list, tab-unmount semantics, auto-open on `computerBusy`.
 - Backend endpoints `/api/me/computer`, `/status`, `/pause`, `/api/terminal`: behavior, 15 min token, URL params, rate limits, origin check, root PTY, 60 min cap.
 - Self-healing: `hexlop-keep` for `:0` (x11vnc, XFCE), `ensureStream` for websockify/firewall/sudo, `hexlop-agent` + `ensureXfce` for agent desktops, and which call paths trigger them.

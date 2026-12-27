@@ -1,8 +1,8 @@
-import { STEP_DAYS } from "@repo/shared/chat-steps";
 import type { Metadata } from "next";
 import { REPO } from "@/lib/contact";
 import { LegalPage, Mail } from "../legal-page";
 import { Collected, Helpers, LegalReasons } from "./data";
+import { Retention } from "./retention";
 
 export const metadata: Metadata = { title: "Privacy policy · Hexlop" };
 
@@ -83,27 +83,7 @@ export default function PrivacyPage() {
 			<LegalReasons />
 
 			<h2>7. How long we keep it</h2>
-			<ul>
-				<li>Your content stays until you delete it.</li>
-				<li>
-					Deleting a chat deletes its messages and files. Clearing an agent
-					wipes its history, files and routine runs.
-				</li>
-				<li>
-					The steps behind a reply (the agent's thinking and tool use) are
-					deleted after about {STEP_DAYS} days.
-				</li>
-				<li>
-					A meeting's transcript is deleted after about 30 days, or soon after
-					you delete the agent; its recording after 7 days. Notes and files the
-					agent put in your chat stay with that chat.
-				</li>
-				<li>
-					When you ask us to delete your account, we remove your data within 30
-					days, except records the law makes us keep, such as purchases. Backups
-					can hold deleted data for a short time until they expire.
-				</li>
-			</ul>
+			<Retention />
 
 			<h2>8. Your choices and rights</h2>
 			<ul>

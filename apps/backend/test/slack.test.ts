@@ -78,5 +78,52 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			const second = await slack.claimThread(db, id, { ...first, userId: bob });
 			expect(second?.userId).toBe(ann);
 		});
+
+		test("deleting an agent deletes what was said to it in Slack, and only that", async () => {
+			const { wipeChat } = await import("@repo/shared/chat-wipe");
+			const { agentEvent, chat } = await import("@repo/shared/schema");
+			const [agentId, other] = [crypto.randomUUID(), crypto.randomUUID()];
+			const said = [`${agentId}-1`, `${agentId}-2`, `${other}-1`];
+			await db.insert(chat).values([
+				{ id: agentId, userId: ann, title: "Gone" },
+				{ id: other, userId: ann, title: "Stays" },
+			]);
+			await slack.claimThread(db, `${team}:C1:2`, { userId: ann, agentId });
+			await slack.claimThread(db, `${team}:C1:3`, {
+				userId: ann,
+				agentId: other,
+			});
+			// The first thread's session ended when idle and a second one went on.
+			for (const s of [said[0], said[0], said[1]])
+				await slack.addThreadSession(db, `${team}:C1:2`, s);
+			await slack.addThreadSession(db, `${team}:C1:3`, said[2]);
+			await db.insert(agentEvent).values(
+				said.map((sessionId) => ({
+					sessionId,
+					line: 1,
+					index: 0,
+					userId: ann,
+					type: "message.received",
+				})),
+			);
+			const ended: string[] = [];
+			await wipeChat(db, ann, agentId, {
+				keep: false,
+				end: async (s) => ended.push(s),
+				atomic: (writes) =>
+					db.transaction(async (tx) => {
+						for (const q of writes(tx)) await q;
+					}),
+			});
+			expect(ended).toEqual(said.slice(0, 2));
+			const left = await db
+				.select({ id: agentEvent.sessionId })
+				.from(agentEvent)
+				.where(inArray(agentEvent.sessionId, said));
+			expect(left).toEqual([{ id: said[2] }]);
+			expect(await slack.threadOf(db, `${team}:C1:2`)).toBeUndefined();
+			await db.delete(agentEvent).where(eq(agentEvent.sessionId, said[2]));
+			await db.delete(chat).where(eq(chat.id, other));
+		});
 	},
 );

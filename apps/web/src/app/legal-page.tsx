@@ -5,7 +5,7 @@ import { LandingEffects } from "./landing-effects";
 import { LandingFooter } from "./landing-footer";
 import { LandingNav } from "./landing-nav";
 
-export const UPDATED = "December 23, 2026";
+export const UPDATED = "December 27, 2026";
 
 export const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>;
 

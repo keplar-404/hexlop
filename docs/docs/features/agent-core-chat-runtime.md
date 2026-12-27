@@ -236,7 +236,7 @@ Static prompt compiled with the agent; dynamic pieces evaluated each turn from `
 No frontend. No DB except what dynamic pieces read. No external services.
 
 ### 8 Connections
-Mentions tools by name (`web_search`, `connect_app`, `browser`, `app`, `computer_*`, `download_file`, `view_file`, `media`, `video`, `share_file`, `delete_file`, `ask_question`, `profile__update`, `agent`) - changing a tool name requires editing this prompt. The web UI also keys off tool names (`profile__`, `ask_question`, `computer_`, `browser`, `app`, `agent`).
+Mentions tools by name (`web_search`, `connect_app`, `browser`, `app`, `computer_*`, `download_file`, `view_file`, `media`, `video`, `share_file`, `delete_file`, `extract_assets`, `split_file`, `file_tool`, `ask_question`, `profile__update`, `agent`) - changing a tool name requires editing this prompt. The web UI also keys off tool names (`profile__`, `ask_question`, `computer_`, `browser`, `app`, `agent`).
 
 ### 9 Tech
 eve instructions (`eve/instructions`).
@@ -259,7 +259,7 @@ Per-message safety/permission mode chosen by the user. Ask = confirm each write;
 
 ### 2 How it works
 - **Source of truth:** `clientContext.mode` -> `auth.attributes.mode` (channel). `lib/mode.ts`: `modeOf(session)` returns the attribute if it is exactly one of `ask|plan|full`, else `"ask"` ("never Full"). `notInPlan(tool)` returns a function for `defineDynamic` that yields `null` (tool hidden from the model) in Plan, else the tool.
-- **Hidden in Plan** (via `defineDynamic(notInPlan(tool))`, grep verified): `app`, `browser`, `computer_app`, `computer_browser`, `computer_shell`, `connect_app`, `delete_file`, `download_file`, `media`, `share_file`, `use_connector`, `video`, `view_file`, `routine` (tools/routine.ts:92). Also `connections/apps.ts:11` (apps connection returns null in Plan), `instructions/mcp.ts:14`, and memory tool `profile__update` (`memory/profile.ts:44`; recall still happens).
+- **Hidden in Plan** (via `defineDynamic(notInPlan(tool))`, grep verified): `app`, `browser`, `computer_app`, `computer_browser`, `computer_shell`, `connect_app`, `delete_file`, `download_file`, `extract_assets`, `split_file`, `file_tool`, `media`, `share_file`, `use_connector`, `video`, `view_file`, `routine` (tools/routine.ts:92). Also `connections/apps.ts:11` (apps connection returns null in Plan), `instructions/mcp.ts:14`, and memory tool `profile__update` (`memory/profile.ts:44`; recall still happens).
 - **PLAN_TOOLS allowlist** in `agent.ts:37-47`: `web_search, web_fetch, ask_question, find_skill, load_skill, read_skill_file, search_skill, time, calculate`. In the approval policy, in Plan any tool not in this set and not starting with `eve__` is denied: `{type:"denied", reason:"Plan mode only reads the web."}` (backstop for the dynamic hiding). Consequence: the `agent` helper tool is *not* hidden in Plan but is denied by this backstop (verified from code: `agent` is not in `PLAN_TOOLS`).
 - **WRITE_TOOLS** in `agent.ts:49-58`: `browser, app, share_file, download_file, delete_file, media, video, use_connector`. In **Ask**, the policy returns `"user-approval"` for any tool name that starts with `computer_`, is in `WRITE_TOOLS`, or ends with `COMPOSIO_MULTI_EXECUTE_TOOL` (eve names connection tools `<connection>__<tool>`).
 - **Full:** policy returns `undefined` (no gating) except: routine gate (below), helper slot cap, and each tool's own approval (memory `profile__update` uses `approval: always()`).

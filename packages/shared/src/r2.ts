@@ -26,14 +26,32 @@ export const s3 = () => {
 export const sdk = () => import("@aws-sdk/client-s3");
 export const presigner = () => import("@aws-sdk/s3-request-presigner");
 
-export type Head = { size: number; type: string };
+export type Head = { size: number; type: string; at: number };
 
-export async function headFile(key: string): Promise<Head> {
-	const { HeadObjectCommand } = await sdk();
-	const { ContentLength, ContentType } = await (await s3()).send(
-		new HeadObjectCommand({ Bucket: config().bucket, Key: key }),
-	);
-	return { size: Number(ContentLength ?? 0), type: ContentType ?? "" };
+// A file's size, type, age and first bytes in one read; null when there is no such file (or it is empty).
+export async function startOf(
+	key: string,
+): Promise<(Head & { start: Uint8Array }) | null> {
+	const { GetObjectCommand } = await sdk();
+	try {
+		const r = await (await s3()).send(
+			new GetObjectCommand({
+				Bucket: config().bucket,
+				Key: key,
+				Range: "bytes=0-511",
+			}),
+		);
+		return {
+			size: Number(r.ContentRange?.split("/")[1] ?? r.ContentLength ?? 0),
+			type: r.ContentType ?? "",
+			at: r.LastModified?.getTime() ?? Date.now(),
+			start: (await r.Body?.transformToByteArray()) ?? new Uint8Array(),
+		};
+	} catch (error) {
+		const { name } = error as Error;
+		if (name === "NoSuchKey" || name === "InvalidRange") return null;
+		throw error;
+	}
 }
 
 export async function deleteFile(key: string) {
@@ -74,9 +92,9 @@ export async function deleteFiles(keys: string[]): Promise<DeleteFilesResult> {
 	return { deleted: [...deleted], failed: [...failed] };
 }
 
-export async function listFiles(prefix: string) {
+// Up to 1,000 files at a time, so a long list never sits in memory at once.
+export async function* filePages(prefix: string) {
 	const { ListObjectsV2Command } = await sdk();
-	const files: { key: string; size: number; at: string }[] = [];
 	let token: string | undefined;
 	do {
 		const page = await (await s3()).send(
@@ -86,15 +104,24 @@ export async function listFiles(prefix: string) {
 				ContinuationToken: token,
 			}),
 		);
-		for (const o of page.Contents ?? [])
-			if (o.Key)
-				files.push({
-					key: o.Key,
-					size: o.Size ?? 0,
-					at: o.LastModified?.toISOString() ?? "",
-				});
+		yield (page.Contents ?? []).flatMap((o) =>
+			o.Key
+				? [
+						{
+							key: o.Key,
+							size: o.Size ?? 0,
+							at: o.LastModified?.toISOString() ?? "",
+						},
+					]
+				: [],
+		);
 		token = page.NextContinuationToken;
 	} while (token);
+}
+
+export async function listFiles(prefix: string) {
+	const files: { key: string; size: number; at: string }[] = [];
+	for await (const page of filePages(prefix)) files.push(...page);
 	return files.sort((a, b) => a.at.localeCompare(b.at));
 }
 

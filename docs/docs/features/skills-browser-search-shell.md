@@ -466,7 +466,7 @@ The agent has no host shell or file tools. `bash`, `read_file`, `write_file` and
 
 Policy lines (`agent/agent.ts`):
 - `PLAN_TOOLS` (lines 37-47): `web_search`, `web_fetch`, `ask_question`, `find_skill`, `load_skill`, `read_skill_file`, `search_skill`, `time`, `calculate`.
-- `WRITE_TOOLS` (49-58): `browser`, `app`, `share_file`, `download_file`, `delete_file`, `media`, `video`, `use_connector`.
+- `WRITE_TOOLS` (`agent/lib/approval.ts`): `browser`, `app`, `share_file`, `download_file`, `delete_file`, `extract_assets`, `split_file`, `file_tool`, `media`, `video`, `use_connector`.
 - `approval` (118-144): first `routineGate(ctx)` (unattended routines); then Plan mode denies any tool not in `PLAN_TOOLS` and not prefixed `eve__` ("Plan mode only reads the web."); the `agent` (sub-agent) tool is denied when `helperSlot(ctx.callId)` reports the helper slots are full; Ask mode returns `"user-approval"` for tools starting with `computer_`, any `WRITE_TOOLS` member, and names ending in `COMPOSIO_MULTI_EXECUTE_TOOL`; Full returns `undefined` (allowed).
 - Mode source (`lib/mode.ts`): `modeOf(session)` reads `session.auth.current.attributes.mode`, defaults to `ask` for missing/unknown; `notInPlan` returns `null` from `defineDynamic` in Plan mode so the model never sees the tool. Mode is set per message in `channels/eve.ts` (lines ~153-188: validates the web picker's `clientContext` with `MODES.find(...) ?? "ask"`).
 

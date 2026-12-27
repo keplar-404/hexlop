@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import channel from "../agent/channels/routine-events";
+import { offInEvents } from "../agent/lib/routine";
 
 // An unsigned request must stop before any database call.
 test("unsigned event is refused", async () => {
@@ -48,4 +49,15 @@ test("an oversized body without Content-Length is refused", async () => {
 	);
 	expect(res.status).toBe(413);
 	expect(sent).toBeLessThan(10);
+});
+
+test("a run started by an app event can't touch the computer, its power included", () => {
+	for (const off of [
+		"computer_shell",
+		"browser",
+		"power_on_computer",
+		"power_off_computer",
+	])
+		expect(offInEvents(off)).toBe(true);
+	expect(offInEvents("web_search")).toBe(false);
 });

@@ -36,6 +36,9 @@ const QUOTA = {
 	speech: 30 * 60,
 	transcribe: 60 * 60,
 	visual: 20,
+	// Runs of the file tools, and pages a vision model searched for assets.
+	files: 200,
+	find: 60,
 };
 
 export const overQuota = (

@@ -1,10 +1,18 @@
 import { presignDownload } from "@repo/shared/r2-sign";
 import type { SavedFile } from "./files";
 
-// A tool's result when it is a file made or shared for the user.
-export function savedFile(output: unknown): SavedFile | null {
-	const file = output as SavedFile | undefined;
-	return typeof file?.key === "string" && file.name && file.type ? file : null;
+// Messengers take about one message a second; the rest is in the chat on the website.
+const MOST = 10;
+
+// The files a tool made or shared for the user: its result is one file or holds a list of them.
+export function savedFiles(output: unknown): SavedFile[] {
+	const out = output as (SavedFile & { files?: unknown }) | undefined;
+	const list = Array.isArray(out?.files) ? (out.files as SavedFile[]) : [out];
+	return list
+		.filter(
+			(f): f is SavedFile => typeof f?.key === "string" && !!f.name && !!f.type,
+		)
+		.slice(0, MOST);
 }
 
 export async function readSaved(file: SavedFile) {

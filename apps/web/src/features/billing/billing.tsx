@@ -1,5 +1,5 @@
 "use client";
-// Billing module (web): checkout buttons (Upgrade only: no downgrades), cancel with a clear confirm, and the
+// Billing module (web): checkout buttons, the pending change with its undo, and the
 // landing back from the provider's checkout. Credits only move when the provider's webhook arrives.
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -42,7 +42,7 @@ export function PlanNote() {
 	);
 }
 
-// Above the cards, only while a cancellation (or an older scheduled switch) is pending: what happens,
+// Above the cards, only while a cancellation or a switch to a lower plan is pending: what happens,
 // when, and the undo.
 export function PlanChange({ usage }: { usage: Usage }) {
 	const sub = useBilling()?.subscription;

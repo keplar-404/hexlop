@@ -1,5 +1,11 @@
 import { sql } from "drizzle-orm";
-import { at, type BillingEvent, type FollowUp, toBasic } from "./billing";
+import {
+	at,
+	type BillingEvent,
+	type FollowUp,
+	toBasic,
+	UPGRADE,
+} from "./billing";
 import { promoOnce } from "./billing-promo";
 import { applyRefund } from "./billing-refund";
 import { credits, PACK, PLANS, type Plan } from "./credits";
@@ -32,7 +38,9 @@ async function applySubscription(
 	await db.execute(sql`
 			insert into billing_subscription (id, user_id, plan, active, cancel_at_period_end, scheduled_plan, period_end, updated_at)
 			values (${subId}, ${userId}, ${plan}, ${e.active}, ${e.cancelAtPeriodEnd}, ${e.scheduledPlan ?? null}, ${e.periodEnd ? at(e.periodEnd) : null}, now())
-			on conflict (id) do update set plan = excluded.plan, active = excluded.active,
+			on conflict (id) do update set plan = excluded.plan,
+				active = excluded.active and not billing_subscription.ending,
+				ending = billing_subscription.ending and excluded.active,
 				cancel_at_period_end = excluded.cancel_at_period_end, scheduled_plan = excluded.scheduled_plan,
 				period_end = coalesce(excluded.period_end, billing_subscription.period_end), updated_at = now()`);
 	// Ended: Basic from now, unless another subscription is active (an upgrade replaced this one: the
@@ -42,23 +50,21 @@ async function applySubscription(
 				update user_credit set ${toBasic} where user_id = ${userId} and plan = ${plan}
 				and not exists (select 1 from billing_subscription
 					where user_id = ${userId} and active and id <> ${subId})`);
-	// Two checkouts paid at once (two tabs): keep the newest, end the other so it never bills again.
-	// Its payment stays recorded for a manual refund.
-	if (e.active) {
-		const [other] = rowsOf<{ id: string }>(
-			await db.execute(sql`
-					select id from billing_subscription
-					where user_id = ${userId} and active and id <> ${subId} limit 1`),
-		);
-		if (other) {
-			console.warn("billing: second subscription, ending", other.id);
-			await db.execute(
-				sql`update billing_subscription set active = false where id = ${other.id}`,
-			);
-			return { cancelSubscription: other.id };
-		}
-	}
-	return {};
+	// An upgrade, or two checkouts paid at once (two tabs): keep the newest, end the other so it never
+	// bills again. Its payment stays recorded for a manual refund.
+	if (e.active)
+		await db.execute(sql`
+				update billing_subscription set active = false, ending = true
+				where user_id = ${userId} and active and id <> ${subId}
+				and exists (select 1 from billing_subscription where id = ${subId} and active)`);
+	const [old] = rowsOf<{ id: string }>(
+		await db.execute(
+			sql`select id from billing_subscription where user_id = ${userId} and ending limit 1`,
+		),
+	);
+	if (!old) return {};
+	console.warn("billing: replaced subscription, ending", old.id);
+	return { cancelSubscription: old.id };
 }
 
 async function applyPaid(
@@ -84,15 +90,29 @@ async function applyPaid(
 	}
 	await credits(db, userId); // makes the row on first use
 	const item = e.item;
+	const record = (status: "underpaid" | "replaced") =>
+		db.execute(sql`
+				insert into billing_payment (id, user_id, item, cents, credits, status)
+				values (${id(e.paymentId)}, ${userId}, ${item}, ${e.cents}, 0, ${status})
+				on conflict (id) do nothing`);
+	// The old plan of an upgrade renewed before the provider ended it: it must not take the new plan's place.
+	const replaced = rowsOf(
+		await db.execute(sql`
+				select 1 from billing_subscription s
+				where s.id = ${id(e.subscriptionId ?? "")} and not s.active and exists (
+					select 1 from billing_subscription where user_id = ${userId} and active)`),
+	);
+	if (replaced.length) {
+		console.warn("billing: paid for a replaced plan, refund it", e.paymentId);
+		await record("replaced");
+		return {};
+	}
 	// Paid less than the price without one of our promo codes (a tampered checkout): record it, grant
 	// nothing. 5% slack for currency conversion when the buyer pays in their own currency.
 	const price = (item === "pack" ? PACK.price : PLANS[item].price) * 100;
 	if (!e.promo && e.cents < price * 0.95) {
 		console.warn("billing: underpaid", e.paymentId, e.cents, "<", price);
-		await db.execute(sql`
-				insert into billing_payment (id, user_id, item, cents, credits, status)
-				values (${id(e.paymentId)}, ${userId}, ${item}, ${e.cents}, 0, 'underpaid')
-				on conflict (id) do nothing`);
+		await record("underpaid");
 		return {};
 	}
 	// A promo code works once per user (billing-promo.ts).
@@ -120,7 +140,7 @@ async function applyPaid(
 			), l as (
 				insert into credit_ledger (id, user_id, delta, reason, note)
 				select ${id(e.paymentId)}, ${userId}, ${n}, ${item === "pack" ? "pack" : "plan"},
-					${item === "pack" ? "Credit pack" : `${PLANS[item].name} plan${e.reason === "upgrade" ? " (upgrade)" : e.reason === "renewal" ? " (renewal)" : ""}`}
+					${item === "pack" ? "Credit pack" : `${PLANS[item].name} plan${e.reason === "upgrade" ? UPGRADE : e.reason === "renewal" ? " (renewal)" : ""}`}
 				where exists (select 1 from p)
 				on conflict (id) do nothing returning 1
 			)

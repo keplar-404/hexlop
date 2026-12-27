@@ -14,14 +14,15 @@ import { openInteraction } from "../open-interaction";
 import { authOf, contextOf, type Sender } from "../send-to-chat";
 import { site } from "../site";
 
-const senderOf = (link: Link, chatId: string, dm: boolean): Sender => ({
+const senderOf = (link: Link, chatId: string, s: Handle): Sender => ({
 	userId: link.userId,
 	chatId,
 	mode: link.mode,
 	model: link.model,
 	timezone: link.timezone,
-	from: { slack: dm ? "dm" : "channel" },
-	note: dm
+	// The thread: hooks/slack.ts notes its session there, so deleting the agent deletes its words too.
+	from: { slack: isDm(s) ? "dm" : "channel", slackThread: threadId(s) },
+	note: isDm(s)
 		? "The user writes to you in a private Slack message. Keep replies short."
 		: "The user writes in a Slack channel: everyone there reads your reply. Share private details (mail, files, memory) only when they ask for them here. Keep replies short.",
 });
@@ -79,7 +80,7 @@ export async function slackTurn(
 		);
 	// An agent deleted since: the thread goes on with the usual one.
 	const agent = agents.find((a) => a.id === mine.agentId) ?? picked;
-	const sender = senderOf(link, agent.id, isDm(slack));
+	const sender = senderOf(link, agent.id, slack);
 	return { auth: authOf(sender), context: contextOf(sender) };
 }
 
@@ -97,5 +98,5 @@ export async function slackAnswer(
 	const agents = await agentsOf(link.userId);
 	const thread = await threadOf(db(), threadId(slack));
 	const agent = currentAgent(agents, thread?.agentId ?? link.agentId);
-	return agent ? { auth: authOf(senderOf(link, agent.id, isDm(slack))) } : null;
+	return agent ? { auth: authOf(senderOf(link, agent.id, slack)) } : null;
 }

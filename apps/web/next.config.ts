@@ -83,7 +83,13 @@ const withAgent: typeof eve = async (...args) => {
 			"/routines/events",
 			"/telegram/webhook",
 		].map((p) => ({ source: p, destination: agent + p }));
-		return { ...r, beforeFiles: [...eveRoutes, ...own] };
+		// Fonts for old PowerPoint files (file-convert.ts). Font files only: nothing else from that site.
+		const fonts = {
+			source: "/fonts/office/:family([a-z0-9-]+)/:file([A-Za-z0-9_-]+\\.ttf)",
+			destination:
+				"https://cdn.jsdelivr.net/npm/@expo-google-fonts/:family/:file",
+		};
+		return { ...r, beforeFiles: [...eveRoutes, ...own, fonts] };
 	};
 	return config;
 };

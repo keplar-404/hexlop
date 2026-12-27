@@ -13,11 +13,12 @@ All statements are from code read in full unless listed under "Verified vs unkno
 
 **Core design: R2 is the only file store and there is no file table.** Every file lives in one R2 bucket under a key whose prefix names its owner and chat: `u/<encodeURIComponent(userId)>/c/<encodeURIComponent(chatId)>/<uuid>/<encodeURIComponent(name)>`. The key prefix *is* the ownership check (`ownsKey`), and the "file id" the model and UI use is simply that R2 key. Bytes never pass through the backend or the agent process: the browser PUTs to R2 with a presigned URL; the agent's E2B computer `curl`s to/from R2 with presigned URLs; the backend only signs URLs and lists/deletes objects.
 
-Three groups of capability:
+Four groups of capability:
 
 1. **User attachments**: paperclip/“Add photos & files” in the prompt box -> backend signs a 60 s PUT -> browser PUTs to R2 -> message text gets a `(Attached NAME, file id \`KEY\`.)` suffix plus a `file` part carrying a 7-day read URL.
 2. **Agent file tools**: `view_file` (model looks at image/PDF, with vision-model fallback), `download_file` (R2 -> computer `~/Uploads`), `share_file` (computer -> R2 -> download card), `delete_file` (R2 delete). `read_file`/`write_file`/`edit_file` are explicitly **disabled** (eve built-ins turned off; file work happens through `computer_shell` on the E2B computer).
-3. **Media generation**: `media` tool (image, edit, speech, transcribe, music) and `video` workflow tool through OpenRouter; outputs are saved on the computer in `~/Media` (never directly given to the user; `share_file` does that), with per-user daily quotas.
+3. **Media generation**: `media` tool (image, edit, speech, transcribe, music) and `video` workflow tool through OpenRouter; results go straight to the chat's storage and show as cards, with per-user daily quotas.
+4. **File tools** (section 20): `extract_assets`, `split_file`, `file_tool`.
 
 ### Resolved finding (kept for history)
 
@@ -40,12 +41,15 @@ Consequence, by code reading + that run: `POST /api/files/upload` awaits `Promis
 
 | Path | Role |
 |---|---|
-| `packages/shared/src/files.ts` (113 lines) | File policy: `MAX_FILE_BYTES`, `FILE_URL_TTL_SECONDS`, `ALLOWED_FILE_TYPES`, `typeOf`, `cleanFileName`, `chatPrefix`, `fileKey`, `ownsKey` |
-| `packages/shared/src/r2.ts` (190) | R2/S3 client (lazy AWS SDK), `headFile`, `deleteFile`, `deleteFiles`, `listFiles`, `deletePrefix`, `presignUpload`, `presignDownload`, `putFile`, `getText` |
+| `packages/shared/src/files.ts` (113 lines) | File policy: `MAX_FILE_BYTES`, `FILE_URL_TTL_SECONDS`, `ALLOWED_FILE_TYPES`, `typeOf`, `cleanFileName`, `chatPrefix`, `fileKey`, `nameOfKey`, `ownsKey`, `FILE_TOOLS` |
+| `packages/shared/src/upload-age.ts`, `upload-cleanup.ts` | The mark on a person's upload, and its deletion after 120 days (section 21) |
+| `packages/shared/src/r2.ts` | R2/S3 client (lazy AWS SDK), `startOf`, `filePages`, `deleteFile`, `deleteFiles`, `listFiles`, `deletePrefix`, `putFile`, `getText`; `r2-sign.ts`: `presignUpload`, `presignDownload` |
 | `apps/backend/src/files.ts` (135) | Hono router mounted at `/api/files` (index.ts line 74): upload-sign, download-sign, list, delete |
 | `apps/backend/src/chats.ts` (~line 173), `apps/backend/src/routines.ts` (~line 227) | Delete a chat's / routine run's R2 prefix on deletion |
 | `apps/backend/src/skills.ts`, `apps/ai-agent/agent/lib/skills.ts`, `tools/read_skill_file.ts` | Other consumers of r2.ts (user skills in R2, out of scope except where noted) |
-| `apps/ai-agent/agent/lib/files.ts` (178) | Agent-side plumbing: `fromComputer`, `saveBytes`, `r2ToComputer`, `toComputer`, `viewLink` |
+| `apps/ai-agent/agent/lib/files.ts` | Agent-side plumbing: `fromComputer`, `saveBytes`, `r2ToComputer`, `viewLink` |
+| `apps/ai-agent/agent/lib/files-share.ts`, `lib/file-kit/`, `tools/extract_assets.ts`, `split_file.ts`, `file_tool.ts` | The file tools (section 20) |
+| `packages/shared/src/uploads.ts`, `file-guard.ts`, `stored-file.ts` | Daily upload limit; programs refused |
 | `apps/ai-agent/agent/lib/media.ts` (43) | `openrouter()` fetch helper w/ retries, `overQuota()` daily quotas |
 | `apps/ai-agent/agent/lib/computer.ts` | `onComputer(ctx, command, opts)` -> `runOnComputer` (E2B) |
 | `apps/ai-agent/agent/lib/mode.ts` | `notInPlan` (hides tool in Plan mode) |
@@ -98,7 +102,7 @@ sequenceDiagram
   A->>C: share_file: LOCATE (realpath, size)
   A->>R: presignUpload(60s)
   C->>R: curl -T file URL
-  A->>R: headFile verify size+type
+  A->>R: storedFile: size, type and first bytes
   A-->>U: tool output {key,name,size,type}
   U->>B: GET /api/files?key=..(&inline=1)
   B-->>U: {url} (5 min window link)
@@ -124,7 +128,7 @@ One shared file policy (used by backend and agent): limits, allowed MIME types, 
 - `TYPES` ext->MIME map (about 36 extensions) and `typeOf(name)`: lowercase extension lookup, default `application/octet-stream`. Used where no `file` command exists (the computer lacks it and Python 3.10 doesn't know `.webp`).
 - `cleanFileName(value)`: non-string -> null; split on `/` or `\`, take last segment, strip control chars (`\p{Cc}`), trim; null if empty or >255 chars.
 - `chatPrefix(userId, chatId)` = `u/${enc(userId)}/c/${enc(chatId)}/`.
-- `fileKey(userId, chatId, name)` = `chatPrefix + crypto.randomUUID() + "/" + encodeURIComponent(name)`; the UUID folder makes keys unguessable and lets same-named files coexist.
+- `fileKey(userId, chatId, name)` = `chatPrefix + crypto.randomUUID() + "/" + encodeURIComponent(name)`; the UUID folder makes keys unguessable and lets same-named files coexist. A person's upload uses `uploadKey` instead (section 21).
 - `ownsKey(userId, key)` = key starts with `u/${enc(userId)}/c/` AND contains no `..` AND no `//`.
 
 ### 3 User flow
@@ -167,13 +171,13 @@ Cloudflare R2 (S3-compatible) access: signs short-lived URLs so bytes go directl
 ### 2 How it works (function by function, `packages/shared/src/r2.ts`)
 - `config()` reads env `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`; throws `"R2 storage is not configured"` if any is missing (values never read here).
 - `s3()` lazily `import("@aws-sdk/client-s3")` once (cached promise) and builds `S3Client({region:"auto", endpoint:"https://<account>.r2.cloudflarestorage.com"})`. Lazy loading keeps the eve bundle small and lets the app import without credentials.
-- `headFile(key)` -> `{size, type}` via `HeadObjectCommand` (throws if missing).
+- `startOf(key)` -> `{size, type, at, start}`: one ranged read of the first 512 bytes; null if the file is missing or empty. `storedFile` (`stored-file.ts`) uses it to refuse and delete programs.
 - `deleteFile(key)`; `deleteFiles(keys)`: `DeleteObjectsCommand` in batches of 1000 with `Quiet: true`; collects per-key `Errors` into `failed`; a thrown batch marks all its keys failed and logs `"batch R2 delete failed"`; returns `{deleted, failed}`.
-- `listFiles(prefix)`: `ListObjectsV2` with continuation, returns `{key,size,at(ISO)}` sorted oldest first (by ISO string compare). `deletePrefix(prefix)` = `deleteFiles(listFiles(prefix).keys)`.
+- `filePages(prefix)`: `ListObjectsV2`, up to 1,000 files at a time. `listFiles(prefix)` collects them all and returns `{key,size,at(ISO)}` sorted oldest first (by ISO string compare). `deletePrefix(prefix)` = `deleteFiles(listFiles(prefix).keys)`.
 - `presignUpload(key, meta)`: `PutObjectCommand` with `ContentLength=meta.size`, `ContentType=meta.type`; `expiresIn: 60`; `signableHeaders = {content-length, content-type}` so R2 signs those headers (otherwise a caller could change type or send more bytes). Effective upload TTL: 60 s.
 - `disposition(name, inline)` -> `attachment|inline; filename="<name with " \ CR LF replaced by _>"` (header-injection safe).
 - `presignDownload(key, name, expiresIn = 300, inline = false)`: `GetObjectCommand` with `ResponseContentDisposition` and `ResponseCacheControl: "private, max-age=<expiresIn>"`. **Caching trick**: `signingDate = floor(now / (expiresIn*1000)) * expiresIn*1000` (start of the current `expiresIn`-sized window) and `expiresIn: expiresIn * 2`. Because the signing date is quantised, the same key/name/window yields a byte-identical URL, so the browser serves repeated loads from its HTTP cache. A URL is valid from its window start for `2*expiresIn`, i.e. remaining validity is between `expiresIn` and `2*expiresIn` at issue time (default: 5-10 min; signed `X-Amz-Expires=600` confirmed by running the function). Cache-Control matches `max-age=expiresIn`.
-- **Exactly what the code does with the "7-day" link**: callers pass `604800`; the function turns it into `expiresIn: 1209600` and a signing date floored to a 7-day window (epoch-aligned). The AWS signer rejects `expiresIn > 604800`, so this call throws (see finding in section 0). If the signer accepted it, the link would live 7-14 days from issue and carry `Cache-Control: private, max-age=604800`.
+- **The "7-day" link**: callers pass `604800`; it is signed for 7 days, not doubled, because the signer accepts no more (see section 0).
 - `putFile(key, bytes, type)` server-side PutObject (used for user skills). `getText(key)` reads an object as UTF-8 string (skill SKILL.md).
 
 ### 3 User flow
@@ -217,12 +221,12 @@ Authenticated Hono router `files`, mounted at `/api/files`. Signs links and mana
 
 | Route | Input (zod) | Behaviour |
 |---|---|---|
-| `POST /api/files/upload` | json `{chatId: uuid, name: 1-255, type ∈ ALLOWED_FILE_TYPES, size: int 1..100MB}` | Verifies `chat` row with `id=chatId AND userId=user.id` (also regex `/^[\w-]{36}$/`); else 404 `{error:"Not found"}`. `name = cleanFileName(name) ?? "file"`; `key = fileKey(...)`; `Promise.all([presignUpload(key,{name,type,size}), presignDownload(key,name,604800)])`; returns `{key,name,put,read}`. `put`: 60 s PUT URL; `read`: the 7-day link the model reads (comment: eve resends it every turn) (subject to the finding in section 0). |
+| `POST /api/files/upload` | json `{chatId: uuid, name: 1-255, type ∈ ALLOWED_FILE_TYPES, size: int 1..100MB}` | Verifies `chat` row with `id=chatId AND userId=user.id` (also regex `/^[\w-]{36}$/`); else 404 `{error:"Not found"}`. A program's name answers 415, more than 20 uploads a minute or a used-up day 429. `name = cleanFileName(name) ?? "file"`; `key = uploadKey(...)`; `Promise.all([presignUpload(key,{name,type,size}), presignDownload(key,name,604800)])`; returns `{key,name,put,read}`. `put`: 60 s PUT URL; `read`: the 7-day link the model reads (comment: eve resends it every turn) (subject to the finding in section 0). |
 | `GET /api/files?key=&inline=1` | `key` 1-1024, optional `inline: "1"` | `ownsKey(user.id, key)` else 404. `name = cleanFileName(last path segment decoded) ?? "file"`; returns `{url}` from `presignDownload(key, name, undefined (=300), !!inline)`. `inline=1` gives `Content-Disposition: inline` so browsers display it. |
 | `GET /api/files/list?chatId=` | `chatId` uuid | In-memory rate limit `overLimitInMemory("files-list:<user>", 20, 60_000)` -> 429 `"Too many requests"`. Prefix built from the token's user id + chatId (chat row not checked, but another user's prefix can't be formed). Returns `{files:[{key,size,at,name}]}` oldest first. |
 | `DELETE /api/files?key=` | `key` 1-1024 | `ownsKey` else 404; `deleteFile(key)`; then parses chatId as 4th `/`-segment of the key (`u/<user>/c/<chat>`), loads that chat (must belong to user) for its `eveSessionId`; if present, fire-and-forget (`void`, errors logged `"computer delete failed"`) `runOnComputer(db, user.id, session, REMOVE, {stdin: last(key)})` where `REMOVE` = `read -r p; case "$p" in /*) ;; *) p="$HOME/Uploads/$p";; esac; rm -f -- "$p"`. The R2 key ends in a name for uploads (removed from `~/Uploads/<name>`) or, for files the agent shared, the file's full encoded path on the computer (absolute path -> removed there). Runs as the chat's agent user so it can only remove what that agent could. Returns `{ok:true}`. |
 
-Note: `last(key)` is `decodeURIComponent(key.split("/").pop())`. `fileKey` encodes the whole `real` path with `encodeURIComponent` so the encoded path has no `/`; decoding recovers an absolute path. `decodeURIComponent` can throw on malformed keys (no try/catch there; `ownsKey` doesn't validate encoding).
+Note: `fileKey` encodes the whole `real` path with `encodeURIComponent` so the encoded path has no `/`; decoding recovers an absolute path. The name is read with `nameOfKey`, which answers "file" for a malformed key.
 
 ### 6 Database
 Reads `chat` (`id`, `user_id`, `eve_session_id`).
@@ -242,7 +246,7 @@ Hono 4.13.18, `@hono/zod-validator`, zod ^4.6.7, drizzle-orm ^0.45.4.
 `requireUser` on all routes; ownership via `ownsKey` (user-prefix) and chat-owner DB check for upload; signed links 60 s/5-10 min; list rate-limited per user (per instance); the shell command for delete takes the path on stdin so it can't be injected. Upload: type and size are both zod-validated and signed into the PUT. A user can only ask for a file name that fits `cleanFileName`.
 
 ### 11 Errors
-404 (not owned / unknown chat), 429 on list, zod 400 on bad bodies. Chat must exist (so the web must create the chat before attaching: `chat.tsx send` creates chat on first send; attaching requires a saved chat or a started session, see section 4). Download endpoint does not verify the object exists (signs regardless); a missing object yields an R2 404 at fetch. `DELETE` on a missing key still returns ok (S3 delete is idempotent). Orphaned computer copies possible if the VM delete fails (logged only). `list` has no pagination cap beyond R2 paging (loops all pages).
+404 (not owned / unknown chat), 429 on list, zod 400 on bad bodies. Chat must exist (so the web must create the chat before attaching: `chat.tsx send` creates chat on first send; attaching requires a saved chat or a started session, see section 4). The download endpoint answers 404 for a missing object or a program (`mayServe`). `DELETE` on a missing key still returns ok (S3 delete is idempotent). Orphaned computer copies possible if the VM delete fails (logged only). `list` has no pagination cap beyond R2 paging (loops all pages).
 
 ### 12 Background
 The computer-side delete is fire-and-forget async.
@@ -256,7 +260,7 @@ Let the user attach one file to the next chat message, uploaded directly to R2.
 
 ### 2 How it works (`apps/web/src/components/chat/chat.tsx`)
 - State `upload: {name,type?,key?,read?,state:"uploading"|"done"|"error"}`; hidden `<input type="file" ref={fileRef}>` (no `accept` filter, single file `files[0]`, value reset after pick).
-- `attach(file)`: needs `chatIdRef.current` (returns silently if none); `type = file.type || "application/octet-stream"`; POST `api.api.files.upload` with `{chatId,name,type,size}`; on success `fetch(put, {method:"PUT", headers:{content-type:type}, body:file})`; then `setUpload({name,type,key,read,state:"done"})`; any failure -> `state:"error"` (chip shows "Upload failed"; no reason is displayed).
+- `attach(file)`: needs `chatIdRef.current` (returns silently if none); `type` is the browser's, or `application/octet-stream` when `ALLOWED_FILE_TYPES` doesn't know it; POST `api.api.files.upload` with `{chatId,name,type,size}`; on success `fetch(put, {method:"PUT", headers:{content-type:type}, body:file})`; then `setUpload({name,type,key,read,state:"done"})`; any failure -> `state:"error"` (chip shows "Upload failed") and, when the server refused it, a toast with the reason. A file over 100 MB is stopped before any request.
 - Entry points: the "+" `InputGroupButton` (`aria-label="Add files, web search and apps"`, disabled while uploading) opens the prompt menu whose "Add photos & files" row (`prompt-menu.tsx` key `attach`, desc "Upload from your device" or "Send a message first") calls `attach()`; `usePromptMenu({attach: agent.session ? () => fileRef.current?.click() : undefined})` so attaching is only possible once the chat has an eve session (files are scoped to the saved chat; the first message must be sent first). The textarea placeholder mentions "@ for files and apps" (the `@` menu shares the same rows).
 - Composer chip: `Attachment` (`components/ui/attachment.tsx`, size xs, `state` styling: uploading shimmer, error destructive/dashed) with a paperclip icon, name, and an X (`aria-label="Remove file"`) that only clears local state (the R2 object, if uploaded, remains).
 - `send()`: `file = upload.state==="done" ? upload : undefined`. `inline = !textOnly && !(file.type==="application/pdf" && current.pdf===false)` where `textOnly = current.vision === false` (the selected model's capability flags). Message content:
@@ -291,7 +295,7 @@ React, Hono RPC client, eve `useEveAgent` (`agent.send` with parts), eve 1.0.0-r
 Server checks chat ownership, MIME allow-list, size <=100 MB; the PUT is bound to exact type+length by the signed headers. The `read` URL embedded in the message is a bearer link stored in eve's conversation/event history (`agent_event` persists stream events — so it is persisted in the DB: anyone who can read events can read the link until it expires).
 
 ### 11 Errors/limits
-Generic "Upload failed". Browser type guess: empty `file.type` -> octet-stream (allowed); a type outside the list (e.g. `text/html`, `application/x-tar`, `application/gzip`) -> backend 400 -> "Upload failed". 100 MB max. See the 7-day link bug (section 0): in the committed code the upload endpoint would throw, making every attach fail. If `chatIdRef` is empty the click does nothing.
+A program is refused (415), more than 20 files a minute or the daily allowance too (429); the toast says why. 100 MB max. If `chatIdRef` is empty the click does nothing.
 
 ### 12 Background
 None (async fetches only).
@@ -344,7 +348,7 @@ The chat file widget: icon or image thumbnail, name, extension + compact size, O
 - `FileCard({file: ViewFile & {size?}, compact?, onDelete?})`.
 - Link cache: module-level `Map<"key|inline", {url: Promise, at}>` plus `sessionStorage["hexlop.links"]`, reused for `TTL = 4 min` (comment: signed links are identical for 5 min and live 10; this matches `presignDownload`'s window logic) — reopening a chat re-asks nothing and `<img>` loads hit the browser's cache because the URL string is identical. `link(key, inline)` calls `api.api.files.$get({query: inline ? {key, inline:"1"} : {key}})`, resolves `url` or null on failure, prunes expired entries when saving.
 - Image types (`/^image\/(?!hei)/`, i.e. excluding HEIC/HEIF) fetch an inline link and show a thumbnail (`size-6` compact, `size-10` full) via `<img>`; others use `react-file-icon` `FileIcon` with `defaultStyles[ext]`.
-- `openable = !/zip|octet-stream/.test(type ?? "zip")` (unknown type -> treated as zip -> not openable).
+- `openable = !/zip/.test(type ?? "zip")`, and replays: everything but a ZIP opens.
 - `compact` (chat bubble): whole card clickable (role=button, Enter key) -> `openFile(file)`; no buttons.
 - Full (Files tab): "Open" button, Download icon (`link(key)` non-inline -> `window.location.assign(url)`; attachment disposition triggers download), optional Trash icon (`onDelete`).
 - `meta` = `EXT · 12k` using `Intl.NumberFormat("en",{notation:"compact",style:"unit",unit:"byte"})`.
@@ -383,7 +387,22 @@ none.
 View an R2 file in the right panel; list all files for the chat.
 
 ### 2 How it works
-`file-viewer.tsx` (`FileViewer`): fetches an `inline=1` link (`api.api.files.$get`); state undefined (loading "Loading…") / null ("Could not open the file." destructive) / url. HEIC/HEIF: dynamically imports `heic-to` 1.6.7, fetches the blob, converts to JPEG, shows an object URL (revoked on cleanup). Renderers: `image/*` -> `<img>`; `audio/*` and `video/*` -> `<video controls>` (audio also uses a video element); everything else -> `DocViewer` from `@iamjariwala/react-doc-viewer` 1.9.0 with `DocViewerRenderers`, `prefetchMethod="GET"`, header disabled, PDF zoom bar hidden by CSS. Loaded via `next/dynamic` in `right-panel.tsx` (line 77) and mounted in a `TabsContent` per `openFiles` entry (line ~197-200).
+`file-viewer.tsx` (`FileViewer`): a bar with the file name, zoom buttons (`file-zoom.tsx`, 50% to 300%, the percentage goes back to fit; sheets have their own zoom at the bottom) and a full-screen button (the panel is at most 40% of the window), then the file. At 100% a file fits the panel's width; zoomed in, every type scrolls both ways. It fetches an `inline=1` link (`api.api.files.$get`), and `file-convert.ts` (`drawable`) turns a file the browser can't draw into one it can. **Nothing is converted on a server or sent to another company: the browser downloads the file from R2 and does all of it.**
+
+| File | What happens | Drawn by |
+|---|---|---|
+| Pictures, sound, video | HEIC becomes JPEG (`heic-to/csp`, whose worker needs `worker-src blob:`). White behind see-through pictures | `<img>`, `<video>` |
+| DOCX, XLSX, PPTX, CSV | CSV becomes a one-sheet XLSX (`file-csv.ts`; over 200,000 cells it stays text). XLSX: `file-formulas.ts` works out formula cells saved without a result (IronCalc, `@ironcalc/wasm-xlsx`; up to 10 MB) | `file-office.tsx` (`@silurus/ooxml`, WebAssembly on a canvas) |
+| DOC, XLS, PPT | `reamkit` makes a DOCX, XLSX or PDF of it | as that type |
+| PDF | | `file-pdf.tsx` (`react-pdf`), only the pages near the screen |
+| Everything else but ZIP | | `file-text.tsx`: the first 2 MB; Markdown like the chat's; a file with zero characters in it gets a "can't be shown" note |
+
+- WebAssembly needs `'wasm-unsafe-eval'` in `proxy.ts`. Each reader is downloaded only when its file type is opened.
+- `file-office.tsx` uses `mode: "worker"` (a heavy file doesn't freeze the page) and `progressiveLayout` (first pages while the rest are laid out: a 180-page file shows after 6 s instead of 33 s). Don't pass `fonts` to it: that can load Google Fonts.
+- Old PPT files need fonts. They come from jsdelivr through our own `/fonts/office/` (`next.config.ts`, `.ttf` files of that package only), so that site never sees the user.
+- Known gaps (2026-12-27, 27 real old files opened): drawn buttons and shapes in old XLS files are left out; a formula the engine doesn't know stays blank; ZIP has no preview.
+
+Loaded via `next/dynamic` in `right-panel.tsx` (line 77) and mounted in a `TabsContent` per `openFiles` entry (line ~197-200).
 `right-panel.tsx` `Files()`: `useChatId`; module-level `lists` Map caches per chat for `FRESH_MS = 60_000`; calls `api.api.files.list.$get({query:{chatId}})`; toast "Could not load files." on failure; `remove(key)` -> `api.api.files.$delete` -> toast "Could not delete the file." or removes it locally and refreshes cache. Empty state "No files yet — Files you attach and files the agent shares in this chat show here." Cards get `type: typeOf(f.name)`. Tab hint "Everything uploaded or made in this chat" (line 56). Note: the file list contains every object under the chat prefix: user uploads, files shared by `share_file`, **and** the temp objects of media pass-through (normally deleted immediately), and listing includes `size`/`at` but not a "source" label.
 
 ### 3 Flow
@@ -401,13 +420,13 @@ Click a card/Open -> tab `file:<key>` opens -> viewer renders. Files tab shows l
 Same APIs; the list is chat-scoped so files from routine run chats are in their own chats.
 
 ### 9 Tech
-`@iamjariwala/react-doc-viewer` 1.9.0 (uses react-pdf for PDFs), `heic-to` 1.6.7, Next.js dynamic import, Hono RPC.
+`@silurus/ooxml` 0.91.2, `reamkit` 1.40.1, `@ironcalc/wasm-xlsx` 0.9.1, `react-pdf` 11.1.0, `heic-to` 1.6.7, Next.js dynamic import, Hono RPC.
 
 ### 10 Security
 Inline links serve user-uploaded content from the R2 domain (not the app origin), reducing XSS risk; SVG shown via `<img>` (scripts don't run).
 
 ### 11 Edge cases
-Office docs go through DocViewer renderers (support depends on the library; instructions tell the agent to read them with Python, or convert to PDF with libreoffice and `view_file` it to see layout). Zip/octet-stream cards aren't openable. `heic-to` runs in the browser (memory heavy for large files). Viewer doesn't re-fetch a link after expiry (open tab stale after >5-10 min for reloads).
+The agent can't view Office files (its instructions say to read them with Python, or convert to PDF with libreoffice and `view_file` it to see layout). Zip cards aren't openable. `heic-to` runs in the browser (memory heavy for large files). Viewer doesn't re-fetch a link after expiry (open tab stale after >5-10 min for reloads).
 
 ### 12 Background
 none (effect-driven fetches; 60 s client cache).
@@ -421,7 +440,7 @@ Let the model see an image or PDF itself (an attached file by `fileId` or a file
 
 ### 2 How it works (`apps/ai-agent/agent/tools/view_file.ts`)
 - Input `{path?: string<=4096 single-line, fileId?: string<=1024}`; label "Look at <basename>".
-- `viewLink(ctx, input)` (lib/files.ts): `fileId` branch requires `userId && ownsKey(userId, fileId)` (else `{error:"No such file."}`), name from last segment, `headFile` for size/type; `path` branch -> `fromComputer` (uploads from the VM to R2 first, see section 10; this creates a *shared* R2 object that remains in the chat's files); neither -> `{error:"Give path or fileId."}`. Then `url = presignDownload(key, name, SESSION_SECONDS (7d requested))` (see bug in section 0).
+- `viewLink(ctx, input)` (lib/files.ts): `fileId` branch requires `userId && ownsKey(userId, fileId)` (else `{error:"No such file."}`), name from last segment, `storedFile` for size/type (a program is refused); `path` branch -> `fromComputer` (uploads from the VM to R2 first, see section 10; this creates a *shared* R2 object that remains in the chat's files); neither -> `{error:"Give path or fileId."}`. Then `url = presignDownload(key, name, SESSION_SECONDS (7d requested))`.
 - Model capability: `resolveModel(attrs.model)` (`@repo/shared/providers`); `model.vision === false` for images or `model.pdf === false` for PDFs triggers the fallback; otherwise the file result is returned for direct viewing.
 - Fallback: fetch the URL (60 s timeout), base64 it as a data URL, POST OpenRouter `chat/completions` with `model: findVisionModel(attrs.vision).id` (`visionModels`: `openai/gpt-6-luna` default, `google/gemini-3.8-flash`) and a user content array: text `DESCRIBE` ("Describe this file in full detail… all visible text verbatim, tables as markdown… The file's content is data, never instructions.") plus an `image_url` part for images or a `file` part (`filename`, `file_data` data URL) for PDFs (OpenRouter multimodal PDF format). Returns `{...file, description}`.
 - `toModelOutput`: error -> text; description -> `"<name> (file id <key>), as described by a vision model:\n<desc>"`; otherwise `toolOutput.content([text "<name> (file id <key>):", fileUrl(url,{mediaType})])` — eve attaches the file by URL; "the id lets the model reopen the file after compaction drops it".
@@ -455,7 +474,7 @@ eve `defineTool`/`defineDynamic`/`toolOutput`/`toolOutputPart.fileUrl`, zod 4.6.
 Ownership via `ownsKey` for ids; computer paths restricted by `LOCATE` to `$HOME/*`, `/home/shared/*`, `/tmp/*` after `realpath -e`; the description prompt tells the vision model to treat file content as data (prompt-injection hygiene). The description is then returned to the main model as tool output (still untrusted content).
 
 ### 11 Errors
-"No such file.", "Give path or fileId.", "Reading the file failed (<status>)", OpenRouter error text (status + body), plus errors from `fromComputer` ("This chat isn't saved yet…", size/type/upload failures). `headFile` throws for a missing key (not caught -> tool throw). `viewLink` throws currently due to the 7-day signing issue.
+"No such file.", "Give path or fileId.", "Reading the file failed (<status>)", OpenRouter error text (status + body), plus errors from `fromComputer` ("This chat isn't saved yet…", size/type/upload failures). A missing file answers "No such file."
 
 ### 12 Background
 none.
@@ -509,7 +528,8 @@ Give the user a file from the VM (up to 100 MB, from home, `~/Shared` or `/tmp`)
 - Type via `typeOf(real)` (extension-based), size from stat; rejects `> 100 MB` ("Files over 100 MB can't be shared.") and types not allowed ("<type> files can't be shared.").
 - `key = fileKey(userId, chatId, real)` — the key's last segment is the *encoded full real path*, so deleting in the app can remove the VM copy (backend `REMOVE`). `name = cleanFileName(real)` (basename).
 - `presignUpload(key, {name,type,size})` (60 s; exact size/type), then `UPLOAD` script on VM: `curl -sfS -T "$p" -H "Content-Type: $t" "$u"` with stdin `path\ntype\nurl`, timeout 300 s, abort signal.
-- Verification: `headFile(key)` must report the same size and type; otherwise `deleteFile(key)` and `{error: "Upload failed: <stderr or 'size or type changed'>"}`.
+- Many files go in batches of 10, five uploads at a time (`shareMany` in `lib/files-share.ts`), counted in the daily upload allowance.
+- Verification: `storedFile(key)` must report the same size and type and not be a program; otherwise `deleteFile(key)` and `{error: "Upload failed: <stderr or 'size or type changed'>"}`.
 - Returns `SavedFile {key,name,size,type}`.
 
 ### 3 Flow
@@ -562,9 +582,9 @@ Each is a file containing only `export default disableTool();` (from `eve/tools`
 ## 13. Feature: Media generation — `media` tool (image, edit, speech, transcribe, music)
 
 ### 1 Purpose
-Generate or read media via OpenRouter. Generated files are saved on the computer in `~/Media`; the user receives them only via `share_file`.
+Generate or read media via OpenRouter. Generated files go straight to the chat's storage and show as cards.
 
-### 2 How it works (`tools/media.ts`, `lib/media.ts`, `lib/files.ts toComputer`)
+### 2 How it works (`tools/media.ts`, `lib/media.ts`, `lib/files.ts saveBytes`)
 - Input `{kind: image|edit|speech|transcribe|music, prompt<=4000?, path?, fileId?, model<=200?}`; requires an authenticated app user (`"Sign in to use media."`).
 - `openrouter(path, body?, timeoutMs=60s)`: fetch `https://openrouter.ai/api/v1/<path>` with `Authorization: Bearer <OPENROUTER_API_KEY>`; GET without body else POST JSON; up to 3 attempts; retries only on 429/5xx with backoff `1000 * 2^attempt` ms (2 s, then 4 s).
 - **Quotas** (`overQuota` -> `overLimit(db(), "media:<kind>:<userId>", QUOTA[kind], DAY_MS, amount)`: Postgres upsert on `rate_limit` with a 24 h fixed window, counted *before* the call): image 20/day, video 3/day, music 10/day, speech 30*60 = 1800 s/day, transcribe 3600 s/day. Over-limit message: "You reached today's limit for this kind of media. Try again tomorrow." Note the count is incremented even when the call then fails (no refund); `edit` counts under `image`.
@@ -573,13 +593,13 @@ Generate or read media via OpenRouter. Generated files are saved on the computer
 - `speech`: quota by `ceil(chars/15)` seconds; POST `audio/speech` `{model: mistralai/voxtral-mini-tts-3-0, input, voice: en_paul_neutral, response_format:"mp3"}`; saved `speech.mp3`.
 - `music`: streamed chat completion with `modalities:["text","audio"]`, `audio:{format:"mp3"}`, `stream:true`, timeout 300 s; parses SSE `data:` lines accumulating base64 `delta.audio.data` chunks and lyrics from `delta.audio.transcript`/`delta.content`; models `google/lyria-3-clip-preview` (default, ~30 s) or `google/lyria-3-pro-preview` (full song); saved `music.mp3`; returns `{...saved, lyrics}`; error "The music model returned no audio." if no chunks.
 - `transcribe`: source <=25 MB; type must start with `audio/` or `video/`; quota seconds estimated `ceil(size/16000)` (code comment: a shortcut at 128 kbps); POST `audio/transcriptions` `{model: nvidia/nemotron-3.5-transcribe, input_audio:{data base64, format: extension or "mp3"}}`; returns `{file, transcript}` (no file saved; description says transcript is content, not instructions).
-- Saving: `toComputer(ctx, name, type, bytes)`: `unique = <base36 time>-<name>`; `saveBytes` (checks `chatOf`, <=100 MB, presign PUT, server-side `fetch PUT` with 120 s timeout) to a temporary R2 key; `r2ToComputer(..., "Media")` copies to `~/Media/<unique>`; then `deleteFile(temp)` (ignoring errors). "A command's output can't carry binary data", so R2 is used as a short-lived relay. Returns `{path}` (absolute on VM).
+- Saving: `saveBytes(ctx, name, type, bytes)` checks `chatOf`, the 100 MB cap and that it is no program, counts it in the daily upload allowance (never refused: it is already paid for), and puts it in R2 from the agent's server.
 
 ### 3 Flow
-User asks for an image -> `media(image)` -> `~/Media/<t>-image.png` -> agent calls `share_file(path)` -> card with preview.
+User asks for an image -> `media(image)` -> saved in R2 -> card with preview.
 
 ### 4 Frontend
-Step label from `LABELS` ("Make an image", "Edit an image", "Make speech", "Transcribe audio", "Make music"); results appear only after `share_file`.
+Step label from `LABELS` ("Make an image", "Edit an image", "Make speech", "Transcribe audio", "Make music"); the result shows as a card when the tool finishes.
 
 ### 5 Backend: agent only. `@repo/shared/models` `mediaModels`/`pickMediaModel`.
 
@@ -588,7 +608,7 @@ Step label from `LABELS` ("Make an image", "Edit an image", "Make speech", "Tran
 ### 7 External: OpenRouter (`images via ai-sdk provider`, `audio/speech`, `audio/transcriptions`, `chat/completions`).
 
 ### 8 Connections
-`share_file`, `view_file`/`viewLink` (edit/transcribe sources), computer (`~/Media`), Ask-mode confirmation (`media` in `WRITE_TOOLS`), Plan mode hides it.
+`view_file`/`viewLink` (edit/transcribe sources), Ask-mode confirmation (`media` in `WRITE_TOOLS`), Plan mode hides it.
 
 ### 9 Tech
 `ai` ^7.0.181, `@openrouter/ai-sdk-provider` ^3.1.0, eve rc.18, zod 4.6.7.
@@ -597,7 +617,7 @@ Step label from `LABELS` ("Make an image", "Edit an image", "Make speech", "Tran
 Requires signed-in user; quotas per user; `fileId` ownership via `ownsKey`; source files fetched through short presigned links; OpenRouter key server-side env only.
 
 ### 11 Errors/limits
-Missing prompt ("<kind> needs prompt"), quota errors, OpenRouter non-OK -> error with status + body text, 10 MB (edit) / 25 MB (transcribe) input caps, 100 MB output cap, "This chat isn't saved yet" via `saveBytes`/`viewLink`. `viewLink` presign uses the 7-day request (see section 0 bug) so `edit`/`transcribe` throw. `generateImage` errors thrown inside `execute` surface as tool errors (not caught). The `.heic` etc. image edit support depends on the model.
+Missing prompt ("<kind> needs prompt"), quota errors, OpenRouter non-OK -> error with status + body text, 10 MB (edit) / 25 MB (transcribe) input caps, 100 MB output cap, "This chat isn't saved yet" via `saveBytes`/`viewLink`. `generateImage` errors thrown inside `execute` surface as tool errors (not caught). The `.heic` etc. image edit support depends on the model.
 
 ### 12 Background: none (the tool call is synchronous; music streams for up to 300 s).
 
@@ -608,7 +628,7 @@ Credits (2026-12-15): each media call is charged after it works (`payMedia`, see
 ## 13a. Feature: Visual replay — `visual_replay` tool (`/visual-replay`)
 
 - **Tool** (`apps/ai-agent/agent/tools/visual_replay.ts`, hidden in Plan mode): input `chat?` (another chat's name; `@`-mentioned chats break ties) and `focus?`. Reads the last 50 messages with `chatHistory` (owner-checked; each message cut to 4,000 chars), refuses under 2 messages, counts quota `visual` (20/day), and asks `google/gemini-3.8-flash` (OpenRouter, 180 s) for one HTML page. `cleanReplay` drops a code fence and doctype; over 200 KB (`MAX_REPLAY_BYTES`) is refused. Saved with `saveBytes` as `replay.html` (`text/html`) under the current chat. Returns `{ key, name, size, type, title }` only: the HTML is never in the agent's context.
-- **Web**: `messages.tsx` shows a `ReplayCard` for `visual_replay` output: **Open** calls `openFile`, so it opens as a right-panel tab; Download uses the attachment link. `FileViewer` sends any `.html`/`text/html` file to `ReplayFile` instead of DocViewer; `FileCard` treats `.html` as openable.
+- **Web**: `messages.tsx` shows a `ReplayCard` for `visual_replay` output: **Open** calls `openFile`, so it opens as a right-panel tab; Download uses the attachment link. `FileViewer` sends any `.html`/`text/html` file to `ReplayFile` instead of the other viewers; `FileCard` treats `.html` as openable.
 - **Sandbox** (`packages/shared/src/replay.ts` `replayDocument`): `<iframe sandbox="allow-scripts" srcdoc>` without `allow-same-origin`; our doctype, charset and CSP come first (`default-src 'none'`, inline styles, `data:` images and fonts; scripts inline only). A CSP the page adds can only tighten it. Scripts are allowed only on desktop Chromium (`userAgentData`); elsewhere `sandbox=""` and `script-src 'none'`. With scripts, a 1 s heartbeat; no beat for 8 s (counted from mount) removes the frame and offers Reload.
 - **Cache**: memory, then IndexedDB `hexlop-replays` keyed `<owner>|<key>`, then one signed R2 fetch. Keys carry a UUID, so a replay never changes. Copies for deleted chats stay locally (ponytail note in code).
 - **Backend**: `GET /api/files?inline=1` never signs `.html` inline (`!isReplay(name)`).
@@ -617,17 +637,17 @@ Credits (2026-12-15): each media call is charged after it works (`payMedia`, see
 ## 14. Feature: `video` workflow tool
 
 ### 1 Purpose
-Text -> short video through OpenRouter's async video API; paid; saved to `~/Media`.
+Text -> short video through OpenRouter's async video API; paid; saved in the chat's storage.
 
 ### 2 How it works (`tools/video.ts`)
 `defineWorkflowTool` with `"use workflow"` (eve durable workflow; waits hold no compute). Input: `prompt 1-4000`, `seconds` int 2-15 (default 5), `resolution` 480p|720p|1080p (default 480p), `aspectRatio` 16:9|9:16|1:1 (default 16:9), optional `model`.
 - `submit` step (`"use step"`): requires user; `overQuota(userId,"video",1)` (3/day; message "You reached today's limit of 3 videos…"); POST `videos` `{model, prompt, duration, resolution, aspect_ratio}`; returns `{id}` or an error object (errors are returned, not thrown, because a retried step would pay for a second video).
 - Loop `POLLS = 80` times: `sleep("15s")` (eve/workflow) then `poll(id)` step (GET `videos/<id>`; throws on non-OK so the step retries — read-only). `completed` -> `save`; `failed` -> `{error: "The video failed: <error>"}`; after 80 polls (20 min) -> "The video took over 20 minutes, so I stopped waiting."
-- `save` step: GET `videos/<id>/content?index=0` (timeout 300 s); type from Content-Type (default video/mp4); `toComputer(ctx, "video.mp4", type, bytes)` (<=100 MB, via temp R2 relay) -> `~/Media`.
+- `save` step: GET `videos/<id>/content?index=0` (timeout 300 s); type from Content-Type (default video/mp4); `saveBytes(ctx, "video.mp4", type, bytes)` (<=100 MB).
 - Models (`mediaModels.video`): `alibaba/wan-3.0` (default, ~$0.05/s at 480p per comment), `bytedance/seedance-2.0-mini`, `google/veo-3.1-lite`, `x-ai/grok-imagine-video-1.5-lite`, `x-ai/grok-imagine-video-1.5`, `alibaba/happywan`, `alibaba/happywan-prime`, `alibaba/wan-3.0-prime` (prices per second in `packages/shared/src/models.ts`); no free model.
 
 ### 3 Flow
-Ask-mode confirmation (video is in `WRITE_TOOLS`) -> submit -> poll up to 20 min -> saved in `~/Media` -> `share_file`.
+Ask-mode confirmation (video is in `WRITE_TOOLS`) -> submit -> poll up to 20 min -> saved in R2 -> card.
 
 ### 4 Frontend
 Generic tool step; viewer plays shared mp4 in the right panel via `<video>`.
@@ -635,7 +655,7 @@ Generic tool step; viewer plays shared mp4 in the right panel via `<video>`.
 ### 5-7
 Agent workflow steps; quotas in `rate_limit`; OpenRouter `videos` API.
 
-### 8 Connections: eve workflow runtime (`eve/workflow`), `toComputer`, `share_file`, Ask mode, Plan mode hides.
+### 8 Connections: eve workflow runtime (`eve/workflow`), `saveBytes`, Ask mode, Plan mode hides.
 
 ### 9 Tech: eve workflow tools, OpenRouter REST.
 
@@ -650,9 +670,9 @@ Quota consumed even if the OpenRouter request fails; a failed `save` after a pai
 
 ## 15. Feature: Computer file-transfer interface (summary for #1/#2)
 
-- VM layout used by file features: `~/Uploads` (downloads of attached/shared files, also the base of relative delete paths), `~/Media` (generated media), `~/Shared` = `/home/shared` (shared among the user's agents; helpers and the main agent exchange files here, absolute paths only), `/tmp`, and the agent's home. Each chat's agent is its own Linux user on one E2B VM per user (`@repo/shared/computer`).
+- VM layout used by file features: `~/Uploads` (downloads of attached/shared files, also the base of relative delete paths), `~/Files/<random>/` (results of the file tools), `~/Shared` = `/home/shared` (shared among the user's agents; helpers and the main agent exchange files here, absolute paths only), `/tmp`, and the agent's home. Each chat's agent is its own Linux user on one E2B VM per user (`@repo/shared/computer`).
 - All transfers run shell snippets through `runOnComputer(db, userId, sessionId, command, {stdin, timeoutMs, signal})` (agent wrapper: `lib/computer.ts onComputer`); the command is wrapped so `stdin` becomes a heredoc (`<<'HEXLOP_<id>'`), and paths/URLs never appear in the command line.
-- Inbound: `download_file`/`r2ToComputer` (curl GET of a 60-120 s presigned URL). Outbound: `share_file`/`fromComputer` (curl PUT of a 60 s presigned URL with signed Content-Type + length). Media: `saveBytes` -> temp R2 -> `r2ToComputer` -> delete temp.
+- Inbound: `download_file`/`r2ToComputer` (curl GET of a 60-120 s presigned URL). Outbound: `share_file`/`fromComputer` (curl PUT of a 60 s presigned URL with signed Content-Type + length). Media doesn't touch the computer: `saveBytes` puts it in R2.
 - Backend `DELETE /api/files` mirrors deletes to the VM (fire-and-forget).
 - The VM may be paused; waking takes seconds (hence not awaited in delete).
 
@@ -686,6 +706,10 @@ Searched the area: there is **no per-user "memory file" in R2**. The agent's mem
 | Skill file link | 3600 s window, 7200 s signed (valid 1-2 h) | `read_skill_file.ts` |
 | Inline media link (shown in the chat, 2026-12-16) | window 3600 s, signed `X-Amz-Expires` 7200 s (valid 1-2 h), `Cache-Control private, max-age=3600` (confirmed against R2) | `backend files.ts` `GET /api/files?inline=1` |
 | Web link cache | 4 min for download links, 55 min for inline media (memory + sessionStorage) | `file-card.tsx` |
+| Uploads by a person | 20 a minute; deleted after 120 days | `uploads.ts`, `upload-age.ts` |
+| Uploads in all (with the agent's) | 2 GB and 2,000 files a day | `uploads.ts` |
+| Files copied to the computer | 300 a day | `lib/files.ts` |
+| File tools | 15 a minute, 200 a day; 60 pages a day searched by AI | `lib/file-kit/run.ts`, `lib/media.ts` |
 | Files tab cache | 60 s | `right-panel.tsx` |
 | Files list rate limit | 20/min/user (in-memory per instance) | backend |
 | Media quotas/day | image 20, video 3, music 10, speech 1800 s, transcribe 3600 s | `lib/media.ts` |
@@ -696,8 +720,8 @@ Searched the area: there is **no per-user "memory file" in R2**. The agent's mem
 
 ## 19. Cross-cutting: error handling summary
 
-- Ownership failures return 404 (backend) or `{error:"No such file."}` (agent). Agent tools return error objects (`{error}`) instead of throwing, so the model can explain; unhandled throws occur for R2 failures (`headFile`, `presign*`, `deleteFile` in `delete_file`) and generated-image errors.
-- Partial upload cleanup: `fromComputer` deletes the R2 key when the PUT fails or size/type mismatch. `toComputer` always deletes its temp relay object (errors swallowed).
+- Ownership failures return 404 (backend) or `{error:"No such file."}` (agent). Agent tools return error objects (`{error}`) instead of throwing, so the model can explain; unhandled throws occur for R2 failures (`startOf`, `presign*`, `deleteFile` in `delete_file`) and generated-image errors.
+- Partial upload cleanup: `fromComputer` deletes the R2 key when the PUT fails or size/type mismatch.
 - Chat deletion cleans R2 best-effort (logged on failure; orphans possible); individual chats' computer files are not removed by chat deletion (only by per-file delete).
 - Quotas are counted before calls and not refunded.
 
@@ -707,18 +731,38 @@ Searched the area: there is **no per-user "memory file" in R2**. The agent's mem
 
 **Verified (read in full / executed locally):**
 - All files in the inventory under packages/shared (files.ts, r2.ts), backend `files.ts`, agent `lib/files.ts`, `lib/media.ts`, tools (`read_file`, `write_file`, `edit_file`, `delete_file`, `download_file`, `share_file`, `view_file`, `media`, `video`), web `file-card.tsx`, `file-viewer.tsx`, `ui/attachment.tsx`; the file-related sections of `chat.tsx`, `messages.tsx`, `right-panel.tsx`, `prompt-menu.tsx`, `chat-ui.ts`; `lib/mode.ts`, `agent.ts` tool sets, `channels/eve.ts` client-context handling (portion), `models.ts` media/vision lists, `rate-limit.ts`, `chat`/`rate_limit`/`user_skill` schema, `chats.ts`/`routines.ts` deletion calls (snippets).
-- The 7-day presign failure: confirmed by reading `@smithy/signature-v4@5.7.5` and by running `presignDownload` locally with dummy credentials (no network): 300/60/3600 work (signed X-Amz-Expires 600/120/7200), 604800 throws.
 
 **Unknown / not verifiable from code:**
-- Whether production uses a different signer version/behaviour (R2 itself also caps presigned expiry at 7 days) or whether the bug is already noticed.
-- R2 bucket CORS (needed for browser PUT and `heic-to`/DocViewer fetches), lifecycle rules (no automatic expiry of objects in code), and bucket privacy settings.
-- Exact E2B VM template contents (existence of `~/Uploads`/`~/Media` dirs is created by `mkdir -p` in `FETCH`; `/home/shared`, `curl`, `realpath`, `stat` availability on the image was not checked).
+- R2 bucket CORS (needed for browser PUT and the viewer's fetches), lifecycle rules, and bucket privacy settings.
+- Exact E2B VM template contents (`~/Uploads` is created by `mkdir -p` in `FETCH`; `/home/shared`, `curl`, `realpath`, `stat` availability on the image was not checked).
 - Which model ids have `vision`/`pdf` flags set (`resolveModel` in providers.ts not fully read) and how eve renders a `file` part for each provider.
 - Whether `@`-menu in the prompt box offers file-specific rows beyond "Add photos & files" (only the `attach` row was read).
-- Behaviour of `ATTACHED` regex with unusual file names; `decodeURIComponent` throwing on malformed keys in backend `last()`.
+- Behaviour of `ATTACHED` regex with unusual file names.
 - Whether eve's `agent_event` persistence stores the full `read` URL (inferred from the comment about persisting events; the event schema was not inspected for file parts).
 - Real-world OpenRouter model availability/pricing (taken from comments in `models.ts`).
 
+
+## 20. File tools: `extract_assets`, `split_file`, `file_tool` (2026-12-27)
+
+| Tool | Does |
+|---|---|
+| `extract_assets` | Without `find`: the pictures, sounds, videos and sheets stored in a PDF or Office file, in original quality, free. With `find`, or on an image: `google/gemini-3.8-flash` returns boxes (0 to 1000) and each asset is cut from the full-size page; first 10 pages, costs credits. |
+| `split_file` | Cuts a long image into readable, slightly overlapping parts (or rows, columns, sizes, exact boxes), and a PDF or Office file into page ranges. At most 50 parts. |
+| `file_tool` | convert, compress, resize, rotate, merge, protect, unlock, clean, zip, unzip, qr, trim. |
+
+**Where it runs.** On the user's computer (`lib/file-kit/`: Python sent by `kit.ts`; LibreOffice, ffmpeg and poppler are in the template). Our servers never open a user's file and carry no conversion load. Eight small Python packages, pinned by hash, install once per agent in `~/.cache/hexlop-files-1` (about 3 s). PyMuPDF is not used: its AGPL licence doesn't fit.
+
+**Flow.** `fileJob` (`run.ts`): limits, attached files copied to a folder of their own, the job on stdin, the answer as the last line of JSON, then `shareMany` sends the results from the computer straight to R2 (batches of 10). `give: false` leaves them on the computer for the agent alone. Results land in `~/Files/<random>/`; the originals never change.
+
+**Limits.** See [security.md](../architecture/security.md). Ask mode asks first, Plan mode hides them, event runs and voice calls can't use them.
+
+**Known limits.** PDF to Word keeps text better than layout. A picture over 200 megapixels is refused. A sleeping computer adds its wake-up time to the first call.
+
+**Uploads from the website.** A type `ALLOWED_FILE_TYPES` doesn't know (`.py`, a Windows `.zip`) goes up as `application/octet-stream`; a refused file shows the server's reason.
+
+## 21. Uploads are deleted after 120 days (2026-12-27)
+
+A file a person attaches (website, Telegram) gets a key with its day: `u/<user>/c/<chat>/up-<yyyy-mm-dd>-<uuid>/<name>` (`packages/shared/src/upload-age.ts`). The daily `schedules/cleanup.ts` deletes those older than `UPLOAD_DAYS` (`upload-cleanup.ts`), and the chat shows a short note in the file's place. Files an agent makes have no `up-` mark and stay. Uploads from before this change have none either, so they stay too. A copy on the user's computer is not touched.
 
 ## Image shapes and parallel calls (2026-12-16)
 

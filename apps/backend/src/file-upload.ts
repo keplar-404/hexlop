@@ -1,21 +1,25 @@
 import { zValidator } from "@hono/zod-validator";
+import { NO_PROGRAMS, programName } from "@repo/shared/file-guard";
 import {
 	ALLOWED_FILE_TYPES,
 	cleanFileName,
-	fileKey,
 	MAX_FILE_BYTES,
-	UPLOAD_MB_PER_DAY,
 } from "@repo/shared/files";
 import { ownChat } from "@repo/shared/own-chat";
 import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
-import { DAY_MS } from "@repo/shared/rate-limit";
 import { chat } from "@repo/shared/schema";
+import { uploadKey } from "@repo/shared/upload-age";
+import {
+	overUploads,
+	UPLOADS_TOO_FAST,
+	UPLOADS_USED_UP,
+	uploadsTooFast,
+} from "@repo/shared/uploads";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { Env } from "./auth";
 import { db } from "./db";
 import { SESSION_SECONDS } from "./files-lib";
-import { quota } from "./redis";
 
 export const fileUpload = new Hono<Env>().post(
 	"/upload",
@@ -38,25 +42,15 @@ export const fileUpload = new Hono<Env>().post(
 					.from(chat)
 					.where(ownChat(chatId, userId));
 		if (!own) return c.json({ error: "Not found" }, 404);
-		// Storage cap: at most UPLOAD_MB_PER_DAY signed per user per day (counted by declared size,
-		// which the signed upload enforces), so one account can't fill the bucket.
-		if (
-			await quota(
-				`upload-mb:${userId}`,
-				UPLOAD_MB_PER_DAY,
-				DAY_MS,
-				Math.ceil(size / 1024 ** 2),
-			)
-		)
-			return c.json(
-				{
-					error:
-						"Today's upload allowance (2 GB) is used up. Try again tomorrow.",
-				},
-				429,
-			);
 		const name = cleanFileName(c.req.valid("json").name) ?? "file";
-		const key = fileKey(userId, chatId, name);
+		// By name here; what is really inside is checked at first use (stored-file.ts).
+		if (programName(name)) return c.json({ error: NO_PROGRAMS }, 415);
+		if (await uploadsTooFast(db, userId))
+			return c.json({ error: UPLOADS_TOO_FAST }, 429);
+		// By the declared size, which the signed upload enforces.
+		if (await overUploads(db, userId, size))
+			return c.json({ error: UPLOADS_USED_UP }, 429);
+		const key = uploadKey(userId, chatId, name);
 		const [put, read] = await Promise.all([
 			// Signed for this exact size and type, so nothing else can be sent.
 			presignUpload(key, { name, type, size }),

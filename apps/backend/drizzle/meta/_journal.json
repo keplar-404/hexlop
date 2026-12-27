@@ -309,6 +309,13 @@
       "when": 1798280798577,
       "tag": "0043_meeting_speaks",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798351698993,
+      "tag": "0044_plan_ending_slack_sessions",
+      "breakpoints": true
     }
   ]
 }

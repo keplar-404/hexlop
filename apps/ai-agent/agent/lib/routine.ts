@@ -45,10 +45,13 @@ export async function routineRunOf(session: Session): Promise<Run> {
 export const forgetRoutineRun = (sessionId: string) => seen.delete(sessionId);
 
 const EVENT_OFF = new Set(
-	"browser app agent create_agent edit_agent delete_agent routine connect_app delete_file share_file voice".split(
+	"browser app agent create_agent edit_agent delete_agent routine connect_app delete_file share_file extract_assets split_file file_tool voice power_on_computer power_off_computer".split(
 		" ",
 	),
 );
+
+export const offInEvents = (tool: string) =>
+	EVENT_OFF.has(tool) || tool.startsWith("computer_");
 
 export async function routineGate(ctx: {
 	session: Session;
@@ -57,7 +60,7 @@ export async function routineGate(ctx: {
 }) {
 	// An event run reads outsiders' text with nobody watching.
 	if (
-		(EVENT_OFF.has(ctx.toolName) || ctx.toolName.startsWith("computer_")) &&
+		offInEvents(ctx.toolName) &&
 		(await routineRunOf(ctx.session))?.run.trigger === "event"
 	)
 		return {

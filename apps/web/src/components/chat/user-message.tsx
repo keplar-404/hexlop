@@ -1,6 +1,7 @@
 "use client";
 
 import { typeOf } from "@repo/shared/files";
+import { UPLOAD_DAYS, uploadExpired } from "@repo/shared/upload-age";
 import type { EveMessage } from "eve/react";
 import { memo } from "react";
 import { AudioCard } from "@/components/chat/audio-card";
@@ -44,12 +45,19 @@ export const UserMessage = memo(function UserMessage({
 	const part = message.parts.find((p) => p.type === "file");
 	const name =
 		part?.filename ?? decodeURIComponent(key?.split("/").pop() ?? "");
-	const files = key
-		? [{ key, name, size: part?.size, type: part?.mediaType ?? typeOf(name) }]
-		: [];
+	const gone = !!key && uploadExpired(key);
+	const files =
+		key && !gone
+			? [{ key, name, size: part?.size, type: part?.mediaType ?? typeOf(name) }]
+			: [];
 	return (
 		<Message align="end">
 			<MessageContent className="items-end gap-2">
+				{gone && (
+					<p className="rounded-lg border border-dashed px-3 py-1.5 text-xs text-muted-foreground">
+						{name} · attached files are deleted after {UPLOAD_DAYS} days
+					</p>
+				)}
 				{files.length > 0 &&
 					(/^(image\/(?!hei)|video\/)/.test(files[0].type ?? "") ? (
 						// Same cards as the agent's media: loader, reveal, hover, full view or player.

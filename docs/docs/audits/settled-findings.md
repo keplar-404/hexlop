@@ -111,12 +111,23 @@ Last checked against code: 2026-12-12.
 | 103 | Messages from a meeting carry an `issuer`, and the owner's answer copies it | By design | eve lets a message from the same sender cancel an open approval, and only that sender may approve. A marker per message keeps a call from cancelling what waits for the owner; without the copy the owner's own Approve was refused. Only button answers get it, never typed messages, and only for the owner's own sessions. | `lib/send-to-chat.ts`, `open-interaction.ts`, `app-session.ts` |
 | 104 | An agent sent to a meeting by a routine never speaks there, even when told to | By design | Nobody watches a routine run, and an invitation's text is a stranger's: speaking could be steered into telling what the agent knows. The user can send it to speak from the chat, up to 7 days ahead. | `tools/meeting.ts` |
 | 105 | Notes-only words and the "was it for me" check aren't charged | By design | About $0.02 an hour, inside the bot's price; our smallest charge per sentence would be many times the cost. | `lib/meeting/listen.ts`, `for-me.ts` |
+| 106 | A refund of an extra or older plan payment ended the plan in use | **Fixed** (2026-12-27) | A later plan payment keeps the plan. Credits come back only if they still exist: a renewal or second purchase replaced them, an upgrade carried them over. After the plan ended, only the credits spent since that payment are taken, not the expired ones. A chargeback still ends the plan, whichever payment it is for. | `packages/shared/src/billing-refund.ts` (`paidSince`) |
+| 107 | A failed cancel at Whop was forgotten, and the old plan's renewal then cancelled the new one | **Fixed** (2026-12-27) | `billing_subscription.ending` (migration 0044) stays set until Whop says it ended; the webhook answers 500 so Whop sends it again. A payment for a replaced plan is stored as `replaced`, grants nothing and needs a manual refund. | `billing-apply.ts`, `apps/backend/src/billing/routes.ts` |
+| 108 | One NUL character or half an emoji lost a whole batch of saved chat events | **Fixed** (2026-12-27) | Taken out before saving; the insert has 3 tries. | `apps/ai-agent/agent/lib/storable.ts`, `hooks/persist.ts` |
+| 109 | Slack messages stayed after their agent was deleted or cleared | **Fixed** (2026-12-27) | `slack_thread.sessions` (migration 0044) lists the thread's sessions, and `wipeChat` deletes them. | `packages/shared/src/chat-wipe.ts`, `apps/ai-agent/agent/hooks/slack.ts` |
+| 110 | A late answer from MeetStream left a bot nobody could call back | **Fixed** (2026-12-27) | Asked once more with the same key, which returns the bot already made. | `apps/ai-agent/agent/lib/meeting/api.ts` |
+| 111 | A run started by an app event could turn the computer on or off | **Fixed** (2026-12-27) | Both power tools are off there. | `apps/ai-agent/agent/lib/routine.ts` (`offInEvents`) |
+| 112 | A malformed or missing file id threw instead of answering "No such file." | **Fixed** (2026-12-27) | `nameOfKey` and `storedFile` never throw on them. | `packages/shared/src/files.ts`, `stored-file.ts` |
+| 113 | The agent and Telegram could upload without a daily limit | **Fixed** (2026-12-27) | Every way in shares one count: 2 GB and 2,000 files a day. Generated media is counted but not refused: it is already paid for. | `packages/shared/src/uploads.ts` |
+| 114 | A program renamed to `.pdf` could be stored and passed on | **Fixed** (2026-12-27) | Its first bytes are read at first use; a program is deleted. Viruses inside documents or zips are not looked for (would need a ClamAV service). | `packages/shared/src/file-guard.ts`, `stored-file.ts` |
+| 115 | File tools open hostile files with Python, LibreOffice and ffmpeg | By design | They run on that user's own computer, never on our servers, with limits on size, time, pixels and unzipped bytes. | `apps/ai-agent/agent/lib/file-kit/` |
+| 116 | `meeting_notes` files were lost from saved chats after 14 days | **Fixed** (2026-12-27) | The cleanup and the chat's cards now read one list, `FILE_TOOLS`. | `packages/shared/src/files.ts`, `chat-steps.ts` |
+| 117 | No total storage limit per user | By design | The owner's choice (2026-12-27): 100 MB a file, 20 uploads a minute, 2 GB a day, and uploads are deleted after 120 days. | `packages/shared/src/uploads.ts`, `upload-age.ts` |
+| 118 | Uploads from before 2026-12-27 are never deleted by the job | By design | Their keys don't say who made them, so an agent's file could be lost. | `packages/shared/src/upload-age.ts` |
 
 ## Still open (minor)
 
-- `decodeURIComponent` on a malformed file id can throw (agent `viewLink`, backend `last()` in `apps/backend/src/files.ts`).
-- `viewLink` with a missing `fileId` object: `headFile` throws instead of returning "No such file.".
-- `r2ToComputer` / `fromComputer`: a thrown `onComputer` skips the temp-object cleanup.
+- `r2ToComputer` / `fromComputer`: a thrown `onComputer` can leave the uploaded object behind.
 
 ## Adding to this file
 

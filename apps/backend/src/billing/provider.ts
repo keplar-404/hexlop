@@ -27,7 +27,7 @@ export interface PaymentProvider {
 		returnUrl?: string,
 		upgrade?: boolean,
 	): Promise<string>;
-	// Switch to `plan` at renewal; null clears a scheduled switch (only clearing is used: no downgrades).
+	// Switch to `plan` at renewal; null clears a scheduled switch. Throws if the provider didn't take it.
 	scheduleChange(
 		subscriptionId: string,
 		plan: Plan | null,

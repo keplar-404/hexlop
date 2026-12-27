@@ -123,13 +123,17 @@ export const billingWebhook = new Hono().post("/", async (c) => {
 		console.warn("billing: webhook not read", (e as Error).message);
 		return c.json({ error: "Webhook not accepted." }, 400);
 	}
-	// A failure answers 500, so the provider retries; every step is idempotent.
+	// A failure answers 500, so the provider retries; every step is idempotent. A failed cancel waits
+	// until the rest is applied: a buyer gets their credits even while the old plan can't be ended.
+	let failed = false;
 	for (const e of events) {
 		const follow = await applyEvent(db, provider.name, e);
 		if (follow.cancelSubscription)
-			await provider
-				.cancelNow(raw(follow.cancelSubscription))
-				.catch((err) => console.error("billing: cancel failed", err));
+			await provider.cancelNow(raw(follow.cancelSubscription)).catch((err) => {
+				failed = true;
+				console.error("billing: cancel failed", err);
+			});
 	}
+	if (failed) return c.json({ error: "Cancel failed, send it again." }, 500);
 	return c.text("ok", 200);
 });

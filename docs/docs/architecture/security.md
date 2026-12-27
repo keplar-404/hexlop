@@ -19,7 +19,7 @@ A map of Hexlop's security controls, with pointers to the detailed docs. Each ro
 - Validation errors return only `{error: "Invalid request.", fields}`, not zod's full error.
 - Global `onError` returns a JSON 500.
 - CORS preflight cached for 2 hours.
-- Web: a script policy with a fresh nonce per request (`apps/web/src/proxy.ts`), HTTPS only (HSTS), no framing, no `X-Powered-By` (`apps/web/next.config.ts`).
+- Web: a script policy with a fresh nonce per request, workers only from this site or a page's own `blob:` , WebAssembly allowed for the Office viewer but no `eval` (`apps/web/src/proxy.ts`), HTTPS only (HSTS), no framing, no `X-Powered-By` (`apps/web/next.config.ts`).
 - Whop, E2B and Composio webhooks are accepted only with a valid signature.
 
 ## Secrets
@@ -53,10 +53,23 @@ Limits are per user, except speech-to-text, which also has one global cap (`stt:
 | Routine test runs | 10 / hour | DB | `backend/src/routines.ts` |
 | Speech-to-text | 30 minutes of audio / day | DB | `backend/src/transcribe.ts` |
 | Media per day | 20 images, 3 videos, 10 music, 30 min speech, 60 min transcription | DB | `agent/lib/media.ts` |
+| Uploads by a person (website, Telegram) | 20 files / minute | DB | `shared/src/uploads.ts` |
+| Uploads per day (website, Telegram, agent together) | 2 GB and 2,000 files | DB | `shared/src/uploads.ts` |
+| File tools (extract, split, convert…) | 15 / minute, 200 / day | DB | `agent/lib/file-kit/run.ts` |
+| Pages searched by AI for assets | 60 / day, 10 a call; credits held first | DB | `agent/lib/file-kit/find.ts` |
+| Files copied to the computer | 300 / day | DB | `agent/lib/files.ts` |
 
-Other caps: at most 60 provider keys per user, 10 routines per user, 20 pending approval drafts per run, 1 helper at a time per chat (10 in the Admin chat and groups), 500 chats and 2 GB of uploads a day per user.
+Other caps: at most 60 provider keys per user, 10 routines per user, 20 pending approval drafts per run, 1 helper at a time per chat (10 in the Admin chat and groups), 500 chats a day per user.
+
+## Files
+
+- Programs are refused by name at upload (415) and by their first bytes at first use, when they are deleted: Windows, Linux, macOS, Java and Android programs, Windows shortcuts and the EICAR test file (`shared/src/file-guard.ts`, `stored-file.ts`). It is not a virus scanner: a harmful macro or a program inside a zip is not found.
+- Files are opened only in the user's browser or on the user's own computer, never on the backend or agent servers.
+- The file tools take their job on stdin, install packages pinned by hash, follow no links out of the home folder, and cap a file at 100 MB, a picture at 200 megapixels and a run at 50 files and 300 MB.
 
 ## Known weaknesses (from the docs, not re-tested)
+
+- Storage has a daily cap, not a total one (the owner's choice). Users' uploads are deleted after 120 days; agent files stay until the user deletes them or the chat.
 
 - Without Redis, limits marked memory are per copy, so the real limit is higher with several copies.
 - The routine gate's `needsUser` covers risky verbs only; other app actions run unattended (by design; [settled-findings.md](../audits/settled-findings.md), row 20).
