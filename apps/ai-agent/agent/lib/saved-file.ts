@@ -5,7 +5,9 @@ import type { SavedFile } from "./files";
 const MOST = 10;
 
 // The files a tool made or shared for the user: its result is one file or holds a list of them.
-export function savedFiles(output: unknown): SavedFile[] {
+// Not one it only looked at: that is often what the user just sent.
+export function savedFiles(output: unknown, tool?: string): SavedFile[] {
+	if (tool === "view_file") return [];
 	const out = output as (SavedFile & { files?: unknown }) | undefined;
 	const list = Array.isArray(out?.files) ? (out.files as SavedFile[]) : [out];
 	return list

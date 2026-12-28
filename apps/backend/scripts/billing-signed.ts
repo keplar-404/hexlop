@@ -1,3 +1,6 @@
+import { applyEvent } from "@repo/shared/billing-apply";
+import { snapshot } from "../src/billing/providers/whop-client";
+import { db } from "../src/db";
 import {
 	base,
 	check,
@@ -102,19 +105,19 @@ export async function signedEvents() {
 	);
 
 	// --- 7. Two subscriptions paid at once (two checkout tabs): the older one is ended.
-	const mem = (id: string) => ({
-		type: "membership.activated",
-		data: {
-			id,
-			status: "active",
-			metadata: { userId: victim, item: "standard" },
-			variant_id: process.env.WHOP_STANDARD_VARIANT,
-			cancel_at_period_end: false,
-			current_period_end: new Date(Date.now() + 30 * 864e5).toISOString(),
-		},
-	});
-	await post(base, signed(mem("mem_fakeA")));
-	await post(base, signed(mem("mem_fakeB")));
+	// Applied directly: the webhook asks Whop about a membership, and these ids are made up.
+	for (const id of ["mem_fakeA", "mem_fakeB"])
+		await applyEvent(
+			db,
+			"whop",
+			snapshot({
+				id,
+				status: "active",
+				metadata: { userId: victim },
+				variant_id: process.env.WHOP_STANDARD_VARIANT,
+				current_period_end: new Date(Date.now() + 30 * 864e5).toISOString(),
+			}),
+		);
 	const subs =
 		await s`select id, active from billing_subscription where user_id = ${victim} order by id`;
 	check(

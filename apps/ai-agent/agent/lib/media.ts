@@ -85,7 +85,7 @@ export const usageCost = (body: unknown) =>
 	Number((body as { usage?: { cost?: number } }).usage?.cost) || 0;
 
 // shortcut: per instance, like the web picker's daily copy.
-type ImageList = { all: Set<string>; editors: Set<string> };
+type ImageList = { all: Map<string, string>; editors: Set<string> };
 let images: { at: number; list: Promise<ImageList | null> } | undefined;
 function imageList() {
 	if (!images || Date.now() - images.at > DAY_MS)
@@ -97,11 +97,15 @@ function imageList() {
 					const { data } = (await res.json()) as {
 						data: {
 							id: string;
+							name: string;
 							architecture?: { input_modalities?: string[] };
 						}[];
 					};
 					return {
-						all: new Set(data.map((m) => m.id)),
+						// "Google: Nano Banana 2" → "Nano Banana 2"
+						all: new Map(
+							data.map((m) => [m.id, m.name.split(": ").pop() ?? m.name]),
+						),
 						editors: new Set(
 							data
 								.filter((m) =>
@@ -118,6 +122,9 @@ function imageList() {
 		};
 	return images.list;
 }
+
+// Id → name of every image model; null when the list can't be read.
+export const imageNames = async () => (await imageList())?.all ?? null;
 
 // Only OpenRouter's image models make images: a text model id never reaches the image API.
 // List unavailable: only our priced defaults.

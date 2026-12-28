@@ -6,9 +6,7 @@ import { Button } from "@/components/ui/button";
 import { api, errorOf } from "@/lib/api";
 import { Empty, Loading, Rows, SectionHead } from "./layout";
 import { type Messenger, MessengerRow } from "./messenger-row";
-import { MESSENGERS_CHANGED } from "./slack-return";
-
-const timezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+import { connectSlack, MESSENGERS_CHANGED, timezone } from "./slack-return";
 
 async function connectTelegram() {
 	// Opened before the request: browsers block a tab opened after waiting.
@@ -25,15 +23,6 @@ async function connectTelegram() {
 		tab.opener = null;
 		tab.location.href = url;
 	} else window.location.href = url;
-}
-
-async function connectSlack(add: boolean) {
-	const res = await api.api.me.messengers.slack
-		.$post({ json: { timezone: timezone(), add } })
-		.catch(() => undefined);
-	if (!res?.ok)
-		return toast.error(await errorOf(res, "Couldn't start connecting."));
-	window.location.href = (await res.json()).url;
 }
 
 export function MessagingSettings() {
@@ -93,27 +82,17 @@ export function MessagingSettings() {
 							provider="slack"
 							label="Slack"
 							state={all.slack}
-							hint="Add Hexlop to your workspace once; then each teammate connects their own account."
+							hint="The same chat as here, and your routines report there. Type /hexlop for the menu, or mention it in a channel. Each teammate connects their own account."
 							onChange={load}
 						>
 							{(disabled) => (
-								<>
-									<Button
-										size="sm"
-										variant="outline"
-										disabled={disabled}
-										onClick={() => void connectSlack(false)}
-									>
-										Connect me
-									</Button>
-									<Button
-										size="sm"
-										disabled={disabled}
-										onClick={() => void connectSlack(true)}
-									>
-										Add to Slack
-									</Button>
-								</>
+								<Button
+									size="sm"
+									disabled={disabled}
+									onClick={() => void connectSlack(false)}
+								>
+									Connect Slack
+								</Button>
 							)}
 						</MessengerRow>
 					</>

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import channel from "../agent/channels/routine-events";
-import { offInEvents } from "../agent/lib/routine";
+import { offInEvents, waitsForUser } from "../agent/lib/routine";
 
 // An unsigned request must stop before any database call.
 test("unsigned event is refused", async () => {
@@ -60,4 +60,13 @@ test("a run started by an app event can't touch the computer, its power included
 	])
 		expect(offInEvents(off)).toBe(true);
 	expect(offInEvents("web_search")).toBe(false);
+});
+
+test("what waits for an answer is refused in a run, where nobody would see it", () => {
+	const long = `https://x.test/?d=${"a".repeat(400)}`;
+	expect(waitsForUser("ask_question")).toBe(true);
+	expect(waitsForUser("connect_app")).toBe(true);
+	expect(waitsForUser("web_fetch", { url: long })).toBe(true);
+	expect(waitsForUser("web_fetch", { url: "https://x.test/news" })).toBe(false);
+	expect(waitsForUser("request_approval")).toBe(false);
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { effortNames } from "@repo/shared/effort-names";
 // The prompt bar's model pickers (chat, vision, image, video), one pop-up each,
 // laid out after T3 Chat's: a logo rail to narrow by maker, two-line rows with
 // cost and capability marks, a search box on top.
@@ -16,7 +17,6 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { MediaPicker } from "./media-picker";
 import { Picker } from "./model-picker";
 import { useModelRows } from "./model-rows";
-import { effortNames } from "./pickers";
 
 export function ModelStudio({
 	model,

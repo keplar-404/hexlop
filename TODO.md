@@ -17,23 +17,28 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] Replies in Telegram formatting, long ones split: `apps/ai-agent/test/telegram-format.test.ts`
 - [x] Approve / Deny and question buttons; typed answers: an agent was really deleted by button; old, forged and strangers' buttons refused
 - [x] Files in (photo, document) and out (shared files, visual replay page): photo stored in the chat, replay page arrived; a file shared from the computer was not tried
-- [ ] Voice notes become text: built, not proven. The dev OpenRouter key's $1 limit is nearly used up and audio needs $0.50 left
+- [x] Voice notes become text (2026-12-28), also "Name, do this" to reach another agent
 - [x] Routine results and routine drafts (Approve / Cancel) pushed to the phone: a routine made and run by message; its draft approved once, second press refused
 - [x] Commands: /agents /mode /model /stop /usage /help /disconnect: all but /help sent and answered (/help is the text shown after linking)
 - [x] Dev script (no public address needed) and production setup script: both ran against a stand-in Telegram
-- [ ] Needs you: a bot from @BotFather, then one real test on a phone
+- [x] Real bot (2026-12-28, @BotFather test bot, app on this computer): linking, every command but /disconnect, the /model menu, chat and web search, photo, text file, damaged PDF, program refused, voice note, Approve and Deny (an old button does nothing), a file made on the computer, a routine result and its draft. Typed by hand: linking, chat, image. The rest was sent to the app signed like Telegram's, and the bot's real answers were read back
+- [x] Approvals and limits (2026-12-28, real bot): question, sign-in page with Skip it and Done, Gmail approval denied, routine draft, app event with a hostile email, 45 messages at once (30 answered, 1 warning), stranger, group, wrong secret
+- [ ] Production bot: a new token on Railway, then `bun scripts/telegram.ts https://<site>` once
 
 ## 2. Evals
 - [x] Config and sign-in for a test user, cheap model only: `bun run eval` in `apps/ai-agent`; signs in as this computer, only while the evals run; tools give fixed answers, so no computer or search is paid for
 - [x] Web search, computer goes through its app tool, approval asked, Plan mode reads only, no needless tools: one file each in `apps/ai-agent/evals/`
 - [x] Run them and write down the results: 2026-12-26, DeepSeek V4.1 Flash, low: 5 of 5 pass, 17 s, about $0.001. With the Ask and Plan rules broken on purpose, both of their evals fail
 
-## 3. Slack (tested with a stand-in Slack and a real chat model)
+## 3. Slack (tested with a stand-in Slack, then in a real workspace)
 - [x] Install to a workspace; each person links their own Hexlop account: only the person who started can finish, once; the token is stored encrypted (`apps/backend/test/slack.test.ts`). A bug where coming back from Slack did nothing was found in Chrome and fixed
 - [x] Mention or direct message runs that person's agent, replies in the thread: both answered; a stranger gets a link hint; a second person in the thread is refused
 - [x] Only the person who asked can approve: someone else's Approve did nothing, the owner's Approve and Deny worked
 - [x] Files both ways; a forged request gets 401; removing the app deletes its token
-- [ ] Needs you: a Slack app and a real test in a workspace
+- [x] Real workspace (2026-12-28, app "Hexlop Test", app on this computer): Connect Slack, private message, mention in a channel, `Name: message`, follow-up in a thread, Approve and Deny, card from a channel goes to the private messages, question with choices, a file from the computer, a CSV and a picture sent in
+- [x] Everything Telegram has (2026-12-28, same workspace): private messages in the website's conversation, `/hexlop` with all seven commands, mode and model menus, approval buttons, files both ways, a voice clip, a routine result, stop, the hint after disconnecting; channels still work beside it. Not tried for real: Approve and Cancel on a routine draft, meeting notes
+- [ ] A second person: their own link, someone else's thread refused, someone else's button press
+- [ ] Production Slack app: addresses of the live site (`/slack/webhook`), the `/hexlop` command, Socket Mode off, public distribution on, the three secrets on Railway
 
 ## 4. Meeting agent: Zoom, Meet, Teams, through MeetStream (tested with a stand-in meeting, a real voice model and real sockets)
 - [x] Joins from a link, now or later; the same link twice at once sends one bot

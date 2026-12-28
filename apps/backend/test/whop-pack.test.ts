@@ -35,10 +35,10 @@ test("a pack is sold under the plans' product (its tax category), without pay-la
 test("the pack's own Whop membership is never read as a plan", async () => {
 	const metadata = { userId: "u", item: "pack" };
 	const pack = { variant_id: "plan_pack", metadata };
-	const [m] = await whopEvents("membership.activated", {
-		id: "mem_1",
-		...pack,
-	});
+	process.env.WHOP_API_KEY = "test";
+	globalThis.fetch = (async () =>
+		Response.json({ id: "mem_1", ...pack })) as unknown as typeof fetch;
+	const [m] = await whopEvents("membership.activated", { id: "mem_1" });
 	expect(m).toMatchObject({ type: "subscription", plan: undefined });
 	const paid = {
 		id: "pay_1",

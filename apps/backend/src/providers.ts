@@ -5,11 +5,7 @@ import { checkCredentials } from "@repo/shared/provider-check";
 import { fieldsOf } from "@repo/shared/provider-fields";
 import { encryptKey } from "@repo/shared/provider-keys";
 import { ownMedia } from "@repo/shared/provider-media";
-import {
-	asOption,
-	PROVIDER_ID,
-	providerModels,
-} from "@repo/shared/provider-refs";
+import { ownModels, PROVIDER_ID } from "@repo/shared/provider-refs";
 import { CUSTOM, catalog, findProvider } from "@repo/shared/providers";
 import { userProviderKey } from "@repo/shared/schema-user";
 import { and, count, eq, sql } from "drizzle-orm";
@@ -69,13 +65,7 @@ export const providers = new Hono<Env>()
 						saved: s ? { hint: s.hint, config: s.config } : null,
 					};
 				}),
-				models: list.flatMap((p) => {
-					const s = saved.get(p.id);
-					if (!s) return [];
-					const named =
-						p.kind === "custom" ? { ...p, name: String(s.config.name) } : p;
-					return providerModels(p, s.config).map((m) => asOption(named, m));
-				}),
+				models: ownModels(list.flatMap((p) => saved.get(p.id) ?? [])),
 				// Image and video models the user's own keys can run.
 				media: ownMedia(rows.map((r) => r.provider)),
 			},

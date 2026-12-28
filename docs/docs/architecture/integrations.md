@@ -19,7 +19,7 @@ Hexlop integrates with external services for auth, persistence, file storage, co
 | Whop | backend | Checkout, subscriptions, credit packs | `apps/backend/src/billing/`, `packages/shared/src/billing.ts` | Implemented (sandbox only) | A missing Starter variant turns off only Starter; without the keys or the Standard and Premium variants all billing is off. |
 | Redis (Railway) | backend | Rate limits, app cache, job queue | `apps/backend/src/redis.ts`, `jobs.ts` | Implemented (optional) | Falls back to memory and Neon. |
 | Telegram | backend, ai-agent | Talk to agents, approve, get routine results | `agent/channels/telegram.ts`, `agent/lib/telegram/`, `apps/backend/src/messengers.ts` | Implemented (not tried with a real bot) | Private chats only. |
-| Slack | backend, ai-agent | Agents in a workspace | `agent/channels/slack.ts`, `apps/backend/src/slack-oauth.ts` | Implemented (not tried in a real workspace) | Organization-wide installs aren't supported. |
+| Slack | backend, ai-agent | Agents in a workspace | `agent/channels/slack-inbox.ts`, `slack.ts`, `apps/backend/src/slack-oauth.ts` | Implemented (tried in a real workspace, not live yet) | Organization-wide installs aren't supported. |
 | MeetStream | ai-agent | Carries sound and chat in and out of Zoom, Meet, Teams | `agent/lib/meeting/`, `agent/channels/meetings.ts` | Implemented (one short real Google Meet) | Paid by the hour; the talk itself is ours (`lib/voice/`). |
 | Sentry | web, backend, ai-agent | Error reports | see PROJECT.md, item 3a | Implemented (optional) | No chat content is sent. |
 

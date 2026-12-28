@@ -28,8 +28,11 @@ else
 		echo "The computer is at maximum usage ($1). Other agents are using it: wait for them to finish, then try again." >&2
 		exit 75
 	}
+	cpu() { awk '/^cpu /{t=0; for(i=2;i<=9;i++) t+=$i; print t, $5+$6}' /proc/stat; }
+	# The load average stays high for minutes after the computer wakes, with nothing running: look at one real second too.
+	busy() { echo "$(cpu) $(sleep 1; cpu)" | awk '{exit !(($4-$2) < ($3-$1) * 0.05)}'; }
 	# The first agent always starts.
-	if compgen -G "$state/a*" >/dev/null && awk -v c="$(nproc)" '{exit !($1 > c * 2)}' /proc/loadavg; then
+	if compgen -G "$state/a*" >/dev/null && awk -v c="$(nproc)" '{exit !($1 > c * 2)}' /proc/loadavg && busy; then
 		full "CPU"
 	fi
 	while :; do

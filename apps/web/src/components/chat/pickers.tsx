@@ -1,6 +1,5 @@
 "use client";
 
-import type { Effort } from "@repo/shared/models";
 import {
 	ChevronDownIcon,
 	ListChecksIcon,
@@ -18,15 +17,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Glide } from "@/components/ui/glide";
 import { InputGroupButton } from "@/components/ui/input-group";
-
-export const effortNames: Record<Effort, string> = {
-	none: "Off",
-	minimal: "Minimal",
-	low: "Low",
-	medium: "Medium",
-	high: "High",
-	xhigh: "Extra high",
-};
 
 const modes = [
 	{ id: "ask", name: "Ask", icon: MessageCircleQuestionIcon },

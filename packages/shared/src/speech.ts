@@ -5,6 +5,8 @@ import { NO_TRAINING } from "./models";
 
 const MODEL = "openai/whisper-large-v3-turbo";
 const USD_PER_SECOND = 0.00000333;
+// The cheapest host refuses the m4a files Slack makes (mp4 is the same kind, from Safari); this one takes them.
+const M4A_HOST = { order: ["groq"] };
 export const MAX_AUDIO_BYTES = 1024 * 1024;
 export const VOICE_SECONDS_PER_DAY = 30 * 60;
 
@@ -29,7 +31,10 @@ export async function speechToText(
 		body: JSON.stringify({
 			model: MODEL,
 			input_audio: { data: Buffer.from(audio).toString("base64"), format },
-			provider: NO_TRAINING,
+			provider: {
+				...NO_TRAINING,
+				...(format === "m4a" || format === "mp4" ? M4A_HOST : {}),
+			},
 		}),
 		signal: AbortSignal.timeout(60_000),
 	});
@@ -37,12 +42,15 @@ export async function speechToText(
 		console.error("transcribe failed", res.status, await res.text());
 		return null;
 	}
-	const { text } = (await res.json()) as { text?: string };
+	const { text, usage } = (await res.json()) as {
+		text?: string;
+		usage?: { cost?: number };
+	};
 	await charge(
 		db,
 		userId,
 		`media:${crypto.randomUUID()}`,
-		mediaCredits(seconds * USD_PER_SECOND, VOICE_MARKUP),
+		mediaCredits(usage?.cost ?? seconds * USD_PER_SECOND, VOICE_MARKUP),
 		"media",
 		label,
 	);

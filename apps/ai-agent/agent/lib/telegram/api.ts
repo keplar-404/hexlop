@@ -1,4 +1,9 @@
-import { chunks, toHtml } from "./format";
+import { chunks } from "../messenger/chunks";
+import type { Button } from "../messenger/outlet";
+import { toHtml } from "./format";
+
+// Telegram's limit is 4096 characters after formatting; tags and escapes need the room.
+const MAX = 3500;
 
 // Another address only for tests or a self-hosted Bot API server.
 const base = () => process.env.TELEGRAM_API_URL ?? "https://api.telegram.org";
@@ -7,10 +12,6 @@ const token = () => {
 	if (!t) throw new Error("TELEGRAM_BOT_TOKEN is not set");
 	return t;
 };
-
-export type Button =
-	| { text: string; callback_data: string }
-	| { text: string; url: string };
 
 export class TelegramError extends Error {
 	constructor(
@@ -55,7 +56,7 @@ export async function sendText(
 	markdown: string,
 	buttons?: Button[][],
 ) {
-	const parts = chunks(markdown);
+	const parts = chunks(markdown, MAX);
 	for (const [i, part] of parts.entries()) {
 		const more = {
 			chat_id: chatId,

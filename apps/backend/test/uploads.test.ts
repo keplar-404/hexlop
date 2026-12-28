@@ -1,5 +1,5 @@
 // Skipped unless TEST_DATABASE_URL; use a throwaway Neon branch, never production.
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { routesSetup } from "./routes-setup";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)(
@@ -13,7 +13,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 		const { cleanup, db, users, as, chat } = await routesSetup();
 		const [ann, bob] = users;
 		const chatId = crypto.randomUUID();
-		await db.insert(chat).values({ id: chatId, userId: ann, title: "t" });
+		// In beforeAll, because this body runs even when the tests are skipped.
+		beforeAll(async () => {
+			await db.insert(chat).values({ id: chatId, userId: ann, title: "t" });
+		});
 		afterAll(cleanup);
 		const upload = (user: string, body: object = {}) =>
 			as(user, "/api/files/upload", {

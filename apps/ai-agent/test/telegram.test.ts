@@ -58,3 +58,37 @@ test("a name and a colon reaches that agent, any other colon is text", () => {
 	expect(currentAgent(agents, "gone")?.id).toBe("a");
 	expect(currentAgent(agents, "s")?.id).toBe("s");
 });
+
+// Without a database here, only the messages under the limit fail; the flood never gets that far.
+test("a flood is cut off before any database call, and told so once", async () => {
+	process.env.TELEGRAM_WEBHOOK_SECRET_TOKEN = "right";
+	const real = globalThis.fetch;
+	const before = process.env.TELEGRAM_BOT_TOKEN;
+	const dbUrl = process.env.DATABASE_URL;
+	delete process.env.DATABASE_URL;
+	process.env.TELEGRAM_BOT_TOKEN = "t";
+	const said: string[] = [];
+	globalThis.fetch = (async (_: unknown, init?: RequestInit) => {
+		if (init?.body) said.push(String(JSON.parse(String(init.body)).text));
+		return Response.json({ ok: true, result: {}, data: [] });
+	}) as typeof fetch;
+	try {
+		const message = {
+			message_id: 1,
+			from: { id: 991, first_name: "A" },
+			chat: { id: 991, type: "private" },
+			text: "spam",
+		};
+		for (let i = 0; i < 45; i++)
+			expect((await post("right", { update_id: i, message })).status).toBe(200);
+	} finally {
+		globalThis.fetch = real;
+		process.env.DATABASE_URL = dbUrl;
+		process.env.TELEGRAM_BOT_TOKEN = before;
+		if (dbUrl === undefined) delete process.env.DATABASE_URL;
+		if (before === undefined) delete process.env.TELEGRAM_BOT_TOKEN;
+	}
+	expect(said.filter((t) => t.includes("went wrong"))).toHaveLength(30);
+	expect(said.filter((t) => t.includes("too many"))).toHaveLength(1);
+	expect(said).toHaveLength(31);
+});

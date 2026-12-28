@@ -1,27 +1,4 @@
-// Telegram's limit is 4096 characters after formatting; tags and escapes need the room.
-const MAX = 3500;
-const FENCE = "```";
 // \uE000 (a character no text uses) marks where a finished block goes back in.
-
-// Splits a long reply at line ends; a code block cut in two is closed and opened again.
-export function chunks(text: string): string[] {
-	const out: string[] = [];
-	let rest = text.trim() || "…";
-	while (rest.length > MAX) {
-		let at = rest.lastIndexOf("\n", MAX);
-		if (at < MAX / 2) at = rest.lastIndexOf(" ", MAX);
-		if (at < MAX / 2) at = MAX;
-		let head = rest.slice(0, at);
-		rest = rest.slice(at).trimStart();
-		if ((head.split(FENCE).length - 1) % 2) {
-			head += `\n${FENCE}`;
-			rest = `${FENCE}\n${rest}`;
-		}
-		out.push(head);
-	}
-	return [...out, rest];
-}
-
 const plain = (s: string) =>
 	s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 

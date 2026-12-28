@@ -8,7 +8,7 @@ import { Row } from "./layout";
 
 export type Messenger = { available: boolean; name: string | null };
 
-// One messenger: its account when connected, else the buttons that connect it.
+// One messenger: its account when connected, else the button that connects it.
 export function MessengerRow({
 	provider,
 	label,
@@ -50,7 +50,7 @@ export function MessengerRow({
 		>
 			{state.name ? (
 				<Button
-					variant="outline"
+					variant="destructive"
 					size="sm"
 					disabled={busy}
 					onClick={() => void disconnect()}

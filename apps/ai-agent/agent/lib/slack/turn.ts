@@ -13,18 +13,18 @@ import { db } from "../db";
 import { openInteraction } from "../open-interaction";
 import { authOf, contextOf, type Sender } from "../send-to-chat";
 import { site } from "../site";
+import { keepFiles } from "./files";
 
 const senderOf = (link: Link, chatId: string, s: Handle): Sender => ({
 	userId: link.userId,
 	chatId,
 	mode: link.mode,
 	model: link.model,
+	picks: link.picks,
 	timezone: link.timezone,
 	// The thread: hooks/slack.ts notes its session there, so deleting the agent deletes its words too.
-	from: { slack: isDm(s) ? "dm" : "channel", slackThread: threadId(s) },
-	note: isDm(s)
-		? "The user writes to you in a private Slack message. Keep replies short."
-		: "The user writes in a Slack channel: everyone there reads your reply. Share private details (mail, files, memory) only when they ask for them here. Keep replies short.",
+	from: { slack: "channel", slackThread: threadId(s) },
+	note: "The user writes in a Slack channel: everyone there reads your reply. Share private details (mail, files, memory) only when they ask for them here. Keep replies short.",
 });
 
 const settings = () => {
@@ -38,15 +38,13 @@ type Handle = {
 	threadTs: string;
 };
 const threadId = (s: Handle) => `${s.teamId}:${s.channelId}:${s.threadTs}`;
-// Slack's own ids: direct messages start with D.
-const isDm = (s: Handle) => s.channelId.startsWith("D");
 
 const linkFor = (teamId: string | undefined, userId: string | undefined) =>
 	teamId && userId
 		? linkOf(db(), "slack", slackUser(teamId, userId))
 		: undefined;
 
-// A mention or direct message as a turn of the writer's own agent; null when they may not start one.
+// A mention in a channel as a turn of the writer's own agent; null when they may not start one.
 export async function slackTurn(
 	ctx: SlackInboundMessageContext,
 	message: SlackMessage,
@@ -81,7 +79,24 @@ export async function slackTurn(
 	// An agent deleted since: the thread goes on with the usual one.
 	const agent = agents.find((a) => a.id === mine.agentId) ?? picked;
 	const sender = senderOf(link, agent.id, slack);
-	return { auth: authOf(sender), context: contextOf(sender) };
+	// An edited message brought its files the first time.
+	const { kept, failed } = await keepFiles(
+		slack.teamId ?? "",
+		ctx.edit
+			? []
+			: message.attachments.map((f) => ({
+					name: f.name,
+					mimetype: f.mimeType,
+					size: f.size,
+					url_private: f.url,
+				})),
+		{ userId: link.userId, chatId: agent.id },
+	);
+	if (failed.length) await tell(failed.join("\n"));
+	return {
+		auth: authOf(sender),
+		context: [...contextOf(sender), ...kept.map((f) => f.note)],
+	};
 }
 
 // Only the person an approval or question belongs to may answer it, whoever sees the buttons.

@@ -39,9 +39,8 @@ export function AppRow({
 			</button>
 			{app.connected ? (
 				<Button
-					variant="ghost"
+					variant="destructive"
 					size="sm"
-					className="text-muted-foreground hover:text-destructive"
 					disabled={busy}
 					onClick={onDisconnect}
 				>

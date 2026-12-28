@@ -31,10 +31,17 @@ export const agentsOf = (userId: string): Promise<Agent[]> =>
 export const currentAgent = (agents: Agent[], agentId: string | null) =>
 	agents.find((a) => a.id === agentId) ?? agents.find((a) => a.admin);
 
-// "SEO Wizard: write a post" goes to SEO Wizard this once. Any other colon is just text.
+// "SEO Wizard: write a post" goes to SEO Wizard this once. Any other colon or comma is just text.
+// The comma: how a voice note writes the pause after a name.
 export function addressed(text: string, agents: Agent[]) {
-	const m = /^@?([^:\n]{1,200}):\s*([\s\S]+)$/.exec(text);
-	const name = m?.[1].trim().toLowerCase();
-	const agent = agents.find((a) => a.title.trim().toLowerCase() === name);
-	return m && agent ? { agent, text: m[2].trim() } : null;
+	for (const form of [
+		/^@?([^:\n]{1,200}):\s*([\s\S]+)$/,
+		/^@?([^,\n]{1,200}),\s*([\s\S]+)$/,
+	]) {
+		const m = form.exec(text);
+		const name = m?.[1].trim().toLowerCase();
+		const agent = agents.find((a) => a.title.trim().toLowerCase() === name);
+		if (m && agent) return { agent, text: m[2].trim() };
+	}
+	return null;
 }

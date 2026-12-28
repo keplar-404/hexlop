@@ -10,9 +10,10 @@ async function tellOwner(
 	{ mode, note, text, key }: Record<"mode" | "note" | "text" | "key", string>,
 ) {
 	if (!m.chatId) return;
-	const phone = (await linksOfUser(db(), m.userId)).find(
-		(l) => l.provider === "telegram",
-	);
+	const links = await linksOfUser(db(), m.userId);
+	// One place only, so the notes and their buttons don't come twice: Telegram, or else Slack.
+	const phone = links.find((l) => l.provider === "telegram") ?? links[0];
+	const attribute = phone?.provider === "slack" ? "slackDm" : "telegram";
 	await sendToChat(
 		ops,
 		{
@@ -21,7 +22,7 @@ async function tellOwner(
 			mode,
 			model: m.model,
 			timezone: m.timezone,
-			from: phone ? { telegram: phone.externalId } : {},
+			from: phone ? { [attribute]: phone.externalId } : {},
 			note,
 			// One of its own each: what is said in a call must never cancel what waits for the owner.
 			issuer: key,
