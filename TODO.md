@@ -37,7 +37,9 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] Files both ways; a forged request gets 401; removing the app deletes its token
 - [x] Real workspace (2026-12-28, app "Hexlop Test", app on this computer): Connect Slack, private message, mention in a channel, `Name: message`, follow-up in a thread, Approve and Deny, card from a channel goes to the private messages, question with choices, a file from the computer, a CSV and a picture sent in
 - [x] Everything Telegram has (2026-12-28, same workspace): private messages in the website's conversation, `/hexlop` with all seven commands, mode and model menus, approval buttons, files both ways, a voice clip, a routine result, stop, the hint after disconnecting; channels still work beside it. Not tried for real: Approve and Cancel on a routine draft, meeting notes
-- [x] A real second person in the workspace (2026-12-28, no Hexlop account): sees no buttons in the owner's thread, "approve it" there and a private message only get a link hint. A second person with their own Hexlop account was tested with signed requests only
+- [x] A real second person in the workspace (2026-12-28, no Hexlop account): sees no buttons in the owner's thread, "approve it" there and a private message only get a link hint.
+- [x] Two people with their own Hexlop accounts in one workspace (2026-12-28): 0 credits gets a clear message, each pays from their own balance, neither can see, approve or write in the other's thread, the other's chat is "not found" on the website and in the API, disconnecting one leaves the other working
+- [ ] A new user's agent lists OrgX and SentFromAI as connected: Composio calls its login-free tools "active" (harmless, confusing)
 - [ ] Production Slack app: addresses of the live site (`/slack/webhook`), the `/hexlop` command, Socket Mode off, public distribution on, the three secrets on Railway
 
 ## 4. Meeting agent: Zoom, Meet, Teams, through MeetStream (tested with a stand-in meeting, a real voice model and real sockets)
