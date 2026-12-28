@@ -61,7 +61,12 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [ ] The small voice model misheard "I am doing great" as bad news in 8 of 8 tries; the full one got it right 3 of 3 at 16 times the price ($0.0124 an answer). The owner decides
 - [x] Real Zoom call with the owner's own voice (2026-12-28, 3 minutes): heard and answered in about 2 s, web search while talking, left at goodbye, 40 credits for the bot. A room whose host never started it: gave up after 10 minutes and said why. Found and fixed: it answered its own chat messages without end. Open: five short sentences in a row got no answer for 25 s
 - [x] Two people's voices in one Google Meet call (2026-12-28, two computer voices, 4 minutes): silent while they talked to each other, answered only when named, told their roles apart in the answer and the notes, left at goodbye, 37 credits
-- [ ] Not yet in a real meeting: Teams, long meetings, other languages
+- [ ] Not tested, the owner's choice (2026-12-28), try when there is a chance:
+  - Microsoft Teams: kept, it runs on the same code as Google Meet and Zoom, but no real Teams call was made
+  - a long meeting (the longest so far was a few minutes)
+  - other languages in a call, such as Bangla
+  - voice typing in Safari (nobody here has Safari)
+  - why the Zoom call once gave no answer for 25 s
 
 ## 5. Finish
 - [x] check, max-lines, typecheck, test: all pass 2026-12-26. 49 backend tests are skipped without a test database; the 12 that cover these changes were run and pass
