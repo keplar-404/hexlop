@@ -23,7 +23,7 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] Dev script (no public address needed) and production setup script: both ran against a stand-in Telegram
 - [x] Real bot (2026-12-28, @BotFather test bot, app on this computer): linking, every command but /disconnect, the /model menu, chat and web search, photo, text file, damaged PDF, program refused, voice note, Approve and Deny (an old button does nothing), a file made on the computer, a routine result and its draft. Typed by hand: linking, chat, image. The rest was sent to the app signed like Telegram's, and the bot's real answers were read back
 - [x] Approvals and limits (2026-12-28, real bot): question, sign-in page with Skip it and Done, Gmail approval denied, routine draft, app event with a hostile email, 45 messages at once (30 answered, 1 warning), stranger, group, wrong secret
-- [ ] Production bot: a new token on Railway, then `bun scripts/telegram.ts https://<site>` once
+- [x] Production bot (2026-12-28): @HexlopAppBot on the live site; linked by the owner, messages arrive
 
 ## 2. Evals
 - [x] Config and sign-in for a test user, cheap model only: `bun run eval` in `apps/ai-agent`; signs in as this computer, only while the evals run; tools give fixed answers, so no computer or search is paid for
@@ -40,7 +40,7 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] A real second person in the workspace (2026-12-28, no Hexlop account): sees no buttons in the owner's thread, "approve it" there and a private message only get a link hint.
 - [x] Two people with their own Hexlop accounts in one workspace (2026-12-28): 0 credits gets a clear message, each pays from their own balance, neither can see, approve or write in the other's thread, the other's chat is "not found" on the website and in the API, disconnecting one leaves the other working
 - [ ] A new user's agent lists OrgX and SentFromAI as connected: Composio calls its login-free tools "active" (harmless, confusing)
-- [ ] Production Slack app: addresses of the live site (`/slack/webhook`), the `/hexlop` command, Socket Mode off, public distribution on, the three secrets on Railway
+- [x] Production Slack app "Hexlop" (2026-12-28): address verified, public distribution on, connected by the owner, answered a message. A new domain needs its address changed in the app, `WEB_URL`, and `scripts/telegram.ts` run again
 
 ## 4. Meeting agent: Zoom, Meet, Teams, through MeetStream (tested with a stand-in meeting, a real voice model and real sockets)
 - [x] Joins from a link, now or later; the same link twice at once sends one bot
