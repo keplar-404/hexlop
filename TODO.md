@@ -37,7 +37,7 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] Files both ways; a forged request gets 401; removing the app deletes its token
 - [x] Real workspace (2026-12-28, app "Hexlop Test", app on this computer): Connect Slack, private message, mention in a channel, `Name: message`, follow-up in a thread, Approve and Deny, card from a channel goes to the private messages, question with choices, a file from the computer, a CSV and a picture sent in
 - [x] Everything Telegram has (2026-12-28, same workspace): private messages in the website's conversation, `/hexlop` with all seven commands, mode and model menus, approval buttons, files both ways, a voice clip, a routine result, stop, the hint after disconnecting; channels still work beside it. Not tried for real: Approve and Cancel on a routine draft, meeting notes
-- [ ] A real second person in the workspace, in a channel thread (their button presses were tested with signed requests, 2026-12-28)
+- [x] A real second person in the workspace (2026-12-28, no Hexlop account): sees no buttons in the owner's thread, "approve it" there and a private message only get a link hint. A second person with their own Hexlop account was tested with signed requests only
 - [ ] Production Slack app: addresses of the live site (`/slack/webhook`), the `/hexlop` command, Socket Mode off, public distribution on, the three secrets on Railway
 
 ## 4. Meeting agent: Zoom, Meet, Teams, through MeetStream (tested with a stand-in meeting, a real voice model and real sockets)
@@ -55,9 +55,9 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] Three more real Google Meets, with recorded sentences as the microphone (2026-12-28): small talk, search, a story at once, the time, a job with its details, the meeting chat answered aloud and in writing, the line cut twice, a group of three (silent for "Bob", answers "Keplar"), leaves after goodbye and a minute after everyone is gone. Silence before an answer: 1.7 to 2.0 s with one person, 3.3 to 4.3 s in a group
 - [x] Slack: a routine's email draft approved and cancelled there; a stranger's and another member's press on the owner's button did nothing
 - [x] All 9 evals pass (2026-12-28)
-- [ ] Calendar routine with a real calendar
+- [x] Calendar routine with a real Google Calendar (2026-12-28): booked the event, moved the booking when the event moved, left another meeting alone, knocked at the minute, only listened, notes and recording link after, 29 credits. Found and fixed: a called-off booking got "nobody was there" notes
 - [ ] The small voice model misheard "I am doing great" as bad news in 8 of 8 tries; the full one got it right 3 of 3 at 16 times the price ($0.0124 an answer). The owner decides
-- [ ] Not yet in a real meeting: two different people's voices in one group talk since these changes, Zoom, Teams, long meetings, other languages
+- [ ] Not yet in a real meeting: two different people's voices in one group talk since these changes, Zoom (the bot reached a room whose host never started it, gave up after 10 minutes and said why), Teams, long meetings, other languages
 
 ## 5. Finish
 - [x] check, max-lines, typecheck, test: all pass 2026-12-26. 49 backend tests are skipped without a test database; the 12 that cover these changes were run and pass

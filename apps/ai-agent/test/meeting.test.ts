@@ -80,6 +80,15 @@ test("the end of a meeting is told apart from other news", () => {
 		end({ event: "bot.stopped", bot_event: "bot.failed", message: "Bad link" }),
 	).toEqual({ failed: "Bad link", free: true });
 	expect(end({ event: "bot.done", bot_status: "Done" })?.failed).toBeNull();
+	// Called off before it began (real event, 2026-12-28): not a failure, so nobody is told.
+	expect(
+		end({
+			event: "bot.stopped",
+			bot_event: "bot.stopped",
+			bot_status: "Stopped",
+			message: "Bot stopped via API request before it joined the meeting",
+		})?.failed,
+	).toBeNull();
 	expect(end({ event: "bot.done", bot_status: "NotAllowed" })?.failed).toBe(
 		"bot.done",
 	);

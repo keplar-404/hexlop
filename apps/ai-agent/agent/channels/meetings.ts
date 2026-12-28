@@ -91,7 +91,9 @@ export default defineChannel({
 			if (!end || !m || m.endedAt) return Response.json({ ok: true });
 			// Notes first: they have their own key, so a second try after a failed close sends nothing twice.
 			// One that broke off in the middle still has notes, and its time cost us.
-			await sendNotes(ops, m, m.joinedAt ? null : end.failed);
+			// Called off before it got in: this can come before leave.ts closes the row, and there is nothing to tell.
+			if (m.joinedAt || end.failed)
+				await sendNotes(ops, m, m.joinedAt ? null : end.failed);
 			await endMeeting(m, end.free && !m.joinedAt);
 			// Last: a second try at saying it is refused only once the meeting is closed.
 			await dropSay(ops, m).catch((e) =>
