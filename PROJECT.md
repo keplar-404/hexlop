@@ -136,6 +136,8 @@ Turborepo monorepo (bun workspaces), hosted on Railway: Next.js web UI, Hono API
 
 44. Voice on the computer (2026-12-26, `docs/docs/features/messaging-and-meetings.md`): the `voice` tool lets an agent hold a live spoken conversation in calls it opens in its own Chrome (about 2 s to answer, can be interrupted, searches the web meanwhile, says it is an AI). Apps, files, routines and other agents are off during a call.
 
+48. Call your agent (2026-12-28, `docs/docs/features/messaging-and-meetings.md`): the phone button in a chat's header opens a live voice call with that agent, on the voice of item 44: a window or a small bar, mute, transcript; work asked for runs in the chat and is told in the call; the transcript stays in the chat as a card. With `OPENROUTER_REALTIME_KEY` set it first tries a real-time model (`lib/voice/live-talk.ts`) and falls back to the voice of item 44; that real-time path has not yet run a whole call.
+
 45. Files (2026-12-27): every file type but ZIP opens in the right panel, drawn in the browser with zoom and scroll bars; the file tools; upload rules and the 120-day deletion (section 10, `docs/docs/features/files-storage-media.md`).
 
 46. Billing fixes (2026-12-27): refunds of older payments, subscriptions replaced by an upgrade, and switching to a lower plan at the renewal (`docs/docs/features/credits-billing.md`). The renewal at the lower price was tested in the Whop sandbox on 2026-12-28.

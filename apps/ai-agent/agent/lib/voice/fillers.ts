@@ -2,9 +2,9 @@ import type { VoiceLine } from "./line";
 import type { Line } from "./prompt";
 import { speakModel } from "./speak-model";
 
-// What a person says while they think or look something up, so nobody sits in silence.
+// What a person says while they look something up, so nobody sits in silence. Nothing before an ordinary
+// answer: "Let's see. I'm doing great" sounded fake to the owner (2026-12-28).
 const WORDS = {
-	think: ["Hmm.", "Let's see.", "Okay, so.", "Right, well."],
 	wait: [
 		"Give me one second.",
 		"One moment, please.",
@@ -28,8 +28,7 @@ const WORDS = {
 	],
 };
 type Kind = keyof typeof WORDS;
-// After they stopped there is already a pause of 0.6 s; most answers start before this.
-const THINK_MS = 800;
+// Answers start after about a second: this one is stuck.
 const WAIT_MS = 4500;
 
 // Said once per server start in the call's own voice, on us (about $0.01 in all), then played at no cost
@@ -95,15 +94,14 @@ export function newFillers(mouth: VoiceLine, lines: Line[]) {
 		say,
 		// Between their last word and the answer's first. Only after they spoke, never for news.
 		thinking(since: number | undefined, signal: AbortSignal) {
-			const at = (ms: number, kind: Kind) =>
+			const timer =
 				since === undefined
 					? undefined
 					: setTimeout(
-							() => void (signal.aborted || say(kind)),
-							since + ms - Date.now(),
+							() => void (signal.aborted || say("wait")),
+							since + WAIT_MS - Date.now(),
 						);
-			const timers = [at(THINK_MS, "think"), at(WAIT_MS, "wait")];
-			return { stop: () => timers.forEach(clearTimeout) };
+			return { stop: () => clearTimeout(timer) };
 		},
 	};
 }

@@ -64,7 +64,7 @@ export function PanelToggle({
 					<Button
 						variant="ghost"
 						size="icon-sm"
-						className="ml-auto -mr-1"
+						className="-mr-1"
 						aria-label={shown ? "Close panel" : "Open panel"}
 						aria-pressed={shown}
 						onClick={onClick}

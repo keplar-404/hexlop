@@ -5,42 +5,18 @@ import type { VoiceLine } from "./line";
 import { newSearch } from "./look-up";
 import {
 	GREET,
+	GREET_OWNER,
 	type Line,
 	messagesOf,
 	promisesToCheck,
 	saysGoodbye,
 } from "./prompt";
 import { answer } from "./reply";
+import type { Talk } from "./talk-types";
 import { words } from "./words";
 
 const SILENCE_MS = 60_000;
 const GOODBYE = "they said goodbye";
-
-export type Ears = {
-	hear: (pcm: Buffer) => void;
-	// News for the talk from outside it, e.g. a finished job.
-	tell: (text: string) => void;
-};
-type Talk = {
-	userId: string;
-	brief: string;
-	// Whose clock "in 20 minutes" is told by.
-	timezone: string;
-	// The call so far; what is said now is added to it.
-	lines: Line[];
-	note?: string;
-	until: number;
-	signal?: AbortSignal;
-	open: (ears: Ears) => Promise<VoiceLine>;
-	// Starts the work beside the talk and says how it went. Without it the talk ends and returns the task.
-	handOver?: (task: string) => string;
-	// A meeting: silence doesn't end it, and not all that is said there is for the agent.
-	meeting?: {
-		speaker: () => string;
-		forMe: (text: Promise<string>) => Promise<boolean> | true;
-	};
-	onLine?: (line: Line) => void;
-};
 
 // Talks until the call is over, work is handed over, nobody speaks for a minute, or time is up.
 export async function talk(t: Talk) {
@@ -81,10 +57,11 @@ export async function talk(t: Talk) {
 	const quiet = () => !!line && !heard.talking;
 	const search = newSearch(userId, tell, add, fillers.say, quiet);
 	try {
-		if (t.note || !lines.length) tell(t.note ?? GREET);
+		if (t.note || !lines.length)
+			tell(t.note ?? (t.owner ? GREET_OWNER : GREET));
 		while (Date.now() < t.until && !t.signal?.aborted) {
 			if (!(await inbox.wait(SILENCE_MS))) {
-				if (meeting || mouth.speaking()) continue;
+				if (meeting || mouth.speaking() || t.waiting?.()) continue;
 				ended = "nobody spoke for a minute";
 				break;
 			}
@@ -103,7 +80,9 @@ export async function talk(t: Talk) {
 			const mine = new AbortController();
 			cut = mine;
 			const thinking = fillers.thinking(sound && heardAt, mine.signal);
-			const only = search.busy() || passedOn ? "none" : undefined;
+			// The user's own words start work, never news: told of a failed job, it started it again (2026-12-28).
+			const only =
+				search.busy() || passedOn || (t.owner && !sound) ? "none" : undefined;
 			const r = await answer(
 				userId,
 				messages,

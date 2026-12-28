@@ -5,7 +5,7 @@ import type { newFillers } from "./fillers";
 const SEARCH_USD = 0.005;
 
 // A web search made during a call, paid like a media call: it runs while the agent keeps talking.
-async function lookUp(userId: string, query: string) {
+export async function lookUp(userId: string, query: string) {
 	const hold = await holdMedia(userId, SEARCH_USD);
 	if (!hold) return NO_CREDITS;
 	try {

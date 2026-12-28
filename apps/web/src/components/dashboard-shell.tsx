@@ -11,6 +11,7 @@ import {
 	ResizablePanelGroup,
 } from "@/components/ui/resizable";
 import { SidebarTrigger } from "@/components/ui/sidebar";
+import { CallButton } from "@/features/call/button";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
 	openPanelTab,
@@ -97,7 +98,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 				<ResizablePanel id="main" minSize="40%" className="min-w-0">
 					<div className="flex h-full flex-col">
 						<header className="flex h-16 shrink-0 items-center gap-2 px-4 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-							<SidebarTrigger className="-ml-1" />
+							<SidebarTrigger className="mr-auto -ml-1" />
+							<CallButton />
 							{!home && <PanelToggle shown={shown} onClick={toggle} />}
 						</header>
 						<div className="min-h-0 flex-1">{children}</div>

@@ -154,6 +154,7 @@ Last checked against code: 2026-12-12.
 | 146 | Words waiting for an OK stayed open after the meeting when the agent gave no meeting id | **Fixed** (2026-12-28) | No id means the latest meeting, here too. | `lib/meeting/say.ts` |
 | 147 | A chat opened during a short network failure stayed on its saved copy | **Fixed** (2026-12-28) | Only a refusal (4xx) counts as a gone session; anything else is tried again. | `components/chat/chat-session.ts` |
 | 148 | "Still looking" was said while somebody was speaking | **Fixed** (2026-12-28) | Said only when nobody speaks and the call is still on. | `lib/voice/look-up.ts`, `lib/voice/talk.ts` |
+| 149 | The call WebSocket (`/eve/v1/call`) has no Origin check | **By design** (2026-12-28) | No cookie counts there: the first message must carry the sign-in token, which another site can't read. | `channels/calls.ts`, `lib/call/hello.ts` |
 
 ## Still open (minor)
 

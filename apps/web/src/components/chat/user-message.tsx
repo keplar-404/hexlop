@@ -5,6 +5,7 @@ import { UPLOAD_DAYS, uploadExpired } from "@repo/shared/upload-age";
 import type { EveMessage } from "eve/react";
 import { memo } from "react";
 import { AudioCard } from "@/components/chat/audio-card";
+import { CallCard, callOf } from "@/components/chat/call-card";
 import { FileCard } from "@/components/chat/file-card";
 import { ImageCard } from "@/components/chat/image-card";
 import { VideoCard } from "@/components/chat/media-card";
@@ -41,6 +42,7 @@ export const UserMessage = memo(function UserMessage({
 	message: EveMessage;
 }) {
 	const text = textOf(message);
+	const call = callOf(text);
 	const key = ATTACHED.exec(text)?.[1];
 	const part = message.parts.find((p) => p.type === "file");
 	const name =
@@ -77,11 +79,15 @@ export const UserMessage = memo(function UserMessage({
 							))}
 						</div>
 					))}
-				<Bubble align="end" variant="muted">
-					<BubbleContent className="whitespace-pre-wrap px-3.5 py-2.5 text-base leading-7">
-						{withCommands(text.replace(ATTACHED, ""))}
-					</BubbleContent>
-				</Bubble>
+				{call ? (
+					<CallCard call={call} />
+				) : (
+					<Bubble align="end" variant="muted">
+						<BubbleContent className="whitespace-pre-wrap px-3.5 py-2.5 text-base leading-7">
+							{withCommands(text.replace(ATTACHED, ""))}
+						</BubbleContent>
+					</Bubble>
+				)}
 			</MessageContent>
 		</Message>
 	);

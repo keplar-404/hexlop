@@ -1,19 +1,20 @@
 import { type Meeting, notesAfter } from "@repo/shared/meetings";
 import { db } from "../db";
-import { NO_CREDITS } from "../media";
 import type { Ops } from "../send-to-chat";
+import { evenPieces } from "../voice/pieces";
 import type { Line } from "../voice/prompt";
-import { type Ears, talk } from "../voice/talk";
+import { talk } from "../voice/talk";
+import { talkOn } from "../voice/talk-on";
+import type { Ears } from "../voice/talk-types";
 import { isForMe } from "./for-me";
 import { leaveMeeting } from "./leave";
-import { evenPieces, meetingLine as mouth } from "./line";
+import { meetingLine as mouth } from "./line";
 import { writeDown } from "./listen";
 import { sendTask } from "./owner";
 import { pieceOf } from "./sound";
 
 // Every task starts a paid turn in the owner's chat, and anyone in the call can ask for one.
 const MAX_TASKS = 10;
-const MAX_FAILS = 3;
 
 // One meeting's conversation, on this server beside the agent's chat, which stays free for other work.
 export function newLive(
@@ -101,16 +102,7 @@ export function newLive(
 
 	async function run() {
 		try {
-			for (let fails = 0; !stop.signal.aborted; ) {
-				try {
-					await once();
-					break;
-				} catch (e) {
-					failed("talk broke")(e);
-					// Nothing left to pay with: staying would only cost more.
-					if (++fails > MAX_FAILS || String(e).includes(NO_CREDITS)) break;
-				}
-			}
+			await talkOn(once, stop.signal, failed("talk broke"));
 			// The socket closed: the meeting ended, or the bot connects again and goes on.
 			if (!stop.signal.aborted)
 				await leaveMeeting({ ...m, joinedAt: new Date() });

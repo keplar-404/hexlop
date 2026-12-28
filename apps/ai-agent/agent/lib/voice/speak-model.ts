@@ -19,7 +19,7 @@ const fn = (name: string, description: string, field?: string) => ({
 			: text("object"),
 	},
 });
-const TOOLS = [
+export const TOOLS = [
 	fn("look_up", "Search the web while you keep talking.", "query"),
 	fn(
 		"hand_over",
@@ -48,7 +48,7 @@ type Chunk = {
 };
 
 // Every function of the call takes one text or nothing.
-const argOf = (json: string) => {
+export const argOf = (json: string) => {
 	try {
 		return String(Object.values(JSON.parse(json || "{}"))[0] ?? "");
 	} catch {
