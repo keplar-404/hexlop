@@ -69,7 +69,7 @@ A box is ticked only after the step was tested. What the test showed is written 
   - why the Zoom call once gave no answer for 25 s
 
 ## 4b. Call your agent from the website (2026-12-28)
-- [x] Five test calls in a real browser with a computer voice: heard, first sound about 1.4 s after the last word (often a "Hmm", the answer within a second more), cut off when spoken over, web search, a file made and told, goodbye ends it, mute, small bar, phone width, transcript card. Found and fixed: a failed job was started again 3 times, "talk soon" didn't hang up
+- [x] Five test calls in a real browser with a computer voice: heard, answered about 1.6 s after the last word (the "Let's see." clips before ordinary answers are gone: they sounded fake), cut off when spoken over, web search, a file made and told, goodbye ends it, mute, small bar, phone width, transcript card. Found and fixed: a failed job was started again 3 times, "talk soon" didn't hang up
 - [ ] A person's own voice through real speakers (does it hear itself?), Firefox, Safari, a real phone
 - [ ] On the live site: only checked that it passes such connections on
 
