@@ -20,9 +20,7 @@ import { LandingFooter } from "./landing-footer";
 import { LandingNav } from "./landing-nav";
 
 export const metadata: Metadata = {
-	title: "Hexlop — Hire a team of AI agents that never logs off",
-	description:
-		"Named AI agents with their own memory and their own cloud computer. They use your apps, run on a schedule, and wait for your OK.",
+	title: { absolute: "Hexlop — Hire a team of AI agents that never logs off" },
 };
 
 export default async function Home() {

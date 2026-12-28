@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
 	// No cacheComponents: Next.js #94750 breaks hydration on some chat loads.
 	reactCompiler: true,
 	poweredByHeader: false,
+	// No Next.js button on the page in dev; errors still show.
+	devIndicators: false,
 	// Dev only: open `next dev` through a tunnel (checkout redirects, webhooks).
 	allowedDevOrigins: ["*.trycloudflare.com", "*.ngrok-free.dev"],
 	// Config redirect: redirect() in a page throws during the prerender check.

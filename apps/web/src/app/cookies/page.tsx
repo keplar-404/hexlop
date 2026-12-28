@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, Mail } from "../legal-page";
 
-export const metadata: Metadata = { title: "Cookie policy · Hexlop" };
+export const metadata: Metadata = { title: "Cookie policy" };
 
 export default function CookiesPage() {
 	return (

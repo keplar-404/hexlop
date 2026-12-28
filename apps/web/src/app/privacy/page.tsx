@@ -4,7 +4,7 @@ import { LegalPage, Mail } from "../legal-page";
 import { Collected, Helpers, LegalReasons } from "./data";
 import { Retention } from "./retention";
 
-export const metadata: Metadata = { title: "Privacy policy · Hexlop" };
+export const metadata: Metadata = { title: "Privacy policy" };
 
 export default function PrivacyPage() {
 	return (

@@ -598,7 +598,7 @@ App chrome: fonts, theme, toaster, sidebar + resizable right panel, global error
 - `app/layout.tsx`: Inter and JetBrains Mono via `next/font/google` (CSS vars `--font-inter`, `--font-jetbrains-mono`); metadata title "Hexlop"; wraps children in `Toaster` (sonner), and, in `NODE_ENV === "development"` only, `<Agentation />` (dev annotation tool, package `agentation`).
 - `app/dh/layout.tsx` (see feature 2) -> `DashboardShell`.
 - `components/dashboard-shell.tsx`: header with `SidebarTrigger` and a right-panel toggle; horizontal `ResizablePanelGroup` (`react-resizable-panels ^4`): main panel (min 40%) and the collapsible right panel (default 0%, min 30%, max 36%). The right panel is always mounted but collapsed so the chat stream is not remounted; `RightPanel` renders only while open. Opens automatically when `useComputerBusy()` (agent using the computer; resizes to 36%) or `useViewFile()` (a file opened). On mobile (`useIsMobile`) the panel is a full-width `Sheet`, and the panel is collapsed when the window narrows.
-- `app/global-error.tsx`: React render-error fallback using `NextError statusCode={0}`.
+- `app/global-error.tsx` (a crash) and `app/not-found.tsx` (404): Hexlop's own pages, both drawn by `components/message-page.tsx`.
 - `next.config.ts`: `reactCompiler: true`; old `/dashboard` redirects; headers on `/:path*`: `Content-Security-Policy: frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`; Turbopack root = repo root with a `*.css` rule (`@tailwindcss/turbopack`); `withEve(nextConfig, { eveRoot: "../ai-agent" })` proxies `/eve/v1/*` to the agent and in dev starts or reuses an `eve dev` for that agent. Comment says Cache Components is intentionally not enabled (Next.js #94750); the former PROJECT.md (now deleted) listed Cache Components.
 
 ### 3 Flow
@@ -623,7 +623,7 @@ Next 16.4.6, React 19.3.0, Tailwind 4.3.3 (`@tailwindcss/turbopack`), `babel-plu
 Clickjacking protection via `frame-ancestors 'none'` (comment: approve buttons). No full CSP.
 
 ### 11 Edge cases
-`global-error` shows a generic page with no details. Next's 404 for unknown routes is default.
+`global-error` shows "Something went wrong" and Try again, with no details. An unknown address shows our 404 when signed in; signed out, it goes to the login page like every address that isn't public. The logo is `app/icon.png` (Next makes the tab icon from it and serves it at `/icon.png`). Page titles and the shared-link card come from `app/layout.tsx`.
 
 ### 12 Background
 In dev, `withEve` spawns an agent process.
