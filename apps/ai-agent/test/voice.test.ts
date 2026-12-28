@@ -49,6 +49,12 @@ test("a sentence ends after a pause, not at a breath, and a click is nothing", (
 	expect(run([10, 10, 3000, ...times(10, 10)]).some((s) => s.said)).toBe(false);
 });
 
+test("after a word or two it waits longer: they may still be thinking", () => {
+	const just = [...times(5, 10), ...times(6, 3000)];
+	expect(run([...just, ...times(11, 10)]).some((s) => s.said)).toBe(false);
+	expect(run([...just, ...times(12, 10)]).at(-1)?.said).toBeDefined();
+});
+
 test("steady noise stops counting as speech", () => {
 	const hum = run(times(400, 800));
 	expect(hum.slice(150).some((s) => s.talking)).toBe(false);

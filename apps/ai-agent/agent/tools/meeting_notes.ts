@@ -4,6 +4,7 @@ import { z } from "zod";
 import { appUserId, db } from "../lib/db";
 import { saveBytes } from "../lib/files";
 import { botPath, meetstream } from "../lib/meeting/api";
+import { recordingOf } from "../lib/meeting/recording";
 import { savedForModel } from "../lib/saved";
 
 // About 12,000 words, over an hour of talk; `from` reads on.
@@ -50,13 +51,6 @@ export default defineTool({
 					`[${clock.format(l.at)}] ${l.who === "you" ? `${m.name}: ` : ""}${l.text}`,
 			)
 			.join("\n");
-		// Ready a few minutes after the end. The service may be down: what was said is ours.
-		const audio =
-			m.botId && m.endedAt
-				? await meetstream<{ audio_url?: string }>(
-						botPath(m.botId, "get_audio"),
-					).catch(() => null)
-				: null;
 		const file =
 			save && all
 				? await saveBytes(
@@ -80,7 +74,7 @@ export default defineTool({
 			people: [...new Set(people.map((p) => p.fullName || p.displayName))],
 			transcript: all.slice(from, from + PART) || "Nothing was said yet.",
 			...(all.length > from + PART ? { readOnFrom: from + PART } : {}),
-			recording: audio?.audio_url ?? "not ready",
+			recording: (await recordingOf(m)) ?? "not ready",
 		};
 	},
 });

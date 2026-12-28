@@ -10,6 +10,7 @@ import {
 	MAX_ADMIN_HELPERS,
 	MAX_HELPERS,
 } from "./helpers";
+import { meetingWaits } from "./meeting/say";
 import { modeOf } from "./mode";
 import { routineGate } from "./routine";
 import { offInCall, onCall } from "./voice/call";
@@ -107,11 +108,8 @@ export const approval: ApprovalPolicy = async (ctx) => {
 			(toolName === "voice" &&
 				(ctx.toolInput as { action?: unknown } | undefined)?.action ===
 					"start") ||
-			// Joining costs money and shows up in front of others; so does speaking there.
 			(toolName === "meeting" &&
-				["join", "say"].includes(
-					String((ctx.toolInput as { action?: unknown } | undefined)?.action),
-				)) ||
+				(await meetingWaits(session.auth.current, ctx.toolInput))) ||
 			// eve names connection tools `<connection>__<tool>`.
 			toolName.endsWith("COMPOSIO_MULTI_EXECUTE_TOOL"))
 	)

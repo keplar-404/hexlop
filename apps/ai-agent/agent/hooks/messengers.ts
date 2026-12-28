@@ -1,11 +1,11 @@
 import { chatPath } from "@repo/shared/paths";
 import { call } from "eve/events";
 import { defineHook, type HookContext } from "eve/hooks";
-import { askedFrom, pushReply, pushRequest } from "../lib/messenger/push";
+import { pushReply, pushRequest, targetsOf } from "../lib/messenger/push";
 import { savedFiles } from "../lib/saved-file";
 import { site } from "../lib/site";
 
-type Target = NonNullable<Awaited<ReturnType<typeof askedFrom>>>;
+type Target = Awaited<ReturnType<typeof targetsOf>>[number];
 
 // A turn asked in a messenger answers there too. Sending must never break the turn: it is saved anyway.
 async function push(
@@ -14,12 +14,13 @@ async function push(
 ) {
 	if (ctx.session.parent) return;
 	const auth = ctx.session.auth.current;
-	try {
-		const to = await askedFrom(auth);
-		if (to) await send(to, auth?.attributes.chat);
-	} catch (e) {
+	const failed = (e: unknown) =>
 		console.error("not sent to the messenger", ctx.session.id, e);
-	}
+	const targets = await targetsOf(auth).catch(failed);
+	// Each on its own: one that is down must not hold back the other.
+	await Promise.all(
+		(targets ?? []).map((to) => send(to, auth?.attributes.chat).catch(failed)),
+	);
 }
 
 export default defineHook({

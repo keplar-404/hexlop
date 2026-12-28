@@ -1,4 +1,4 @@
-import { type Link, linkOf } from "@repo/shared/messengers";
+import { type Link, linksOfUser } from "@repo/shared/messengers";
 import { chatPath, settingsPath } from "@repo/shared/paths";
 import type { InteractionOpenedData } from "eve/events";
 import { agentsOf, currentAgent } from "../addressed-agent";
@@ -9,20 +9,28 @@ import { askedFor } from "./asked";
 import type { Button, Outlet } from "./outlet";
 import { outletOf } from "./outlets";
 
+type Attributes = Record<string, unknown>;
 type Auth = {
 	authenticator: string;
 	principalId: string;
-	attributes: Record<string, unknown>;
+	attributes: Attributes;
 } | null;
 
-// Where this turn was asked from, when that is a messenger still linked to the same user.
-export async function askedFrom(auth: Auth | undefined) {
-	const { telegram, slackDm } = auth?.attributes ?? {};
-	const id = telegram ?? slackDm;
-	if (typeof id !== "string") return null;
-	const link = await linkOf(db(), telegram ? "telegram" : "slack", id);
-	if (!link || link.userId !== appUserId(auth)) return null;
-	return { link, out: outletOf(link, whereOf(auth?.attributes)) };
+// Of a user's own links, those the turn is marked with: where it was asked, or all for a meeting's.
+export const marked = (links: Link[], { telegram, slackDm }: Attributes) =>
+	links.filter(
+		(l) => l.externalId === (l.provider === "slack" ? slackDm : telegram),
+	);
+
+// Where this turn's news goes: messengers still linked to the same user.
+export async function targetsOf(auth: Auth | undefined) {
+	const userId = appUserId(auth);
+	const from = auth?.attributes;
+	if (!userId || !(from?.telegram || from?.slackDm)) return [];
+	return marked(await linksOfUser(db(), userId), from).map((link) => ({
+		link,
+		out: outletOf(link, whereOf(from)),
+	}));
 }
 
 // A reply; it says who is speaking when that isn't the agent picked now.

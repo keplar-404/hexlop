@@ -1,8 +1,9 @@
 "use client";
 
-import { ClientError } from "eve/client";
+import { Client, ClientError, type ClientSessionState } from "eve/client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { getToken } from "@/lib/auth-client";
 
 export function useStored(
 	key: string,
@@ -43,6 +44,26 @@ export function isDeadSession(error: unknown) {
 		return true;
 	const code = (error as { code?: unknown } | undefined)?.code;
 	return typeof code === "string" && DEAD.has(code);
+}
+
+// Whether the server still has it. eve asks for a gone session for about 45 s, with the chat locked.
+export async function sessionThere({
+	sessionId,
+	streamIndex: startIndex,
+}: ClientSessionState) {
+	const client = new Client({
+		auth: { bearer: async () => (await getToken()) ?? "" },
+		baseUrl: window.location.origin,
+	});
+	try {
+		const news = client.sessions
+			.attach(sessionId)
+			.stream({ startIndex, follow: false, reconnect: false });
+		for await (const _ of news) break;
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 export async function saveSession(id: string, eveSessionId: string) {

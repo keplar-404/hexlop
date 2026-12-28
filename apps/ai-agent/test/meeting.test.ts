@@ -86,9 +86,9 @@ test("the end of a meeting is told apart from other news", () => {
 	expect(fromControl('{"command":"meeting_ready"}')?.ready).toBe(true);
 	expect(
 		chatOf(
-			'{"event":"participant_events.chat_message","data":{"data":{"participant":{"name":"Zoë"},"data":{"text":"hi"}}}}',
+			'{"event":"participant_events.chat_message","data":{"data":{"action":"chat_message","chat_message":{"sender":{"name":"Zoë","full_name":"Zoë Ray"},"text":"hi","to":"everyone"}}}}',
 		),
-	).toEqual({ from: "Zoë", text: "hi" });
+	).toEqual({ from: "Zoë Ray", text: "hi" });
 });
 
 test("only Zoom, Meet and Teams links", () => {

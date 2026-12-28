@@ -21,25 +21,31 @@ export function fromControl(body: string) {
 	);
 }
 
-// ponytail: MeetStream doesn't document where a chat message's text is, so its likely places are
-// tried; check it in the first real meeting.
+// As it came from a real Google Meet (2026-12-28); MeetStream doesn't document it.
 const Chat = z.object({
 	event: z.literal("participant_events.chat_message"),
 	data: z.object({
 		data: z.object({
-			participant: z.object({ name: z.string().nullish() }).nullish(),
-			data: z.object({ text: z.string().nullish() }).nullish(),
-			text: z.string().nullish(),
-			message: z.string().nullish(),
+			chat_message: z.object({
+				text: z.string(),
+				sender: z
+					.object({
+						name: z.string().nullish(),
+						full_name: z.string().nullish(),
+					})
+					.nullish(),
+			}),
 		}),
 	}),
 });
 
 export function chatOf(body: string) {
-	const d = parse(Chat, body)?.data.data;
-	const text = d?.data?.text ?? d?.text ?? d?.message;
-	return d && text
-		? { from: d.participant?.name ?? "Someone", text: text.slice(0, 2000) }
+	const { text, sender } = parse(Chat, body)?.data.data.chat_message ?? {};
+	return text
+		? {
+				from: sender?.full_name ?? sender?.name ?? "Someone",
+				text: text.slice(0, 2000),
+			}
 		: null;
 }
 

@@ -118,12 +118,12 @@ Chat page / composer: start a conversation with the Hexlop agent, stream the rep
 - `auth: { bearer: async () => (await getToken()) ?? "" }` - token re-read per request.
 - `followAgents: true` - also follow helper-agent sessions (renders in `subagents.tsx`; `useSubagents(agent)` hands the store to that module, chat.tsx:235).
 - When `sessionId` prop exists: `initialSession` (`session ?? {sessionId, streamIndex:0}`) and `initialEvents` (saved events) so the page is populated before any network request.
-- `followWhile: view => activeTurn(view) !== undefined || openInteractions(view).length > 0` - the SSE stream is only held open while a turn runs or the agent waits on the user; idle chats hold no stream (comment: on Vercel an open stream is a running function). eve reopens it on next send/respond/resume.
+- `followWhile`: an open chat follows its session all the time, so work started in Slack, Telegram or a meeting shows at once, with its approval cards (2026-12-28). The connection doesn't touch the database and renews itself every minute. A run in the right panel (`embedded`) only follows while it works. After about 40 s without the server eve gives up; coming back to the tab or the network reads on (`use-reconnect.ts`).
 - `onSessionChange` - saves `sessionId` to the chat row via `saveSession()` (chat.tsx:148): `PATCH /api/chats/:id {eveSessionId}`, 3 attempts with 1s/2s/3s backoff; on failure resets the ref and toasts "Could not save this chat. It may be missing from history."
 
 Other internals:
 - `chatIdRef` / `savedSessionRef` hold the backend chat id and last saved session id (refs, not state).
-- Resume on open: only if `sessionId` and (no saved events [first turn still running, e.g. routine run] OR a turn is active with no open question) -> `agent.resume()`. An idle or question-paused chat makes zero eve requests; the question card renders from saved events.
+- On open the chat reads on from its saved events (`agent.resume()`). An idle one first asks once whether the session still exists (`sessionThere`): eve keeps asking for a gone session for about 45 s, with the chat locked.
 - Derived: `waiting = openInteractions(agent.view).length > 0`; `running = activeTurn(agent.view) !== undefined && !waiting`; `busy = agent.status === "busy" || running`; `resuming = agent.status === "resuming" && !dead`.
 - Dead-session handling: `isDeadSession(error)` is true for `ClientError` status 404, codes `session_expired | session_stranded | session_not_active`, or status 500 in development (dormant run after an `eve dev` restart; see agent-core-chat-runtime.md Feature 8). `send()` then "reseeds": moves current messages into `past` (state), calls `agent.newSession()`, and sends `clientContext.reseed = <chatId>` so the agent loads prior text history from Neon (`chatHistory()` in `apps/ai-agent/agent/channels/eve.ts`, last 50 messages). Past turns render above the live ones with ids prefixed `p<i>:`; imported copies in the new session (`m.metadata?.imported`) are hidden.
 - Pagination of rendering (chat.tsx:165): `PAGE = 20`; only newest 20 rows render; `OlderMessages` auto-loads 20 more when the scroller's top is reached (`useMessageScrollerScrollable().start`) and shows a "Show N earlier messages" button for keyboard users. eve still holds all events.
@@ -436,7 +436,7 @@ Speak into the prompt bar; hear replies.
 ### 4 Components: `InputGroupButton` mic in chat.tsx, `Actions` Volume button in messages.tsx.
 ### 5 Backend: `POST /api/transcribe`.
 ### 6 DB: rate-limit counters via `@repo/shared/rate-limit` `overLimit` (table not traced here); no audio persisted.
-### 7 External: OpenRouter (Whisper large v3 turbo); browser Web Speech Synthesis.
+### 7 External: OpenRouter (`openai/gpt-4o-mini-transcribe`); browser Web Speech Synthesis.
 ### 8 Connections: prompt bar text state; Settings none.
 ### 9 Tech: MediaRecorder API, Web Speech Synthesis, Hono `bodyLimit`.
 ### 10 Security: bearer-auth required; four stacked cost limits; audio not stored.
@@ -478,10 +478,10 @@ Click a chat -> `/dh/c/<id>` -> `SavedChat` (section 10). Delete -> spinner -> r
 Show a reopened chat at once and read nothing from Neon unless it changed.
 ### 2 How
 `lib/chat-cache.ts`: DB `hexlop-chats` v1, one object store `chats`. Keys: `<chatId>` -> `{session: ClientSessionState, events: SessionStreamEvent[]}`; `__owner` -> user id; `__list` -> sidebar list. Everything fails soft (`run()` swallows errors and awaits `claimed`). `claimChatCache(userId)` (called from `ChatCacheOwner`) wipes the store if the stored owner differs, then writes owner; later calls wait for it so another user's chats are never read. `NavUser.logOut` calls `clearChatCache()`. `recorded(events)` filters out `content.delta`, `call.input`, `call.progress` before caching (eve rebuilds from completed events). `lastLine(events)` = max `meta.position.line`.
-`checkChat(id, after?)` memoises the backend `GET /api/chats/:id` per `id:after` for 5 minutes (`RECHECK_MS`), deduped across callers; failures un-cached; `forgetChatCheck(id)`, `clearChatChecks()`. Comment: a chat changed on another device shows new turns up to 5 minutes late.
+`checkChat(id, after?)` memoises the backend `GET /api/chats/:id` per `id:after` for 5 minutes (`RECHECK_MS`), deduped across callers; failures un-cached; `forgetChatCheck(id)`, `clearChatChecks()`. New turns don't wait for it: the open chat follows its session.
 `SavedChat` (saved-chat.tsx): load cached chat -> `setSaved` immediately -> `checkChat(id, lastLine)`. 404 -> clear checks, drop cache, `router.replace("/dh?notfound=1")` (then `ChatNotFoundToast` toasts "Chat not found" and strips the param). Same session (or no saved session id) -> append `body.events` when any. Different session -> read all events (`checkChat(id)` without `after`) and render fresh. No cache -> `ChatSkeleton` until loaded. Failure with nothing to show -> throws (Next error boundary / `global-error.tsx`). `<Chat key={sessionId:eventsLength}>` remounts when saved data grows.
 Writing: in `Chat`, when `agent.status === "idle"` and a session exists -> `putCachedChat(id, {session, events: recorded(agent.events)})`.
-### 3 Flow: open chat -> instant render from IDB -> background check (<=1 per 5 min) -> optional update -> if a turn is active the chat resumes streaming.
+### 3 Flow: open chat -> instant render from IDB -> background check (<=1 per 5 min) -> optional update -> the chat follows its session live. The sidebar list reloads when the user comes back to the tab.
 ### 4 Components: `SavedChat`, `ChatCacheOwner`, `ChatNotFoundToast`, `ChatSkeleton`/`MessagesSkeleton`.
 ### 5 Backend: `GET /api/chats/:id?after=` (described above).
 ### 6 DB: browser IndexedDB `hexlop-chats/chats`; server `chat`, `agent_event`.

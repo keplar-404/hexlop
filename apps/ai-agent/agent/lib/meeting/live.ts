@@ -19,22 +19,30 @@ const MAX_FAILS = 3;
 export function newLive(
 	ops: Ops,
 	m: Meeting,
-	before: (Line & { id: number })[],
+	before: (Line & { id: number; text: string })[],
 	send: (command: object) => void,
 ) {
 	const stop = new AbortController();
 	const lines: Line[] = before.map(({ who, text }) => ({ who, text }));
-	const speakers = new Set<string>();
+	// After a dropped line it still knows that this is a group.
+	const speakers = new Set(
+		before.flatMap((l) =>
+			l.who === "them" ? l.text.split(/ \(chat\): |: /, 1) : [],
+		),
+	);
 	let speaker = "";
 	let people = 0;
 	let spokeAt = 0;
 	let tasks = 0;
 	let chatAsked = false;
 	let ears: (Ears & { add: (pcm: Buffer) => void }) | undefined;
-	const forMe = (text: string) =>
+	// With one person it is always for the agent: waiting for the text would cost 1 to 3 seconds.
+	const forMe = (text: Promise<string> | string) =>
 		people <= 2 && speakers.size < 2
 			? true
-			: isForMe(text, { name: m.name, lines, spokeAt });
+			: Promise.resolve(text).then((said) =>
+					isForMe(said, { name: m.name, lines, spokeAt }),
+				);
 
 	const save = async ({ who, text }: Line) => {
 		const at = new Date();
@@ -66,6 +74,7 @@ export function newLive(
 		talk({
 			userId: m.userId,
 			brief: `Your name here is "${m.name}". This is an online meeting and may have several people in it. ${m.brief || "Listen, take notes and answer questions."}`,
+			timezone: m.timezone,
 			lines,
 			until: m.until.getTime(),
 			signal: stop.signal,
@@ -77,7 +86,7 @@ export function newLive(
 			handOver(task) {
 				if (++tasks > MAX_TASKS)
 					return "No more work can be passed on in this call. Say so.";
-				void sendTask(ops, m, task).catch((e) => {
+				void sendTask(ops, m, task, lines).catch((e) => {
 					failed("task not sent")(e);
 					ears?.tell("That work could not be passed on. Say so.");
 				});
@@ -85,7 +94,7 @@ export function newLive(
 			},
 			meeting: {
 				speaker: () => speaker,
-				forMe: async (text) => forMe(await text),
+				forMe,
 			},
 			onLine: (line) => void save(line).catch(failed("line not saved")),
 		});

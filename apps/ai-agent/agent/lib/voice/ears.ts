@@ -2,6 +2,9 @@
 export const FRAME = 3200;
 // This long a pause means it is the agent's turn: shorter cuts people off, longer feels slow.
 const PAUSE = 6;
+// After a word or two people are often still thinking ("Just…", "Can you…"): they get twice as long.
+const THINKING = 12;
+const FEW_WORDS = 12;
 const LONGEST = 300;
 
 const loudness = (pcm: Buffer) => {
@@ -29,7 +32,10 @@ export function newEars() {
 			quiet++;
 			kept.push(pcm);
 		} else before = [...before, pcm].slice(-3);
-		if (kept.length < LONGEST && (!kept.length || quiet < PAUSE))
+		if (
+			kept.length < LONGEST &&
+			(!kept.length || quiet < (loud < FEW_WORDS ? THINKING : PAUSE))
+		)
 			return { talking: loud >= 3 };
 		// A click or a cough isn't an answer.
 		const said = loud >= 3 ? Buffer.concat(kept) : undefined;
