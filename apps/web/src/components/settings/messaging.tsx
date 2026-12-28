@@ -72,9 +72,10 @@ export function MessagingSettings() {
 								<Button
 									size="sm"
 									disabled={disabled}
+									aria-label="Connect Telegram"
 									onClick={() => void connectTelegram()}
 								>
-									Connect Telegram
+									Connect
 								</Button>
 							)}
 						</MessengerRow>
@@ -89,9 +90,10 @@ export function MessagingSettings() {
 								<Button
 									size="sm"
 									disabled={disabled}
+									aria-label="Connect Slack"
 									onClick={() => void connectSlack(false)}
 								>
-									Connect Slack
+									Connect
 								</Button>
 							)}
 						</MessengerRow>

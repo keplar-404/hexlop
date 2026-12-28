@@ -60,7 +60,8 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] Calendar routine with a real Google Calendar (2026-12-28): booked the event, moved the booking when the event moved, left another meeting alone, knocked at the minute, only listened, notes and recording link after, 29 credits. Found and fixed: a called-off booking got "nobody was there" notes
 - [ ] The small voice model misheard "I am doing great" as bad news in 8 of 8 tries; the full one got it right 3 of 3 at 16 times the price ($0.0124 an answer). The owner decides
 - [x] Real Zoom call with the owner's own voice (2026-12-28, 3 minutes): heard and answered in about 2 s, web search while talking, left at goodbye, 40 credits for the bot. A room whose host never started it: gave up after 10 minutes and said why. Found and fixed: it answered its own chat messages without end. Open: five short sentences in a row got no answer for 25 s
-- [ ] Not yet in a real meeting: two different people's voices in one group talk since these changes, Teams, long meetings, other languages
+- [x] Two people's voices in one Google Meet call (2026-12-28, two computer voices, 4 minutes): silent while they talked to each other, answered only when named, told their roles apart in the answer and the notes, left at goodbye, 37 credits
+- [ ] Not yet in a real meeting: Teams, long meetings, other languages
 
 ## 5. Finish
 - [x] check, max-lines, typecheck, test: all pass 2026-12-26. 49 backend tests are skipped without a test database; the 12 that cover these changes were run and pass

@@ -18,7 +18,7 @@ Code: `apps/ai-agent/agent/channels/telegram.ts`, `hooks/messengers.ts`, `lib/te
 
 ## Slack
 
-- One button, "Connect Slack": the person signs in with Slack, so the bot knows whose agents to use. If the bot isn't in that workspace yet, Slack then asks them to add it (`slack-return.ts`).
+- One button, "Connect", in the Slack row: the person signs in with Slack, so the bot knows whose agents to use. If the bot isn't in that workspace yet, Slack then asks them to add it (`slack-return.ts`).
 - **Private messages** work as in Telegram: the same conversation as on the website, answers in the chat itself, `Name: message`, buttons for approvals, questions and routine drafts, files both ways, voice clips turned into text, routine results. The same limits (30 messages a minute, the connect hint) apply.
 - **`/hexlop`** opens the menu; `/hexlop agents`, `mode`, `model`, `stop`, `usage`, `help` and `disconnect` go straight there. One command, because Slack's commands are shared by every app of a workspace. Used in a channel, it answers in the private messages.
 - **In a channel**, mention the bot. It answers in the thread, with the agent, mode and models picked with `/hexlop`. The conversation is the thread's own, not the website's. A thread belongs to whoever started it. Others who mention it there are refused, because a session holds one person's data.
