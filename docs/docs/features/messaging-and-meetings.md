@@ -47,7 +47,7 @@ A routine run can only listen there: nobody watches it, and an invitation is a s
 
 **Price.** The bot's time, waiting room included ($0.35 an hour at MeetStream, × 2, so 700 credits), plus the live voice when it talks (notes only costs nothing more). The credits for the longest stay are held at joining and the real time is charged once at the end. A bot that failed to join is free. A daily sweep closes meetings whose end was never reported.
 
-**Limits.** 10 meetings booked or running at a time, 4 hours each. The host may have to let the bot in (it waits 10 minutes). It can't mute, admit or remove people. The website shows no live video of the meeting. Notes are kept 30 days (or until the agent is deleted), the recording 7 days at MeetStream; its link in the notes works for an hour, ask the agent for a new one. After a restart of our server or a dropped line the bot connects again and the talk goes on from what was written down.
+**Limits.** 10 meetings booked or running at a time, 4 hours each. The host may have to let the bot in (it waits 10 minutes). On Zoom the host must have started the meeting and also press "Allow Recording", or the bot hears nothing. It can't mute, admit or remove people. The website shows no live video of the meeting. Notes are kept 30 days (or until the agent is deleted), the recording 7 days at MeetStream; its link in the notes works for an hour, ask the agent for a new one. After a restart of our server or a dropped line the bot connects again and the talk goes on from what was written down.
 
 Code: `tools/meeting.ts`, `meeting_notes.ts`, `lib/meeting/`, `channels/meetings.ts`, `packages/shared/src/meetings.ts`.
 

@@ -148,6 +148,7 @@ Last checked against code: 2026-12-12.
 | 140 | Questions in the meeting chat were never answered | **Fixed** (2026-12-28) | The text is in `chat_message`, seen in a real Google Meet. Test: `meeting.test.ts`. | `lib/meeting/events.ts` |
 | 141 | After a dropped line or a server restart the bot stayed silent in the meeting, still paid for | **Fixed** (2026-12-28) | MeetStream doesn't say "ready" again, so a meeting that was joined goes on when the line opens. Cut twice in a real call. | `channels/meetings.ts` |
 | 142 | A booked meeting that was called off still got "the meeting ended with nobody in it" notes | **Fixed** (2026-12-28) | MeetStream's "stopped" can come before `leave.ts` closes the row. A stop before it got in, without a failure, now sends no notes. Seen in a real calendar routine, checked with the event sent first. | `channels/meetings.ts` |
+| 143 | On Zoom the agent answered its own chat messages without end, paid each time | **Fixed** (2026-12-28) | Zoom sends the bot its own messages too (Google Meet doesn't). Messages under the bot's own name are ignored, as its own voice already was. Seen, fixed and checked in real calls. | `lib/meeting/live.ts`, `lib/meeting/listen.ts` |
 
 ## Still open (minor)
 

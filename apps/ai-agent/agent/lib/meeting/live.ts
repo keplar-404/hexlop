@@ -132,6 +132,7 @@ export function newLive(
 			ears?.add(piece.pcm);
 		},
 		async chat(from: string, text: string) {
+			if (from === m.name) return; // Zoom sends its own back: it answered itself without end.
 			const said = { who: "them", text: `${from} (chat): ${text}` } as const;
 			void save(said).catch(failed("line not saved"));
 			if (!(await forMe(said.text))) {

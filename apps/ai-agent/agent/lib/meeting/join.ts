@@ -103,7 +103,7 @@ export async function joinMeeting({ hours, at, ...m }: Plan) {
 			id: row.id,
 			state: at
 				? `It will join at ${at.toISOString()}.`
-				: "Asked to join. Someone there may have to let it in (10 minutes at most).",
+				: "Asked to join. Someone there may have to let it in (10 minutes at most). On Zoom the host must have started the meeting, and must also press Allow Recording, or it hears nothing: tell the user.",
 			leavesAt: until.toISOString(),
 			next: m.speaks
 				? "The talk runs by itself. Go on with any other work here; `say` passes a result into the call."
