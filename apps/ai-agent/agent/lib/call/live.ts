@@ -1,4 +1,6 @@
 import type { Ops } from "../send-to-chat";
+import { liveReady } from "../voice/live-socket";
+import { liveTalk } from "../voice/live-talk";
 import { evenPieces, wholeSamples } from "../voice/pieces";
 import type { Line } from "../voice/prompt";
 import { talk } from "../voice/talk";
@@ -26,6 +28,8 @@ export function newCall(ops: Ops, c: Caller, peer: Peer) {
 	const lines: Line[] = [];
 	const started = Date.now();
 	let working = 0;
+	// The live line; once it fails, this call goes on with the voice of the meetings.
+	let live = liveReady();
 	let ended = "";
 	let ears: Ears | undefined;
 	const failed = (what: string) => (e: unknown) =>
@@ -57,7 +61,7 @@ export function newCall(ops: Ops, c: Caller, peer: Peer) {
 	async function run() {
 		const brief = await briefOf(c);
 		const once = async () => {
-			const r = await talk({
+			const r = await (live ? liveTalk : talk)({
 				userId: c.userId,
 				brief,
 				timezone: c.timezone,
@@ -84,7 +88,10 @@ export function newCall(ops: Ops, c: Caller, peer: Peer) {
 			});
 			ended = r.ended;
 		};
-		return talkOn(once, stop.signal, failed("talk broke"));
+		return talkOn(once, stop.signal, (e) => {
+			failed(live ? "live voice broke" : "talk broke")(e);
+			live = false;
+		});
 	}
 	const over = run()
 		.catch((e) => {

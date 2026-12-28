@@ -72,6 +72,7 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] Five test calls in a real browser with a computer voice: heard, answered about 1.6 s after the last word (the "Let's see." clips before ordinary answers are gone: they sounded fake), cut off when spoken over, web search, a file made and told, goodbye ends it, mute, small bar, phone width, transcript card. Found and fixed: a failed job was started again 3 times, "talk soon" didn't hang up
 - [ ] A person's own voice through real speakers (does it hear itself?), Firefox, Safari, a real phone
 - [ ] On the live site: only checked that it passes such connections on
+- [ ] Real-time voice (Gemini Live 1): built, off without `OPENROUTER_REALTIME_KEY`. Seen: when the line is refused the call goes on with the old voice. Still to do: add OpenRouter credits, test a whole call, set a new key on Railway; remove it if it isn't better
 
 ## 5. Finish
 - [x] check, max-lines, typecheck, test: all pass 2026-12-26. 49 backend tests are skipped without a test database; the 12 that cover these changes were run and pass

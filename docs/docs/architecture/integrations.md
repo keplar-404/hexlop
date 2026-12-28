@@ -29,7 +29,7 @@ The full list, with who reads each one and which are needed in dev, is the root 
 
 - **Neon/Auth/DB:** `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `NEON_AUTH_JWKS_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`
 - **Web/API:** `WEB_URL`, `NEXT_PUBLIC_API_URL`, `PORT`, `EVE_URL`
-- **Providers/models:** `OPENROUTER_API_KEY`, `PROVIDER_KEY_SECRET`, `PROVIDER_KEY_SECRET_PREVIOUS`
+- **Providers/models:** `OPENROUTER_API_KEY`, `OPENROUTER_REALTIME_KEY` (optional), `PROVIDER_KEY_SECRET`, `PROVIDER_KEY_SECRET_PREVIOUS`
 - **Storage:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
 - **Computer:** `E2B_API_KEY` (read by the E2B SDK), `E2B_WEBHOOK_SECRET`
 - **Connectors/search:** `COMPOSIO_API_KEY`, `COMPOSIO_WEBHOOK_SECRET`, `FIRECRAWL_API_KEY`

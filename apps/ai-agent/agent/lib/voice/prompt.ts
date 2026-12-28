@@ -63,15 +63,18 @@ const NOW =
 // A long meeting's oldest words are left out: every answer pays for all it is sent.
 const LATEST = 80;
 
+type Call = { brief: string; timezone: string; owner?: boolean };
+export const systemOf = ({ brief, timezone, owner }: Call) =>
+	(owner ? ownerRules : rules)(
+		`${brief}\nThe time now: ${localTime(new Date(), timezone)}.`,
+	);
+
 // What the model gets: the call so far as text, then the newest words as sound.
 export async function messagesOf(
-	call: { brief: string; timezone: string; lines: Line[]; owner?: boolean },
+	call: Call & { lines: Line[] },
 	sound?: Buffer,
 ) {
-	const brief = `${call.brief}\nThe time now: ${localTime(new Date(), call.timezone)}.`;
-	const list: Message[] = [
-		{ role: "system", content: (call.owner ? ownerRules : rules)(brief) },
-	];
+	const list: Message[] = [{ role: "system", content: systemOf(call) }];
 	for (const l of call.lines.slice(-LATEST))
 		list.push({
 			role: l.who === "you" ? "assistant" : "user",
