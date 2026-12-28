@@ -51,6 +51,18 @@ A routine run can only listen there: nobody watches it, and an invitation is a s
 
 Code: `tools/meeting.ts`, `meeting_notes.ts`, `lib/meeting/`, `channels/meetings.ts`, `packages/shared/src/meetings.ts`.
 
+## Call your agent (website)
+
+The phone button at the top of an agent's chat opens a call window: face, status and time, a live wave of whoever speaks, mute, transcript, hang up. Closing the window makes it a small bar, so the chat can be used meanwhile; opening another chat doesn't end the call. Groups have no button.
+
+- The browser sends its microphone to `/eve/v1/call` on the agent's server (`channels/calls.ts`, a WebSocket) and plays what comes back. The talk is the same live voice as in meetings (`lib/voice/talk.ts`), with its own rules for talking to the owner (`ownerRules` in `prompt.ts`). It knows the agent's instructions, the memory and the last 8 messages of the chat, each cut short because every answer pays for them (`lib/call/brief.ts`).
+- Work ("make a file", "read my mail") goes to the agent's chat as a turn of its own, with the user's own mode and model, and the result is told in the call (`lib/call/to-chat.ts`). When it needs an OK, the voice says to answer the card in the chat; that result then only shows in the chat. Only the user's own words start work, never a note about a job: told that one had failed, it started it again three times.
+- After the call the transcript goes into the chat as a card, and the agent sums it up in Plan mode. Nothing is sent when the user said nothing. The sound is not stored.
+- **Who gets in:** the first message carries the sign-in token (not the address, which ends up in logs) and the agent must be the user's own. 10 calls a minute, one at a time per user, an hour at most; a minute of silence ends it unless work is running.
+- **Speed and price** (2026-12-28, five test calls with a computer voice): the first sound comes about 1.4 s after the last word, 0.6 s of it the pause that shows you are done. That sound is often a short "Hmm" (`fillers.ts`); the answer itself follows within about a second. About 3 credits an answer, 10 a web search: roughly 35 credits a minute of steady talk.
+
+Code: `apps/web/src/features/call/`, `public/call-mic.js`, `components/chat/call-card.tsx`; `apps/ai-agent/agent/channels/calls.ts`, `lib/call/`.
+
 ## Calls from the agent's own computer (`voice`)
 
 The agent opens a call in Chrome on its cloud computer, as a person would, and `voice` gives it ears and a voice there. No meeting service is used.

@@ -16,6 +16,11 @@ const COLLECTED: [string, string, string][] = [
 		"to type what you said.",
 	],
 	[
+		"Calls with your agents",
+		"your voice, sent to a model that answers aloud and turned into text. We keep the text in that chat, not the sound.",
+		"to talk with you and remember what was said.",
+	],
+	[
 		"Data from apps you connect",
 		"what your agents read or change in those apps while they work for you. It becomes part of that chat.",
 		"to do the task you gave them.",

@@ -1,8 +1,8 @@
 import { type Meeting, meetingLine } from "@repo/shared/meetings";
 import { db } from "../db";
 import { newEars, wav } from "../voice/ears";
+import { evenPieces } from "../voice/pieces";
 import { words } from "../voice/words";
-import { evenPieces } from "./line";
 import { pieceOf } from "./sound";
 
 export const writeDown = (

@@ -68,7 +68,7 @@ export const contextOf = (s: Sender) => [
 ];
 
 // Puts a message from outside the website into an agent's chat: the same session the website shows,
-// or a new one when that one ended. Null when the chat isn't this user's.
+// or a new one when that one ended. Null when the chat isn't this user's, else eve's receipt.
 export async function sendToChat(
 	{ from, attachSession }: Ops,
 	sender: Sender,
@@ -90,8 +90,8 @@ export async function sendToChat(
 	if (row.session) {
 		await assertOwnSession(row.session, userId);
 		try {
-			await attachSession(row.session).send(message, options);
-			return row;
+			const session = attachSession(row.session);
+			return await session.send(message, options);
 		} catch (e) {
 			// Ended (idle for days) or made by an older version: carry on in a new one.
 			if (!isDead(e)) throw e;
@@ -100,7 +100,7 @@ export async function sendToChat(
 	const history = await chatHistory(chatId, userId);
 	// A new address each time: the chat's own id would still lead to the session that /clear wiped.
 	// ponytail: two first messages at the same moment make two sessions (the later one is the chat's).
-	const { sessionId } = await from(`chat:${chatId}:${idempotencyKey}`).send(
+	const delivery = await from(`chat:${chatId}:${idempotencyKey}`).send(
 		message,
 		{
 			...options,
@@ -110,7 +110,7 @@ export async function sendToChat(
 	);
 	await db()
 		.update(chat)
-		.set(nextSession(sessionId))
+		.set(nextSession(delivery.sessionId))
 		.where(ownChat(chatId, userId));
-	return row;
+	return delivery;
 }
