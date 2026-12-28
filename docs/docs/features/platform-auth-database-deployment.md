@@ -623,7 +623,7 @@ Next 16.4.6, React 19.3.0, Tailwind 4.3.3 (`@tailwindcss/turbopack`), `babel-plu
 Clickjacking protection via `frame-ancestors 'none'` (comment: approve buttons). No full CSP.
 
 ### 11 Edge cases
-`global-error` shows "Something went wrong" and Try again, with no details. An unknown address shows our 404 when signed in; signed out, it goes to the login page like every address that isn't public. The logo is `app/icon.png` (Next makes the tab icon from it and serves it at `/icon.png`). Page titles and the shared-link card come from `app/layout.tsx`.
+`global-error` shows "Something went wrong" and Try again, with no details. An unknown address shows our 404 when signed in; signed out, it goes to the login page like every address that isn't public. The logo is `public/icon.png`, also the tab icon. Page titles and the shared-link card come from `app/layout.tsx`.
 
 ### 12 Background
 In dev, `withEve` spawns an agent process.

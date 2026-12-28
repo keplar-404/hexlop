@@ -61,8 +61,9 @@ export async function sessionThere({
 			.stream({ startIndex, follow: false, reconnect: false });
 		for await (const _ of news) break;
 		return true;
-	} catch {
-		return false;
+	} catch (e) {
+		// Refused (4xx): gone, or not ours. Offline or a server restart isn't: resume() tries again.
+		return !isDeadSession(e) && !(ClientError.is(e) && e.status < 500);
 	}
 }
 

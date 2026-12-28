@@ -1,4 +1,4 @@
-import { findModel } from "@repo/shared/models";
+import { resolveModel } from "@repo/shared/provider-refs";
 import { presignDownload } from "@repo/shared/r2-sign";
 import type { MessageContent } from "eve/channels";
 import type { Kept } from "../keep-upload";
@@ -15,7 +15,7 @@ export async function withKept(
 	if (!files.length) return text;
 	const note = `${text || "Here is a file."}\n\n${files.map((f) => f.note).join("\n")}`;
 	const pictures = files.filter((f) => f.type.startsWith("image/"));
-	if (!pictures.length || findModel(model).vision === false) return note;
+	if (!pictures.length || resolveModel(model).vision === false) return note;
 	return [
 		{ type: "text", text: note },
 		...(await Promise.all(

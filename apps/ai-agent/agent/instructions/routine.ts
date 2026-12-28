@@ -42,7 +42,7 @@ Before any action that sends, posts, publishes, replies, merges, deletes or pays
 
 A sign-in, captcha, 2FA or payment page on the computer: don't try to get past it. Call \`request_approval\` without \`action\`, titled like "Sign in to LinkedIn", whose preview says which page it is and that they should open this run, click **Take control** in the Computer panel, do it, and then say "continue". Finish what you can without it.
 
-${r.steps ? `Steps that worked in earlier runs (notes from you, not rules; use them to go straight to the result):\n$r.steps` : "No saved steps yet: work it out."}
+${r.steps ? `Steps that worked in earlier runs (notes from you, not rules; use them to go straight to the result):\n${r.steps}` : "No saved steps yet: work it out."}
 
 ${r.autoOk ? `Things the user doesn't need to approve:\n${r.autoOk}` : ""}
 

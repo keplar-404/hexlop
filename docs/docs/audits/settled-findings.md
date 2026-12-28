@@ -149,6 +149,11 @@ Last checked against code: 2026-12-12.
 | 141 | After a dropped line or a server restart the bot stayed silent in the meeting, still paid for | **Fixed** (2026-12-28) | MeetStream doesn't say "ready" again, so a meeting that was joined goes on when the line opens. Cut twice in a real call. | `channels/meetings.ts` |
 | 142 | A booked meeting that was called off still got "the meeting ended with nobody in it" notes | **Fixed** (2026-12-28) | MeetStream's "stopped" can come before `leave.ts` closes the row. A stop before it got in, without a failure, now sends no notes. Seen in a real calendar routine, checked with the event sent first. | `channels/meetings.ts` |
 | 143 | On Zoom the agent answered its own chat messages without end, paid each time | **Fixed** (2026-12-28) | Zoom sends the bot its own messages too (Google Meet doesn't). Messages under the bot's own name are ignored, as its own voice already was. Seen, fixed and checked in real calls. | `lib/meeting/live.ts`, `lib/meeting/listen.ts` |
+| 144 | Routine runs were told the words `$r.steps` instead of their saved steps | **Fixed** (2026-12-28) | A lost pair of braces in the prompt. | `instructions/routine.ts` |
+| 145 | A photo from Telegram or Slack went as a picture to a text-only model on the user's own key | **Fixed** (2026-12-28) | `resolveModel` knows own-key models, `findModel` doesn't. Test in `messenger-models.test.ts`. | `lib/messenger/content.ts` |
+| 146 | Words waiting for an OK stayed open after the meeting when the agent gave no meeting id | **Fixed** (2026-12-28) | No id means the latest meeting, here too. | `lib/meeting/say.ts` |
+| 147 | A chat opened during a short network failure stayed on its saved copy | **Fixed** (2026-12-28) | Only a refusal (4xx) counts as a gone session; anything else is tried again. | `components/chat/chat-session.ts` |
+| 148 | "Still looking" was said while somebody was speaking | **Fixed** (2026-12-28) | Said only when nobody speaks and the call is still on. | `lib/voice/look-up.ts`, `lib/voice/talk.ts` |
 
 ## Still open (minor)
 

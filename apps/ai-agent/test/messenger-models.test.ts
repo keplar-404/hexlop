@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { models } from "@repo/shared/models-list";
 import { modelRef } from "@repo/shared/provider-refs";
+import { withKept } from "../agent/lib/messenger/content";
 import { choicesOf, currentOf } from "../agent/lib/messenger/model-choices";
 import { chosen, overview, page } from "../agent/lib/messenger/model-menu";
 import { authOf } from "../agent/lib/send-to-chat";
@@ -63,4 +64,10 @@ test("the picks ride with the message, as the website sends them", () => {
 		"c",
 	);
 	expect(authOf(sender).attributes).toMatchObject({ model: "m", ...picks });
+});
+
+test("a photo goes only as a note to a text-only model on the user's own key", async () => {
+	const photo = { key: "k", name: "a.png", type: "image/png", note: "(a.png)" };
+	const model = modelRef("deepseek", "deepseek-v4-pro");
+	expect(await withKept("look", [photo], model)).toBe("look\n\n(a.png)");
 });

@@ -26,6 +26,8 @@ export async function meetingWaits(auth: Auth, input: unknown) {
 // the notes would wait behind them until somebody answers.
 export async function dropSay({ attachSession }: Ops, m: Meeting) {
 	const data = agentEvent.data;
+	// `say` without an id means the latest meeting.
+	const latest = (await ownMeeting(db(), m.userId))?.id ?? "";
 	const waiting = await db()
 		.select({ id: sql<string>`${data}->>'interactionId'` })
 		.from(agentEvent)
@@ -38,7 +40,7 @@ export async function dropSay({ attachSession }: Ops, m: Meeting) {
 					and c.data->>'callId' = ${data}->'subject'->>'callId'
 					and c.data->'capability'->>'name' = 'meeting'
 					and c.data->'input'->>'action' = 'say'
-					and c.data->'input'->>'id' = ${m.id})`,
+					and coalesce(c.data->'input'->>'id', ${latest}) = ${m.id})`,
 			),
 		);
 	for (const { id } of waiting) {

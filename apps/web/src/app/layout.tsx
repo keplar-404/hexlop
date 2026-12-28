@@ -20,6 +20,7 @@ export const metadata: Metadata = {
 	title: { default: "Hexlop", template: "%s · Hexlop" },
 	description,
 	applicationName: "Hexlop",
+	icons: { icon: "/icon.png", apple: "/apple-icon.png" },
 	openGraph: {
 		type: "website",
 		siteName: "Hexlop",

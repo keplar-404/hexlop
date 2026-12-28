@@ -56,18 +56,19 @@ export async function talk(t: Talk) {
 		inbox.news();
 	};
 	const ears = newEars();
+	let heard: ReturnType<typeof ears> = { talking: false };
 	let line: VoiceLine | undefined;
 	const hear = (pcm: Buffer) => {
-		const { talking, said } = ears(pcm);
+		heard = ears(pcm);
 		// Somebody talks over the agent: it stops, as a person would.
-		if (talking && (cut || line?.speaking())) {
+		if (heard.talking && (cut || line?.speaking())) {
 			if (!cut)
 				add("note", "They spoke over you: they may not have heard it all.");
 			cut?.abort();
 			cut = undefined;
 			void line?.hush();
 		}
-		if (said) inbox.hear(said);
+		if (heard.said) inbox.hear(heard.said);
 	};
 	let ended = "time is up";
 	let task: string | undefined;
@@ -77,7 +78,8 @@ export async function talk(t: Talk) {
 	const mouth = await t.open({ hear, tell });
 	line = mouth;
 	const fillers = newFillers(mouth, lines);
-	const search = newSearch(userId, tell, add, fillers.say);
+	const quiet = () => !!line && !heard.talking;
+	const search = newSearch(userId, tell, add, fillers.say, quiet);
 	try {
 		if (t.note || !lines.length) tell(t.note ?? GREET);
 		while (Date.now() < t.until && !t.signal?.aborted) {
@@ -100,10 +102,7 @@ export async function talk(t: Talk) {
 			}
 			const mine = new AbortController();
 			cut = mine;
-			const thinking = fillers.thinking(
-				sound ? heardAt : undefined,
-				mine.signal,
-			);
+			const thinking = fillers.thinking(sound && heardAt, mine.signal);
 			const only = search.busy() || passedOn ? "none" : undefined;
 			const r = await answer(
 				userId,
@@ -143,6 +142,7 @@ export async function talk(t: Talk) {
 	} finally {
 		t.signal?.removeEventListener("abort", inbox.wake);
 		cut?.abort();
+		line = undefined;
 		await mouth.close();
 	}
 	return { ended: task ? "work was handed over" : ended, task };

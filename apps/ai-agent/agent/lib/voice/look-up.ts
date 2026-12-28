@@ -26,6 +26,8 @@ export function newSearch(
 	tell: (text: string) => void,
 	add: (who: "note", text: string) => void,
 	filler: ReturnType<typeof newFillers>["say"],
+	// Nobody is speaking and the call is still on.
+	quiet: () => boolean,
 ) {
 	let running = 0;
 	return {
@@ -40,7 +42,7 @@ export function newSearch(
 					`Searching for "${query}"; the result isn't here yet. You said: "${words}"`,
 				);
 			else tell(`Searching for "${query}". Say so in a few words and go on.`);
-			const still = setTimeout(() => filler("still"), 6000);
+			const still = setTimeout(() => quiet() && filler("still"), 6000);
 			void lookUp(userId, query).then((found) => {
 				clearTimeout(still);
 				running--;
