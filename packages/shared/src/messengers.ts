@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import {
+	jsonb,
 	pgTable,
 	primaryKey,
 	text,
@@ -11,6 +12,11 @@ import type { Db } from "./db";
 import { appCache, chat } from "./schema";
 
 export type Messenger = "telegram" | "slack";
+
+// What the website sends with each message next to the chat model; unset = the default.
+export type Picks = Partial<
+	Record<"reasoning" | "image" | "video" | "vision", string>
+>;
 
 // One person's Telegram (or Slack) account, joined to their Hexlop account.
 export const messengerLink = pgTable(
@@ -30,6 +36,7 @@ export const messengerLink = pgTable(
 			.notNull()
 			.default("ask"),
 		model: text("model"),
+		picks: jsonb("picks").$type<Picks>().notNull().default({}),
 		// From the browser when linking: messengers don't tell it, and routines need it.
 		timezone: text("timezone").notNull().default("UTC"),
 		createdAt: timestamp("created_at").defaultNow().notNull(),

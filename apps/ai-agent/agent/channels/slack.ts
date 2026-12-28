@@ -1,5 +1,6 @@
 import { installToken, removeInstall, slackApi } from "@repo/shared/slack";
 import { defineSlackRenderer, slackChannel } from "eve/channels/slack";
+import { call } from "eve/events";
 import { db } from "../lib/db";
 import { readSaved, savedFiles } from "../lib/saved-file";
 import { slackAnswer, slackTurn } from "../lib/slack/turn";
@@ -9,7 +10,10 @@ const files = defineSlackRenderer({
 	events: {
 		async "call.settled"(event, ctx, next) {
 			await next();
-			for (const file of savedFiles(event.data.output)) {
+			for (const file of savedFiles(
+				event.data.output,
+				call(ctx.view, event.data.callId)?.name,
+			)) {
 				try {
 					const data = await readSaved(file);
 					await ctx.channel.slack.uploadFiles([
@@ -35,13 +39,13 @@ export default slackChannel({
 		},
 	},
 	renderers: [files],
-	// What it wants to do can hold private details: in a channel only the asker gets the card.
-	approvalChannel: (_request, ctx) =>
-		ctx.session.auth.current?.attributes.slack === "dm"
-			? "thread"
-			: "direct-message",
+	// lib/slack/files.ts takes them: eve would put them where our agents can't open them.
+	uploadPolicy: "disabled",
+	// What it wants to do can hold private details: only the asker gets the card.
+	approvalChannel: () => "direct-message",
 	onAppMention: slackTurn,
-	onDirectMessage: slackTurn,
+	// slack-inbox.ts answers those; without this eve would, to anyone.
+	onDirectMessage: () => null,
 	onAnswers: slackAnswer,
 	async onEvent(ctx, event) {
 		const teamId = ctx.envelope.team_id;

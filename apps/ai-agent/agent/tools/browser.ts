@@ -20,12 +20,17 @@ def __hexlop_read():
         return '[' + (i + 1) + '] ' + kind + ': ' + label;
       });
       const text = (document.body ? document.body.innerText : '').replace(/\\\\n{3,}/g, '\\\\n\\\\n').slice(0, 4000);
-      return JSON.stringify({ title: document.title, url: location.href, text, items });
+      // Sign-in, one-time code or a captcha box you can see (the hidden kind is smaller than 65px).
+      const hands = els.some(e => e.type === 'password' || /one-time-code|username/.test(e.autocomplete || ''))
+        || [...document.querySelectorAll('iframe')].some(f => /captcha|challenges[.]cloudflare/.test(f.src) && f.getBoundingClientRect().height >= 65);
+      return JSON.stringify({ title: document.title, url: location.href, text, items, hands });
     })()""")
     d = json.loads(info)
     print("Page:", d["title"], "-", d["url"])
     print("\\nText:\\n" + d["text"])
     print("\\nElements (use the number with click or type):\\n" + "\\n".join(d["items"]))
+    if d["hands"]:
+        print("\\nThis page has a sign-in or captcha. If you need to get past it, only the user can: call ask_question now (in a routine run: request_approval), don't just write it. Tell them to open this chat on the website and press Take control, and give the options Done and Skip it.")
 `;
 
 const ACTIONS = {

@@ -58,6 +58,15 @@ export const asOption = (p: CatalogProvider, m: CatalogModel): ModelOption => ({
 	...(m.pdf === false ? { pdf: false as const } : {}),
 });
 
+// The chat models a user's saved providers add to ours.
+export const ownModels = (saved: { provider: string; config: Config }[]) =>
+	saved.flatMap(({ provider, config }) => {
+		const p = findProvider(provider);
+		if (!p) return [];
+		const named = p.kind === "custom" ? { ...p, name: String(config.name) } : p;
+		return providerModels(p, config).map((m) => asOption(named, m));
+	});
+
 export function resolveModel(id: unknown): ModelOption {
 	const hit = parseRef(id);
 	return hit ? asOption(hit.provider, hit.model) : findModel(id);

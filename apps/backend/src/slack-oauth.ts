@@ -10,6 +10,7 @@ const BACK = `${webUrl}/dh/settings/messaging`;
 const SCOPES = [
 	"app_mentions:read",
 	"chat:write",
+	"commands",
 	"files:read",
 	"files:write",
 	"im:history",

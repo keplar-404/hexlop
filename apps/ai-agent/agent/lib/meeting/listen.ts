@@ -38,8 +38,10 @@ export function newListener(m: Meeting) {
 			speaker = piece.speaker || speaker;
 			pieces.add(piece.pcm);
 		},
-		chat: (from: string, text: string) =>
-			void save(`${from} (chat)`, text).catch(failed),
+		chat(from: string, text: string) {
+			// Zoom sends the bot its own messages too.
+			if (from !== m.name) void save(`${from} (chat)`, text).catch(failed);
+		},
 		people(_count: number) {},
 		stop: pieces.close,
 	};

@@ -4,7 +4,7 @@
 // WHOP_SANDBOX=1 for sandbox.whop.com.
 import type { BillingEvent, Item } from "@repo/shared/billing";
 
-import { client, membership, money, planOf, snapshot } from "./whop-client";
+import { client, membership, money, planOf } from "./whop-client";
 
 // One Whop webhook event as provider-neutral BillingEvents (none when it isn't one of ours).
 export async function whopEvents(
@@ -97,7 +97,9 @@ export async function whopEvents(
 		case "membership.updated":
 		case "membership.deactivated":
 		case "membership.cancel_at_period_end_changed":
-			out.push(snapshot(d));
+			// Whop sends messages late and out of order, so ask what is true now:
+			// an old "active" would bring back an ended plan and cancel the new one.
+			out.push(await membership(String(d.id)));
 			break;
 	}
 	return out;

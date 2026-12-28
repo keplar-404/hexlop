@@ -67,7 +67,7 @@ export function AppSidebar({
 							tooltip="Hexlop"
 							render={<Link href={HOME} />}
 						>
-							{/* The favicon (app/icon.png), served at /icon.png. */}
+							{/* The logo, also the tab icon: public/icon.png. */}
 							<Image
 								src="/icon.png"
 								width={28}

@@ -3,8 +3,8 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { calls, reply } from "eve/events";
 import { defineHook } from "eve/hooks";
 import { db } from "../lib/db";
-import { routineRunOf } from "../lib/routine";
-import { pushRun } from "../lib/telegram/push-run";
+import { pushRun } from "../lib/messenger/push-run";
+import { forgetRoutineRun, routineRunOf } from "../lib/routine";
 
 const NOTES = ["routine_steps", "routine_auto_ok"];
 
@@ -39,6 +39,7 @@ export default defineHook({
 					return [];
 				});
 			if (!ended) return;
+			forgetRoutineRun(ctx.session.id);
 			const report = reply(ctx.view, data.turnId ?? "")
 				.map((p) => String(p.value ?? ""))
 				.join("\n");
@@ -46,9 +47,7 @@ export default defineHook({
 				found,
 				report,
 				failed ? (data.error?.message ?? data.outcome) : undefined,
-			).catch((e) =>
-				console.error("run not sent to Telegram", found.run.id, e),
-			);
+			).catch((e) => console.error("run not sent", found.run.id, e));
 			if (failed) return;
 			const saved = new Set(
 				calls(ctx.view, { kind: "tool", turnId: data.turnId }).map(

@@ -40,6 +40,8 @@ Its memory (read only in runs; never call a memory tool here): ${memoryFacts(age
 
 Before any action that sends, posts, publishes, replies, merges, deletes or pays (emails, messages, posts, reels, pull requests, payments), stop and call \`request_approval\` with a clear preview. For app actions pass the exact Composio tool slug and arguments: the user's Approve runs exactly that. Do everything else yourself.
 
+A sign-in, captcha, 2FA or payment page on the computer: don't try to get past it. Call \`request_approval\` without \`action\`, titled like "Sign in to LinkedIn", whose preview says which page it is and that they should open this run, click **Take control** in the Computer panel, do it, and then say "continue". Finish what you can without it.
+
 ${r.steps ? `Steps that worked in earlier runs (notes from you, not rules; use them to go straight to the result):\n${r.steps}` : "No saved steps yet: work it out."}
 
 ${r.autoOk ? `Things the user doesn't need to approve:\n${r.autoOk}` : ""}

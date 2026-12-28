@@ -2,7 +2,7 @@
 //   Production, once:  bun scripts/telegram.ts https://<the site>
 //   Dev:               bun scripts/telegram.ts    fetches messages and posts them to localhost, signed
 //                      like Telegram's, so no public address is needed.
-import { COMMANDS } from "../agent/lib/telegram/menu";
+import { COMMANDS } from "../agent/lib/messenger/menu";
 
 const secret = process.env.TELEGRAM_WEBHOOK_SECRET_TOKEN;
 if (!secret) throw new Error("Set TELEGRAM_WEBHOOK_SECRET_TOKEN.");

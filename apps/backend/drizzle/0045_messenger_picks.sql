@@ -1,0 +1,1 @@
+ALTER TABLE "messenger_link" ADD COLUMN "picks" jsonb DEFAULT '{}'::jsonb NOT NULL;

@@ -15,6 +15,8 @@ const nextConfig: NextConfig = {
 	// No cacheComponents: Next.js #94750 breaks hydration on some chat loads.
 	reactCompiler: true,
 	poweredByHeader: false,
+	// No Next.js button on the page in dev; errors still show.
+	devIndicators: false,
 	// Dev only: open `next dev` through a tunnel (checkout redirects, webhooks).
 	allowedDevOrigins: ["*.trycloudflare.com", "*.ngrok-free.dev"],
 	// Config redirect: redirect() in a page throws during the prerender check.
@@ -77,11 +79,12 @@ const withAgent: typeof eve = async (...args) => {
 			...x,
 			destination: x.destination.replace("/_eve_internal/eve/", "/"),
 		}));
-		// Workflow step callbacks (WORKFLOW_LOCAL_BASE_URL is this site), Composio's and Telegram's webhooks.
+		// Workflow step callbacks (WORKFLOW_LOCAL_BASE_URL is this site), Composio's, Telegram's and Slack's webhooks.
 		const own = [
 			"/.well-known/workflow/:path*",
 			"/routines/events",
 			"/telegram/webhook",
+			"/slack/webhook",
 		].map((p) => ({ source: p, destination: agent + p }));
 		// Fonts for old PowerPoint files (file-convert.ts). Font files only: nothing else from that site.
 		const fonts = {

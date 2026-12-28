@@ -3,15 +3,18 @@ import { charge, VOICE_MARKUP } from "./credits";
 import type { Db } from "./db";
 import { NO_TRAINING } from "./models";
 
-const MODEL = "openai/whisper-large-v3-turbo";
-const USD_PER_SECOND = 0.00000333;
+// Whisper turbo wrote Bengali with some English down as Spanish and Turkish; this one got it right in the
+// same real call, faster (2026-12-28). It also reads the m4a files of Slack and Safari.
+const MODEL = "openai/gpt-4o-mini-transcribe";
+// Only when the answer doesn't say what it cost.
+const USD_PER_SECOND = 0.00003;
 export const MAX_AUDIO_BYTES = 1024 * 1024;
 export const VOICE_SECONDS_PER_DAY = 30 * 60;
 
 // shortcut: length estimated at 4 KB a second (opus); decode it if quotas must be exact.
 export const secondsOf = (bytes: number) => Math.ceil(bytes / 4000);
 
-// Speech to text at cost price: 1 credit per ~5 min. Null when the model failed.
+// Speech to text at VOICE_MARKUP times its cost. Null when the model failed.
 export async function speechToText(
 	db: Db,
 	userId: string,
@@ -37,12 +40,15 @@ export async function speechToText(
 		console.error("transcribe failed", res.status, await res.text());
 		return null;
 	}
-	const { text } = (await res.json()) as { text?: string };
+	const { text, usage } = (await res.json()) as {
+		text?: string;
+		usage?: { cost?: number };
+	};
 	await charge(
 		db,
 		userId,
 		`media:${crypto.randomUUID()}`,
-		mediaCredits(seconds * USD_PER_SECOND, VOICE_MARKUP),
+		mediaCredits(usage?.cost ?? seconds * USD_PER_SECOND, VOICE_MARKUP),
 		"media",
 		label,
 	);

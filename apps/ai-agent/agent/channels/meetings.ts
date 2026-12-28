@@ -9,6 +9,7 @@ import { chatOf, endOf, fromControl } from "../lib/meeting/events";
 import { newListener } from "../lib/meeting/listen";
 import { newLive } from "../lib/meeting/live";
 import { sendNotes } from "../lib/meeting/owner";
+import { dropSay } from "../lib/meeting/say";
 import { readCapped } from "../lib/read-capped";
 
 type Live = ReturnType<typeof newLive | typeof newListener>;
@@ -38,30 +39,35 @@ export default defineChannel({
 			// Often told before the talk starts.
 			let people = 0;
 			let state: "waiting" | "started" | "closed" = "waiting";
+			const begin = async (send: (command: object) => void) => {
+				if (state !== "waiting") return;
+				state = "started";
+				const m = await meetingById(db(), id);
+				const before = await linesOf(db(), id);
+				// It may have closed while we read.
+				if (!m || m.endedAt || (state as string) === "closed") return;
+				live.get(id)?.stop();
+				mine = m.speaks ? newLive(ops, m, before, send) : newListener(m);
+				mine.people(people);
+				live.set(id, mine);
+				await db()
+					.update(meeting)
+					.set({ joinedAt: m.joinedAt ?? new Date() })
+					.where(eq(meeting.id, id));
+			};
+			const to = (peer: { send: (text: string) => unknown }) => (c: object) =>
+				void peer.send(JSON.stringify(c));
 			return {
+				// Back after its line dropped or our server restarted: it doesn't say "ready" again (real
+				// call, 2026-12-28), and the talk goes on from what was written down.
+				async open(peer) {
+					if ((await meetingById(db(), id))?.joinedAt) await begin(to(peer));
+				},
 				async message(peer, frame) {
 					const event = fromControl(frame.text());
 					people = event?.people ?? people;
 					mine?.people(people);
-					// Ready again after its line dropped: the talk goes on from what was written down.
-					if (!event?.ready || state !== "waiting") return;
-					state = "started";
-					const m = await meetingById(db(), id);
-					const before = await linesOf(db(), id);
-					// It may have closed while we read.
-					if (!m || m.endedAt || (state as string) === "closed") return;
-					live.get(id)?.stop();
-					mine = m.speaks
-						? newLive(ops, m, before, (command) =>
-								peer.send(JSON.stringify(command)),
-							)
-						: newListener(m);
-					mine.people(people);
-					live.set(id, mine);
-					await db()
-						.update(meeting)
-						.set({ joinedAt: m.joinedAt ?? new Date() })
-						.where(eq(meeting.id, id));
+					if (event?.ready) await begin(to(peer));
 				},
 				close() {
 					state = "closed";
@@ -85,8 +91,14 @@ export default defineChannel({
 			if (!end || !m || m.endedAt) return Response.json({ ok: true });
 			// Notes first: they have their own key, so a second try after a failed close sends nothing twice.
 			// One that broke off in the middle still has notes, and its time cost us.
-			await sendNotes(ops, m, m.joinedAt ? null : end.failed);
+			// Called off before it got in: this can come before leave.ts closes the row, and there is nothing to tell.
+			if (m.joinedAt || end.failed)
+				await sendNotes(ops, m, m.joinedAt ? null : end.failed);
 			await endMeeting(m, end.free && !m.joinedAt);
+			// Last: a second try at saying it is refused only once the meeting is closed.
+			await dropSay(ops, m).catch((e) =>
+				console.error(`meeting ${id}: say not dropped`, e),
+			);
 			return Response.json({ ok: true });
 		}),
 	],

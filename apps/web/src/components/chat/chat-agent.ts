@@ -3,9 +3,14 @@ import { activeTurn, openInteractions } from "eve/events";
 import { type UseEveAgentOptions, useEveAgent } from "eve/react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { isDeadSession, saveSession } from "@/components/chat/chat-session";
+import {
+	isDeadSession,
+	saveSession,
+	sessionThere,
+} from "@/components/chat/chat-session";
 import { followNew } from "@/components/chat/chat-view";
 import { useSubagents } from "@/components/chat/subagent-store";
+import { useReconnect } from "@/components/chat/use-reconnect";
 import { refreshUsage, useLiveUsage } from "@/features/credits/usage";
 import { notifyStatus } from "@/lib/api";
 import { getToken } from "@/lib/auth-client";
@@ -38,8 +43,12 @@ export function useChatAgent({
 					initialEvents: events as UseEveAgentOptions["initialEvents"],
 				}
 			: {}),
+		// Open all the time: Slack, Telegram and meetings start turns in this chat too. A run in the right
+		// panel closes when it is done.
 		followWhile: (view) =>
-			activeTurn(view) !== undefined || openInteractions(view).length > 0,
+			!embedded ||
+			activeTurn(view) !== undefined ||
+			openInteractions(view).length > 0,
 		onSessionChange: (session) => {
 			const id = chatIdRef.current;
 			const sid = session?.sessionId;
@@ -58,16 +67,24 @@ export function useChatAgent({
 	const dead = isDeadSession(agent.error);
 	const resuming = agent.status === "resuming" && !dead;
 
-	// Resume only a running turn; a paused question shows at once from saved events.
+	// Reads on from the saved events. A run in the right panel: only while it works.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: once, on open
 	useEffect(() => {
-		if (
-			sessionId &&
-			(!events?.length ||
-				(activeTurn(agent.view) && openInteractions(agent.view).length === 0))
-		)
-			void agent.resume().catch(() => {});
+		const saved = agent.session;
+		if (!sessionId || !saved) return;
+		let here = true;
+		const working =
+			!events?.length ||
+			(activeTurn(agent.view) && openInteractions(agent.view).length === 0);
+		void (async () => {
+			if (!working && (embedded || !(await sessionThere(saved)))) return;
+			if (here) await agent.resume();
+		})().catch(() => {});
+		return () => {
+			here = false;
+		};
 	}, []);
+	useReconnect(agent);
 	// A turn paused on a question isn't running: no timer, normal Send.
 	const open = openInteractions(agent.view).length;
 	const waiting = open > 0;

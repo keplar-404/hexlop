@@ -46,7 +46,7 @@ export function Row({
 }) {
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3.5">
-			<div className="flex min-w-0 flex-col gap-0.5">
+			<div className="flex min-w-0 flex-1 basis-56 flex-col gap-0.5">
 				<span className="text-sm font-medium">{label}</span>
 				{hint && <span className="text-xs text-muted-foreground">{hint}</span>}
 			</div>

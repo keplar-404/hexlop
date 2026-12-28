@@ -34,6 +34,7 @@ Use the terminal only for what CodeGraph does not index: `node_modules` (library
 - Split by job, not by line count: one component, hook, router or module per file, in a folder named after the feature.
 - Before writing a helper, look for one that already exists (`packages/shared`, `apps/web/src/lib`, `apps/ai-agent/agent/lib`) and reuse it. Never copy a block into a second file.
 - `.css` files are checked too; `.sh` and `.py` files follow the same limit, though the script doesn't check them.
+- Assets of the website (images, SVG, video, sound, fonts, the logo) live in `apps/web/public/`, never in `src/`.
 - Exempt: generated code (`drizzle/`), vendored shadcn components (`components/ui/`) and its theme file (`globals.css`), and pure data tables listed in `scripts/max-lines.ts`.
 
 ## Code quality

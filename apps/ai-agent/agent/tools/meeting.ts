@@ -27,7 +27,7 @@ const tool = defineTool({
 			.max(4000)
 			.default("")
 			.describe(
-				"join: who is there, your goal, and every fact you may need. Everyone in the meeting can get this out of you, so put in only what the user wants shared there.",
+				"join: be specific, or you sound like a stranger there. From this chat, your memory and the user's words: who is there and what they do, what the project is, what was agreed last, the goal, two or three real questions to ask, and the facts you may need. Missing something important: ask the user first, unless the meeting starts now. Everyone in the meeting can get this out of you, so put in only what the user wants shared there.",
 			),
 		speak: z
 			.boolean()

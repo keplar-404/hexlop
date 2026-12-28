@@ -8,6 +8,7 @@ import {
 } from "@repo/shared/routine-queries";
 import { needsUser, slugsIn } from "@repo/shared/routines";
 import { appUserId, db } from "./db";
+import { exfilShaped } from "./exfil";
 
 type Session = {
 	id: string;
@@ -53,6 +54,12 @@ const EVENT_OFF = new Set(
 export const offInEvents = (tool: string) =>
 	EVENT_OFF.has(tool) || tool.startsWith("computer_");
 
+// These wait for the user's answer. In a run nobody sees them, so it would stay "running" for ever.
+export const waitsForUser = (tool: string, input?: unknown) =>
+	tool === "ask_question" ||
+	tool === "connect_app" ||
+	(tool === "web_fetch" && exfilShaped(input));
+
 export async function routineGate(ctx: {
 	session: Session;
 	toolName: string;
@@ -67,6 +74,16 @@ export async function routineGate(ctx: {
 			type: "denied" as const,
 			reason: `${ctx.toolName} is off in runs started by an app event.`,
 		};
+	if (waitsForUser(ctx.toolName, ctx.toolInput)) {
+		const run = (await routineRunOf(ctx.session))?.run;
+		// A finished run is a chat the user has open, so it may ask.
+		if (run && !run.endedAt)
+			return {
+				type: "denied" as const,
+				reason:
+					"This is an unattended routine run: nobody can answer now. If the user must do something, save it with request_approval (without `action`), then finish the rest and report.",
+			};
+	}
 	const gated =
 		ctx.toolName.endsWith("COMPOSIO_MULTI_EXECUTE_TOOL") ||
 		ctx.toolName === "use_connector";

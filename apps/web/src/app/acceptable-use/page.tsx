@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage, Mail } from "../legal-page";
 
-export const metadata: Metadata = { title: "Acceptable use · Hexlop" };
+export const metadata: Metadata = { title: "Acceptable use" };
 
 export default function AcceptableUsePage() {
 	return (

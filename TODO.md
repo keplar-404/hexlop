@@ -17,23 +17,30 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] Replies in Telegram formatting, long ones split: `apps/ai-agent/test/telegram-format.test.ts`
 - [x] Approve / Deny and question buttons; typed answers: an agent was really deleted by button; old, forged and strangers' buttons refused
 - [x] Files in (photo, document) and out (shared files, visual replay page): photo stored in the chat, replay page arrived; a file shared from the computer was not tried
-- [ ] Voice notes become text: built, not proven. The dev OpenRouter key's $1 limit is nearly used up and audio needs $0.50 left
+- [x] Voice notes become text (2026-12-28), also "Name, do this" to reach another agent
 - [x] Routine results and routine drafts (Approve / Cancel) pushed to the phone: a routine made and run by message; its draft approved once, second press refused
 - [x] Commands: /agents /mode /model /stop /usage /help /disconnect: all but /help sent and answered (/help is the text shown after linking)
 - [x] Dev script (no public address needed) and production setup script: both ran against a stand-in Telegram
-- [ ] Needs you: a bot from @BotFather, then one real test on a phone
+- [x] Real bot (2026-12-28, @BotFather test bot, app on this computer): linking, every command but /disconnect, the /model menu, chat and web search, photo, text file, damaged PDF, program refused, voice note, Approve and Deny (an old button does nothing), a file made on the computer, a routine result and its draft. Typed by hand: linking, chat, image. The rest was sent to the app signed like Telegram's, and the bot's real answers were read back
+- [x] Approvals and limits (2026-12-28, real bot): question, sign-in page with Skip it and Done, Gmail approval denied, routine draft, app event with a hostile email, 45 messages at once (30 answered, 1 warning), stranger, group, wrong secret
+- [ ] Production bot: a new token on Railway, then `bun scripts/telegram.ts https://<site>` once
 
 ## 2. Evals
 - [x] Config and sign-in for a test user, cheap model only: `bun run eval` in `apps/ai-agent`; signs in as this computer, only while the evals run; tools give fixed answers, so no computer or search is paid for
 - [x] Web search, computer goes through its app tool, approval asked, Plan mode reads only, no needless tools: one file each in `apps/ai-agent/evals/`
 - [x] Run them and write down the results: 2026-12-26, DeepSeek V4.1 Flash, low: 5 of 5 pass, 17 s, about $0.001. With the Ask and Plan rules broken on purpose, both of their evals fail
 
-## 3. Slack (tested with a stand-in Slack and a real chat model)
+## 3. Slack (tested with a stand-in Slack, then in a real workspace)
 - [x] Install to a workspace; each person links their own Hexlop account: only the person who started can finish, once; the token is stored encrypted (`apps/backend/test/slack.test.ts`). A bug where coming back from Slack did nothing was found in Chrome and fixed
 - [x] Mention or direct message runs that person's agent, replies in the thread: both answered; a stranger gets a link hint; a second person in the thread is refused
 - [x] Only the person who asked can approve: someone else's Approve did nothing, the owner's Approve and Deny worked
 - [x] Files both ways; a forged request gets 401; removing the app deletes its token
-- [ ] Needs you: a Slack app and a real test in a workspace
+- [x] Real workspace (2026-12-28, app "Hexlop Test", app on this computer): Connect Slack, private message, mention in a channel, `Name: message`, follow-up in a thread, Approve and Deny, card from a channel goes to the private messages, question with choices, a file from the computer, a CSV and a picture sent in
+- [x] Everything Telegram has (2026-12-28, same workspace): private messages in the website's conversation, `/hexlop` with all seven commands, mode and model menus, approval buttons, files both ways, a voice clip, a routine result, stop, the hint after disconnecting; channels still work beside it. Not tried for real: Approve and Cancel on a routine draft, meeting notes
+- [x] A real second person in the workspace (2026-12-28, no Hexlop account): sees no buttons in the owner's thread, "approve it" there and a private message only get a link hint.
+- [x] Two people with their own Hexlop accounts in one workspace (2026-12-28): 0 credits gets a clear message, each pays from their own balance, neither can see, approve or write in the other's thread, the other's chat is "not found" on the website and in the API, disconnecting one leaves the other working
+- [ ] A new user's agent lists OrgX and SentFromAI as connected: Composio calls its login-free tools "active" (harmless, confusing)
+- [ ] Production Slack app: addresses of the live site (`/slack/webhook`), the `/hexlop` command, Socket Mode off, public distribution on, the three secrets on Railway
 
 ## 4. Meeting agent: Zoom, Meet, Teams, through MeetStream (tested with a stand-in meeting, a real voice model and real sockets)
 - [x] Joins from a link, now or later; the same link twice at once sends one bot
@@ -44,9 +51,22 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] It dodged questions and pushed the brief's subject: new rules, checked on that call's recorded sentences
 - [x] Like Rakazo's bot: notes-only mode, a model decides who is spoken to in a group, booking from a calendar routine, who was there. Tested in a stand-in group call in both modes at once: 4 of 4 right, notes mode sent nothing
 - [x] Fixed: the number of people told before the talk started was lost, so in a group it thought it was alone
-- [ ] Calendar routine with a real calendar; a real group call
+- [x] Second real Google Meet (2026-12-28, two people, 3 minutes): let in, cut off when spoken over, both names known, stayed silent while the two talked to each other, left by itself, notes in the chat, paid once (41 credits for the bot, 21 for voice and words). Found and fixed: Bengali written down wrongly, no recording link in the notes
+- [x] Third real Google Meet (2026-12-28, one person, 5 minutes): web search, sums, a job handed over, stops when spoken over, leaves after goodbye, notes with the recording link, paid once (59 credits for the bot, 155 for voice, words and search)
+- [x] Approvals and notes of a meeting come to Telegram, Slack and the open website chat within about a second of each other (2026-12-28, a stand-in job, answered in Slack)
+- [x] Three more real Google Meets, with recorded sentences as the microphone (2026-12-28): small talk, search, a story at once, the time, a job with its details, the meeting chat answered aloud and in writing, the line cut twice, a group of three (silent for "Bob", answers "Keplar"), leaves after goodbye and a minute after everyone is gone. Silence before an answer: 1.7 to 2.0 s with one person, 3.3 to 4.3 s in a group
+- [x] Slack: a routine's email draft approved and cancelled there; a stranger's and another member's press on the owner's button did nothing
+- [x] All 9 evals pass (2026-12-28)
+- [x] Calendar routine with a real Google Calendar (2026-12-28): booked the event, moved the booking when the event moved, left another meeting alone, knocked at the minute, only listened, notes and recording link after, 29 credits. Found and fixed: a called-off booking got "nobody was there" notes
 - [ ] The small voice model misheard "I am doing great" as bad news in 8 of 8 tries; the full one got it right 3 of 3 at 16 times the price ($0.0124 an answer). The owner decides
-- [ ] Not yet in a real meeting: interrupting, a question in the meeting chat (its text's place in the message is a guess), a handed-over job, saying goodbye, groups, Zoom, Teams, long meetings, other languages
+- [x] Real Zoom call with the owner's own voice (2026-12-28, 3 minutes): heard and answered in about 2 s, web search while talking, left at goodbye, 40 credits for the bot. A room whose host never started it: gave up after 10 minutes and said why. Found and fixed: it answered its own chat messages without end. Open: five short sentences in a row got no answer for 25 s
+- [x] Two people's voices in one Google Meet call (2026-12-28, two computer voices, 4 minutes): silent while they talked to each other, answered only when named, told their roles apart in the answer and the notes, left at goodbye, 37 credits
+- [ ] Not tested, the owner's choice (2026-12-28), try when there is a chance:
+  - Microsoft Teams: kept, it runs on the same code as Google Meet and Zoom, but no real Teams call was made
+  - a long meeting (the longest so far was a few minutes)
+  - other languages in a call, such as Bangla
+  - voice typing in Safari (nobody here has Safari)
+  - why the Zoom call once gave no answer for 25 s
 
 ## 5. Finish
 - [x] check, max-lines, typecheck, test: all pass 2026-12-26. 49 backend tests are skipped without a test database; the 12 that cover these changes were run and pass

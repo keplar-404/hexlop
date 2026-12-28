@@ -41,9 +41,11 @@ try {
 		`${r2.status} ${JSON.stringify(p2)} ${JSON.stringify(c2)}`,
 	);
 
-	// F3: the refund handler reads the payment from Whop, so apply the refund rule directly.
+	// The refund and membership handlers read from Whop, which doesn't know these made-up ids,
+	// so F3, G1 and G3 apply those rules directly.
 	const { applyEvent } = await import("@repo/shared/billing-apply");
 	const { db } = await import("../src/db");
+	const { snapshot } = await import("../src/billing/providers/whop-client");
 	await applyEvent(db, "whop", {
 		type: "refunded",
 		refundId: `re_zz${crypto.randomUUID().slice(0, 8)}`,
@@ -61,26 +63,23 @@ try {
 	const ender = `${user}-end`;
 	await s`insert into user_credit (user_id, plan, monthly, granted, extra, period_end)
 		values (${ender}, 'standard', 20000, 31250, 0, now() + interval '1 day')`;
-	const r4 = await send({
-		type: "membership.deactivated",
-		data: {
+	await applyEvent(
+		db,
+		"whop",
+		snapshot({
 			id: `mem_zzend${crypto.randomUUID().slice(0, 8)}`,
 			status: "canceled",
 			metadata: { userId: ender, item: "standard" },
 			variant_id: process.env.WHOP_STANDARD_VARIANT,
-			cancel_at_period_end: false,
 			current_period_end: new Date().toISOString(),
-		},
-	});
+		}),
+	);
 	const [c4] =
 		await s`select plan, monthly, granted from user_credit where user_id = ${ender}`;
 	check(
 		"G1 ended plan: no plan, 0 credits",
-		r4.status === 200 &&
-			c4.plan === "basic" &&
-			c4.monthly === 0 &&
-			c4.granted === 0,
-		`${r4.status} ${JSON.stringify(c4)}`,
+		c4.plan === "basic" && c4.monthly === 0 && c4.granted === 0,
+		JSON.stringify(c4),
 	);
 	await s`delete from billing_subscription where user_id = ${ender}`;
 	await s`delete from user_credit where user_id = ${ender}`;
@@ -93,27 +92,20 @@ try {
 		values (${racer}, 'standard', 24775, 31250, 0, now() + interval '29 days')`;
 	await s`insert into billing_subscription (id, user_id, plan, active, cancel_at_period_end, period_end, updated_at)
 		values (${`whop:${oldMem}`}, ${racer}, 'standard', true, false, now() + interval '29 days', now())`;
-	const mem = (id: string, status: string, variant: unknown, item: string) => ({
-		id,
-		status,
-		metadata: { userId: racer, item, upgrade: true },
-		variant_id: variant,
-		cancel_at_period_end: false,
-		current_period_end: new Date(Date.now() + 30 * 864e5).toISOString(),
-	});
-	const a1 = await send({
-		type: "membership.activated",
-		data: mem(newMem, "active", process.env.WHOP_PREMIUM_VARIANT, "premium"),
-	});
-	const a2 = await send({
-		type: "membership.deactivated",
-		data: mem(
-			oldMem,
-			"canceled",
-			process.env.WHOP_STANDARD_VARIANT,
-			"standard",
-		),
-	});
+	const mem = (id: string, status: string, variant: unknown) =>
+		applyEvent(
+			db,
+			"whop",
+			snapshot({
+				id,
+				status,
+				metadata: { userId: racer },
+				variant_id: variant,
+				current_period_end: new Date(Date.now() + 30 * 864e5).toISOString(),
+			}),
+		);
+	await mem(newMem, "active", process.env.WHOP_PREMIUM_VARIANT);
+	await mem(oldMem, "canceled", process.env.WHOP_STANDARD_VARIANT);
 	const a3 = await send({
 		type: "payment.succeeded",
 		data: {
@@ -130,11 +122,11 @@ try {
 		await s`select plan, monthly, granted from user_credit where user_id = ${racer}`;
 	check(
 		"G3 Whop's order (new active, old ended, paid): Premium with 157,775 of 157,775",
-		[a1.status, a2.status, a3.status].every((x) => x === 200) &&
+		a3.status === 200 &&
 			c5.plan === "premium" &&
 			c5.monthly === 157_775 &&
 			c5.granted === 157_775,
-		`${a1.status},${a2.status},${a3.status} ${JSON.stringify(c5)}`,
+		`${a3.status} ${JSON.stringify(c5)}`,
 	);
 	await wipeUser(racer);
 } finally {

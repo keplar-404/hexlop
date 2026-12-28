@@ -57,10 +57,14 @@ export function useChatList() {
 				),
 			);
 		};
+		// Work started in Slack, Telegram or a meeting. No polling: it would keep the database awake.
+		const back = () => void (document.hidden || load());
+		document.addEventListener("visibilitychange", back);
 		window.addEventListener(CHATS_CHANGED, changed);
 		window.addEventListener(CHAT_ATTENTION, attention);
 		window.addEventListener(CHAT_STATUS, status);
 		return () => {
+			document.removeEventListener("visibilitychange", back);
 			window.removeEventListener(CHATS_CHANGED, changed);
 			window.removeEventListener(CHAT_ATTENTION, attention);
 			window.removeEventListener(CHAT_STATUS, status);

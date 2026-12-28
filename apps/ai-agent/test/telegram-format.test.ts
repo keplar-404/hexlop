@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { chunks, toHtml } from "../agent/lib/telegram/format";
+import { chunks } from "../agent/lib/messenger/chunks";
+import { toHtml } from "../agent/lib/telegram/format";
 
 test("Markdown becomes Telegram's tags", () => {
 	expect(toHtml("# Hi\n- **a** and `x<y`\n[site](https://a.b/?x=1&y=2)")).toBe(
@@ -22,11 +23,11 @@ test("tags and unsafe links stay text", () => {
 });
 
 test("long replies split, and a cut code block stays a code block", () => {
-	const parts = chunks(`\`\`\`\n${"line of code\n".repeat(600)}\`\`\``);
+	const parts = chunks(`\`\`\`\n${"line of code\n".repeat(600)}\`\`\``, 3500);
 	expect(parts.length).toBeGreaterThan(1);
 	for (const p of parts) {
 		expect(p.length).toBeLessThan(4096);
 		expect((p.split("```").length - 1) % 2).toBe(0);
 	}
-	expect(chunks("short")).toEqual(["short"]);
+	expect(chunks("short", 3500)).toEqual(["short"]);
 });

@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { whop } from "../src/billing/providers/whop";
+import { whopEvents } from "../src/billing/providers/whop-events";
 
 const real = globalThis.fetch;
 const key = process.env.WHOP_API_KEY;
@@ -36,4 +37,22 @@ test("a switch Whop answers OK to but doesn't keep is an error", async () => {
 	);
 	kept = null;
 	await expect(whop.scheduleChange("mem_1", "starter")).rejects.toThrow();
+});
+
+test("a late message about an ended plan can't bring it back", async () => {
+	process.env.WHOP_API_KEY = "test";
+	globalThis.fetch = (async () =>
+		Response.json({
+			id: "mem_old",
+			status: "canceled",
+		})) as unknown as typeof fetch;
+	for (const type of [
+		"membership.activated",
+		"membership.updated",
+		"membership.deactivated",
+		"membership.cancel_at_period_end_changed",
+	])
+		expect(
+			await whopEvents(type, { id: "mem_old", status: "active" }),
+		).toMatchObject([{ subscriptionId: "mem_old", active: false }]);
 });

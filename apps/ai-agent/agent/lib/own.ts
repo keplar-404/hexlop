@@ -20,6 +20,16 @@ export async function savedCreds(userId: string, provider: string) {
 	return row ?? null;
 }
 
+// Which providers they saved, without any secret.
+export const savedProviders = (userId: string) =>
+	db()
+		.select({
+			provider: userProviderKey.provider,
+			config: userProviderKey.config,
+		})
+		.from(userProviderKey)
+		.where(eq(userProviderKey.userId, userId));
+
 export async function ownCreds(
 	userId: string,
 	p: CatalogProvider,

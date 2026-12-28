@@ -1,4 +1,5 @@
 import { nextSession } from "@repo/shared/chat-session";
+import type { Picks } from "@repo/shared/messengers";
 import { ownChat } from "@repo/shared/own-chat";
 import { chat } from "@repo/shared/schema";
 import { localTime } from "@repo/shared/time";
@@ -20,8 +21,9 @@ export type Sender = {
 	chatId: string;
 	mode: string;
 	model: string | null;
+	picks?: Picks;
 	timezone: string;
-	// Marks the turn, so its replies go back to where it was asked (hooks/telegram.ts, channels/slack.ts).
+	// Marks the turn, so its replies go back to where it was asked (hooks/messengers.ts, channels/slack.ts).
 	from: Record<string, string>;
 	// What the model should know about where the user is writing from.
 	note: string;
@@ -47,13 +49,19 @@ export const authOf = (s: Sender) => ({
 		chat: s.chatId,
 		tz: s.timezone,
 		...(s.model ? { model: s.model } : {}),
+		...s.picks,
 		...s.from,
 	},
 });
 
+// Beside every such message: in the long instructions a small model missed it (real test, 2026-12-28).
+const NEEDS_HANDS =
+	'When a page on the computer needs the user (sign-in, captcha, 2FA, payment), always call `ask_question`: name the page, tell them to open this chat on the website and click "Take control" in the Computer panel, and give the options "Done" and "Skip it". Go on after "Done".';
+
 export const contextOf = (s: Sender) => [
 	JSON.stringify({
 		where: s.note,
+		computerNeedsUser: NEEDS_HANDS,
 		computerRule: HARNESS_RULE,
 		userLocalTime: localTime(new Date(), s.timezone),
 	}),

@@ -47,6 +47,7 @@ const tool = defineTool({
 		const auth = ctx.session.auth.current;
 		const userId = appUserId(auth);
 		if (!userId) return { error: "Sign in to use your computer." };
+		const tz = auth?.attributes.tz;
 		if (action === "stop") {
 			calls.delete(ctx.session.id);
 			await endCall(auth);
@@ -62,6 +63,7 @@ const tool = defineTool({
 			const r = await talk({
 				userId,
 				brief,
+				timezone: typeof tz === "string" ? tz : "UTC",
 				note,
 				lines,
 				until: Date.now() + minutes * 60_000,

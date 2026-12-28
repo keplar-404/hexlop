@@ -96,7 +96,7 @@ export const recorded = (events: readonly SessionStreamEvent[]) =>
 	events.filter((e) => !PROGRESS.has(e.type));
 
 // One backend check per chat per 5 minutes.
-// shortcut: a chat changed on another device shows its new turns up to 5 minutes late.
+// New turns don't wait for it: an open chat follows its session (chat-agent.ts).
 const RECHECK_MS = 5 * 60_000;
 const checks = new Map<string, { at: number; res: Promise<ChatResponse> }>();
 type ChatResponse = Awaited<
