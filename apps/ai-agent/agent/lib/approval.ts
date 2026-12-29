@@ -20,7 +20,10 @@ const PLAN_TOOLS = new Set([
 	"web_search",
 	"web_fetch",
 	"ask_question",
+	"find_my_skill",
+	"get_tag_list",
 	"find_skill",
+	"get_skill",
 	"load_skill",
 	"read_skill_file",
 	"search_skill",
@@ -105,6 +108,10 @@ export const approval: ApprovalPolicy = async (ctx) => {
 		mode === "ask" &&
 		(toolName.startsWith("computer_") ||
 			WRITE_TOOLS.has(toolName) ||
+			// Copies the skill to the computer, which turns it on.
+			(toolName === "get_skill" &&
+				!!(ctx.toolInput as { to_computer?: unknown } | undefined)
+					?.to_computer) ||
 			(toolName === "voice" &&
 				(ctx.toolInput as { action?: unknown } | undefined)?.action ===
 					"start") ||

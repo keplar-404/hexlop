@@ -28,15 +28,15 @@ export const trimDescription = (d: string, max = 160) =>
 
 const utf8 = new TextDecoder("utf-8", { fatal: true });
 
-export function frontmatter(text: string) {
+export function frontmatter(text: string): Partial<Record<string, string>> {
 	const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
 	if (!m) return {};
-	const out: Record<string, string> = {};
+	const out: Partial<Record<string, string>> = {};
 	for (const line of m[1].split(/\r?\n/)) {
-		const kv = /^(name|description):\s*(.*)$/.exec(line);
+		const kv = /^([a-z_-]+):\s*(.*)$/.exec(line);
 		if (kv) out[kv[1]] = kv[2].trim().replace(/^(["'])(.*)\1$/, "$2");
 	}
-	return out as { name?: string; description?: string };
+	return out;
 }
 
 export function checkSkill(upload: SkillFile[]): CheckedSkill {

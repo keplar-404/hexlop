@@ -1,17 +1,22 @@
-import { findSkills } from "@repo/shared/skills";
-import { defineTool } from "eve/tools";
+import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
-import { appUserId, db } from "../lib/db";
+import { findByTags, tagsOf } from "../lib/skill-library/find";
+import { library, whenStocked } from "../lib/skill-library/library";
 
-export default defineTool({
+const tool = defineTool({
 	description:
-		"Search the skills the user saved (their own procedures for tasks) by words in their name or description. Returns up to 10 names with descriptions; then call load_skill.",
-	inputSchema: z.object({ query: z.string().min(1).max(200) }),
-	label: { start: ({ query }) => `Look for a skill: “${query}”` },
-	async execute({ query }, ctx) {
-		const userId = appUserId(ctx.session.auth.current);
-		if (!userId) return { error: "Sign in to use skills." };
-		const skills = await findSkills(db(), userId, query);
-		return skills.length ? { skills } : { skills, note: "No skill matches." };
+		"Find skills in Hexlop's skill library by tags from `get_tag_list`. Returns the id and when to use each skill that has any of the tags, best match first. Choose the one whose when_to_use fits the task and load it with `get_skill`; when none fits, work without a skill.",
+	inputSchema: z.object({
+		tags: z.array(z.string().min(1).max(64)).min(1).max(10),
+	}),
+	label: { start: ({ tags }) => `Find a skill: ${tags.join(", ")}` },
+	async execute({ tags }) {
+		const skills = await library();
+		const found = findByTags(skills, tags);
+		return found.skills.length
+			? found
+			: { ...found, note: "No skill has these tags.", tags: tagsOf(skills) };
 	},
 });
+
+export default defineDynamic(whenStocked(tool));

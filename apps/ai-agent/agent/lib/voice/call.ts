@@ -23,7 +23,7 @@ const names = (list: string) => new Set(list.split(" "));
 const TALKING = names("voice web_search web_fetch time calculate ask_question");
 // Before that it has to get into the call, on the computer.
 const JOINING = names(
-	"browser app computer_shell computer_app computer_browser find_skill load_skill read_skill_file search_skill",
+	"browser app computer_shell computer_app computer_browser find_my_skill load_skill read_skill_file search_skill",
 );
 // The agent forgot to stop.
 const OVER = sql`${appCache.updatedAt} < now() - interval '10 minutes'`;
