@@ -28,6 +28,15 @@ export function mcpUrlError(raw: string): string | null {
 	return null;
 }
 
+// Composio's reason for a refusal, or what to pick when "How it connects" was the wrong choice.
+export function refusal(auth: McpAuth, reason: string) {
+	if (auth === "none" && /authentication failed/i.test(reason))
+		return "This server needs a key or a sign-in. Choose API key or Sign in.";
+	if (auth === "oauth" && /auth metadata/i.test(reason))
+		return "This server has no sign-in Hexlop can use. Choose No sign-in or API key.";
+	return `Composio refused the server: ${reason}`;
+}
+
 // ---- Rows.
 export const listMcp = (db: Db, userId: string) =>
 	db

@@ -50,9 +50,11 @@ export function McpForm({
 			toast.error(
 				Array.isArray(fields) && fields.includes("name")
 					? "Name: 2–30 lowercase letters, digits or -, starting with a letter."
-					: typeof error === "string"
-						? error
-						: "Could not add the server.",
+					: Array.isArray(fields) && fields.includes("header")
+						? "Header name: only letters and -, no spaces (like X-API-Key). Your key goes on Composio's page next."
+						: typeof error === "string"
+							? error
+							: "Could not add the server.",
 			);
 			return false;
 		}
