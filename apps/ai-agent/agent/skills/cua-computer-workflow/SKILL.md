@@ -1,4 +1,11 @@
+---
+description: "CUA computer harness in depth: choosing a target, reading a window, `run_steps` and `run_script` arguments, pixel coordinates, `verify_state`, refusals and hints. Use when a `computer_app` step fails or needs arguments the `cua-computer-harness` skill doesn't give."
+deferred: true
+---
+
 # Observe, act, verify
+
+Examples written as `cua-driver TOOL 'JSON'` mean one `computer_app` call: `tool` = TOOL, `args` = the JSON. Never run them in the shell.
 
 ## Choose the route
 
@@ -6,7 +13,7 @@ Name the user's postcondition and any method constraint before acting.
 
 1. For a non-GUI outcome, use a caller-provided application API, filesystem operation, or CLI when permitted; independently read back its result. An MCP-only client must not assume it has a shell.
 2. For exact window geometry, prefer `set_window_frame` and verify with `list_windows`. For a known native menu path, use `invoke_menu` and verify the command's effect. It can temporarily activate the target, so apply the foreground authorization boundary.
-3. For supported browser page content, use [BROWSER.md](BROWSER.md) when page-aware automation is permitted. GUI-only or native-input proof stays on the native route.
+3. For web page content, use the `browser` tool: the `browser_*` driver tools are refused.
 4. For native controls, prefer snapshot-bound accessibility actions. If semantics cannot reach the target, use a fresh, valid screenshot and the window pixel route.
 5. If the selected background route refuses or visibly fails, consider explicitly authorized foreground delivery for that action.
 6. If exact-window observation or delivery is unavailable, use the desktop route only when the task and authorization admit full-display capture and visible input.
@@ -214,9 +221,7 @@ When the requested postcondition is an exact value on the system clipboard,
 rather than the literal gesture of selecting and copying it, keep the operation
 semantic. Read the value from the narrowest typed source, call
 `clipboard_write`, then prove the real clipboard state with `clipboard_read`.
-For browser content, this means reading the page with `get_browser_state` and
-writing the exact observed text; a passive page-text ref does not need to be
-clicked first.
+For browser content, read the page with the `browser` tool.
 
 Use visual selection followed by the platform copy hotkey only when the user
 explicitly asks for that gesture, the source cannot expose the value

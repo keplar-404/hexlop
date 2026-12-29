@@ -159,6 +159,7 @@ Last checked against code: 2026-12-12.
 | 151 | A live voice answer dearer than the credits left was not charged | **Fixed** (2026-12-29) | Money already spent is always charged, even below zero; then the call ends. A charge that failed is tried again with the same amount and key; what came after it is a charge of its own. | `lib/voice/live-bill.ts` |
 | 152 | An error on a live line that stayed open left the caller in silence | **Fixed** (2026-12-29) | Errors, failed answers and 15 s without an expected answer (also after the user's own words) hand the call to the other voice. | `lib/voice/live-socket.ts`, `live-turns.ts`, `lib/call/live.ts` |
 | 153 | Work from a call in a chat with no messages yet, and its approval card, showed only after a reload | **Fixed** (2026-12-29) | During a call the open chat looks every 4 s for a new session. The message being typed and a picked file stay. | `components/chat/use-call-session.ts`, `use-kept.ts` |
+| 154 | The agent couldn't open the desktop skill's extra guides (`WORKFLOW.md`, `LINUX.md`…) | **Fixed** (2026-12-29) | Built-in skills are one file each; the guides are deferred skills. The browser and install guides are gone on purpose. | `agent/skills/`, `test/skills.test.ts` |
 
 ## Still open (minor)
 
