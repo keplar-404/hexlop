@@ -62,7 +62,7 @@ export function Chat({
 	});
 	const { live, empty, rows, hidden, setShown, runs } = rowsOf;
 	// Upload needs only the chat row, not a live eve session.
-	const prompt = usePrompt(!!(savedChatId || agent.session), picks.setMode);
+	const prompt = usePrompt(savedChatId, picks.setMode);
 	const { input, setInput, menu } = prompt;
 	useToolWatch(agent.messages, embedded);
 	const sent = useChatSend({

@@ -1,6 +1,7 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { usePromptMenu } from "@/components/chat/prompt-menu";
+import { useKept } from "@/components/chat/use-kept";
 import { withCommands } from "@/components/chat/user-message";
 import { useDictation } from "@/components/chat/voice";
 import { InputGroupTextarea } from "@/components/ui/input-group";
@@ -67,8 +68,11 @@ export function PromptBox({
 }
 
 // The prompt's state: its text, voice typing into it, and the @ and / menu over it.
-export function usePrompt(canAttach: boolean, setMode: (m: string) => void) {
-	const [input, setInput] = useState("");
+export function usePrompt(
+	chatId: string | undefined,
+	setMode: (m: string) => void,
+) {
+	const [input, setInput] = useKept(`draft:${chatId}`, "");
 	const inputRef = useRef<HTMLTextAreaElement>(null);
 	const fileRef = useRef<HTMLInputElement>(null);
 	const voice = useDictation((text) =>
@@ -78,7 +82,7 @@ export function usePrompt(canAttach: boolean, setMode: (m: string) => void) {
 		draft: input,
 		setDraft: setInput,
 		focus: () => inputRef.current?.focus(),
-		attach: canAttach ? () => fileRef.current?.click() : undefined,
+		attach: chatId ? () => fileRef.current?.click() : undefined,
 		setMode,
 	});
 	return { input, setInput, inputRef, fileRef, voice, menu };

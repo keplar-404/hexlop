@@ -2,7 +2,7 @@ import type { Ops } from "../send-to-chat";
 import { liveReady } from "../voice/live-socket";
 import { liveTalk } from "../voice/live-talk";
 import { evenPieces, wholeSamples } from "../voice/pieces";
-import type { Line } from "../voice/prompt";
+import { GREET_OWNER, type Line } from "../voice/prompt";
 import { talk } from "../voice/talk";
 import { talkOn } from "../voice/talk-on";
 import type { Ears } from "../voice/talk-types";
@@ -17,6 +17,10 @@ const WHY: Record<string, string> = {
 	"time is up": "A call can last an hour at most.",
 };
 
+// The other voice took over in the middle: their last words may still wait for an answer.
+const BACK =
+	"The line broke for a moment. If their last words have no answer yet, answer them now; else say in a few words that you're back.";
+
 export type Peer = {
 	sound: (pcm: Buffer) => void;
 	tell: (event: object) => void;
@@ -30,6 +34,7 @@ export function newCall(ops: Ops, c: Caller, peer: Peer) {
 	let working = 0;
 	// The live line; once it fails, this call goes on with the voice of the meetings.
 	let live = liveReady();
+	let note: string | undefined;
 	let ended = "";
 	let ears: Ears | undefined;
 	const failed = (what: string) => (e: unknown) =>
@@ -66,6 +71,7 @@ export function newCall(ops: Ops, c: Caller, peer: Peer) {
 				brief,
 				timezone: c.timezone,
 				lines,
+				note,
 				owner: true,
 				until: started + MAX_MS,
 				signal: stop.signal,
@@ -90,6 +96,8 @@ export function newCall(ops: Ops, c: Caller, peer: Peer) {
 		};
 		return talkOn(once, stop.signal, (e) => {
 			failed(live ? "live voice broke" : "talk broke")(e);
+			const talked = lines.some((l) => l.who !== "note");
+			note = live ? (talked ? BACK : GREET_OWNER) : undefined;
 			live = false;
 		});
 	}

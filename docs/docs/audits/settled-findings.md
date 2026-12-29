@@ -155,6 +155,10 @@ Last checked against code: 2026-12-12.
 | 147 | A chat opened during a short network failure stayed on its saved copy | **Fixed** (2026-12-28) | Only a refusal (4xx) counts as a gone session; anything else is tried again. | `components/chat/chat-session.ts` |
 | 148 | "Still looking" was said while somebody was speaking | **Fixed** (2026-12-28) | Said only when nobody speaks and the call is still on. | `lib/voice/look-up.ts`, `lib/voice/talk.ts` |
 | 149 | The call WebSocket (`/eve/v1/call`) has no Origin check | **By design** (2026-12-28) | No cookie counts there: the first message must carry the sign-in token, which another site can't read. | `channels/calls.ts`, `lib/call/hello.ts` |
+| 150 | Signing out during a call left the microphone on | **Fixed** (2026-12-29) | Leaving the app hangs up. | `features/call/dialog.tsx` |
+| 151 | A live voice answer dearer than the credits left was not charged | **Fixed** (2026-12-29) | Money already spent is always charged, even below zero; then the call ends. A charge that failed is tried again with the same amount and key; what came after it is a charge of its own. | `lib/voice/live-bill.ts` |
+| 152 | An error on a live line that stayed open left the caller in silence | **Fixed** (2026-12-29) | Errors, failed answers and 15 s without an expected answer (also after the user's own words) hand the call to the other voice. | `lib/voice/live-socket.ts`, `live-turns.ts`, `lib/call/live.ts` |
+| 153 | Work from a call in a chat with no messages yet, and its approval card, showed only after a reload | **Fixed** (2026-12-29) | During a call the open chat looks every 4 s for a new session. The message being typed and a picked file stay. | `components/chat/use-call-session.ts`, `use-kept.ts` |
 
 ## Still open (minor)
 

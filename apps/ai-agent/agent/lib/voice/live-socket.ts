@@ -19,6 +19,15 @@ export type LiveEvent = {
 	error?: { code?: string; message?: string };
 };
 
+// Why the talk can't go on over this line, though it is still open. Asking for an answer while one is on
+// its way is refused too, but harmless.
+export function brokenBy(e: LiveEvent) {
+	if (e.type === "error" && !e.error?.code?.includes("active_response"))
+		return e.error?.message ?? "unknown error";
+	if (e.type === "response.done" && e.response?.status === "failed")
+		return "the answer failed";
+}
+
 // A key of its own: realtime is refused in a workspace with a content filter. That workspace must also
 // forbid training on data (NO_TRAINING can't be sent here).
 export const liveReady = () => !!process.env.OPENROUTER_REALTIME_KEY;

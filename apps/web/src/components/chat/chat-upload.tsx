@@ -1,8 +1,8 @@
 "use client";
 import { ALLOWED_FILE_TYPES, MAX_FILE_BYTES } from "@repo/shared/files";
 import { PaperclipIcon, XIcon } from "lucide-react";
-import { useState } from "react";
 import { toast } from "sonner";
+import { useKept } from "@/components/chat/use-kept";
 import {
 	Attachment,
 	AttachmentAction,
@@ -25,7 +25,10 @@ export type Upload = {
 
 // One file at a time: uploaded to the chat's storage before the message is sent.
 export function useUpload(chatIdRef: React.RefObject<string | undefined>) {
-	const [upload, setUpload] = useState<Upload>();
+	const [upload, setUpload] = useKept<Upload | undefined>(
+		`upload:${chatIdRef.current}`,
+		undefined,
+	);
 	async function attach(file: File) {
 		const chatId = chatIdRef.current;
 		if (!chatId) return;

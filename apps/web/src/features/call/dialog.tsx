@@ -1,6 +1,6 @@
 "use client";
 import { Minimize2Icon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BotAvatar } from "@/components/bot-avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { useChatAvatarRef } from "@/lib/avatar";
 import { cn } from "@/lib/utils";
+import { hangUp } from "./call";
 import { CallControls } from "./controls";
 import { SmallCall } from "./small";
 import { CallTime, clock, statusOf } from "./status";
@@ -100,6 +101,14 @@ function BigCall({ call }: { call: Call }) {
 // The running call over any page of the app: a window, or a small bar to use the chat meanwhile.
 export function CallWindow() {
 	const call = useCall();
+	// Signed out, or left the app: without its buttons the call must not go on listening.
+	useEffect(
+		() => () => {
+			hangUp();
+			setCall(undefined);
+		},
+		[],
+	);
 	if (!call) return null;
 	return call.small ? <SmallCall call={call} /> : <BigCall call={call} />;
 }

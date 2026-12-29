@@ -15,7 +15,8 @@ import {
 
 // A saved chat's session and events: the IndexedDB copy at once, then what's new from the backend.
 // quiet: a run card inside another chat; a missing chat or a failed load just shows nothing.
-export function useSavedChat(id: string, quiet = false) {
+// version: a higher one loads it again.
+export function useSavedChat(id: string, quiet = false, version = 0) {
 	const router = useRouter();
 	const [saved, setSaved] = useState<Saved>();
 	const [failed, setFailed] = useState(false);
@@ -24,7 +25,7 @@ export function useSavedChat(id: string, quiet = false) {
 		let live = true;
 		(async () => {
 			const cached = await getCachedChat(id);
-			if (cached && live)
+			if (cached && live && !version)
 				setSaved({
 					sessionId: cached.session.sessionId,
 					session: cached.session,
@@ -67,7 +68,7 @@ export function useSavedChat(id: string, quiet = false) {
 		return () => {
 			live = false;
 		};
-	}, [id, router, quiet]);
+	}, [id, router, quiet, version]);
 	if (failed && !saved && !quiet) throw new Error("Could not load the chat");
 	return saved;
 }

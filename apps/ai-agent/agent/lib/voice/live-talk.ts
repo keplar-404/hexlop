@@ -1,6 +1,7 @@
 import { newEars } from "./ears";
 import { assertCanPay, newBill } from "./live-bill";
-import { type LiveEvent, openLive } from "./live-socket";
+import { brokenBy, type LiveEvent, openLive } from "./live-socket";
+import { newTurns } from "./live-turns";
 import { lookUp } from "./look-up";
 import { GREET_OWNER, type Line, saysGoodbye, systemOf } from "./prompt";
 import { argOf } from "./speak-model";
@@ -23,9 +24,8 @@ export async function liveTalk(t: Talk) {
 	const ears = newEars();
 	const news: string[] = [];
 	let said = "";
-	let busy = false;
 	let byeAt: number | undefined;
-	let active = Date.now();
+	const turns = newTurns();
 	let finish = (_ended: string) => {};
 	let broke = (_e: unknown) => {};
 	const over = new Promise<string>((done, fail) => {
@@ -49,19 +49,23 @@ export async function liveTalk(t: Talk) {
 			type: "input_audio_buffer.append",
 			audio: pcm.toString("base64"),
 		});
-		const { talking } = ears(pcm);
+		const { talking, said: heard } = ears(pcm);
+		turns.hears(talking);
+		// Also a short "yes", and when the line never writes it down. A longer noise can end the live voice
+		// too: better than leaving somebody without an answer.
+		if (heard) turns.theySaid();
 		const now = Date.now();
-		if (talking || busy || mouth.speaking()) {
-			active = now;
-			return;
-		}
+		if (talking || mouth.speaking()) return turns.active();
+		if (turns.stuck())
+			return broke(new Error("The live voice stopped answering"));
+		if (turns.busy()) return;
 		if (byeAt && now - byeAt > BYE_MS) return finish("they said goodbye");
 		if (now > t.until) return finish("time is up");
 		const text = news.shift();
 		if (text) {
-			busy = true;
+			turns.expect();
 			line.send({ type: "response.create", response: { instructions: text } });
-		} else if (now - active > SILENCE_MS && !t.waiting?.())
+		} else if (turns.quietMs() > SILENCE_MS && !t.waiting?.())
 			finish("nobody spoke for a minute");
 	};
 
@@ -74,27 +78,37 @@ export async function liveTalk(t: Talk) {
 		return t.handOver?.(arg) ?? "Not possible in this call.";
 	};
 	const onEvent = (e: LiveEvent) => {
+		const broken = brokenBy(e);
+		if (broken) return broke(new Error(`The live voice failed: ${broken}`));
 		if (e.type === "response.output_audio.delta" && e.delta) {
-			busy = true;
+			turns.answers();
 			mouth.say(Buffer.from(e.delta, "base64"));
 		} else if (e.type === "response.output_audio_transcript.delta")
 			said += e.delta ?? "";
-		else if (e.type === "input_audio_buffer.speech_started") mouth.hush();
-		else if (
+		else if (e.type === "input_audio_buffer.speech_started") {
+			turns.theySpeak();
+			mouth.hush();
+		} else if (
 			e.type === "conversation.item.input_audio_transcription.completed"
 		) {
-			if (e.transcript?.trim()) add("them", e.transcript.trim());
-		} else if (e.type === "response.function_call_arguments.done")
+			const words = e.transcript?.trim();
+			if (!words) return;
+			add("them", words);
+			turns.theySaid();
+		} else if (e.type === "response.function_call_arguments.done") {
+			turns.works();
 			work(e.name, argOf(e.arguments ?? ""))
-				.then((output) =>
+				.then((output) => {
 					line.send({
 						type: "conversation.item.create",
 						item: { type: "function_call_output", call_id: e.call_id, output },
-					}),
-				)
+					});
+					// They wait for what it found.
+					if (e.name === "look_up") turns.expect();
+				})
 				.catch(broke);
-		else if (e.type === "response.done") {
-			busy = false;
+		} else if (e.type === "response.done") {
+			turns.done();
 			const cut = e.response?.status === "cancelled";
 			if (cut) mouth.hush();
 			const words = said.trim();
@@ -103,7 +117,6 @@ export async function liveTalk(t: Talk) {
 			if (!cut && saysGoodbye(words)) byeAt ??= Date.now();
 		} else if (e.type === "openrouter.session.cost" && e.cost_dollars)
 			bill.upTo(e.cost_dollars).catch(broke);
-		else if (e.type === "error") console.error("live voice", e.error);
 	};
 
 	line.on(onEvent, (why) => broke(new Error(`The live voice broke: ${why}`)));
