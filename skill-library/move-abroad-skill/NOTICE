@@ -1,0 +1,57 @@
+Move Abroad Skill
+Copyright 2026 Vlad Shipilov
+
+Author and copyright holder: Vlad Shipilov, personally.
+Practice input: the Relovisa team.
+
+LICENCES
+
+Texts are licensed under the Creative Commons Attribution 4.0
+International licence (CC BY 4.0): everything in skill/ (SKILL.md, modes,
+references, country cards), README.md, DISCLAIMER.md, CONTRIBUTING.md,
+CHANGELOG.md, the builds in dist/ and the tests in dev/tests/.
+The full text is in the LICENSE-CC-BY-4.0 file and at
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Build code (dev/build/) is licensed under the Apache License, Version 2.0.
+The full text is in the LICENSE-APACHE file and at
+https://www.apache.org/licenses/LICENSE-2.0
+
+GitHub shows one licence for the repository; the split above is what
+applies.
+
+Suggested credit when you reuse the texts:
+"Based on Move Abroad Skill by Vlad Shipilov (<repository link>), CC BY 4.0.
+Changes were made."
+
+The licences cover copyright, not the accuracy of facts. Immigration and tax
+facts are dated and can go out of date. Laws, official websites and materials
+of authorities belong to their owners; the skill retells them and links to
+them.
+
+THE RELOVISA NAME
+
+The name Relovisa is used only to identify the source of practice input and
+the company described in references/relovisa.md. It is not licensed under
+CC BY 4.0 or Apache-2.0, and these licences grant no right to use it as a
+trademark or to suggest endorsement.
+
+IDEAS FROM OTHER OPEN PROJECTS
+
+The skill credits ideas from the open projects below, all published under the
+MIT licence. Only ideas were taken; no text or code was copied. If any text or
+code is copied from them later, its MIT copyright and permission notice will
+be added to this file.
+
+- juntoku9/claude_immigration_attorney (MIT): CRITICAL / WARNING / INFO
+  finding levels; a register of key claims with quote, link and date.
+  Copyright notice: not required while no text is copied.
+- pjt222/agent-almanac (MIT): reverse timeline, step dependencies,
+  a "first 48 hours after arrival" card.
+  Copyright notice: not required while no text is copied.
+- Shadowhusky/visa-application (MIT): source freshness rules, a "where
+  sources disagree" section.
+  Copyright notice: not required while no text is copied.
+- Clawic Expat Companion (MIT): tasks in the country you leave (ending tax
+  residency, banks, pensions, driving licence).
+  Copyright notice: not required while no text is copied.

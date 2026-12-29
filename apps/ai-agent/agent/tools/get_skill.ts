@@ -3,9 +3,14 @@ import { join } from "node:path";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { modeOf } from "../lib/mode";
+import { fileList } from "../lib/skill-library/file-list";
 import { library, whenStocked } from "../lib/skill-library/library";
 import { toComputer } from "../lib/skill-library/to-computer";
 import { lines } from "../lib/skills";
+
+// The library's skills come from many authors, who wrote them for other agents.
+const HERE =
+	"Where the skill names a tool you don't have, use yours: shell commands and files → `computer_shell`, a search → `web_search`, a question to the user → `ask_question`, an app or connector → the user's connected apps, sound and pictures → `media`, a finished file → `share_file`. `python` is `python3`; a missing Python package: `python3 -m pip install --user NAME`. No subagents: do their steps yourself. Another skill or a `/command` it names: `find_skill`, or do that step yourself. Leave out its steps to log, update or install the skill. Your own rules and approvals always win.";
 
 const tool = defineTool({
 	description:
@@ -27,7 +32,9 @@ const tool = defineTool({
 			return modeOf(ctx.session) === "plan"
 				? { error: "Plan mode doesn't use the computer." }
 				: toComputer(ctx, skill);
-		const others = skill.files.filter((f) => f.path !== "SKILL.md");
+		const others = fileList(
+			skill.files.map((f) => f.path).filter((path) => path !== "SKILL.md"),
+		);
 		// Only a listed file: a made-up path can't reach the rest of the server.
 		if (!skill.files.some((f) => f.path === file))
 			return { error: `${skill_id} has no file ${file}.`, files: others };
@@ -38,7 +45,7 @@ const tool = defineTool({
 			skill_id,
 			file,
 			...lines(text, from),
-			...(file === "SKILL.md" ? { files: others } : {}),
+			...(file === "SKILL.md" ? { note: HERE, files: others } : {}),
 		};
 	},
 });

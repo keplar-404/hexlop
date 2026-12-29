@@ -5,5 +5,8 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 The Hexlop name and logo are not covered by the license (section 6 of the License).
 
+Skills in skill-library/ keep their own licenses: the LICENSE in each folder, the authors in
+skill-library/credits.json.
+
 Parts made by others keep their own licenses and are not relicensed: see
 THIRD_PARTY_NOTICES.md.

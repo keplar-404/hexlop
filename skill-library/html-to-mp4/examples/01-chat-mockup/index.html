@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chat Mockup</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  html, body {
+    overflow: hidden;
+    background: #f4f5f7;
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  body {
+    width: 1080px; height: 1920px;
+    position: relative;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 170px;
+    background: #fff;
+    display: flex; align-items: center;
+    padding: 0 50px;
+    gap: 32px;
+    border-bottom: 1px solid #e5e6ea;
+    z-index: 10;
+  }
+  .back { font-size: 60px; color: #4a90e2; font-weight: 300; }
+  .group-avatar {
+    width: 90px; height: 90px; border-radius: 50%;
+    background: linear-gradient(135deg, #7ac4ff, #4a90e2);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 46px; font-weight: 700;
+  }
+  .group-meta { display: flex; flex-direction: column; }
+  .group-name { font-size: 44px; font-weight: 700; color: #111; }
+  .group-sub { font-size: 28px; color: #8a8d94; margin-top: 6px; }
+
+  /* ===== Chat area ===== */
+  .chat-wrap {
+    position: absolute; top: 170px; left: 0; right: 0;
+    bottom: 160px;
+    overflow: hidden;
+  }
+  .chat-inner {
+    padding: 40px 40px 60px;
+    display: flex; flex-direction: column;
+    gap: 30px;
+    transition: transform 0.4s ease-out;
+  }
+
+  .msg {
+    display: flex; gap: 20px;
+    max-width: 82%;
+    opacity: 0;
+    transform: translateY(30px) scale(0.96);
+    transition: opacity .4s ease-out, transform .4s ease-out;
+  }
+  .msg.show { opacity: 1; transform: translateY(0) scale(1); }
+
+  .msg .avatar {
+    width: 80px; height: 80px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+  .avatar.alice { background: linear-gradient(135deg, #ff9a9e, #fad0c4); }
+  .avatar.bob   { background: linear-gradient(135deg, #a1c4fd, #c2e9fb); color: #245; }
+  .avatar.charlie { background: linear-gradient(135deg, #84fab0, #8fd3f4); color: #055; }
+
+  .msg .body { display: flex; flex-direction: column; gap: 8px; }
+  .msg .sender { font-size: 24px; color: #6b6e75; padding-left: 6px; }
+  .msg .bubble {
+    background: #fff;
+    padding: 26px 32px;
+    border-radius: 28px 28px 28px 8px;
+    font-size: 36px;
+    line-height: 1.4;
+    color: #1a1c1f;
+    box-shadow: 0 2px 6px rgba(20,30,60,0.04);
+  }
+
+  .msg.self { flex-direction: row-reverse; align-self: flex-end; }
+  .msg.self .sender { text-align: right; padding: 0 6px 0 0; }
+  .msg.self .bubble {
+    background: #4a90e2;
+    color: #fff;
+    border-radius: 28px 28px 8px 28px;
+  }
+
+  .sys-msg {
+    align-self: center;
+    padding: 14px 32px;
+    background: rgba(140, 145, 160, 0.15);
+    border-radius: 40px;
+    font-size: 28px;
+    color: #5a5d66;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .4s ease-out, transform .4s ease-out;
+    max-width: none;
+  }
+  .sys-msg.show { opacity: 1; transform: translateY(0); }
+
+  /* ===== Input bar (decoration) ===== */
+  .input-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 160px;
+    background: #fff;
+    border-top: 1px solid #e5e6ea;
+    display: flex; align-items: center;
+    padding: 0 40px;
+    gap: 24px;
+  }
+  .input-bar .plus {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: #f0f1f3;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 42px; color: #4a90e2; font-weight: 300;
+  }
+  .input-field {
+    flex: 1; height: 80px;
+    background: #f0f1f3;
+    border-radius: 40px;
+    padding: 0 32px;
+    display: flex; align-items: center;
+    font-size: 32px; color: #a0a3ab;
+  }
+  .send-btn {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, #4a90e2, #3b7dd8);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 36px; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="back">‹</div>
+    <div class="group-avatar">LT</div>
+    <div class="group-meta">
+      <div class="group-name">Launch Team</div>
+      <div class="group-sub">3 members · online</div>
+    </div>
+  </div>
+
+  <div class="chat-wrap">
+    <div class="chat-inner" id="chat">
+      <div class="msg" id="m1">
+        <div class="avatar alice">A</div>
+        <div class="body">
+          <div class="sender">Alice</div>
+          <div class="bubble">Hey! Ready for the launch next Tuesday?</div>
+        </div>
+      </div>
+
+      <div class="msg self" id="m2">
+        <div class="avatar bob">B</div>
+        <div class="body">
+          <div class="sender">Bob</div>
+          <div class="bubble">Almost — still finalizing the demo video.</div>
+        </div>
+      </div>
+
+      <div class="msg" id="m3">
+        <div class="avatar alice">A</div>
+        <div class="body">
+          <div class="sender">Alice</div>
+          <div class="bubble">Need a hand? I can review the script.</div>
+        </div>
+      </div>
+
+      <div class="msg self" id="m4">
+        <div class="avatar bob">B</div>
+        <div class="body">
+          <div class="sender">Bob</div>
+          <div class="bubble">That'd be great — sending it over now 🙏</div>
+        </div>
+      </div>
+
+      <div class="msg" id="m5">
+        <div class="avatar alice">A</div>
+        <div class="body">
+          <div class="sender">Alice</div>
+          <div class="bubble">Got it. I'll reply by end of day.</div>
+        </div>
+      </div>
+
+      <div class="msg self" id="m6">
+        <div class="avatar bob">B</div>
+        <div class="body">
+          <div class="sender">Bob</div>
+          <div class="bubble">Also, the slide deck is in the shared folder.</div>
+        </div>
+      </div>
+
+      <div class="sys-msg" id="m7">Charlie joined the conversation</div>
+
+      <div class="msg" id="m8">
+        <div class="avatar charlie">C</div>
+        <div class="body">
+          <div class="sender">Charlie</div>
+          <div class="bubble">Hi team! Just saw the thread — happy to help on the dry-run.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-bar">
+    <div class="plus">+</div>
+    <div class="input-field">Message</div>
+    <div class="send-btn">➤</div>
+  </div>
+
+<script>
+  const TIMELINE = [
+    { id: 'm1', at:  700 },
+    { id: 'm2', at: 2100 },
+    { id: 'm3', at: 3500 },
+    { id: 'm4', at: 4900 },
+    { id: 'm5', at: 6300 },
+    { id: 'm6', at: 7700 },
+    { id: 'm7', at: 9300 },
+    { id: 'm8', at: 10700 },
+  ];
+
+  // Auto-scroll: translate chat-inner upward when a newly-shown message
+  // would overflow the visible chat area.
+  function autoScroll(lastId) {
+    const chat = document.getElementById('chat');
+    const el = document.getElementById(lastId);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const viewportBottom = window.innerHeight - 160; // account for input bar
+    if (rect.bottom > viewportBottom - 60) {
+      const style = window.getComputedStyle(chat);
+      const currentY = new DOMMatrix(style.transform).m42 || 0;
+      const overflow = rect.bottom - (viewportBottom - 60);
+      chat.style.transform = `translateY(${currentY - overflow}px)`;
+    }
+  }
+
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      TIMELINE.forEach(t => {
+        setTimeout(() => {
+          const el = document.getElementById(t.id);
+          if (el) {
+            el.classList.add('show');
+            // Give the CSS transition a moment to start, then scroll
+            setTimeout(() => autoScroll(t.id), 250);
+          }
+        }, t.at);
+      });
+    }, 300);
+  });
+</script>
+</body>
+</html>

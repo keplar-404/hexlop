@@ -1,0 +1,12 @@
+{
+  "name": "example-product-ui",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "App UI interaction mock: button → modal → loading → close",
+  "scripts": {
+    "record": "node record.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}

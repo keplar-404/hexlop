@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Chat Mockup — WeChat style</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  html, body {
+    overflow: hidden;
+    background: #ededed;
+    font-family: -apple-system, "PingFang SC", "Hiragino Sans GB",
+                 "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+  }
+  body {
+    width: 1080px; height: 1920px;
+    position: relative;
+    color: #111;
+  }
+
+  /* ===== Status bar ===== */
+  .status-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 80px;
+    background: #ededed;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 60px;
+    font-weight: 600;
+    font-size: 32px;
+    color: #111;
+    z-index: 20;
+  }
+  .status-right { display: flex; align-items: center; gap: 12px; font-size: 28px; }
+  .battery {
+    width: 52px; height: 24px;
+    border: 2px solid #111; border-radius: 6px;
+    position: relative;
+    padding: 2px;
+  }
+  .battery::after {
+    content: "";
+    position: absolute; right: -6px; top: 8px;
+    width: 4px; height: 8px;
+    background: #111;
+    border-radius: 0 2px 2px 0;
+  }
+  .battery-fill {
+    width: 100%; height: 100%;
+    background: #111;
+    border-radius: 2px;
+  }
+
+  /* ===== Header ===== */
+  .header {
+    position: absolute; top: 80px; left: 0; right: 0;
+    height: 130px;
+    background: #ededed;
+    display: flex; align-items: center;
+    padding: 0 32px;
+    z-index: 10;
+  }
+  .back { font-size: 56px; color: #111; font-weight: 300; width: 80px; }
+  .group-title {
+    flex: 1;
+    text-align: center;
+    font-size: 36px;
+    font-weight: 600;
+    color: #111;
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px;
+  }
+  .bell-icon {
+    width: 30px; height: 30px;
+    opacity: 0.45;
+  }
+  .more { font-size: 54px; color: #111; font-weight: 700; width: 80px; text-align: right; letter-spacing: 2px; }
+
+  /* ===== Chat area ===== */
+  .chat-wrap {
+    position: absolute; top: 210px; left: 0; right: 0;
+    bottom: 160px;
+    overflow: hidden;
+    background: #ededed;
+  }
+  .chat-inner {
+    padding: 40px 28px 60px;
+    display: flex; flex-direction: column;
+    gap: 28px;
+    transition: transform 0.4s ease-out;
+  }
+
+  .time-stamp {
+    align-self: center;
+    font-size: 26px;
+    color: #a0a3a8;
+    padding: 12px 0 8px;
+    opacity: 0;
+    transition: opacity .5s ease-out;
+  }
+  .time-stamp.show { opacity: 1; }
+
+  .msg {
+    display: flex; gap: 18px;
+    max-width: 85%;
+    opacity: 0;
+    transform: translateY(30px) scale(0.96);
+    transition: opacity .4s ease-out, transform .4s ease-out;
+  }
+  .msg.show { opacity: 1; transform: translateY(0) scale(1); }
+
+  .msg .avatar {
+    width: 90px; height: 90px; border-radius: 12px;
+    flex-shrink: 0;
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+  }
+  .avatar.zhen { background-image: url("assets/zhen.png"); }
+  .avatar.hua  { background-image: url("assets/hua.png"); }
+  .avatar.shen { background-image: url("assets/shen.png"); }
+  .avatar.hou  { background-image: url("assets/hou.png"); }
+  .avatar.an   { background-image: url("assets/an.png"); }
+
+  .msg .body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .msg .sender {
+    font-size: 24px;
+    color: #8a8d94;
+    padding-left: 4px;
+    font-weight: 500;
+  }
+  .msg .bubble {
+    background: #fff;
+    padding: 24px 28px;
+    border-radius: 14px;
+    font-size: 38px;
+    line-height: 1.45;
+    color: #1a1c1f;
+    position: relative;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    word-break: break-word;
+  }
+  .msg .bubble::before {
+    content: "";
+    position: absolute;
+    top: 28px; left: -12px;
+    width: 0; height: 0;
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+    border-right: 14px solid #fff;
+  }
+
+  /* Image bubble */
+  .msg .bubble.img-bubble {
+    padding: 0;
+    overflow: hidden;
+    background: #fff;
+  }
+  .msg .img-wrap {
+    width: 560px;
+    overflow: hidden;
+    display: block;
+    line-height: 0;
+  }
+  .msg .img-wrap img { width: 100%; height: auto; display: block; }
+  .msg .img-caption {
+    padding: 20px 28px 24px;
+    font-size: 38px;
+    line-height: 1.45;
+    color: #1a1c1f;
+  }
+
+  .sys-msg {
+    align-self: center;
+    padding: 14px 32px;
+    background: rgba(140, 145, 160, 0.22);
+    border-radius: 10px;
+    font-size: 26px;
+    color: #8a8d94;
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+    transition: opacity .5s ease-out, transform .5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: none;
+    margin-top: 16px;
+  }
+  .sys-msg.show { opacity: 1; transform: translateY(0) scale(1); }
+  .sys-msg.flash {
+    animation: flashHighlight 1.2s ease-out;
+  }
+  @keyframes flashHighlight {
+    0%   { box-shadow: 0 0 0 0 rgba(201, 74, 74, 0.5); }
+    30%  { box-shadow: 0 0 0 18px rgba(201, 74, 74, 0.25); background: rgba(201, 74, 74, 0.2); color: #c94a4a; }
+    100% { box-shadow: 0 0 0 0 rgba(201, 74, 74, 0); }
+  }
+
+  /* ===== Input bar ===== */
+  .input-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 160px;
+    background: #f7f7f7;
+    border-top: 1px solid #d5d5d5;
+    display: flex; align-items: center;
+    padding: 0 30px;
+    gap: 22px;
+  }
+  .voice-btn {
+    width: 76px; height: 76px;
+    border-radius: 50%;
+    border: 2px solid #666;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .voice-btn svg { width: 40px; height: 40px; }
+  .input-field {
+    flex: 1; height: 80px;
+    background: #fff;
+    border-radius: 10px;
+  }
+  .emoji-btn, .plus-btn {
+    width: 76px; height: 76px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .emoji-btn svg, .plus-btn svg { width: 58px; height: 58px; }
+</style>
+</head>
+<body>
+  <!-- Status bar -->
+  <div class="status-bar">
+    <div>16:32</div>
+    <div class="status-right">
+      <span>●●●</span>
+      <span>5G</span>
+      <div class="battery"><div class="battery-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="back">‹</div>
+    <div class="group-title">
+      后宫风云复盘群 (5)
+      <svg class="bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M15 17h5l-1.5-2V11a6.5 6.5 0 1 0-13 0v4L4 17h5" />
+        <path d="M9 17a3 3 0 0 0 6 0" />
+        <line x1="4" y1="4" x2="20" y2="20" stroke="#c94a4a" stroke-width="1.8" />
+      </svg>
+    </div>
+    <div class="more">···</div>
+  </div>
+
+  <!-- Chat area -->
+  <div class="chat-wrap">
+    <div class="chat-inner" id="chat">
+
+      <div class="time-stamp" id="t1">13:12</div>
+
+      <div class="msg" id="m1">
+        <div class="avatar zhen"></div>
+        <div class="body">
+          <div class="sender">甄嬛</div>
+          <div class="bubble img-bubble">
+            <div class="img-wrap">
+              <img src="assets/plum.jpg" alt="倚梅园的梅花">
+            </div>
+            <div class="img-caption">倚梅园的梅花开了。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="msg" id="m2">
+        <div class="avatar hua"></div>
+        <div class="body">
+          <div class="sender">华妃</div>
+          <div class="bubble">怪不得皇上昨夜又去了碎玉轩。</div>
+        </div>
+      </div>
+
+      <div class="msg" id="m3">
+        <div class="avatar shen"></div>
+        <div class="body">
+          <div class="sender">沈眉庄</div>
+          <div class="bubble">娘娘息怒，群里说话还是留三分。</div>
+        </div>
+      </div>
+
+      <div class="msg" id="m4">
+        <div class="avatar hou"></div>
+        <div class="body">
+          <div class="sender">皇后</div>
+          <div class="bubble">后宫最要紧的是和气，谁得宠都是替皇上分忧。</div>
+        </div>
+      </div>
+
+      <div class="msg" id="m5">
+        <div class="avatar an"></div>
+        <div class="body">
+          <div class="sender">安陵容</div>
+          <div class="bubble">甄姐姐如今正得圣心，妹妹只求平安就好。</div>
+        </div>
+      </div>
+
+      <div class="msg" id="m6">
+        <div class="avatar zhen"></div>
+        <div class="body">
+          <div class="sender">甄嬛</div>
+          <div class="bubble">得宠未必是福，愿大家都能平安。</div>
+        </div>
+      </div>
+
+      <div class="sys-msg" id="m7">余答应已被移出群聊</div>
+
+    </div>
+  </div>
+
+  <!-- Input bar -->
+  <div class="input-bar">
+    <div class="voice-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.8">
+        <path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+      </svg>
+    </div>
+    <div class="input-field"></div>
+    <div class="emoji-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/>
+        <circle cx="8.5" cy="10" r="1" fill="#333"/>
+        <circle cx="15.5" cy="10" r="1" fill="#333"/>
+        <path d="M8 14.5 Q12 17.5 16 14.5"/>
+      </svg>
+    </div>
+    <div class="plus-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="7" x2="12" y2="17"/>
+        <line x1="7" y1="12" x2="17" y2="12"/>
+      </svg>
+    </div>
+  </div>
+
+<script>
+  const TIMELINE = [
+    { id: 't1', at:  500,  type: 'stamp' },
+    { id: 'm1', at: 1200 },
+    { id: 'm2', at: 3000 },
+    { id: 'm3', at: 4500 },
+    { id: 'm4', at: 6000 },
+    { id: 'm5', at: 7800 },
+    { id: 'm6', at: 9400 },
+    { id: 'm7', at: 11000, type: 'sys' },
+  ];
+
+  function autoScroll(lastId) {
+    const chat = document.getElementById('chat');
+    const el = document.getElementById(lastId);
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const viewportBottom = window.innerHeight - 160;
+    if (rect.bottom > viewportBottom - 50) {
+      const style = window.getComputedStyle(chat);
+      const currentY = new DOMMatrix(style.transform).m42 || 0;
+      const overflow = rect.bottom - (viewportBottom - 50);
+      chat.style.transform = `translateY(${currentY - overflow}px)`;
+    }
+  }
+
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      TIMELINE.forEach(t => {
+        setTimeout(() => {
+          const el = document.getElementById(t.id);
+          if (el) {
+            el.classList.add('show');
+            if (t.type === 'sys') {
+              // Red flash highlight on the dramatic kick-out message
+              setTimeout(() => el.classList.add('flash'), 120);
+            }
+            setTimeout(() => autoScroll(t.id), 250);
+          }
+        }, t.at);
+      });
+    }, 300);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="$lang$">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$title$</title>
+    <style>
+        body { max-width: $tb-page$; }
+
+$reader_styles$
+$chapter_styles$
+
+        body { font-family: $body_font$; }
+        h1, h2, h3, h4, h5, h6, p, blockquote {
+            font-family: $body_font$;
+        }
+
+        p { text-indent: $tb-indent$; }
+        li p, blockquote p, p:has(> br) { text-indent: 0; }
+        @media screen {
+            :target { background-color: $tb-highlight$; }
+        }
+
+        :focus-visible {
+            outline: $tb-focus-ring$ solid $tb-accent$;
+            outline-offset: $tb-focus-ring$;
+        }
+
+        .toc-bar, .toc-toggle[hidden] { display: none; }
+
+        .toc-toggle {
+            position: fixed;
+            left: $tb-control-inset$;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 3;
+            display: grid;
+            place-items: center;
+            width: $tb-control$;
+            height: $tb-control$;
+            border: $tb-hairline$ solid $tb-line$;
+            border-radius: $tb-radius-block$;
+            background: $tb-paper$;
+            color: $tb-accent$;
+            box-shadow: $tb-shadow$;
+            cursor: pointer;
+        }
+
+        .figure-toggle { display: none; }
+        figure:has(+ .figure-text) img { margin-bottom: $tb-space-3$; }
+        @media screen {
+            .figure-text.collapsed tbody tr.extra { display: none; }
+            .figure-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: $tb-space-2$;
+                margin: 0 auto;
+                padding: 0 $tb-space-4$;
+                min-height: $tb-touch$;
+                border: none;
+                border-radius: $tb-radius-inline$;
+                background: transparent;
+                font: inherit;
+                font-size: $tb-type-secondary$;
+                color: $tb-accent$;
+                cursor: pointer;
+            }
+            .figure-toggle:hover { background: $tb-muted$; }
+            .figure-toggle::after {
+                content: "";
+                width: $tb-space-2$;
+                height: $tb-space-2$;
+                border: solid currentColor;
+                border-width: 0 $tb-focus-ring$ $tb-focus-ring$ 0;
+                transform: rotate(225deg);
+            }
+            .figure-toggle[aria-expanded="false"]::after { transform: rotate(45deg); }
+        }
+
+        @media (hover: hover) {
+            .toc-toggle:hover { background: $tb-muted$; }
+        }
+
+        .toc-toggle.active {
+            left: $tb-panel-offset$;
+            background: $tb-accent$;
+            color: $tb-paper$;
+        }
+
+        .toc-toggle svg { width: $tb-icon$; height: $tb-icon$; }
+        .toc-toggle.active .menu, .toc-toggle:not(.active) .close { display: none; }
+
+        .toc-sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            width: $tb-panel$;
+            height: 100vh;
+            height: 100dvh;
+            padding: $tb-space-8$ $tb-space-4$;
+            background: $tb-paper$;
+            border-right: $tb-hairline$ solid $tb-line$;
+            z-index: 2;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            visibility: hidden;
+            transform: translateX(-100%);
+            text-align: start;
+        }
+
+        .toc-sidebar.active {
+            visibility: visible;
+            transform: none;
+        }
+
+        .toc-sidebar h3 {
+            margin: 0 0 $tb-space-4$;
+            padding: 0 $tb-space-3$ $tb-space-4$;
+            text-align: start;
+            border-bottom: $tb-hairline$ solid $tb-line$;
+        }
+
+        .toc-overlay {
+            position: fixed;
+            inset: 0;
+            background: $tb-scrim$;
+            z-index: 1;
+            visibility: hidden;
+        }
+
+        .toc-overlay.active { visibility: visible; }
+        body.toc-open { overflow: hidden; }
+
+        .simple-toc ul {
+            list-style: none;
+            padding-left: 0;
+            margin: 0;
+        }
+
+        .simple-toc ul ul { padding-left: $tb-space-4$; }
+        .simple-toc li { margin-bottom: $tb-space-1$; }
+
+        .simple-toc a {
+            display: flex;
+            align-items: center;
+            min-height: $tb-touch$;
+            padding: $tb-space-2$ $tb-space-3$;
+            color: $tb-ink$;
+            text-decoration: none;
+            border-radius: $tb-radius-inline$;
+            font-size: $tb-type-base$;
+            line-height: $tb-leading-heading$;
+        }
+
+        .simple-toc a:hover, .simple-toc a:focus-visible {
+            background: $tb-muted$;
+            color: $tb-accent$;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            html { scroll-behavior: smooth; }
+            .toc-sidebar.active { transition: transform 160ms ease-out; }
+        }
+
+        @media screen and (max-width: $tb-stack$) {
+            html { scroll-padding-bottom: calc($tb-rail$ + env(safe-area-inset-bottom)); }
+            body { padding-bottom: calc($tb-rail$ + env(safe-area-inset-bottom)); }
+
+            .toc-toggle:not([hidden]) + .toc-bar {
+                position: fixed;
+                z-index: 1;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                display: block;
+                padding: 0 $tb-rail$ env(safe-area-inset-bottom) $tb-space-6$;
+                background: $tb-paper$;
+                border-top: $tb-hairline$ solid $tb-line$;
+                color: $tb-secondary$;
+                font-size: $tb-type-secondary$;
+                line-height: $tb-bar$;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                text-align: start;
+            }
+
+            .toc-toggle, .toc-toggle.active, .toc-toggle:hover {
+                left: auto;
+                right: calc($tb-control-inset$ + env(safe-area-inset-right));
+                top: auto;
+                bottom: calc($tb-bar-inset$ + env(safe-area-inset-bottom));
+                border: none;
+                box-shadow: none;
+                transform: none;
+                width: $tb-touch$;
+                height: $tb-touch$;
+            }
+
+            .toc-sidebar {
+                width: $tb-panel-medium$;
+                max-width: calc(100% - $tb-touch$ - $tb-control-inset$ * 2 - env(safe-area-inset-right));
+                padding: $tb-space-4$;
+            }
+        }
+
+        @media screen and (max-width: $tb-compact$) {
+            p { text-indent: $tb-compact-indent$; }
+            .toc-sidebar { width: $tb-panel-small$; }
+            .toc-toggle:not([hidden]) + .toc-bar { padding-left: $tb-space-4$; }
+        }
+
+        @media print {
+            .toc-toggle, .toc-sidebar, .toc-overlay { display: none !important; }
+            body.toc-open { overflow: visible; }
+        }
+    </style>
+</head>
+<body>
+    <button type="button" class="toc-toggle" id="tocToggle" onclick="toggleToc()"
+            title="$toc_label$" aria-label="$toc_label$" aria-controls="tocSidebar" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path class="menu" d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/>
+            <path class="close" d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+    </button>
+    <div class="toc-bar" aria-hidden="true">$title$</div>
+
+    <div class="toc-sidebar" id="tocSidebar" role="navigation" aria-label="$toc_label$">
+        <h3>$toc_label$</h3>
+        <div class="toc-content simple-toc">
+            <!-- 目录内容将插入到这里 -->
+        </div>
+    </div>
+
+    <div class="toc-overlay" id="tocOverlay" onclick="closeToc()"></div>
+
+    <main>
+    $body$
+    </main>
+
+    <script>
+        const sidebar = document.getElementById('tocSidebar');
+        const overlay = document.getElementById('tocOverlay');
+        const toggle = document.getElementById('tocToggle');
+        const content = document.querySelector('main');
+
+        // All labels remain visible in print, offline exports and without JS.
+        for (const block of content.querySelectorAll('.figure-text[data-more][data-less]')) {
+            const extra = Array.from(block.querySelectorAll('tbody tr')).slice(5);
+            // A button takes up as much space as a single remaining label.
+            if (extra.length < 2) continue;
+            for (const row of extra) row.classList.add('extra');
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'figure-toggle';
+            function expand(open) {
+                block.classList.toggle('collapsed', !open);
+                button.setAttribute('aria-expanded', String(open));
+                button.textContent = open ? block.dataset.less : block.dataset.more.replace('{n}', extra.length);
+            }
+            button.addEventListener('click', () => {
+                const open = button.getAttribute('aria-expanded') !== 'true';
+                expand(open);
+                if (button.getBoundingClientRect().top < 0) {
+                    block.scrollIntoView({block: 'start'});
+                }
+            });
+            block.appendChild(button);
+            expand(false);
+        }
+
+        // The CSS decides whether the open panel floats above or beside the book.
+        function syncPanel() {
+            content.inert = sidebar.classList.contains('active') &&
+                            getComputedStyle(overlay).display !== 'none';
+        }
+
+        let tocOpener = toggle;
+        let preservePosition = change => change();
+        function setExpanded(open) {
+            for (const button of [toggle, ...content.querySelectorAll('.tb-contents')]) {
+                button.setAttribute('aria-expanded', String(open));
+            }
+            syncPanel();
+        }
+
+        function toggleToc(opener = toggle) {
+            if (sidebar.classList.contains('active')) {
+                closeToc();
+                return;
+            }
+            tocOpener = opener;
+            preservePosition(() => {
+                sidebar.classList.add('active');
+                overlay.classList.add('active');
+                toggle.classList.add('active');
+                document.body.classList.add('toc-open');
+                setExpanded(true);
+            });
+            (sidebar.querySelector('a[aria-current]') || sidebar.querySelector('li:not([hidden]) > a')).focus();
+        }
+
+        function closeToc() {
+            preservePosition(() => {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+                toggle.classList.remove('active');
+                document.body.classList.remove('toc-open');
+                setExpanded(false);
+            });
+        }
+
+        toggle.hidden = !sidebar.querySelector('a');
+        window.addEventListener('resize', syncPanel);
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && sidebar.classList.contains('active')) {
+                closeToc();
+                tocOpener.focus({preventScroll: true});
+            }
+        });
+        sidebar.addEventListener('click', function(e) {
+            if (e.target.closest('a') && content.inert) closeToc();
+        });
+        document.addEventListener('click', function(e) {
+            if (sidebar.classList.contains('active') && !sidebar.contains(e.target) &&
+                !toggle.contains(e.target) && !e.target.closest('.tb-contents')) {
+                closeToc();
+            }
+        });
+
+$chapter_script$
+    </script>
+</body>
+</html>

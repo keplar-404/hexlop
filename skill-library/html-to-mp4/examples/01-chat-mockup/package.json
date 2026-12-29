@@ -1,0 +1,12 @@
+{
+  "name": "example-chat-mockup",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Messenger-style chat animation with auto-scroll",
+  "scripts": {
+    "record": "node record.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}

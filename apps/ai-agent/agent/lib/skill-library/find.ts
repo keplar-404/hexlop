@@ -2,6 +2,10 @@ import type { LibrarySkill } from "./library";
 
 const MOST = 30;
 
+// Enough to choose by; thirty full texts would fill the agent's context.
+const brief = (text: string) =>
+	text.length > 240 ? `${text.slice(0, 240).replace(/\s+\S*$/, "")}…` : text;
+
 export const tagsOf = (skills: LibrarySkill[]) =>
 	[...new Set(skills.flatMap((s) => s.tags))].sort();
 
@@ -15,7 +19,7 @@ export function findByTags(skills: LibrarySkill[], tags: string[]) {
 	return {
 		skills: hits
 			.slice(0, MOST)
-			.map(({ s }) => ({ id: s.id, when_to_use: s.whenToUse })),
+			.map(({ s }) => ({ id: s.id, when_to_use: brief(s.whenToUse) })),
 		...(hits.length > MOST
 			? { note: `${hits.length - MOST} more: add a tag to narrow it down.` }
 			: {}),

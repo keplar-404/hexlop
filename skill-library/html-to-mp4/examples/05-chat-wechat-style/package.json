@@ -1,0 +1,12 @@
+{
+  "name": "example-chat-wechat-style",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "WeChat-style group chat with CJK text, avatars, image bubble, and a dramatic kick-out system message",
+  "scripts": {
+    "record": "node record.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}

@@ -13,6 +13,9 @@ for path, data in skill["files"].items():
     os.makedirs(os.path.dirname(to), exist_ok=True)
     with open(to, "wb") as f:
         f.write(base64.b64decode(data))
+# Skills that need a program (Node, Blender...) source this to install it once.
+with open(os.path.expanduser("~/.skills/setup.sh"), "w") as f:
+    f.write(skill["setup"])
 print(home)`;
 
 // The whole folder as it is, so paths written in the skill work there. Returns where it is.
@@ -27,10 +30,17 @@ export async function toComputer(
 		]),
 	);
 	const done = await onComputer(ctx, `python3 -c '${UNPACK}'`, {
-		stdin: JSON.stringify({ id: skill.id, files: Object.fromEntries(files) }),
+		stdin: JSON.stringify({
+			id: skill.id,
+			files: Object.fromEntries(files),
+			setup: await readFile(join(skill.folder, "../setup.sh"), "utf8"),
+		}),
 		signal: ctx.abortSignal,
 	});
 	return done.exitCode === 0
-		? { folder: done.stdout.trim() }
+		? {
+				folder: done.stdout.trim(),
+				note: "Work and save in your home folder: this one is replaced at the next copy.",
+			}
 		: { error: `Could not copy the skill: ${done.stderr.slice(-500)}` };
 }

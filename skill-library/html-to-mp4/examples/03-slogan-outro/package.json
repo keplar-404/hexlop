@@ -1,0 +1,12 @@
+{
+  "name": "example-slogan-outro",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Slogan end-card: gold text fading in from blurred on black",
+  "scripts": {
+    "record": "node record.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}

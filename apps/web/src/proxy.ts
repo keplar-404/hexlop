@@ -20,6 +20,7 @@ const authed = auth.middleware({
 		"/terms",
 		"/acceptable-use",
 		"/cookies",
+		"/skill-credits",
 	],
 });
 

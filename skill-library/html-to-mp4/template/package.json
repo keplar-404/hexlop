@@ -1,0 +1,13 @@
+{
+  "name": "html-to-mp4-project",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "HTML animation recorded to MP4 via Playwright + ffmpeg",
+  "scripts": {
+    "record": "node record.mjs",
+    "preview": "python3 -m http.server 8000"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}

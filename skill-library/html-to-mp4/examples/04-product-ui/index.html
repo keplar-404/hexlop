@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Product UI</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  html, body {
+    overflow: hidden;
+    background: #eef1f6;
+    font-family: -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  }
+  body {
+    width: 1080px; height: 1920px;
+    position: relative;
+    color: #1a1f2c;
+  }
+
+  /* ===== App status bar ===== */
+  .status-bar {
+    height: 70px;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 50px;
+    font-size: 28px;
+    font-weight: 600;
+    color: #1a1f2c;
+  }
+  .status-bar .dots { display: flex; gap: 6px; }
+  .status-bar .dot { width: 10px; height: 10px; border-radius: 50%; background: #1a1f2c; }
+
+  /* ===== Top bar ===== */
+  .top-bar {
+    padding: 30px 50px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .greeting { font-size: 44px; font-weight: 700; }
+  .greeting span { color: #7580a0; font-weight: 500; font-size: 30px; display: block; margin-top: 4px; }
+  .avatar-sm {
+    width: 80px; height: 80px; border-radius: 50%;
+    background: linear-gradient(135deg, #ffb88c, #ff7a9b);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 700; font-size: 36px;
+  }
+
+  /* ===== Cards ===== */
+  .card {
+    margin: 30px 50px;
+    padding: 40px;
+    background: #fff;
+    border-radius: 32px;
+    box-shadow: 0 4px 24px rgba(30, 40, 70, 0.06);
+  }
+  .card-label { font-size: 26px; color: #7580a0; font-weight: 500; }
+  .card-value { font-size: 72px; font-weight: 800; margin-top: 8px; letter-spacing: -1px; }
+  .card-row { display: flex; justify-content: space-between; align-items: center; }
+  .card-badge {
+    padding: 10px 20px;
+    background: #e7f7ec;
+    color: #2b9955;
+    border-radius: 16px;
+    font-size: 26px; font-weight: 600;
+  }
+
+  /* ===== CTA button ===== */
+  .cta-wrap { padding: 30px 50px; }
+  .cta {
+    width: 100%;
+    padding: 40px 0;
+    background: linear-gradient(135deg, #5b6dff, #7a4dff);
+    color: white;
+    border-radius: 28px;
+    font-size: 38px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    gap: 14px;
+    box-shadow: 0 10px 30px rgba(91, 109, 255, 0.3);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    position: relative;
+  }
+  .cta.pressed { transform: scale(0.96); box-shadow: 0 6px 16px rgba(91, 109, 255, 0.25); }
+
+  /* ===== Tap ripple ===== */
+  .tap-ring {
+    position: absolute;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.6);
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.4);
+    z-index: 100;
+  }
+  .tap-ring.animate {
+    animation: tap 0.6s ease-out forwards;
+  }
+  @keyframes tap {
+    0%   { opacity: 0.8; transform: scale(0.4); }
+    60%  { opacity: 0.5; transform: scale(1.5); }
+    100% { opacity: 0;   transform: scale(2.3); }
+  }
+
+  /* ===== List below CTA ===== */
+  .list {
+    margin: 20px 50px;
+    background: #fff;
+    border-radius: 32px;
+    padding: 12px 0;
+    box-shadow: 0 4px 24px rgba(30, 40, 70, 0.06);
+  }
+  .list-item {
+    display: flex; align-items: center;
+    padding: 30px 40px;
+    gap: 24px;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .list-item:last-child { border-bottom: none; }
+  .list-icon {
+    width: 64px; height: 64px; border-radius: 20px;
+    background: #eef1fb;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .list-icon svg { width: 32px; height: 32px; }
+  .list-title { flex: 1; font-size: 32px; font-weight: 600; }
+  .list-meta { font-size: 26px; color: #8a94a8; }
+
+  /* ===== Modal ===== */
+  .backdrop {
+    position: absolute; inset: 0;
+    background: rgba(12, 16, 28, 0);
+    pointer-events: none;
+    transition: background 0.4s ease-out;
+    z-index: 200;
+  }
+  .backdrop.show { background: rgba(12, 16, 28, 0.45); }
+
+  .modal {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    background: #fff;
+    border-radius: 40px 40px 0 0;
+    padding: 40px 50px 60px;
+    transform: translateY(100%);
+    transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
+    z-index: 210;
+    min-height: 720px;
+  }
+  .modal.show { transform: translateY(0); }
+
+  .modal-handle {
+    width: 120px; height: 6px;
+    background: #d8dce6;
+    border-radius: 3px;
+    margin: 0 auto 30px;
+  }
+  .modal-title {
+    font-size: 48px; font-weight: 800;
+    margin-bottom: 12px;
+  }
+  .modal-sub { font-size: 30px; color: #7580a0; margin-bottom: 40px; }
+
+  .spinner-wrap {
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 30px;
+    padding: 60px 0;
+    opacity: 0;
+    transition: opacity 0.3s ease-out;
+  }
+  .spinner-wrap.show { opacity: 1; }
+  .spinner-wrap.hide { opacity: 0; }
+
+  .spinner {
+    width: 100px; height: 100px;
+    border: 8px solid #eef1fb;
+    border-top-color: #5b6dff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner-text { font-size: 32px; color: #7580a0; }
+
+  .stats {
+    display: flex; flex-direction: column;
+    gap: 24px;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+  }
+  .stats.show { opacity: 1; transform: translateY(0); }
+  .stat-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 26px 30px;
+    background: #f4f6fb;
+    border-radius: 20px;
+  }
+  .stat-label { font-size: 30px; color: #4a5168; font-weight: 500; }
+  .stat-value { font-size: 38px; font-weight: 800; color: #1a1f2c; }
+  .stat-value.good { color: #2b9955; }
+
+  .close-btn {
+    margin-top: 40px;
+    width: 100%;
+    padding: 34px 0;
+    background: #1a1f2c;
+    color: white;
+    border-radius: 24px;
+    font-size: 34px;
+    font-weight: 700;
+    text-align: center;
+    opacity: 0;
+    transition: opacity 0.4s ease-out;
+    position: relative;
+  }
+  .close-btn.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="status-bar">
+    <div>09:41</div>
+    <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+  </div>
+
+  <div class="top-bar">
+    <div class="greeting">Good morning, Sam<span>Here's your daily overview</span></div>
+    <div class="avatar-sm">S</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Total this week</div>
+    <div class="card-row">
+      <div class="card-value">$12,480</div>
+      <div class="card-badge">+18.4%</div>
+    </div>
+  </div>
+
+  <div class="cta-wrap">
+    <div class="cta" id="cta">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4">
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke-linejoin="round"/>
+      </svg>
+      Generate Report
+      <div class="tap-ring" id="tap-ring"></div>
+    </div>
+  </div>
+
+  <div class="list">
+    <div class="list-item">
+      <div class="list-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#5b6dff" stroke-width="2.4">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+        </svg>
+      </div>
+      <div class="list-title">Recent activity</div>
+      <div class="list-meta">2m ago</div>
+    </div>
+    <div class="list-item">
+      <div class="list-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#5b6dff" stroke-width="2.4">
+          <path d="M4 19V5a2 2 0 0 1 2-2h10l4 4v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>
+          <path d="M14 3v5h5"/>
+        </svg>
+      </div>
+      <div class="list-title">Saved drafts</div>
+      <div class="list-meta">4 items</div>
+    </div>
+    <div class="list-item">
+      <div class="list-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#5b6dff" stroke-width="2.4">
+          <path d="M20 7H4M4 7l4-4M4 7l4 4M4 17h16M20 17l-4-4M20 17l-4 4"/>
+        </svg>
+      </div>
+      <div class="list-title">Transfers</div>
+      <div class="list-meta">3 pending</div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="backdrop" id="backdrop"></div>
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Weekly Report</div>
+    <div class="modal-sub">Generated in real time</div>
+
+    <div class="spinner-wrap" id="spinner-wrap">
+      <div class="spinner"></div>
+      <div class="spinner-text">Crunching the numbers…</div>
+    </div>
+
+    <div class="stats" id="stats">
+      <div class="stat-row">
+        <div class="stat-label">Revenue</div>
+        <div class="stat-value">$12,480</div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label">New customers</div>
+        <div class="stat-value good">+128</div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label">Conversion rate</div>
+        <div class="stat-value good">4.6%</div>
+      </div>
+    </div>
+
+    <div class="close-btn" id="close-btn">
+      Close
+      <div class="tap-ring" id="tap-ring-close"></div>
+    </div>
+  </div>
+
+<script>
+  function triggerTap(ringId, button) {
+    const ring = document.getElementById(ringId);
+    const rect = button.getBoundingClientRect();
+    ring.style.left = (rect.width / 2 - 40) + 'px';
+    ring.style.top  = (rect.height / 2 - 40) + 'px';
+    ring.classList.remove('animate');
+    void ring.offsetWidth; // reflow
+    ring.classList.add('animate');
+  }
+
+  window.addEventListener('load', () => {
+    const cta = document.getElementById('cta');
+    const backdrop = document.getElementById('backdrop');
+    const modal = document.getElementById('modal');
+    const spinnerWrap = document.getElementById('spinner-wrap');
+    const stats = document.getElementById('stats');
+    const closeBtn = document.getElementById('close-btn');
+
+    // 500ms: tap ripple on CTA
+    setTimeout(() => triggerTap('tap-ring', cta), 500);
+
+    // 750ms: button press visual
+    setTimeout(() => cta.classList.add('pressed'), 750);
+    setTimeout(() => cta.classList.remove('pressed'), 1000);
+
+    // 1200ms: modal slides up
+    setTimeout(() => {
+      backdrop.classList.add('show');
+      modal.classList.add('show');
+    }, 1200);
+
+    // 2000ms: spinner visible
+    setTimeout(() => spinnerWrap.classList.add('show'), 2000);
+
+    // 5000ms: spinner fades out, stats fade in
+    setTimeout(() => {
+      spinnerWrap.classList.add('hide');
+      spinnerWrap.classList.remove('show');
+    }, 5000);
+    setTimeout(() => stats.classList.add('show'), 5300);
+    setTimeout(() => closeBtn.classList.add('show'), 6200);
+
+    // 9000ms: tap the Close button
+    setTimeout(() => triggerTap('tap-ring-close', closeBtn), 9000);
+    setTimeout(() => {
+      modal.classList.remove('show');
+      backdrop.classList.remove('show');
+    }, 9400);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+# Where you file from and what your origin country adds
+
+The country you file from and the country whose passport you hold add their own rules: where you may file, which documents you can get from abroad, what you must report at home and what stays taxable there. Check this for every citizenship the person holds and for the country they live in now. Don't assume the origin country: ask.
+
+## Four barriers before any route
+
+The same file with the same income behaves differently depending on the passport. Before you recommend a route, check four barriers, most frequent first:
+
+1. **Banking.** Where the money sits matters more than how much: funds that can't be evidenced in a bank the destination accepts, or can't be moved at all, sink the strongest income profile.
+2. **Consular access.** Citizenship, legal residence and consular jurisdiction decide which post accepts the application (visa-free stay, third country: `../modes/route-and-documents.md`). A post that is closed, overloaded or hostile to the category is the first problem, before any document work.
+3. **Document legalisation.** Apostille only if both countries are parties to the 1961 Hague Convention and neither has objected to the other's accession (check the HCCH status table, don't assume); otherwise a consular legalisation chain, weeks or months longer. Some countries apostille their documents only at home, in person or through a representative with a power of attorney made at home.
+4. **Statistical treatment (a practice heuristic).** Long-stay refusal data by nationality is rarely published; the European Commission's Schengen short-stay visa statistics are a rough signal of how strictly posts treat a nationality: in 2024, 14.8% of applications were refused worldwide; by the country where people applied, from single digits (Russia 7.5%) to over 50 percent (Bangladesh 54.9%) [official, European Commission news of 20 May 2025, checked 14 Oct 2026]. Newer yearly files: the Commission's page "Short-stay visas issued by Schengen countries". A signal to prepare more evidence, never a verdict on the person.
+
+## Checklist for any origin country
+Where you may file and apostille or legalisation: barriers 2 and 3 above.
+1. **Passport.** Valid for the whole procedure and the residence permit; can it be issued or renewed abroad, at a consulate, or only at home; how long it takes.
+2. **Name in Latin letters.** The spelling must match across the passport, visa, diplomas, certificates, bank and employer documents; passports of one country can differ: fix it or explain it in the cover letter.
+3. **Leaving home taxes.** How the origin country ends tax residency (days, deregistration, proof of residence elsewhere, or only after a final return); which income it keeps taxing (a home employer's salary, rent, dividends); reports on foreign accounts and companies; tax treaty status with the destination.
+4. **What to report at home.** A foreign residence permit or second citizenship, deregistration, military or other registration, notices to the tax authority. Deadlines and penalties.
+5. **Documents from home while abroad.** Criminal record certificates, civil status records, diplomas: can they be ordered online, does a representative need a power of attorney made at home, does a consulate still provide the service.
+6. **Before you leave.** Check with each institution, in writing where possible:
+   - **Banks:** do they keep non-residents' accounts and cards, what changes with a new address, how you'll pass identity checks from abroad; keep a working account until a new one is open.
+   - **Pensions and contributions:** do contributions stop or continue voluntarily, do years count in the new country under a social security agreement, how a pension is paid abroad; get statements of the years paid.
+   - **Driving licence:** how long the destination accepts it, exchange or a test there, can the home licence be renewed from abroad.
+   - **Powers of attorney and access:** a trusted person with a power of attorney made at home, working e-government logins and a phone number that receives codes from abroad.
+
+For any other country, find the answers in its official sources (foreign ministry, interior ministry, tax authority) and label them by `sources-and-verification.md`.
+
+## Country notes
+A note applies only to a person who holds that citizenship or lives in that country now. Only facts checked against a source, with dates; everything else: the checklist above.
+
+### Russia (Russian citizens or residents of Russia only)
+- **Notice about a foreign residence permit or citizenship.** A Russian citizen notifies the Ministry of Internal Affairs of each foreign residence permit or citizenship within 60 calendar days of getting it; from abroad, at a Russian embassy or consulate; whoever missed it because they were abroad, within 60 days of entering Russia (Federal Law No. 138-FZ, art. 11) [official, text of art. 11 in ConsultantPlus, checked 14 Oct 2026]. Amendments not yet in force are marked there: check the current wording before relying on it.
+- **Tax residency.** A tax resident spends 183 days or more in Russia within 12 consecutive months (Tax Code art. 207). A salary from a Russian employer for remote work from abroad is taxed in Russia even for non-residents (Tax Code art. 224 p. 3.1; check the rate in the current wording) and may also be taxed in the new country. Currency control and controlled foreign company notices depend on residency: check on the Federal Tax Service site. From 08.08.2023 Russia suspended the main provisions of its tax treaties with 38 countries (Presidential Decree No. 585); some countries have also terminated or suspended theirs. [official, as retold; not reopened 14 Oct 2026]
+- **Bank deposits in the EU.** EU banks may not accept deposits from Russian nationals or residents of Russia above EUR 100,000 in total per credit institution (Regulation (EU) No 833/2014, art. 5b(1)); this doesn't apply to nationals of an EU member state, an EEA country or Switzerland, or to holders of a temporary or permanent residence permit in one of them (art. 5b(3)) [official, EUR-Lex consolidated text of 20 Jul 2025, checked 14 Oct 2026]. In practice banks are often stricter than the law: prepare the chain of origin of funds.
+- **Passports issued in occupied territories of Ukraine.** For a visa or crossing its external borders, the EU doesn't accept the Russian travel documents listed in Commission Implementing Decision (EU) 2023/1061 of 31 May 2023: those issued in or to residents of Russian-occupied regions of Ukraine and breakaway territories of Georgia (based on Decision (EU) 2022/2512) [official, EUR-Lex, title and scope checked 14 Oct 2026; the annex list and later amendments not checked].
+- **Transliteration.** The Russian foreign ministry said in June 2024 that differing Latin spellings of the same name aren't an error or a ground to withdraw a passport, and that the spelling can be changed on application based on documents issued abroad (birth, marriage, divorce or name change certificates) [official position reported by media: BFM.ru, 14 Jun 2024; the ministry's original text not opened]. Older and newer passports can spell the name differently: check every document against the passport you file with.
+
+### Belarus (Belarusian citizens or residents of Belarus only)
+- **Passports abroad.** From 07.09.2023 (Presidential Decree No. 278 of 04.09.2023) Belarusian embassies and consulates stopped issuing, exchanging and extending passports and ID cards, except certificates of return to Belarus. Citizens living abroad apply to the foreign ministry's Main Consular Directorate or to the citizenship and migration unit at their last registered address in Belarus [official, decree text on pravo.by and the Belarus Embassy in Russia page, checked 14 Oct 2026]. Still in force in 2026: not verified on an official source; the EMN Belgium ad hoc query of 08.05.2026, a secondary source for Belarusian law, still describes it as applied, and no repeal was found.

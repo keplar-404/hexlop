@@ -3,11 +3,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { frontmatter } from "@repo/shared/skill-check";
-import {
-	MAX_DESCRIPTION,
-	MAX_SKILL_BYTES,
-	MAX_SKILL_FILES,
-} from "@repo/shared/skills";
+import { MAX_DESCRIPTION, MAX_SKILL_BYTES } from "@repo/shared/skills";
 
 export type LibrarySkill = {
 	id: string;
@@ -18,6 +14,8 @@ export type LibrarySkill = {
 	files: { path: string; size: number }[];
 };
 
+// More than a user may upload: the video skills carry their styles, templates and sounds.
+const MAX_FILES = 300;
 export const SKILL_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 // The agent runs from a different folder in dev, in tests and on the server, always inside the repo.
@@ -48,7 +46,7 @@ export async function readSkill(
 				};
 			}),
 	);
-	if (files.length > MAX_SKILL_FILES) throw new Error("Too many files");
+	if (files.length > MAX_FILES) throw new Error("Too many files");
 	if (files.reduce((n, f) => n + f.size, 0) > MAX_SKILL_BYTES)
 		throw new Error("Too big");
 	const meta = frontmatter(await readFile(join(folder, "SKILL.md"), "utf8"));
