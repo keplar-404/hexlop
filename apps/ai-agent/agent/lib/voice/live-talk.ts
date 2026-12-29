@@ -1,6 +1,6 @@
 import { newEars } from "./ears";
 import { assertCanPay, newBill } from "./live-bill";
-import { type LiveEvent, openLive } from "./live-socket";
+import { brokenBy, type LiveEvent, openLive } from "./live-socket";
 import { lookUp } from "./look-up";
 import { GREET_OWNER, type Line, saysGoodbye, systemOf } from "./prompt";
 import { argOf } from "./speak-model";
@@ -9,6 +9,8 @@ import type { Talk } from "./talk-types";
 const SILENCE_MS = 60_000;
 // After hang_up it may still say its goodbye.
 const BYE_MS = 1500;
+// An answer was asked for or begun, and nothing more came.
+const STUCK_MS = 15_000;
 
 // The same call as talk(), held by a model that listens and speaks on one open line: it finds the pauses
 // and stops by itself when spoken over. Throws when the line can't be opened or breaks.
@@ -51,8 +53,13 @@ export async function liveTalk(t: Talk) {
 		});
 		const { talking } = ears(pcm);
 		const now = Date.now();
-		if (talking || busy || mouth.speaking()) {
+		if (talking || mouth.speaking()) {
 			active = now;
+			return;
+		}
+		if (busy) {
+			if (now - active > STUCK_MS)
+				broke(new Error("The live voice stopped answering"));
 			return;
 		}
 		if (byeAt && now - byeAt > BYE_MS) return finish("they said goodbye");
@@ -60,6 +67,7 @@ export async function liveTalk(t: Talk) {
 		const text = news.shift();
 		if (text) {
 			busy = true;
+			active = now;
 			line.send({ type: "response.create", response: { instructions: text } });
 		} else if (now - active > SILENCE_MS && !t.waiting?.())
 			finish("nobody spoke for a minute");
@@ -74,8 +82,11 @@ export async function liveTalk(t: Talk) {
 		return t.handOver?.(arg) ?? "Not possible in this call.";
 	};
 	const onEvent = (e: LiveEvent) => {
+		const broken = brokenBy(e);
+		if (broken) return broke(new Error(`The live voice failed: ${broken}`));
 		if (e.type === "response.output_audio.delta" && e.delta) {
 			busy = true;
+			active = Date.now();
 			mouth.say(Buffer.from(e.delta, "base64"));
 		} else if (e.type === "response.output_audio_transcript.delta")
 			said += e.delta ?? "";
@@ -95,6 +106,7 @@ export async function liveTalk(t: Talk) {
 				.catch(broke);
 		else if (e.type === "response.done") {
 			busy = false;
+			active = Date.now();
 			const cut = e.response?.status === "cancelled";
 			if (cut) mouth.hush();
 			const words = said.trim();
@@ -103,7 +115,6 @@ export async function liveTalk(t: Talk) {
 			if (!cut && saysGoodbye(words)) byeAt ??= Date.now();
 		} else if (e.type === "openrouter.session.cost" && e.cost_dollars)
 			bill.upTo(e.cost_dollars).catch(broke);
-		else if (e.type === "error") console.error("live voice", e.error);
 	};
 
 	line.on(onEvent, (why) => broke(new Error(`The live voice broke: ${why}`)));

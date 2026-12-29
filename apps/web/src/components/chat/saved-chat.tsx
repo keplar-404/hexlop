@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { Chat } from "@/components/chat/chat";
 import { ChatSkeleton } from "@/components/chat/chat-skeleton";
 import { useSavedChat } from "./saved-chat-data";
+import { useCallSession } from "./use-call-session";
 
 export function SavedChat({
 	id,
@@ -12,7 +14,11 @@ export function SavedChat({
 	// Read only, inside the right panel (a routine run).
 	embedded?: boolean;
 }) {
-	const saved = useSavedChat(id);
+	const [version, setVersion] = useState(0);
+	const saved = useSavedChat(id, false, version);
+	useCallSession(id, embedded ? undefined : saved, () =>
+		setVersion((v) => v + 1),
+	);
 	if (!saved) return <ChatSkeleton />;
 	return (
 		<Chat
