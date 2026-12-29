@@ -10,6 +10,8 @@ import type { Talk } from "./talk-types";
 const SILENCE_MS = 60_000;
 // After hang_up it may still say its goodbye.
 const BYE_MS = 1500;
+// Two seconds of sound, the pause after it included: a sentence, not a cough.
+const SENTENCE = 64_000;
 
 // The same call as talk(), held by a model that listens and speaks on one open line: it finds the pauses
 // and stops by itself when spoken over. Throws when the line can't be opened or breaks.
@@ -49,8 +51,10 @@ export async function liveTalk(t: Talk) {
 			type: "input_audio_buffer.append",
 			audio: pcm.toString("base64"),
 		});
-		const { talking } = ears(pcm);
+		const { talking, said: heard } = ears(pcm);
 		turns.hears(talking);
+		// Also when the line never writes it down.
+		if (heard && heard.length > SENTENCE) turns.theySaid();
 		const now = Date.now();
 		if (talking || mouth.speaking()) return turns.active();
 		if (turns.stuck())
