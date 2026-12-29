@@ -163,6 +163,7 @@ Last checked against code: 2026-12-12.
 | 155 | A custom connector with "Sign in" failed ("Composio couldn't add the server") when its login lives on another address (mcpmarket) | **Fixed** (2026-12-29) | The login address is read from the server (RFC 9728), and a hidden leftover of a refused try is cleared once. Only a toolkit Composio can't find is deleted, never a live one. | `packages/shared/src/mcp-login.ts`, `composio-toolkits.ts` |
 | 156 | Library skills call programs the computer doesn't have (Node, Blender, `magick`, `python`) or leave out files | **By design** (2026-12-29) | `setup.sh` installs programs on first use; a skill's top part says which files to fetch and which ones its author never published. Other names that are not in a folder are files of the user's own work. | `skill-library/setup.sh`, `skill-library/README.md` |
 | 157 | Other people's skills in a product that is sold | **By design** (2026-12-29) | Only licences that allow it; the licence is in each folder and the author on `/skill-credits`. A test fails without them. | `skill-library/credits.json`, `test/skill-library.test.ts` |
+| 158 | A run started by an app event could start the computer with `get_skill` (`to_computer`), `download_file`, or a file `path` in `view_file` and `media` | **Fixed** (2026-12-29) | All are off there: such a run reads outsiders' text with nobody watching. | `apps/ai-agent/agent/lib/routine.ts` (`offInEvents`), `test/routine-events.test.ts` |
 
 ## Still open (minor)
 
