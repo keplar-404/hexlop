@@ -145,7 +145,7 @@ errors: []
 ### Step 4: Generate Comparison Excel
 
 ```bash
-"shared/bin/construction-python" "~/.skills/bid-tabulator/scripts/bid_comparison_to_xlsx.py" \
+"shared/bin/construction-python" "$HOME/.skills/bid-tabulator/scripts/bid_comparison_to_xlsx.py" \
   --data .construction/skills/bid-tabulator/bids/ \
   --scope "Division 09 - Finishes" \
   --project "Project Name" \

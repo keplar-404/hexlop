@@ -164,6 +164,8 @@ Last checked against code: 2026-12-12.
 | 156 | Library skills call programs the computer doesn't have (Node, Blender, `magick`, `python`) or leave out files | **By design** (2026-12-29) | `setup.sh` installs programs on first use; a skill's top part says which files to fetch and which ones its author never published. Other names that are not in a folder are files of the user's own work. | `skill-library/setup.sh`, `skill-library/README.md` |
 | 157 | Other people's skills in a product that is sold | **By design** (2026-12-29) | Only licences that allow it; the licence is in each folder and the author on `/skill-credits`. A test fails without them. | `skill-library/credits.json`, `test/skill-library.test.ts` |
 | 158 | A run started by an app event could start the computer with `get_skill` (`to_computer`), `download_file`, or a file `path` in `view_file` and `media` | **Fixed** (2026-12-29) | All are off there: such a run reads outsiders' text with nobody watching. | `apps/ai-agent/agent/lib/routine.ts` (`offInEvents`), `test/routine-events.test.ts` |
+| 159 | A skill's script run by name failed with "Permission denied" on the computer | **Fixed** (2026-12-29) | Files that start with `#!` get run permission when a skill is copied. Checked on a real computer with `bid-tabulator`. | `lib/skill-library/to-computer.ts` |
+| 160 | A change only in `skill-library/` does not start a deploy | **Fixed in the settings file** (2026-12-29) | Works once `railway config apply` is run (scaling.md, step 4); until then deploy by hand after such a change. | `.railway/railway.ts` |
 
 ## Still open (minor)
 

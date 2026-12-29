@@ -372,7 +372,7 @@ Discover the output location before running the export script:
 
 ```bash
 "shared/bin/construction-python" \
-  "~/.skills/submittal-log-generator/scripts/export_submittal_log.py" \
+  "$HOME/.skills/submittal-log-generator/scripts/export_submittal_log.py" \
   --data ".construction/skills/submittal-log-generator/runs/{run_id}/submittal_extraction_items.json" \
   --output "{resolved_output_path}"
 ```
@@ -420,7 +420,7 @@ After the last section, merge (command below).
 **Parallel processing (the default for 60+ sections):**
 Fan out: sub-agents process section batches simultaneously. Each agent MUST write each section's file on disk as it finishes the section, `.construction/skills/submittal-log-generator/runs/{run_id}/sections/<section>.json` (a bare JSON array, no wrapper), as above.
 - After all agents complete (and, sequentially, after the last section), merge the section files into the items file:
-  `"shared/bin/construction-python" "~/.skills/submittal-log-generator/scripts/merge_submittal_batches.py" --dir ".construction/skills/submittal-log-generator/runs/{run_id}"`
+  `"shared/bin/construction-python" "$HOME/.skills/submittal-log-generator/scripts/merge_submittal_batches.py" --dir ".construction/skills/submittal-log-generator/runs/{run_id}"`
   It refuses a section file that is not a JSON array, naming it, and writes nothing. It never merges a section that is already in the items file, so it can run again on resume or after Step 3.
 - Then fill `project_info` and `qa_sections` (Step 3) to produce the final `submittal_extraction_items.json`
 

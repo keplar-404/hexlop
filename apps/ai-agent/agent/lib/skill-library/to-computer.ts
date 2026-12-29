@@ -13,6 +13,9 @@ for path, data in skill["files"].items():
     os.makedirs(os.path.dirname(to), exist_ok=True)
     with open(to, "wb") as f:
         f.write(base64.b64decode(data))
+        # Skills also run their scripts by name; the library is saved from Windows, without that permission.
+        if base64.b64decode(data[:4]).startswith(b"#!"):
+            os.fchmod(f.fileno(), 0o755)
 # Skills that need a program (Node, Blender...) source this to install it once.
 with open(os.path.expanduser("~/.skills/setup.sh"), "w") as f:
     f.write(skill["setup"])
