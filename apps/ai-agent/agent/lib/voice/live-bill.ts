@@ -14,18 +14,24 @@ export function newBill(userId: string, pay = charge, check = assertCanPay) {
 	const id = `call:${crypto.randomUUID()}`;
 	const started = Date.now();
 	let spent = 0;
-	let paid = 0;
+	// Each part keeps its amount and key until it is saved: a retry can't charge it twice, or lose what
+	// came after it.
+	const unpaid: { usd: number; key: string }[] = [];
 	let last: Promise<unknown> = Promise.resolve();
-	// One after the other. What could not be saved is charged with the next.
-	const settleUp = () => {
+	const settleUp = (usd: number) => {
+		unpaid.push({ usd: usd - spent, key: `${id}:${spent}` });
+		spent = usd;
+		return again();
+	};
+	// One after the other. What could not be saved is tried again with the next.
+	const again = () => {
 		last = last
 			.catch(() => {})
 			.then(async () => {
-				const due = spent;
-				if (due <= paid) return;
-				// The same key for the same part: a retry can't charge it twice.
-				await pay(userId, due - paid, `${id}:${paid}`);
-				paid = due;
+				for (let part = unpaid[0]; part; part = unpaid[0]) {
+					await pay(userId, part.usd, part.key);
+					unpaid.shift();
+				}
 			});
 		return last;
 	};
@@ -33,15 +39,14 @@ export function newBill(userId: string, pay = charge, check = assertCanPay) {
 		// Throws when nothing is left for the next answer.
 		async upTo(usd: number) {
 			if (!(usd > spent)) return;
-			spent = usd;
-			await settleUp();
+			await settleUp(usd);
 			await check(userId);
 		},
-		close() {
-			// The line can break off before its first bill.
-			spent ||= ((Date.now() - started) / 60_000) * USD_PER_MINUTE;
-			return settleUp();
-		},
+		// The line can break off before its first bill.
+		close: () =>
+			spent
+				? again()
+				: settleUp(((Date.now() - started) / 60_000) * USD_PER_MINUTE),
 	};
 }
 

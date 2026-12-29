@@ -43,9 +43,12 @@ test("a charge that could not be saved is tried again under the same key", async
 		async () => {},
 	);
 	await bill.upTo(0.02).catch(() => {});
+	// More was spent before the retry: a part of its own, or it would be lost under the old key.
+	await bill.upTo(0.05);
 	await bill.close();
-	expect(tries.map(([usd]) => usd)).toEqual([2, 2]);
+	expect(tries.map(([usd]) => usd)).toEqual([2, 2, 3]);
 	expect(tries[0]?.[1]).toBe(tries[1]?.[1]);
+	expect(tries[2]?.[1]).not.toBe(tries[1]?.[1]);
 });
 
 test("a line that never told its cost is still paid", async () => {
