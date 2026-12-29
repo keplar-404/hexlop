@@ -1,0 +1,28 @@
+# huashu-md-html — Python dependencies
+#
+# System dependency (install separately): pandoc
+#   macOS:        brew install pandoc
+#   Debian/Ubuntu: apt install pandoc
+#   Windows:      choco install pandoc
+
+# Capability 1: any → md
+markitdown[all]>=0.1.5
+
+# Capability 3: html/url → md
+html-to-markdown>=3.3.0
+trafilatura>=2.0.0
+markdownify>=1.2.0
+
+# Capability 4: md → docx
+python-docx>=1.1.0
+Pillow>=10.0.0
+
+# Capability 5: md → pdf
+#   After install run:  python3 -m playwright install chromium
+playwright>=1.50.0
+
+# Capability 6: md → epub
+ebooklib>=0.18
+
+# Optional — capability 1 with LLM image description
+# openai>=1.0.0

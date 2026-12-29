@@ -16,6 +16,7 @@
 			"!**/.eve",
 			"!.commandcode",
 			"!**/*.md",
+			"!skill-library",
 			"!.agents",
 			"!skills-lock.json",
 			"!**/.output",

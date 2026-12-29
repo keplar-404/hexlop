@@ -8,4 +8,5 @@ export const POLICIES = [
 	["Terms of service", "/terms"],
 	["Acceptable use", "/acceptable-use"],
 	["Cookie policy", "/cookies"],
+	["Skill credits", "/skill-credits"],
 ] as const;

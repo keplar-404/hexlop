@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-labelledby="t d">
+  <title id="t">visa-docs-checklist: US visa and green card document checklists and deadline calculator for Claude</title>
+  <desc id="d">A passport and calendar icon with the words visa-docs-checklist, and pills for H-1B, OPT and STEM OPT, green card, N-400 and deadlines.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071a1f"/>
+      <stop offset="0.55" stop-color="#0d2a36"/>
+      <stop offset="1" stop-color="#14223f"/>
+    </linearGradient>
+    <linearGradient id="pp" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#0f8f6a"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+    <radialGradient id="glow" cx="0.22" cy="0.5" r="0.45">
+      <stop offset="0" stop-color="#34d399" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#34d399" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1280" height="400" fill="url(#bg)"/>
+  <rect width="1280" height="400" fill="url(#grid)"/>
+  <rect width="1280" height="400" fill="url(#glow)"/>
+  <!-- passport -->
+  <rect x="170" y="80" width="170" height="230" rx="18" fill="url(#pp)"/>
+  <rect x="186" y="96" width="138" height="198" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="255" cy="175" r="42" fill="none" stroke="#ffffff" stroke-width="5"/>
+  <ellipse cx="255" cy="175" rx="18" ry="42" fill="none" stroke="#ffffff" stroke-width="4"/>
+  <path d="M213 175h84" stroke="#ffffff" stroke-width="4"/>
+  <rect x="215" y="245" width="80" height="10" rx="5" fill="#ffffff" fill-opacity="0.8"/>
+  <!-- calendar with check -->
+  <rect x="290" y="215" width="120" height="110" rx="14" fill="#0b1f29" stroke="#fbbf24" stroke-width="4"/>
+  <rect x="290" y="215" width="120" height="30" rx="14" fill="#fbbf24"/>
+  <rect x="290" y="232" width="120" height="13" fill="#fbbf24"/>
+  <path d="M322 285l18 18 34-38" fill="none" stroke="#fbbf24" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="450" y="170" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="70" font-weight="800" fill="#ffffff">visa-docs-checklist</text>
+  <text x="452" y="222" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="28" fill="#c7f0e0">US visa &amp; green card checklists + deadline calculator</text>
+  <text x="452" y="258" font-family="Inter, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" fill="#8fb8ad">A Claude Agent Skill · one Python file · zero dependencies · not legal advice</text>
+  <g font-family="ui-monospace, Menlo, monospace" font-size="18" font-weight="700">
+    <rect x="452" y="285" width="78" height="36" rx="18" fill="#34d399" fill-opacity="0.15" stroke="#34d399"/>
+    <text x="491" y="309" text-anchor="middle" fill="#6ee7b7">H-1B</text>
+    <rect x="542" y="285" width="160" height="36" rx="18" fill="#60a5fa" fill-opacity="0.15" stroke="#60a5fa"/>
+    <text x="622" y="309" text-anchor="middle" fill="#93c5fd">OPT · STEM OPT</text>
+    <rect x="714" y="285" width="130" height="36" rx="18" fill="#a78bfa" fill-opacity="0.15" stroke="#a78bfa"/>
+    <text x="779" y="309" text-anchor="middle" fill="#c4b5fd">green card</text>
+    <rect x="856" y="285" width="82" height="36" rx="18" fill="#f472b6" fill-opacity="0.15" stroke="#f472b6"/>
+    <text x="897" y="309" text-anchor="middle" fill="#f9a8d4">N-400</text>
+    <rect x="950" y="285" width="128" height="36" rx="18" fill="#fbbf24" fill-opacity="0.15" stroke="#fbbf24"/>
+    <text x="1014" y="309" text-anchor="middle" fill="#fcd34d">deadlines</text>
+  </g>
+</svg>

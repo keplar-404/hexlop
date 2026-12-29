@@ -1,0 +1,56 @@
+# Glossary
+
+One sentence per term, in plain words. Use the sentence the first time the term appears in an answer. Country examples are examples; check the filing place.
+
+- **Apostille:** a stamp or certificate from an authority of the issuing country confirming that a signature and seal on a public document are genuine; it does not confirm that the content is true.
+- **Hague Apostille Convention:** the 1961 treaty under which member countries accept an apostille instead of a longer chain of consular stamps.
+- **Objection (art. 12):** a member country refused a newcomer's accession, so the apostille does not work between those two countries (example: India and China).
+- **Legalisation:** the longer route for countries outside the Convention, often in three steps: a notary or the issuing authority, the issuing country's foreign ministry, then the destination country's consulate.
+- **Multilingual standard form (EU):** an optional EU form attached by the issuing authority to some civil documents so another EU country can read them without a translation.
+- **Sworn translation:** a translation by a translator officially registered for this (traductor jurado in Spain, traducteur assermenté in France, beeidigter Übersetzer in Germany); it has official force.
+- **Certified translation:** a translation with a confirmation by a notary, lawyer, consulate or other authorised person; who may certify depends on the country.
+- **Working translation:** a translation to help you understand a document, "for understanding, not for filing".
+- **Original, certified copy, copy:** the document itself; a copy confirmed as true by a notary or authority; a plain photocopy or scan.
+- **Validity window:** how old a document may be on the filing or appointment date, counted from its issue date.
+- **Criminal record certificate:** an official statement from a country's police or justice ministry that you have or don't have convictions there (ACRO in the UK).
+- **Filing place:** the consulate, visa centre or office that accepts your application; its own list of documents is the one that counts.
+- **Consular jurisdiction:** the area a consulate serves, usually decided by where you legally live, not only by citizenship.
+- **Visa centre:** a private company (such as VFS Global or BLS) that collects applications for a consulate but does not decide them.
+- **Appointment:** the booked date when you hand in the documents; most validity windows are counted to this date.
+- **Request for more documents:** a letter from the authority asking for missing or extra papers by a deadline (requerimiento in Spain).
+- **Requerimiento:** in Spain, a formal request to fix or complete an application, usually within 10 working days, after which it may be treated as withdrawn.
+- **Audiência prévia:** in Portugal, a notice of the likely decision (often a refusal) that gives you at least 10 days to answer with documents and arguments.
+- **Cover letter:** a short letter that lists the documents and explains anything unusual in them, in your own words and based on real facts.
+- **Proof of funds:** documents showing you have the money or income the route requires (statements, contracts, pension letters).
+- **Source of funds:** where the money came from (salary, sale, gift, loan); large unexplained deposits usually trigger questions.
+- **Consistency matrix:** a table that compares the same facts (name, dates, employer, salary) across all documents and the form to catch mismatches.
+- **Term of responsibility:** in Portugal, a signed statement by a sponsor who takes on the applicant's costs, often needing a notarised signature.
+- **NIF:** the Portuguese tax number, usually needed before a bank account and a lease.
+- **UGE (UGE-CE):** Spain's Unit for Large Companies and Strategic Groups (Unidad de Grandes Empresas y Colectivos Estratégicos); it issues the permits of Ley 14/2013, such as remote work (DNV), highly qualified professionals and entrepreneurs.
+- **AIMA:** the Portuguese agency for migration and asylum that issues residence permits.
+- **ANEF:** the French online portal for residence permit applications.
+- **C visa, D visa and residence permit:** a C visa is a Schengen short-stay visa (up to 90 days in any 180); a D visa is one country's national long-stay visa, usually to enter and then get the card; a residence permit is the card issued in the country for the longer stay.
+- **Tax residency:** the country that may tax your worldwide income under its own tests (often 183 days or where your life is centred) and tax treaties; it doesn't follow your residence permit automatically.
+- **A1 (certificate of applicable legislation):** a social security document saying which country's system covers you while you work in another EU country; bilateral conventions have their own versions.
+- **NIE / TIE (Spain):** the NIE is your foreigner identity number; the TIE is the physical residence card that shows it.
+- **NISS (Portugal):** your social security number.
+- **SMI / IPREM (Spain), IAS / SMN (Portugal), SMIC (France):** minimum wage (SMI, SMN, SMIC) or social reference index (IPREM, IAS) to which many visa income thresholds are tied; they change each year.
+- **Beckham regime (Spain):** a special tax regime for people who move to Spain for work, taxing them as non-residents for a limited period (art. 93 LIRPF); see the Spain card for who qualifies.
+- **IFICI / NHR / IRS Jovem (Portugal):** IFICI is the tax incentive for research and innovation jobs that replaced the old NHR regime (closed to new entrants, with transition cases); IRS Jovem is a reduced income tax for young people in their first working years.
+- **30% ruling (Netherlands):** a tax-free allowance for recruited skilled workers from abroad, with conditions on salary and recruitment.
+- **VLS-TS (France):** a long-stay visa that works as a residence permit for its validity (up to one year) once validated online after arrival.
+- **Récépissé (France):** a receipt for a residence permit application that proves legal stay while it is processed.
+- **DREETS (France):** the regional labour and employment authority; its foreign-labour services handle some work authorisations.
+- **Ausländerbehörde (Germany):** the local immigration office that issues and extends residence permits.
+- **Fiktionsbescheinigung (Germany):** a certificate that your stay stays legal while your application to extend or change the permit is pending.
+- **Codice fiscale (Italy):** your Italian tax code, needed for a lease, a bank account and most contracts.
+- **Permesso di soggiorno (Italy):** the Italian residence permit, requested within 8 working days of arrival.
+- **Questura (Italy):** the provincial police headquarters; its immigration office takes fingerprints and issues permits.
+- **Emirates ID / ICP / GDRFA (UAE):** the Emirates ID is the residents' identity card; ICP is the federal authority for identity and residency; GDRFA is the residency office in Dubai (and some other emirates).
+- **Blue Card:** an EU residence permit for qualified workers with a job offer above a salary threshold set each year.
+- **Diploma recognition:** an official confirmation that a foreign degree is equivalent to a local one, required for some routes before filing.
+- **MRZ:** the two or three lines of letters, digits and "<" signs at the bottom of a passport photo page; it encodes your identity data, so cover it before uploading.
+- **IBAN:** your international bank account number; keep only the last 4 digits visible when you upload a statement.
+- **Redaction:** covering numbers and codes on a document before uploading it, while keeping the fields the check needs.
+- **Case manager:** an experienced specialist who prepares and checks immigration files; not necessarily a lawyer.
+- **CRITICAL / WARNING / INFO:** how serious a finding is: likely refusal or return; likely request for more documents; worth fixing, low risk.

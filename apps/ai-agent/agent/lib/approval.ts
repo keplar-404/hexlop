@@ -12,7 +12,7 @@ import {
 } from "./helpers";
 import { meetingWaits } from "./meeting/say";
 import { modeOf } from "./mode";
-import { routineGate } from "./routine";
+import { copiesSkill, routineGate } from "./routine";
 import { offInCall, onCall } from "./voice/call";
 
 // Plan mode: read-only tools only (lib/mode.ts).
@@ -20,7 +20,10 @@ const PLAN_TOOLS = new Set([
 	"web_search",
 	"web_fetch",
 	"ask_question",
+	"find_my_skill",
+	"get_tag_list",
 	"find_skill",
+	"get_skill",
 	"load_skill",
 	"read_skill_file",
 	"search_skill",
@@ -105,6 +108,7 @@ export const approval: ApprovalPolicy = async (ctx) => {
 		mode === "ask" &&
 		(toolName.startsWith("computer_") ||
 			WRITE_TOOLS.has(toolName) ||
+			copiesSkill(toolName, ctx.toolInput) ||
 			(toolName === "voice" &&
 				(ctx.toolInput as { action?: unknown } | undefined)?.action ===
 					"start") ||

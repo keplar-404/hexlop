@@ -1,0 +1,12 @@
+{
+  "name": "personal-lines-proposal-builder",
+  "displayName": "Personal Lines Proposal Builder",
+  "version": "1.0.0",
+  "description": "Create client-ready personal lines insurance proposals from quote packages, policies, renewal offers, and advisor preferences. Supports narrative, JSON, and PowerPoint output.",
+  "author": {
+    "name": "ReFocus AI",
+    "email": "support@refocusai.com"
+  },
+  "license": "MIT",
+  "keywords": ["insurance", "personal-lines", "proposal", "powerpoint", "renewal"]
+}

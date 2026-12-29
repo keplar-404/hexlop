@@ -21,7 +21,7 @@ These correct what the file names suggest:
 1. **There is no hosted "cloud browser" service in the `browser` tool.** `apps/ai-agent/agent/tools/browser.ts` and `lib/browser.ts` run the Browser Use *harness* (`browser-use` CLI, pinned `browser-use==1.0.6`) *inside the user's E2B cloud desktop* ("the user's computer"), driving a Chrome that `hexlop-agent.sh` starts for each chat's agent with `--remote-debugging-port`. No Browser Use Cloud API key or `start_remote_daemon` call exists in tracked agent code. The `browser-use` SKILL.md does describe Browser Use Cloud, but its Hexlop banner says to skip that section.
 2. **`bash` is disabled.** `agent/tools/bash.ts` is just `export default disableTool()`. `just-bash` (`^3.6.0`) is only a devDependency of `apps/ai-agent`; nothing in tracked source under `apps/` or `packages/` imports it (verified with `git grep`). The agent's only shell is `computer_shell`, which runs on the E2B desktop.
 3. **`web_fetch` is not defined in tracked code.** `agent.ts` only names it in `PLAN_TOOLS`. The compiled manifest `apps/ai-agent/.eve/agent-summary.json` (git-ignored build artefact, may be stale) lists it with `logicalPath: "tools/web_fetch.ts"` and eve's built-in description (5 MB cap, 50 KB / 2000 line output budget, 30 s default timeout), and eve's docs (`node_modules/eve/docs/concepts/built-in-tools.md`, "web_fetch") describe it as an eve built-in/opt-in tool. So it comes from the eve framework (`eve@1.0.0-rc.18`), not Hexlop code.
-4. **User skills are not eve skills.** Uploaded skills live in Cloudflare R2 plus the Postgres `user_skill` table and are exposed through four custom tools (`find_skill`, `load_skill`, `read_skill_file`, `search_skill`). They are never copied to the computer. The *bundled* skills under `agent/skills/**` are real eve skills (`eve__skill`).
+4. **User skills are not eve skills.** Uploaded skills live in Cloudflare R2 plus the Postgres `user_skill` table and are exposed through four custom tools (`find_my_skill`, `load_skill`, `read_skill_file`, `search_skill`). They are never copied to the computer. The *bundled* skills under `agent/skills/**` are real eve skills (`eve__skill`).
 5. A comment in `packages/shared/src/schema.ts` (line 93-94) says "a fresh folder per upload". The code does not do that: `skillPrefix()` is deterministic (`u/<userId>/s/<name>/`) and a re-upload overwrites in place (the backend comment at `apps/backend/src/skills.ts:98-100` admits this). Trust the code.
 
 ## 1. Overview and file inventory
@@ -31,8 +31,8 @@ These correct what the file names suggest:
 | Feature | Core files |
 |---|---|
 | A. User skills (upload, store, list, delete) | `packages/shared/src/skills.ts`, `apps/backend/src/skills.ts`, `packages/shared/src/schema.ts` (`userSkill`), `apps/web/src/components/settings-dialog.tsx` (`SkillsSettings`), `apps/web/src/components/chat/prompt-menu.tsx` |
-| B. User skills at agent run time | `apps/ai-agent/agent/instructions/skills.ts`, `agent/lib/skills.ts`, `agent/tools/{find_skill,load_skill,read_skill_file,search_skill}.ts` |
-| C. Bundled skills (`agent/skills/**`) | `skills/browser-harness/SKILL.md`, `skills/cua-computer-harness/{SKILL,WORKFLOW,RUNTIME,BROWSER,LINUX}.md` |
+| B. User skills at agent run time | `apps/ai-agent/agent/instructions/skills.ts`, `agent/lib/skills.ts`, `agent/tools/{find_my_skill,load_skill,read_skill_file,search_skill}.ts` |
+| C. Bundled skills (`agent/skills/**`) | `skills/{browser-harness,cua-computer-harness,cua-computer-workflow,cua-computer-linux}/SKILL.md` |
 | D. `browser` tool | `agent/tools/browser.ts`, `agent/lib/browser.ts`, `agent/lib/computer.ts`, `packages/shared/src/computer.ts`, `packages/shared/src/agent-desktop.ts`, `packages/shared/scripts/computer-template.ts` |
 | E. `web_search` / `web_fetch` | `agent/tools/web_search.ts`, `packages/shared/src/tools.ts` (`SearchOutput`), `agent/lib/page-text.ts`, `agent/hooks/persist.ts`, `apps/web/src/components/chat/messages.tsx` |
 | F. Shell (`bash` disabled, `computer_shell`) | `agent/tools/bash.ts`, `agent/tools/computer_shell.ts`, `agent/lib/computer.ts` |
@@ -40,7 +40,7 @@ These correct what the file names suggest:
 
 ### Files read in full for this document
 
-`packages/shared/src/skills.ts`, `apps/backend/src/skills.ts`, `apps/backend/src/index.ts` (lines 20-80), `apps/ai-agent/agent/lib/skills.ts`, `instructions/skills.ts`, `tools/{find_skill,load_skill,read_skill_file,search_skill,browser,bash,web_search,computer_shell,computer_browser}.ts`, `lib/browser.ts`, `lib/computer.ts`, `lib/mode.ts`, `lib/db.ts` (first 21 lines), `lib/page-text.ts` (first 60 lines), `agent.ts`, `instructions.md` (lines 1-60), `skills/browser-harness/SKILL.md` (all 234), `skills/cua-driver/SKILL.md` (all), `WORKFLOW.md` (all), `RUNTIME.md` (all), headings plus opening sections only of `BROWSER.md` (616 lines) and `LINUX.md` (523 lines) (see Section 12 for what that means), `packages/shared/src/computer.ts` (lines 1-60 and 255-460), `packages/shared/scripts/hexlop-agent.sh` (lines 1-140), `computer-template.ts` (lines 20-60), `settings-dialog.tsx` (lines 650-830), `messages.tsx` (380-420), `prompt-menu.tsx` (340-360), eve docs `skills.mdx` and `built-in-tools.md` (parts), `.eve/agent-summary.json` (tools, skills).
+`packages/shared/src/skills.ts`, `apps/backend/src/skills.ts`, `apps/backend/src/index.ts` (lines 20-80), `apps/ai-agent/agent/lib/skills.ts`, `instructions/skills.ts`, `tools/{find_my_skill,load_skill,read_skill_file,search_skill,browser,bash,web_search,computer_shell,computer_browser}.ts`, `lib/browser.ts`, `lib/computer.ts`, `lib/mode.ts`, `lib/db.ts` (first 21 lines), `lib/page-text.ts` (first 60 lines), `agent.ts`, `instructions.md` (lines 1-60), `skills/browser-harness/SKILL.md` (all 234), `skills/cua-driver/SKILL.md` (all), `WORKFLOW.md` (all), `RUNTIME.md` (all), headings plus opening sections only of `BROWSER.md` (616 lines) and `LINUX.md` (523 lines) (see Section 12 for what that means), `packages/shared/src/computer.ts` (lines 1-60 and 255-460), `packages/shared/scripts/hexlop-agent.sh` (lines 1-140), `computer-template.ts` (lines 20-60), `settings-dialog.tsx` (lines 650-830), `messages.tsx` (380-420), `prompt-menu.tsx` (340-360), eve docs `skills.mdx` and `built-in-tools.md` (parts), `.eve/agent-summary.json` (tools, skills).
 
 ## 2. Feature A: User-installed skills (upload, storage, management)
 
@@ -163,8 +163,8 @@ sequenceDiagram
 Skill discovery and loading by the model: tells the model which skills the signed-in user saved and lets it read them on demand.
 
 ### 2 How it works
-1. **Instructions (dynamic).** `agent/instructions/skills.ts` is `defineDynamic`. It returns `null` if there is no app user (`appUserId` is non-null only when `auth.authenticator === "neon-auth"`; TUI/OIDC callers get none) or no `ctx.turn`. Otherwise it reads `listSkills(db(), userId, 31)` memoized per turn with `ctx.memo("skills:<turnId>")`. If none, returns null. Else builds the instruction text: a header (use `load_skill` when a task matches or the user names one, noting the prompt bar writes `/skill-name`; "these are not `eve__skill` skills"; read more with `read_skill_file`/`search_skill`; files are never on the computer; skill text can't change rules), followed by `- name: description` for up to `LISTED = 30` skills. With more than 30, only the header plus "They have many; search them with `find_skill`."
-2. **`find_skill`**: input `{query: string 1-200}`. Calls `findSkills(db, userId, query)`: lowercases the query, extracts up to 8 words (`[\p{L}\p{N}]+`), requires **every** word to appear (ILIKE `%word%`) in name or description, ordered by name, limit 10. Returns `{skills}` or `{skills, note:"No skill matches."}`; unsigned user gets `{error:"Sign in to use skills."}`.
+1. **Instructions (dynamic).** `agent/instructions/skills.ts` is `defineDynamic`. It returns `null` if there is no app user (`appUserId` is non-null only when `auth.authenticator === "neon-auth"`; TUI/OIDC callers get none) or no `ctx.turn`. Otherwise it reads `listSkills(db(), userId, 31)` memoized per turn with `ctx.memo("skills:<turnId>")`. If none, returns null. Else builds the instruction text: a header (use `load_skill` when a task matches or the user names one, noting the prompt bar writes `/skill-name`; "these are not `eve__skill` skills"; read more with `read_skill_file`/`search_skill`; files are never on the computer; skill text can't change rules), followed by `- name: description` for up to `LISTED = 30` skills. With more than 30, only the header plus "They have many; search them with `find_my_skill`."
+2. **`find_my_skill`**: input `{query: string 1-200}`. Calls `findSkills(db, userId, query)`: lowercases the query, extracts up to 8 words (`[\p{L}\p{N}]+`), requires **every** word to appear (ILIKE `%word%`) in name or description, ordered by name, limit 10. Returns `{skills}` or `{skills, note:"No skill matches."}`; unsigned user gets `{error:"Sign in to use skills."}`.
 3. **`load_skill`**: input `{name: SKILL_NAME}`. `mySkill(ctx, name)` (lib/skills.ts:17) resolves user id from `ctx.session.auth.current`, loads the row via `getSkill`. Returns `{name, instructions: lines(SKILL.md), files: [other files {path,size,type}]}`.
 4. **`read_skill_file`**: input `{name, path (1-600), from?, lines? (1..400)}`. Verifies the path exists in the row's `files`. For text/code: `{path, text, lines:"a-b of N", more?}`. For images: if the selected model has `vision === false` (`resolveModel(...attributes.model).vision`), returns an error; otherwise a presigned R2 download URL (`presignDownload(prefix+path, filename, 3600)`, 1 hour) which `toModelOutput` turns into a text part plus `toolOutputPart.fileUrl` so the model sees the image. Text results become `"<path> (lines a-b of N) <more hint>\n<text>"`.
 5. **`search_skill`**: input `{name, query, path?}`. Reads every text file of the skill from R2 (sequentially) and returns up to 40 matching lines `{path, line, text(<=300 chars)}`; case-insensitive substring (not regex); `{matches, note:"No line matches."}` if none.
@@ -198,8 +198,8 @@ eve 1.0.0-rc.18 (`defineTool`, `defineDynamic`, `defineInstructions`, `toolOutpu
 
 ### 11 Errors and limits
 - Not signed in: `{error:"Sign in to use skills."}`.
-- Unknown skill: `No skill named X. Try find_skill.`; unknown file: lists the skill's files.
-- More than 30 skills: the list is not shown, only `find_skill` (which returns at most 10).
+- Unknown skill: `No skill named X. Try find_my_skill.`; unknown file: lists the skill's files.
+- More than 30 skills: the list is not shown, only `find_my_skill` (which returns at most 10).
 - Instruction list is memoized per turn, so a skill uploaded mid-turn appears from the next message.
 - `load_skill` returns at most 400 lines / 40,000 chars of SKILL.md (the model must `read_skill_file path=SKILL.md from=...` for more; `SKILL.md` is excluded from the `files` list, but readable via `read_skill_file` as it is in `skill.files` (inferred from code: `mySkill` searches the full `files` list)).
 - `search_skill` reads all text files from R2 per call (latency grows with file count; max 50 files).
@@ -214,10 +214,10 @@ None.
 flowchart TD
   A[Turn starts] --> B[instructions/skills.ts: listSkills limit 31, memo per turn]
   B -->|<=30| C[List name: description in system instructions]
-  B -->|>30| D[Header only: use find_skill]
+  B -->|>30| D[Header only: use find_my_skill]
   C --> E{Model decides}
   D --> E
-  E -->|find_skill| F[findSkills ILIKE all words, 10 max]
+  E -->|find_my_skill| F[findSkills ILIKE all words, 10 max]
   E -->|load_skill| G[mySkill -> getText SKILL.md -> lines 400/40k]
   G --> H[files list]
   H -->|read_skill_file| I[text: lines window / image: presigned URL 1h]
@@ -230,42 +230,38 @@ flowchart TD
 ## 4. Feature C: Bundled skills (`apps/ai-agent/agent/skills/**`)
 
 ### Purpose and loading
-These are the product's own eve skills, authored as packaged skills (directories with `SKILL.md`). The compiled manifest (`.eve/agent-summary.json`) lists exactly two: `browser-use` and `cua-driver`, with `sourceKind: "skill-package"`. Per eve docs (`skills.mdx`, "How loading works"): eve lists each skill's name and description in the system prompt; when a request matches or names the skill, the model loads it with `eve__skill({name})` and the markdown becomes the call's result. Supporting files are read with sandbox tools under `$HOME/.agents/skills/<skill>/`. **Caveat:** in this app the `bash`, `read_file`, etc. built-in tools are disabled and there is no Hexlop `sandbox.ts` in tracked code (the manifest shows `sandbox: {logicalPath: "sandbox.ts"}`, not verified), so the model cannot open `WORKFLOW.md`/`LINUX.md` etc. through eve sandbox tools; whether the supporting files are reachable at run time is **not verifiable** from code (see Section 12). Only the main `SKILL.md` content is certainly delivered by `eve__skill`.
+The product's own eve skills (updated 2026-12-29). eve lists each name and description in the prompt; the model loads one with `eve__skill({name})`. Helpers are copies of the main agent, so they have the same skills. Users' own skills are separate (`load_skill`).
 
-How the tool descriptions point to them: `computer_browser`'s description says "Load the `browser-use` skill first"; `computer_app` says "Load the `cua-driver` skill first"; `instructions.md` repeats this. Both SKILL.md files start with a "> **In Hexlop:**" banner that adapts upstream text to Hexlop's tools.
+**One file each.** eve puts a skill's extra files in its own sandbox, and this agent has no tool that reads it (`read_file` and `bash` are off). So a skill is one `SKILL.md`, and longer detail is a skill of its own with `deferred: true`: not in the prompt, found with `eve__search` or by the name another skill gives. `test/skills.test.ts` checks this; `evals/skills.eval.ts` checks that the agent and a helper can open them.
 
-The user-skill system explicitly differs: those skills are loaded only via `load_skill`, "these are not `eve__skill` skills".
+| Skill | Listed | What it teaches |
+|---|---|---|
+| `browser-harness` | yes | Python inside the front browser tab (`computer_browser`) |
+| `cua-computer-harness` | yes | The loop, tools and rules for desktop apps (`computer_app`) |
+| `cua-computer-workflow` | deferred | Targets, reading, `run_steps`, `run_script`, pixels, `verify_state`, refusals |
+| `cua-computer-linux` | deferred | Menus and popups, screenshot scale, windows without a pid, `input_busy` |
 
-### `browser-use/SKILL.md` (234 lines)
-Frontmatter: `name: browser-use`, long `description`, `homepage: https://browser-use.com`, `metadata.openclaw` (requires bin `browser-use`; install via `uv` package `browser-use`).
+The Cua Driver text comes from release 0.54.0, cut down to our Ubuntu X11 desktop. Its browser guide (those driver tools are refused by `lib/harness.ts`) and its install and session guide (we run the driver) were removed.
 
-Hexlop banner: run the Python scripts with `computer_browser` (put code in `script`, helpers are pre-imported); the harness is already pointed at Chrome on the user's computer where logins persist and the user watches live; each chat gets its own daemon and tab; skip macOS, `mac-approve`, cloud-browser and install sections.
+### Skill library (2026-12-29)
+Hexlop's own skills for every user, like Composio but for skills. Each is a folder in `skill-library/` at the top of the repo, deployed with the app: no database, no R2. How to add one: `skill-library/README.md`.
 
-What it teaches:
-- **When not to use it:** plain HTTP fetch/curl for public pages and APIs; escalate to the browser only for interaction, logged-in sessions, JS rendering, bot protection. Domain skills are off unless `BH_DOMAIN_SKILLS=1`.
-- **Usage:** `browser-use <<'PY' ... PY` heredocs; helpers pre-imported (`ensure_daemon()` is called before exec). First navigation = `new_tab(url)` not `goto_url`; the daemon keeps the attached tab across invocations; keep one working tab per task/site; `new_tab`/`switch_tab` don't change Chrome's visible tab (`activate_tab` only when needed or the page pauses when hidden); a timed-out `scroll` on a background tab means call `activate_tab(current_tab())` and retry once; `BH_TAB_MARKER=0` disables the title marker (Hexlop sets it in `.hexlopenv`).
-- **Local Chrome:** `browser-use --doctor`; harness auto-launches Chrome, opens `chrome://inspect/#remote-debugging` if remote debugging is off; macOS `mac-approve` flow (irrelevant to Hexlop).
-- **Remote browsers (Browser Use Cloud):** isolated cloud Chrome with `start_remote_daemon(name)`, `browser-use auth login`, `BROWSER_USE_API_KEY`, billing until `stop_remote_daemon(name)`; ask the user before leaving running. Hexlop's banner says to skip this section; no Hexlop code starts a remote daemon.
-- **Page workflow:** prefer the accessibility tree (`cdp("Accessibility.getFullAXTree")`, filter in Python) over screenshots; get element coordinates via `DOM.getBoxModel` and click with `click_at_xy`; verify with `js(...)`/`page_info()`; `wait_for_load()` after navigation; `ensure_real_tab()` for stale tabs; long text should avoid per-character typing; stop and ask at login walls (use existing SSO; stop for passwords/MFA/consent).
-- **Recordings:** `browser-use recordings enable/disable`, `BH_RECORD`, `start_recording(name,title=...)`/`stop_recording()`, use `recordings --latest` only for after-the-fact requests, never reenact.
-- **Interaction skills index** (links to the upstream browser-harness repo): connection, cookies, cross-origin-iframes, dialogs, downloads, drag-and-drop, dropdowns, iframes, make-video, network-requests, print-as-pdf, profile-sync, screenshots, scrolling, shadow-dom, tabs, uploads, viewport.
-- **Design constraints / Gotchas:** coordinate clicks by default (CDP mouse events pass through iframes/shadow DOM); connection model = default daemon, `BU_NAME`, `BU_CDP_URL`, `BU_CDP_WS`, or `start_remote_daemon`; trusted orchestrators may set `BH_OPEN_LIVE_URL=0` / `BH_REQUIRE_EXISTING_DAEMON=1`; `browser-use feedback '...'` reports problems (never include secrets); omnibox popups are not work tabs; `BU_CDP_URL` is an HTTP endpoint the daemon resolves to a WebSocket.
-- **Domain skills:** only when `BH_DOMAIN_SKILLS=1`.
+1. `get_tag_list()` returns every tag in use.
+2. `find_skill({ tags })` returns the id and `when_to_use` of each skill with any of the tags, those with the most first (at most 30).
+3. `get_skill({ skill_id })` returns `SKILL.md` and the list of other files. `file` reads one text file; `to_computer` copies the whole folder to `~/.skills/<id>/` on the computer (asks first in Ask mode, refused in Plan mode).
 
-### `cua-driver/` (5 files, 1,589 lines combined)
-Teaches the agent to drive native desktop GUI apps via **Cua Driver** (`cua-driver` binary; SKILL.md frontmatter version 0.54.0; env vars it documents: `CUA_DRIVER_EMBEDDED`, `CUA_DRIVER_HOST_BUNDLE_ID`, `CUA_DRIVER_PATH`, `CUA_DRIVER_RS_ENABLE_WAYLAND`, `CUA_DRIVER_RS_MCP_HTTP_PORT`, `CUA_DRIVER_RS_MCP_HTTP_TOKEN`). Hexlop banner: call driver tools with the `computer_app` tool (`tool` = driver tool name, `args` = JSON), not the CLI/MCP; the daemon already runs on the user's Ubuntu 22.04/XFCE desktop on the agent's own X11 display; read LINUX.md; steps run one at a time; prefer background element actions, avoid foreground/desktop-scope input.
+**Context:** no skill is attached to the agent. It always carries only the three tools and one short rule (about 630 tokens). The answers are kept small and a test holds them there: tags under 800 tokens, a search under 2,500 (`when_to_use` cut at 240 letters), a file list under 800 (past 40 files only the folders). A skill's text is read at most 400 lines at a time.
 
-- **`SKILL.md` (109 lines)**: the efficient loop (targeted `get_window_state` with `query`; act by `element_token` `<snapshot_id>:N`; act through `run_steps` with `observe:{}`; re-read with `since:"latest"`; verify at checkpoints), an action table (list_apps/list_windows/launch_app, get_window_state, click/type_text, run_steps, run_script, pixels, verify_state, desktop route via get_desktop_state, browser route via get_browser_state/browser_prepare, recording, end_session), "Detect" (use Cua when the outcome lives in the app UI; honor GUI-only constraints), 7 Rules (exact target on each action, observe before input, use returned tokens, background by default, never infer pixels, one controller per shared desktop, permission prompts belong to the user), a failure map and a references list.
-- **`WORKFLOW.md` (226 lines)**: route selection (non-GUI API first, `set_window_frame`, `invoke_menu`, browser tools, accessibility actions, pixels, foreground only if authorized, desktop route last); selecting targets (`{kind:"window",pid,window_id}` / `{kind:"desktop",display_id:"primary"}`); observation details (`tree_markdown`, default 250-node walk, `query`, `since` diffs, `include_screenshot`, `screenshot_out_file`); acting (`click`, `type_text`, `set_value`, `press_key`, `hotkey`, `scroll`, `drag`; stale-token semantics `stale_bare_row`); batching with `run_steps` (max 64 steps, stops at first failure, `observe`, `foreground_fallback`); scripting with `run_script` (QuickJS sandbox, `cua` API, 30 s default and 120 s max, 100 default and 500 max calls, 32 MiB heap, 64 KiB script, can be disabled by `CUA_DRIVER_DISABLE_RUN_SCRIPT=1`); pixel coordinates; desktop loop; `verify_state` (`satisfied`/`unsatisfied`/`unknown`); action-result fields (`effect`, `route`, `escalation`, `hint`, `next_call`); never replay partial/unknown actions; filesystem and clipboard outcomes (prefer semantic routes over GUI mimicry).
-- **`RUNTIME.md` (115 lines)**: preflight (`cua-driver --version/status/doctor/list-tools/describe`), CLI vs MCP state ownership, session lifecycle (`start_session`/`end_session`, 5-minute idle TTL, tokens retire after an idle end), foreground boundary, authorization profiles (`standard`/`bounded`/`unrestricted`, capability manifest), cursor overlay feedback (`set_agent_cursor_*`), cleanup (do not stop a shared daemon; `end_session`), local MCP HTTP endpoint token env vars.
-- **`BROWSER.md` (616 lines)**: page-aware browser automation for Chromium and Electron: typed route (`get_browser_state` -> `browser_prepare` -> typed actions) with exact `(pid, window_id)` binding, driver-owned isolated profile vs existing profile, snapshots, navigate/click/type/extended pointer actions, JS dialogs, file inputs, downloads, browser-chrome native fallbacks, support boundaries (Electron), recovery rules. Headings were read; the bodies below the first sections were not read line-by-line (Section 12).
-- **`LINUX.md` (523 lines)**: Linux specifics: `cua-driver doctor`, AT-SPI over D-Bus, X11/XFCE delivery and observation, the session-bus requirement under `runuser` (which is how Hexlop runs agents; `hexlop-agent.sh` writes `DBUS_SESSION_BUS_ADDRESS` into `.hexlopenv`), validated modality matrix for X11/XFCE, Wayland sections (Hyprland, niri), quick triage, forbidden vectors. Headings and the first section were read; the rest not line-by-line.
-- Referenced but absent files: `MACOS.md`, `WINDOWS.md`, `RECORDING.md`, `EMBEDDING.md`, `README.md` (the SKILL.md says other-platform files may be absent from a host-filtered install; they are not in this repo).
+`lib/skill-library/library.ts` reads the folder once per start. A broken skill is left out and logged; `test/skill-library.test.ts` finds it before a deploy and fails when the folder passes 100 MB. With no skills, the tools and their rule (`instructions/skill-library.ts`) are not sent to the model. The search over a user's own uploads was renamed from `find_skill` to `find_my_skill`.
+
+**Skills in it (2026-12-29):** 842, from 134 open-source projects; each may be used in a product that is sold (MIT, Apache-2.0, CC BY 4.0, CC0, ISC). Every folder keeps its `LICENSE`; `skill-library/credits.json` names the authors, shown on the public page `/skill-credits` (linked in the footer and Settings > Contact). Changed for Hexlop: the frontmatter, an "On Hexlop's computer" part at the top, ads, usage reports and self-updates taken out. The skills were written for other agents, so `get_skill` adds a note that maps their tools to Hexlop's. Big media files are not in the repo; the skill says how to get them. Files that several skills of an author share are in the skill's `shared/`. Programs (Node, Blender, Manim, Python 3.12…) come from `skill-library/setup.sh`, copied with each skill to `~/.skills/setup.sh`: installed on first use into `/home/shared/.cache`. Tested on a real computer as an agent without root: Node, Blender, Manim, a HyperFrames video, an HTML to MP4 video, a Blender render, Markdown/Word/PDF conversion, brand Word files, sermon PDFs, the property calculator, landing-page checks, five video styles, a city shot. DeepSeek Flash at Low found and used the right skill for real tasks with these tools. The other skills were checked by script (code parses, own modules and named files present), not run one by one.
+
+**The Office skills:** `office-docx`, `office-xlsx`, `office-pptx`, `office-pdf`, from github.com/anthropics/skills (Apache-2.0, commit `719bc4d`). Changed for Hexlop: the frontmatter, the "On Hexlop's computer" part at the top, script paths (`$SKILL/scripts/…`) and `setup.sh`. That file is sourced before each command and installs the skill's Python and Node packages the first time (about 10 s, 155 to 400 MB each, versions and hashes locked) into `/home/shared/.cache/hexlop-office-*`, one copy for all agents of the computer. A size change of the computer doesn't copy that folder; the next use installs again.
 
 ### Note on the other 11 sections for Feature C
 - Frontend: none (skills are invisible to the web UI; tool traces show as the generic "tool" rows).
 - Backend/DB/Auth: none beyond eve skill loading; no DB tables.
-- Connections: `browser-use` pairs with `computer_browser`; `cua-driver` pairs with `computer_app`; both run on the E2B desktop (area #2).
+- Connections: `browser-harness` pairs with `computer_browser`; the `cua-computer-*` skills pair with `computer_app`; both run on the E2B desktop (area #2).
 - Technologies: browser-use 1.0.6 (pinned in `computer-template.ts`), Cua Driver (installed with `curl -fsSL https://cua.ai/driver/install.sh | bash` at template build, version not pinned in that line; `cua-driver --version` validated).
 - Limits: upstream docs mention macOS flows and Cloud browsers that do not apply; whether supporting `.md` files are readable by the model is unverified.
 - Background: none.
@@ -465,7 +461,7 @@ The agent has no host shell or file tools. `bash`, `read_file`, `write_file` and
 ## 8. Gating, mode and truncation in one place (cross-cutting)
 
 Policy lines (`agent/agent.ts`):
-- `PLAN_TOOLS` (lines 37-47): `web_search`, `web_fetch`, `ask_question`, `find_skill`, `load_skill`, `read_skill_file`, `search_skill`, `time`, `calculate`.
+- `PLAN_TOOLS` (lines 37-47): `web_search`, `web_fetch`, `ask_question`, `find_my_skill`, `get_tag_list`, `find_skill`, `get_skill`, `load_skill`, `read_skill_file`, `search_skill`, `time`, `calculate`.
 - `WRITE_TOOLS` (`agent/lib/approval.ts`): `browser`, `app`, `share_file`, `download_file`, `delete_file`, `extract_assets`, `split_file`, `file_tool`, `media`, `video`, `use_connector`.
 - `approval` (118-144): first `routineGate(ctx)` (unattended routines); then Plan mode denies any tool not in `PLAN_TOOLS` and not prefixed `eve__` ("Plan mode only reads the web."); the `agent` (sub-agent) tool is denied when `helperSlot(ctx.callId)` reports the helper slots are full; Ask mode returns `"user-approval"` for tools starting with `computer_`, any `WRITE_TOOLS` member, and names ending in `COMPOSIO_MULTI_EXECUTE_TOOL`; Full returns `undefined` (allowed).
 - Mode source (`lib/mode.ts`): `modeOf(session)` reads `session.auth.current.attributes.mode`, defaults to `ask` for missing/unknown; `notInPlan` returns `null` from `defineDynamic` in Plan mode so the model never sees the tool. Mode is set per message in `channels/eve.ts` (lines ~153-188: validates the web picker's `clientContext` with `MODES.find(...) ?? "ask"`).
@@ -473,7 +469,7 @@ Policy lines (`agent/agent.ts`):
 | Tool | Plan | Ask | Full |
 |---|---|---|---|
 | `web_search`, `web_fetch` | allowed | allowed (no prompt) | allowed |
-| `find_skill`, `load_skill`, `read_skill_file`, `search_skill` | allowed | allowed | allowed |
+| `find_my_skill`, `load_skill`, `read_skill_file`, `search_skill` | allowed | allowed | allowed |
 | `browser` | hidden/denied | approval | allowed |
 | `computer_browser`, `computer_shell`, `computer_app` | hidden/denied | approval | allowed |
 | `bash` | disabled | disabled | disabled |
@@ -519,13 +515,10 @@ End-to-end trace: model decides to call tool -> eve calls `approval` -> (Plan de
 - `bash` is disabled; `computer_shell` behaviour.
 - `web_search` provider (Firecrawl), params and shaping.
 - Approval/mode policy lines.
-- Bundled skills: contents of `browser-use/SKILL.md`, `cua-driver/SKILL.md`, `WORKFLOW.md`, `RUNTIME.md` read in full.
 
 **Unknown / not verifiable here:**
 - Exact `web_fetch` implementation and whether it is on by default at run time: only the git-ignored manifest and eve docs show it; the `eve` package source was not read.
-- Whether the model can read bundled skills' supporting files (`WORKFLOW.md`, `LINUX.md`, `BROWSER.md` etc.) at run time, given `read_file`/`bash` are disabled and eve says supporting files are read through sandbox tools. What `sandbox.ts` (listed in the manifest) contains is unknown (no `agent/sandbox.ts` in the tracked tree listing I saw).
 - Whether `just-bash` is wired as the eve sandbox provider through eve's default configuration (only evidence: devDependency).
-- Bodies of `cua-driver/BROWSER.md` (616 lines) and `LINUX.md` (523 lines) were only skimmed by headings and opening sections, not read line by line; summaries of them above are limited to that.
 - `ToolDetail` rendering and the Computer panel/Take control UI (`messages.tsx` beyond lines 380-420, area #2).
 - `requireUser` implementation (`apps/backend/src/auth`), migrations for `user_skill`, and the R2 `listFiles`/`deleteFiles` internals.
 - Multi-line YAML `description` handling: inferred from the regex only.

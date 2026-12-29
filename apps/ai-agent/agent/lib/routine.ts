@@ -46,13 +46,23 @@ export async function routineRunOf(session: Session): Promise<Run> {
 export const forgetRoutineRun = (sessionId: string) => seen.delete(sessionId);
 
 const EVENT_OFF = new Set(
-	"browser app agent create_agent edit_agent delete_agent routine connect_app delete_file share_file extract_assets split_file file_tool voice power_on_computer power_off_computer".split(
+	"browser app agent create_agent edit_agent delete_agent routine connect_app delete_file download_file share_file extract_assets split_file file_tool voice power_on_computer power_off_computer".split(
 		" ",
 	),
 );
 
-export const offInEvents = (tool: string) =>
-	EVENT_OFF.has(tool) || tool.startsWith("computer_");
+// Copies the skill to the computer, which turns it on.
+export const copiesSkill = (tool: string, input?: unknown) =>
+	tool === "get_skill" &&
+	!!(input as { to_computer?: unknown } | undefined)?.to_computer;
+
+// Everything that reaches the computer: reading one of its files (`path`) starts it too.
+export const offInEvents = (tool: string, input?: unknown) =>
+	EVENT_OFF.has(tool) ||
+	tool.startsWith("computer_") ||
+	copiesSkill(tool, input) ||
+	((tool === "view_file" || tool === "media") &&
+		!!(input as { path?: unknown } | undefined)?.path);
 
 // These wait for the user's answer. In a run nobody sees them, so it would stay "running" for ever.
 export const waitsForUser = (tool: string, input?: unknown) =>
@@ -67,7 +77,7 @@ export async function routineGate(ctx: {
 }) {
 	// An event run reads outsiders' text with nobody watching.
 	if (
-		offInEvents(ctx.toolName) &&
+		offInEvents(ctx.toolName, ctx.toolInput) &&
 		(await routineRunOf(ctx.session))?.run.trigger === "event"
 	)
 		return {

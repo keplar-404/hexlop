@@ -1,0 +1,12 @@
+{
+  "name": "example-data-viz",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Bar chart growing from 0 with number counter",
+  "scripts": {
+    "record": "node record.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.59.0"
+  }
+}

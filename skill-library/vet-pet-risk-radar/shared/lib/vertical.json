@@ -1,0 +1,24 @@
+{
+  "slug": "veterinary",
+  "slug_prefix": "vet",
+  "repo": "veterinary-social-media-skills",
+  "display_name": "Veterinary Social Media Skills",
+  "memory_dir_name": "veterinary-memory",
+  "memory_env": "VETERINARY_MEMORY_DIR",
+  "skills": {
+    "planner": "vet-content-planner",
+    "writer": "vet-post-writer",
+    "signature": "vet-pet-risk-radar"
+  },
+  "languages": [
+    "en"
+  ],
+  "domains": [
+    "health",
+    "weather"
+  ],
+  "feeds": [
+    "fda_recalls",
+    "nws_alerts"
+  ]
+}

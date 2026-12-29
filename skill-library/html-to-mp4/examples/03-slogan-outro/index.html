@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Slogan Outro</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  html, body {
+    overflow: hidden;
+    background: #000;
+    font-family: -apple-system, "Segoe UI", "Playfair Display", Georgia, serif;
+  }
+  body {
+    width: 1080px; height: 1920px;
+    position: relative;
+  }
+
+  /* Subtle radial vignette so the center glows a touch */
+  .vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(80, 60, 20, 0.2) 0%, transparent 55%);
+    opacity: 0;
+    transition: opacity 1.2s ease-out;
+  }
+  .vignette.show { opacity: 1; }
+
+  .stage {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 40px;
+    position: relative;
+    z-index: 2;
+  }
+
+  .rule {
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #d9b26a, transparent);
+    transition: width 0.9s ease-out;
+  }
+  .rule.show { width: 460px; }
+
+  .brand {
+    font-size: 180px;
+    font-weight: 800;
+    letter-spacing: 8px;
+    background: linear-gradient(135deg, #f5dc8d 0%, #d4a24a 50%, #a87820 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: blur(24px);
+    opacity: 0;
+    transform: scale(1.08);
+    transition: filter 1.6s ease-out, opacity 1.2s ease-out, transform 1.6s ease-out;
+    text-shadow: 0 0 80px rgba(217, 178, 106, 0.4);
+  }
+  .brand.show {
+    filter: blur(0);
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .tagline {
+    margin-top: 30px;
+    font-family: -apple-system, "Segoe UI", sans-serif;
+    font-size: 42px;
+    font-weight: 400;
+    letter-spacing: 12px;
+    color: #c9a66b;
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+  }
+  .tagline.show { opacity: 1; transform: translateY(0); }
+
+  .since {
+    margin-top: 40px;
+    font-family: -apple-system, "Segoe UI", sans-serif;
+    font-size: 28px;
+    letter-spacing: 6px;
+    color: #7b633a;
+    opacity: 0;
+    transition: opacity 0.8s ease-out;
+  }
+  .since.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <div class="vignette" id="vignette"></div>
+  <div class="stage">
+    <div class="rule" id="rule-top"></div>
+    <div class="brand" id="brand">YOUR BRAND</div>
+    <div class="rule" id="rule-bot"></div>
+    <div class="tagline" id="tagline">CRAFTED WITH INTENT</div>
+    <div class="since" id="since">EST · 2024</div>
+  </div>
+
+<script>
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      document.getElementById('vignette').classList.add('show');
+      setTimeout(() => document.getElementById('rule-top').classList.add('show'), 200);
+      setTimeout(() => document.getElementById('brand').classList.add('show'), 400);
+      setTimeout(() => document.getElementById('rule-bot').classList.add('show'), 1400);
+      setTimeout(() => document.getElementById('tagline').classList.add('show'), 2000);
+      setTimeout(() => document.getElementById('since').classList.add('show'), 2900);
+    }, 300);
+  });
+</script>
+</body>
+</html>

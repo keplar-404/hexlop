@@ -1,0 +1,4 @@
+interface:
+  display_name: "Japan Travel Planner"
+  short_description: "Plan Japan trips and check itinerary feasibility"
+  default_prompt: "Use $japan-travel-planner to plan my Japan trip or check the timing of my itinerary."

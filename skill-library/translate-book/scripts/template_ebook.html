@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="$lang$">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$title$</title>
+    <style>
+        body {
+            font-family: $body_font$;
+            max-width: $tb-document$;
+        }
+
+$reader_styles$
+
+        /* Calibre can clip long cells when wrapping is set only on the body. */
+        th, td, pre {
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+<body>
+    $body$
+</body>
+</html>

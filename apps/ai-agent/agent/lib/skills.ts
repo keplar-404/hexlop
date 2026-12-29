@@ -20,7 +20,7 @@ export async function mySkill(
 	const userId = appUserId(ctx.session.auth.current);
 	if (!userId) return { error: "Sign in to use skills." };
 	const skill = await getSkill(db(), userId, name);
-	if (!skill) return { error: `No skill named ${name}. Try find_skill.` };
+	if (!skill) return { error: `No skill named ${name}. Try find_my_skill.` };
 	const file = path ? skill.files.find((f) => f.path === path) : undefined;
 	if (path && !file)
 		return {

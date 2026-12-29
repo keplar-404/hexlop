@@ -1,0 +1,284 @@
+{
+  "checked": "2026-11-19",
+  "note": "Curated monthly pet risk table for the Pet Risk Radar and the planner. Qualitative reminders only: no prevalence figures. County-level parasite forecasts are on the CAPC maps (capcvet.org/maps), which the owner checks by hand; this bundle does not scrape them. Regions: north = cold winters with freezes; south = mild winters; tropical = Puerto Rico, Hawaii, US Virgin Islands, Guam and similar, no frost.",
+  "sources": {
+    "capc": "Companion Animal Parasite Council general guidelines (last updated April 2025): year-round broad-spectrum parasite control (heartworm, intestinal parasites, fleas, ticks), https://capcvet.org/guidelines/general-guidelines/",
+    "capc_maps": "CAPC parasite prevalence maps and forecasts by county, https://capcvet.org/maps/",
+    "avma_cold": "AVMA, Cold weather animal safety, https://www.avma.org/resources-tools/pet-owners/petcare/cold-weather-animal-safety",
+    "avma_walk": "AVMA, Walking with your dog (hot surfaces can burn paw pads; heat stress signs), https://www.avma.org/resources-tools/pet-owners/petcare/walking-your-pet",
+    "avma_dental": "AVMA, National Pet Dental Health Month (February), https://www.avma.org/events/national-pet-dental-health-month",
+    "aspca_apcc": "ASPCA Animal Poison Control, people foods to avoid feeding your pets, https://www.aspca.org/pet-care/animal-poison-control/people-foods-avoid-feeding-your-pets"
+  },
+  "year_round": "CAPC recommends year-round parasite control for dogs and cats: heartworm, intestinal worms, fleas and ticks. Ask us which plan fits your pet.",
+  "months": {
+    "1": {
+      "theme": "Winter care and a fresh start on prevention",
+      "north": [
+        "Ice melt and salt on paws: wipe feet after walks",
+        "Antifreeze tastes sweet and is deadly: clean up spills",
+        "Short coats and seniors feel the cold: shorter walks"
+      ],
+      "south": [
+        "Fleas and ticks do not take the winter off here",
+        "Antifreeze tastes sweet and is deadly: clean up spills",
+        "New year, new prevention schedule"
+      ],
+      "tropical": [
+        "Mosquitoes and ticks stay active all year here: keep heartworm and tick prevention going",
+        "Standing water after rain: empty it, mosquitoes breed there",
+        "New year, new prevention schedule"
+      ],
+      "sources": [
+        "capc",
+        "avma_cold",
+        "aspca_apcc"
+      ]
+    },
+    "2": {
+      "theme": "Pet Dental Health Month",
+      "north": [
+        "February is National Pet Dental Health Month: book a dental exam",
+        "Bad breath can be a sign of dental disease",
+        "Ice melt and salt on paws: wipe feet after walks"
+      ],
+      "south": [
+        "February is National Pet Dental Health Month: book a dental exam",
+        "Bad breath can be a sign of dental disease",
+        "Fleas and ticks stay active in mild winters"
+      ],
+      "tropical": [
+        "February is National Pet Dental Health Month: book a dental exam",
+        "Bad breath can be a sign of dental disease",
+        "Heartworm prevention stays monthly, all year"
+      ],
+      "sources": [
+        "avma_dental",
+        "capc"
+      ]
+    },
+    "3": {
+      "theme": "Spring: parasites wake up, toxic bulbs and lilies",
+      "north": [
+        "Ticks become active as soon as days warm: start or keep tick prevention",
+        "Lilies are dangerous to cats: keep spring bouquets away",
+        "Spring bulbs in the garden can be toxic if dug up and chewed"
+      ],
+      "south": [
+        "Tick and flea season picks up: check your pet after walks",
+        "Lilies are dangerous to cats: keep spring bouquets away",
+        "Mosquito season starts: heartworm prevention on schedule"
+      ],
+      "tropical": [
+        "Mosquitoes and ticks stay active all year here",
+        "Lilies are dangerous to cats: keep bouquets away",
+        "Check your dog for ticks after every outdoor walk"
+      ],
+      "sources": [
+        "capc",
+        "capc_maps",
+        "aspca_apcc"
+      ]
+    },
+    "4": {
+      "theme": "Tick checks and Easter treats",
+      "north": [
+        "Tick check after every walk: ears, armpits, between toes",
+        "Easter chocolate and lilies: keep them out of reach",
+        "Heartworm test and prevention plan before mosquito season"
+      ],
+      "south": [
+        "Tick check after every walk: ears, armpits, between toes",
+        "Easter chocolate and lilies: keep them out of reach",
+        "Fleas multiply fast in warm weather: treat every pet in the house"
+      ],
+      "tropical": [
+        "Tick check after every walk: ears, armpits, between toes",
+        "Easter chocolate and lilies: keep them out of reach",
+        "Standing water after rain: empty it, mosquitoes breed there"
+      ],
+      "sources": [
+        "capc",
+        "aspca_apcc"
+      ]
+    },
+    "5": {
+      "theme": "Warm days begin: heat and lawn chemicals",
+      "north": [
+        "First warm days: no pets in parked cars",
+        "Fertilizers and slug bait in the garden: read labels, keep pets off",
+        "Ticks are active: keep prevention going"
+      ],
+      "south": [
+        "Heat arrives: walk early or late, hot pavement burns paws",
+        "No pets in parked cars",
+        "Mosquitoes everywhere: heartworm prevention every month"
+      ],
+      "tropical": [
+        "Heat: walk early or late, hot pavement burns paws",
+        "No pets in parked cars",
+        "Mosquitoes and ticks all year: keep prevention going"
+      ],
+      "sources": [
+        "avma_walk",
+        "capc",
+        "aspca_apcc"
+      ]
+    },
+    "6": {
+      "theme": "Summer heat",
+      "north": [
+        "Hot pavement burns paws: test it with the back of your hand",
+        "Signs of heat stress: heavy panting, drooling, weakness",
+        "Swimming spots: avoid water with algae scum"
+      ],
+      "south": [
+        "Hot pavement burns paws: test it with the back of your hand",
+        "Signs of heat stress: heavy panting, drooling, weakness",
+        "No pets in parked cars, even for a minute"
+      ],
+      "tropical": [
+        "Hot pavement burns paws: test it with the back of your hand",
+        "Signs of heat stress: heavy panting, drooling, weakness",
+        "Hurricane season starts: put your pet in your family's plan"
+      ],
+      "sources": [
+        "avma_walk"
+      ]
+    },
+    "7": {
+      "theme": "Fireworks and lost pets",
+      "north": [
+        "July 4 fireworks: keep pets inside, check ID tags and microchip registration",
+        "Barbecue scraps, corn cobs and skewers: keep them out of reach",
+        "Heat: walk early or late"
+      ],
+      "south": [
+        "July 4 fireworks: keep pets inside, check ID tags and microchip registration",
+        "Barbecue scraps, corn cobs and skewers: keep them out of reach",
+        "Heat: walk early or late"
+      ],
+      "tropical": [
+        "Fireworks: keep pets inside, check ID tags and microchip registration",
+        "Heat: walk early or late",
+        "Hurricane season: pack food, medicine and records for your pet"
+      ],
+      "sources": [
+        "avma_walk",
+        "aspca_apcc"
+      ]
+    },
+    "8": {
+      "theme": "Late summer: heat, mosquitoes, back to school",
+      "north": [
+        "Mosquitoes peak: heartworm prevention every month",
+        "Heat: walk early or late",
+        "Back to school: pets left alone more, a routine helps"
+      ],
+      "south": [
+        "Mosquitoes peak: heartworm prevention every month",
+        "Heat: walk early or late",
+        "Fleas thrive in heat and humidity"
+      ],
+      "tropical": [
+        "Mosquitoes all year: heartworm prevention every month",
+        "Heat: walk early or late",
+        "Hurricane season: put your pet in your family's plan"
+      ],
+      "sources": [
+        "capc",
+        "avma_walk"
+      ]
+    },
+    "9": {
+      "theme": "Preparedness and fall ticks",
+      "north": [
+        "Fall ticks: adult ticks stay active on mild fall days",
+        "Preparedness: a go-bag for your pet",
+        "Mushrooms in the yard after rain: keep pets away"
+      ],
+      "south": [
+        "Ticks and fleas still active",
+        "Preparedness: a go-bag for your pet",
+        "Hurricane season: copies of vaccine records"
+      ],
+      "tropical": [
+        "Hurricane season peak: copies of vaccine records, food, medicine",
+        "Mosquitoes and ticks all year",
+        "Standing water after storms: empty it"
+      ],
+      "sources": [
+        "capc",
+        "capc_maps"
+      ]
+    },
+    "10": {
+      "theme": "Halloween",
+      "north": [
+        "Halloween candy: chocolate and xylitol are dangerous for dogs",
+        "Costumes: nothing that blocks breathing, sight or movement",
+        "Fall ticks: keep prevention going"
+      ],
+      "south": [
+        "Halloween candy: chocolate and xylitol are dangerous for dogs",
+        "Costumes: nothing that blocks breathing, sight or movement",
+        "Ticks and fleas still active"
+      ],
+      "tropical": [
+        "Halloween candy: chocolate and xylitol are dangerous for dogs",
+        "Costumes: nothing that blocks breathing, sight or movement",
+        "Mosquitoes and ticks all year"
+      ],
+      "sources": [
+        "aspca_apcc",
+        "capc"
+      ]
+    },
+    "11": {
+      "theme": "Holiday tables and the first cold snaps",
+      "north": [
+        "Turkey bones, fatty scraps, onions and garlic: keep them off your pet's plate",
+        "Antifreeze season: clean up spills, it is deadly",
+        "Ticks can stay active on mild days: keep prevention going"
+      ],
+      "south": [
+        "Turkey bones, fatty scraps, onions and garlic: keep them off your pet's plate",
+        "Ticks and fleas do not take the winter off here",
+        "Guests and open doors: check ID tags"
+      ],
+      "tropical": [
+        "Holiday plates: bones, fatty scraps, onions and garlic are not pet food",
+        "Mosquitoes and ticks stay active all year here: keep heartworm and tick prevention going",
+        "Guests and open doors: check ID tags"
+      ],
+      "sources": [
+        "aspca_apcc",
+        "capc",
+        "avma_cold"
+      ],
+      "theme_tropical": "Holiday tables and year-round parasites"
+    },
+    "12": {
+      "theme": "Holiday hazards",
+      "north": [
+        "Chocolate, xylitol, grapes and raisins: dangerous holiday foods",
+        "Tinsel and ribbons are risky for cats",
+        "Cold: short coats and seniors need shorter walks"
+      ],
+      "south": [
+        "Chocolate, xylitol, grapes and raisins: dangerous holiday foods",
+        "Tinsel and ribbons are risky for cats",
+        "Fleas and ticks stay active in mild winters"
+      ],
+      "tropical": [
+        "Chocolate, xylitol, grapes and raisins: dangerous holiday foods",
+        "Tinsel and ribbons are risky for cats",
+        "Mosquitoes and ticks all year: keep prevention going"
+      ],
+      "sources": [
+        "aspca_apcc",
+        "avma_cold",
+        "capc"
+      ]
+    }
+  }
+}

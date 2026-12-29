@@ -63,6 +63,7 @@ export default defineRailway((ctx) => {
 			buildCommand: "cd apps/ai-agent && bun run build",
 			watchPatterns: [
 				"apps/ai-agent/**",
+				"skill-library/**",
 				"packages/**",
 				"package.json",
 				"bun.lock",
@@ -91,6 +92,7 @@ export default defineRailway((ctx) => {
 			buildCommand: `cd apps/web && ${AGENT} bun run build`,
 			watchPatterns: [
 				"apps/web/**",
+				"skill-library/credits.json",
 				"apps/backend/**",
 				"packages/**",
 				"package.json",

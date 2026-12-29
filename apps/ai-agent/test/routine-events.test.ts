@@ -60,6 +60,13 @@ test("a run started by an app event can't touch the computer, its power included
 	])
 		expect(offInEvents(off)).toBe(true);
 	expect(offInEvents("web_search")).toBe(false);
+	// The ways around it: each of these starts the computer.
+	expect(offInEvents("get_skill", { to_computer: true })).toBe(true);
+	expect(offInEvents("download_file", { fileId: "f" })).toBe(true);
+	expect(offInEvents("view_file", { path: "~/a.png" })).toBe(true);
+	expect(offInEvents("media", { kind: "edit", path: "~/a.png" })).toBe(true);
+	expect(offInEvents("get_skill", { skill_id: "office-xlsx" })).toBe(false);
+	expect(offInEvents("view_file", { fileId: "f" })).toBe(false);
 });
 
 test("what waits for an answer is refused in a run, where nobody would see it", () => {

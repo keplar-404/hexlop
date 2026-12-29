@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Data Viz — Keynote Cinematic</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+  html, body {
+    overflow: hidden;
+    background: #000;
+    color: #fff;
+    font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont,
+                 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-feature-settings: "tnum" 1, "cv11" 1;
+  }
+  body {
+    width: 1920px; height: 1080px;
+    position: relative;
+  }
+
+  /* ==================== BACKGROUND ==================== */
+  .bg-conic {
+    position: absolute; inset: -40%;
+    background: conic-gradient(
+      from 0deg at 50% 50%,
+      rgba(26, 54, 120, 0.55) 0deg,
+      rgba(80, 40, 140, 0.35) 70deg,
+      rgba(10, 40, 90, 0.6) 140deg,
+      rgba(140, 60, 200, 0.2) 210deg,
+      rgba(20, 80, 160, 0.45) 300deg,
+      rgba(26, 54, 120, 0.55) 360deg
+    );
+    filter: blur(140px);
+    animation: rotateBg 22s linear infinite;
+    opacity: 0.85;
+  }
+  @keyframes rotateBg {
+    to { transform: rotate(360deg); }
+  }
+
+  .bg-dim {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 1400px 800px at 50% 45%, transparent 0%, rgba(0,0,0,0.55) 75%),
+      radial-gradient(ellipse 900px 600px at 50% 100%, rgba(0,0,0,0.6) 0%, transparent 60%);
+  }
+
+  /* Floating particles */
+  .particles {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    width: 4px; height: 4px;
+    background: radial-gradient(circle, rgba(180, 210, 255, 0.9) 0%, rgba(120, 160, 220, 0) 70%);
+    border-radius: 50%;
+    filter: blur(0.5px);
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(0) scale(0.8); opacity: 0; }
+    10%  { opacity: 0.9; }
+    90%  { opacity: 0.9; }
+    100% { transform: translateY(-1200px) scale(1.2); opacity: 0; }
+  }
+
+  /* Sonar ring that bursts from center when hero appears */
+  .sonar {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 200px; height: 200px;
+    margin-left: -100px; margin-top: -100px;
+    border: 2px solid rgba(120, 180, 255, 0.7);
+    border-radius: 50%;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sonar.fire {
+    animation: sonarBurst 2.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  }
+  @keyframes sonarBurst {
+    0%   { transform: scale(0.2); opacity: 0.9; border-width: 4px; }
+    60%  { opacity: 0.4; }
+    100% { transform: scale(11); opacity: 0; border-width: 1px; }
+  }
+
+  /* ==================== STAGE ==================== */
+  .stage {
+    position: relative;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 120px;
+    z-index: 2;
+  }
+
+  /* ---- Kicker ---- */
+  .kicker {
+    display: flex; align-items: center; gap: 22px;
+    margin-bottom: 42px;
+  }
+  .kicker .rule {
+    width: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(180, 210, 255, 0.9), transparent);
+    transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .kicker .rule.show { width: 120px; }
+  .kicker .text {
+    font-size: 26px; font-weight: 600; letter-spacing: 6px;
+    color: #a9b4cc;
+    text-transform: uppercase;
+    opacity: 0; transform: translateY(-6px);
+    transition: opacity 0.9s ease-out, transform 0.9s ease-out;
+  }
+  .kicker .text.show { opacity: 1; transform: translateY(0); }
+
+  /* ---- Hero number ---- */
+  .hero-wrap {
+    display: flex; align-items: baseline;
+    justify-content: center;
+    position: relative;
+    padding: 0 40px;
+  }
+
+  /* Shimmer highlight that sweeps across the hero once */
+  .hero-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    left: -40%; width: 40%;
+    background: linear-gradient(110deg,
+      transparent 10%,
+      rgba(255, 255, 255, 0.18) 45%,
+      rgba(255, 255, 255, 0.45) 50%,
+      rgba(255, 255, 255, 0.18) 55%,
+      transparent 90%);
+    pointer-events: none;
+    opacity: 0;
+    filter: blur(10px);
+    transform: skewX(-18deg);
+    z-index: 3;
+  }
+  .hero-wrap.shimmer::after {
+    animation: sweep 1.6s cubic-bezier(0.5, 0, 0.2, 1) forwards;
+  }
+  @keyframes sweep {
+    0%   { left: -40%; opacity: 0; }
+    20%  { opacity: 1; }
+    100% { left: 110%; opacity: 0; }
+  }
+
+  .hero-prefix, .hero-suffix {
+    font-size: 140px; font-weight: 300;
+    color: #aab3c7;
+    letter-spacing: -3px;
+    opacity: 0;
+    transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .hero-prefix { transform: translateX(-24px); }
+  .hero-suffix { transform: translateX(24px); }
+  .hero-prefix.show, .hero-suffix.show {
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Slot-machine digit wheels */
+  .hero {
+    font-size: 300px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -10px;
+    display: inline-flex;
+    align-items: baseline;
+    background: linear-gradient(180deg, #ffffff 0%, #c7d2e6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    opacity: 0;
+    transform: scale(0.88);
+    filter: blur(12px);
+    transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 1s cubic-bezier(0.34, 1.4, 0.64, 1),
+                filter 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    text-shadow: 0 0 50px rgba(140, 180, 255, 0);
+  }
+  .hero.show {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+  .hero.glow {
+    text-shadow: 0 0 80px rgba(140, 180, 255, 0.55),
+                 0 0 140px rgba(140, 180, 255, 0.2);
+    animation: breathe 3.5s ease-in-out infinite 0.3s;
+  }
+  @keyframes breathe {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.012); }
+  }
+
+  .digit-wheel {
+    display: inline-block;
+    height: 300px;
+    overflow: hidden;
+    vertical-align: baseline;
+    position: relative;
+  }
+  .digit-wheel .digits {
+    display: block;
+    line-height: 300px;
+    transform: translateY(0);
+    will-change: transform;
+  }
+  .digit-wheel .digits span {
+    display: block;
+    height: 300px;
+    line-height: 300px;
+  }
+
+  .hero .dot {
+    display: inline-block;
+    padding: 0 6px;
+  }
+
+  /* ---- Caption ---- */
+  .caption {
+    font-size: 40px;
+    font-weight: 400;
+    color: #c4cbda;
+    margin-top: 36px;
+    letter-spacing: -0.2px;
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(10px);
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                filter 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .caption.show { opacity: 1; transform: translateY(0); filter: blur(0); }
+
+  /* ---- Badge ---- */
+  .badge-wrap {
+    margin-top: 46px;
+    display: flex; justify-content: center;
+  }
+  .badge {
+    display: inline-flex; align-items: center;
+    gap: 14px;
+    padding: 18px 36px;
+    background: rgba(52, 199, 89, 0.14);
+    border: 1px solid rgba(52, 199, 89, 0.45);
+    border-radius: 100px;
+    color: #5ad87e;
+    font-size: 34px;
+    font-weight: 600;
+    letter-spacing: -0.2px;
+    opacity: 0;
+    transform: translateX(60px) scale(0.92);
+    box-shadow: 0 0 0 rgba(52, 199, 89, 0);
+    transition: opacity 0.7s cubic-bezier(0.34, 1.56, 0.64, 1),
+                transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1),
+                box-shadow 0.8s ease-out;
+  }
+  .badge.show {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    box-shadow: 0 0 60px rgba(52, 199, 89, 0.2);
+  }
+  .badge .arrow {
+    display: inline-block;
+    width: 0; height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-bottom: 16px solid #5ad87e;
+    animation: arrowBob 1.6s ease-in-out infinite;
+  }
+  @keyframes arrowBob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+  }
+
+  /* ---- Breakdown ---- */
+  .breakdown {
+    display: flex;
+    justify-content: center;
+    gap: 100px;
+    margin-top: 80px;
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .breakdown.show { opacity: 1; transform: translateY(0); }
+
+  .qcol {
+    display: flex; flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    min-width: 150px;
+  }
+  .qnum {
+    font-size: 40px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: -1px;
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+  }
+  .qnum.show { opacity: 1; transform: translateY(0); }
+
+  .qbar-track {
+    width: 8px;
+    height: 160px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 4px;
+    position: relative;
+    display: flex; align-items: flex-end;
+    overflow: visible;
+  }
+  .qbar {
+    width: 8px;
+    background: linear-gradient(180deg, #7fc1ff 0%, #3f7ee0 50%, #2a5cc0 100%);
+    border-radius: 4px;
+    height: 0;
+    transition: height 1.2s cubic-bezier(0.34, 1.2, 0.36, 1);
+    box-shadow: 0 0 16px rgba(90, 150, 255, 0.6);
+    position: relative;
+  }
+  .qbar::before {
+    content: '';
+    position: absolute;
+    top: -6px; left: -3px;
+    width: 14px; height: 14px;
+    background: radial-gradient(circle, #cde3ff 0%, rgba(90, 150, 255, 0) 70%);
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.4s ease-out 0.6s;
+  }
+  .qbar.lit::before { opacity: 1; }
+
+  .qlabel {
+    font-size: 28px;
+    color: #8a93a6;
+    font-weight: 500;
+    letter-spacing: 3px;
+  }
+</style>
+</head>
+<body>
+  <div class="bg-conic"></div>
+  <div class="bg-dim"></div>
+
+  <div class="particles" id="particles"></div>
+
+  <div class="sonar" id="sonar1"></div>
+  <div class="sonar" id="sonar2"></div>
+
+  <div class="stage">
+    <div class="kicker">
+      <div class="rule" id="rule-l"></div>
+      <div class="text" id="kicker-text">Fiscal Year 2024 · Revenue</div>
+      <div class="rule" id="rule-r"></div>
+    </div>
+
+    <div class="hero-wrap" id="hero-wrap">
+      <span class="hero-prefix" id="prefix">$</span>
+      <span class="hero" id="hero">
+        <span class="digit-wheel" data-target="8"><span class="digits" id="d0"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+        <span class="digit-wheel" data-target="4"><span class="digits" id="d1"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+        <span class="dot">.</span>
+        <span class="digit-wheel" data-target="3"><span class="digits" id="d2"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span></span></span>
+      </span>
+      <span class="hero-suffix" id="suffix">B</span>
+    </div>
+
+    <div class="caption" id="caption">Total annual revenue</div>
+
+    <div class="badge-wrap">
+      <div class="badge" id="badge">
+        <span class="arrow"></span>
+        <span>Up 18.4% year over year</span>
+      </div>
+    </div>
+
+    <div class="breakdown" id="breakdown">
+      <div class="qcol">
+        <div class="qnum" id="q1n">$18.7</div>
+        <div class="qbar-track"><div class="qbar" id="q1b" data-h="70"></div></div>
+        <div class="qlabel">Q1</div>
+      </div>
+      <div class="qcol">
+        <div class="qnum" id="q2n">$20.9</div>
+        <div class="qbar-track"><div class="qbar" id="q2b" data-h="92"></div></div>
+        <div class="qlabel">Q2</div>
+      </div>
+      <div class="qcol">
+        <div class="qnum" id="q3n">$21.8</div>
+        <div class="qbar-track"><div class="qbar" id="q3b" data-h="114"></div></div>
+        <div class="qlabel">Q3</div>
+      </div>
+      <div class="qcol">
+        <div class="qnum" id="q4n">$22.9</div>
+        <div class="qbar-track"><div class="qbar" id="q4b" data-h="138"></div></div>
+        <div class="qlabel">Q4</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Generate floating particles
+  function makeParticles() {
+    const container = document.getElementById('particles');
+    const count = 28;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const size = 2 + Math.random() * 4;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.left = Math.random() * 100 + '%';
+      p.style.bottom = -Math.random() * 300 + 'px';
+      p.style.animationDuration = (10 + Math.random() * 14) + 's';
+      p.style.animationDelay = -Math.random() * 20 + 's';
+      p.style.opacity = 0.3 + Math.random() * 0.6;
+      container.appendChild(p);
+    }
+  }
+
+  // Spin a digit wheel from 0 to target with extra rotations for drama
+  function spinDigit(wheelInner, target, duration, extraRotations) {
+    const DIGIT_HEIGHT = 300;
+    const totalDigits = extraRotations * 10 + target;
+    const endY = -totalDigits * DIGIT_HEIGHT;
+
+    // Temporarily extend the digits strip so we can roll past 9
+    let strip = '';
+    for (let i = 0; i <= extraRotations; i++) {
+      for (let d = 0; d <= 9; d++) strip += `<span>${d}</span>`;
+    }
+    wheelInner.innerHTML = strip;
+
+    wheelInner.style.transition = `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+    requestAnimationFrame(() => {
+      wheelInner.style.transform = `translateY(${endY}px)`;
+    });
+  }
+
+  window.addEventListener('load', () => {
+    makeParticles();
+
+    setTimeout(() => {
+      // --- 0ms: kicker ---
+      document.getElementById('rule-l').classList.add('show');
+      document.getElementById('rule-r').classList.add('show');
+      document.getElementById('kicker-text').classList.add('show');
+
+      // --- 700ms: sonar burst + hero wrapper appears ---
+      setTimeout(() => {
+        document.getElementById('sonar1').classList.add('fire');
+        document.getElementById('prefix').classList.add('show');
+        document.getElementById('suffix').classList.add('show');
+        document.getElementById('hero').classList.add('show');
+      }, 700);
+
+      // --- 900ms: start spinning digits (stagger for slot-machine effect) ---
+      setTimeout(() => {
+        spinDigit(document.getElementById('d0'), 8, 1600, 3);
+        spinDigit(document.getElementById('d1'), 4, 1900, 4);
+        spinDigit(document.getElementById('d2'), 3, 2200, 5);
+      }, 900);
+
+      // --- 1400ms: second sonar ---
+      setTimeout(() => document.getElementById('sonar2').classList.add('fire'), 1400);
+
+      // --- 1600ms: shimmer sweep across hero ---
+      setTimeout(() => document.getElementById('hero-wrap').classList.add('shimmer'), 1600);
+
+      // --- 3200ms: hero glow pulse (after digits settle) ---
+      setTimeout(() => document.getElementById('hero').classList.add('glow'), 3200);
+
+      // --- 3400ms: caption ---
+      setTimeout(() => document.getElementById('caption').classList.add('show'), 3400);
+
+      // --- 3900ms: badge spring in ---
+      setTimeout(() => document.getElementById('badge').classList.add('show'), 3900);
+
+      // --- 4800ms: breakdown row ---
+      setTimeout(() => {
+        document.getElementById('breakdown').classList.add('show');
+        ['q1b', 'q2b', 'q3b', 'q4b'].forEach((id, i) => {
+          setTimeout(() => {
+            const bar = document.getElementById(id);
+            bar.style.height = bar.dataset.h + 'px';
+            bar.classList.add('lit');
+            document.getElementById(`q${i+1}n`).classList.add('show');
+          }, i * 260);
+        });
+      }, 4800);
+
+    }, 300);
+  });
+</script>
+</body>
+</html>

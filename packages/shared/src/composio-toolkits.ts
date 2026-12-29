@@ -1,4 +1,5 @@
-import type { McpAuth } from "./mcp";
+import { type McpAuth, refusal } from "./mcp";
+import { loginAddress } from "./mcp-login";
 
 // ---- Composio Custom MCP API (v3.1); the SDK has no methods for it.
 const API = "https://backend.composio.dev/api/v3.1";
@@ -27,12 +28,10 @@ const SCHEMES = {
 	DCR_OAUTH: "oauth",
 } as const;
 
-export async function ensureToolkit(o: {
-	name: string;
-	url: string;
-	auth: McpAuth;
-	header?: string;
-}): Promise<{ slug: string; auth: McpAuth }> {
+export async function ensureToolkit(
+	o: { name: string; url: string; auth: McpAuth; header?: string },
+	loginOf = loginAddress,
+): Promise<{ slug: string; auth: McpAuth }> {
 	const header = o.header ?? "Authorization";
 	const scheme =
 		o.auth === "key"
@@ -47,24 +46,27 @@ export async function ensureToolkit(o: {
 			: o.auth === "oauth"
 				? {
 						mode: "DCR_OAUTH",
-						discovery_url: `${new URL(o.url).origin}/.well-known/oauth-authorization-server`,
+						discovery_url: await loginOf(o.url),
 					}
 				: { mode: "NO_AUTH" };
-	const r = await call("/custom/toolkits", {
-		method: "POST",
-		body: JSON.stringify({
-			name: o.name,
-			mcp_url: o.url,
-			auth_schemes: [scheme],
-			user_id: "all",
-		}),
-	});
-	if (r.status === 200 && typeof r.body?.slug === "string")
-		return { slug: r.body.slug, auth: o.auth };
+	const make = () =>
+		call("/custom/toolkits", {
+			method: "POST",
+			body: JSON.stringify({
+				name: o.name,
+				mcp_url: o.url,
+				auth_schemes: [scheme],
+				user_id: "all",
+			}),
+		});
+	let r = await make();
 	if (r.status === 409) {
 		const found = await findToolkit(o.url);
 		if (found) return found;
+		if (await clearLeftover(r.body)) r = await make();
 	}
+	if (r.status === 200 && typeof r.body?.slug === "string")
+		return { slug: r.body.slug, auth: o.auth };
 	// Composio may keep a refused toolkit; delete it so re-adds don't reuse it.
 	if (r.status === 400) {
 		const orphan = await findToolkit(o.url).catch(() => null);
@@ -73,9 +75,18 @@ export async function ensureToolkit(o: {
 	const message = (r.body?.error as { message?: unknown } | undefined)?.message;
 	throw new ComposioError(
 		r.status === 400 && typeof message === "string"
-			? `Composio refused the server: ${message}`
+			? refusal(o.auth, message)
 			: "Composio couldn't add the server. Check the URL and try again.",
 	);
+}
+
+// A refused try can leave a hidden toolkit that keeps its URL taken; deleting it frees the URL.
+// Only one Composio itself can't find: a toolkit that exists may be another user's.
+async function clearLeftover(body: Record<string, unknown> | null) {
+	const slug = /\bCUSTOM_[A-Z0-9_]+/.exec(JSON.stringify(body))?.[0];
+	if (!slug || (await call(`/toolkits/${slug}`)).status !== 404) return false;
+	await deleteToolkit(slug);
+	return true;
 }
 
 async function findToolkit(url: string) {

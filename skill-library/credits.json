@@ -1,0 +1,1782 @@
+[
+ {
+  "author": "Zubair Trabzada",
+  "source": "https://github.com/zubair-trabzada/ai-restaurant-claude",
+  "licence": "MIT",
+  "skills": [
+   "restaurant-audit",
+   "restaurant-menu",
+   "restaurant-pricing",
+   "restaurant-competitors",
+   "restaurant-reviews",
+   "restaurant-respond",
+   "restaurant-social",
+   "restaurant-local-seo",
+   "restaurant-online",
+   "restaurant-photos",
+   "restaurant-ads"
+  ]
+ },
+ {
+  "author": "Jeffrey Tse",
+  "source": "https://github.com/jeffreytse/grimoire-core",
+  "licence": "MIT",
+  "skills": [
+   "calculate-food-cost-percentage",
+   "design-menu-planning",
+   "audit-food-safety-practice",
+   "calculate-recipe-scaling",
+   "diagnose-ecommerce-sales-decline",
+   "audit-ecommerce-product-page",
+   "optimize-ecommerce-checkout",
+   "diagnose-paid-campaign-performance",
+   "design-message-house",
+   "apply-stp-segmentation",
+   "design-technical-seo-audit",
+   "audit-on-page-seo",
+   "design-keyword-strategy",
+   "diagnose-paid-search-performance-drop",
+   "design-social-media-strategy",
+   "run-influencer-campaign",
+   "design-community-management-process",
+   "design-product-photography",
+   "design-food-photography",
+   "design-photography-shot-list",
+   "design-culling-workflow",
+   "design-portrait-session",
+   "design-real-estate-photography-plan",
+   "design-brand-identity",
+   "design-logo-system",
+   "write-brand-guidelines",
+   "design-color-palette",
+   "audit-brand-equity",
+   "run-design-critique",
+   "write-design-brief",
+   "design-presentation-deck",
+   "review-rendered-slide-deck",
+   "design-landing-page-structure",
+   "audit-accessibility",
+   "review-website-launch-readiness",
+   "design-animation-system",
+   "prevent-dark-patterns",
+   "apply-easing-and-timing",
+   "design-screen-transitions",
+   "design-song-structure",
+   "write-chord-progression",
+   "write-mix-notes",
+   "design-practice-routine",
+   "apply-performance-anxiety-management",
+   "design-story-structure",
+   "write-character-arc",
+   "design-dialogue-craft",
+   "design-world-building-framework",
+   "design-film-shot-list",
+   "design-color-grading-workflow",
+   "run-founder-led-sales",
+   "apply-tactical-empathy-negotiation",
+   "negotiate-design-scope",
+   "write-case-study",
+   "build-shareable-story-bank",
+   "write-follow-up-confirmation",
+   "audit-investment-thesis",
+   "audit-investment-fees",
+   "audit-travel-insurance-coverage",
+   "design-insurance-coverage-plan",
+   "negotiate-lease",
+   "write-demand-letter",
+   "design-contract-negotiation-strategy",
+   "negotiate-nda",
+   "write-privacy-policy",
+   "review-employment-contract",
+   "design-real-estate-due-diligence",
+   "apply-5s-methodology",
+   "apply-fishbone-diagram",
+   "apply-statistical-process-control",
+   "apply-regenerative-agriculture",
+   "design-planting-calendar",
+   "audit-energy-consumption",
+   "design-energy-efficiency-plan",
+   "design-renewable-energy-system",
+   "calculate-carbon-footprint",
+   "design-waste-reduction-program",
+   "audit-supply-chain-sustainability",
+   "review-used-car-listing",
+   "run-pre-purchase-inspection",
+   "calculate-total-cost-of-ownership",
+   "diagnose-check-engine-light",
+   "diagnose-brake-system-problem",
+   "diagnose-battery-charging-problem",
+   "design-preventive-maintenance-schedule",
+   "design-ev-charging-setup",
+   "calculate-travel-budget",
+   "design-accessible-travel-plan",
+   "design-packing-list-system",
+   "design-points-miles-strategy",
+   "design-trip-itinerary",
+   "calculate-destination-cost-comparison",
+   "design-long-term-travel-plan",
+   "run-restorative-conversation",
+   "plan-backward-design-unit",
+   "design-rubric",
+   "design-differentiated-instruction-plan",
+   "diagnose-student-error-patterns",
+   "design-formative-assessment",
+   "review-student-feedback-quality",
+   "design-project-based-learning-unit",
+   "apply-universal-design-for-learning",
+   "audit-text-complexity",
+   "apply-socratic-questioning",
+   "design-ai-use-boundaries-for-assignments",
+   "design-multilingual-learner-language-scaffolds",
+   "run-flipped-classroom",
+   "design-online-course",
+   "apply-feynman-technique",
+   "apply-cornell-notes",
+   "design-language-learning-plan",
+   "run-conversation-practice-session",
+   "design-spaced-repetition-deck",
+   "write-thesis-statement",
+   "apply-retrieval-practice",
+   "apply-spaced-repetition",
+   "apply-interleaving",
+   "design-progressive-hint-ladder",
+   "apply-sq3r",
+   "apply-mind-mapping",
+   "apply-memory-palace",
+   "diagnose-practice-plateau",
+   "design-argument-structure",
+   "calculate-statistical-power",
+   "design-controlled-experiment",
+   "write-lab-report",
+   "apply-critical-thinking-review",
+   "design-literature-review",
+   "write-literature-review",
+   "write-systematic-review",
+   "design-research-methodology",
+   "apply-academic-citation-strategy",
+   "write-scientific-abstract",
+   "design-clinical-trial-protocol",
+   "calculate-confidence-interval",
+   "write-clinical-note-soap",
+   "design-strength-training-program",
+   "design-endurance-training-plan",
+   "design-meal-prep-system",
+   "design-sleep-hygiene-protocol",
+   "design-stress-management-plan",
+   "design-habit-stack",
+   "design-injury-prevention-program",
+   "design-jet-lag-recovery-protocol",
+   "design-opponent-scouting-report",
+   "design-game-strategy",
+   "run-team-training-session",
+   "run-video-analysis-session",
+   "design-training-periodization-plan",
+   "design-team-cohesion-program",
+   "run-one-on-one-meeting",
+   "run-difficult-conversation",
+   "delegate-work",
+   "run-after-action-review",
+   "apply-spreadsheet-modeling-standards",
+   "design-data-visualization",
+   "design-kpi-dashboard",
+   "calculate-mortgage-affordability",
+   "negotiate-salary",
+   "calculate-renovation-budget",
+   "apply-decluttering-method",
+   "audit-home-safety",
+   "design-garden-layout",
+   "design-bedtime-routine",
+   "design-screen-time-policy",
+   "design-college-readiness-plan",
+   "design-estate-plan",
+   "diagnose-pet-health-symptoms",
+   "diagnose-dog-behavioral-problem",
+   "diagnose-cat-litter-box-problem",
+   "design-dog-training-program",
+   "design-pet-nutrition-plan",
+   "design-capsule-wardrobe",
+   "apply-body-proportion-dressing",
+   "design-travel-wardrobe",
+   "apply-eisenhower-matrix",
+   "apply-time-blocking",
+   "design-weekly-review",
+   "apply-regret-minimization",
+   "give-effective-apology",
+   "write-easy-to-grant-request",
+   "run-public-speaking-practice-drill"
+  ]
+ },
+ {
+  "author": "Happy Agents Pte Ltd",
+  "source": "https://github.com/happyagents/wimi-skills",
+  "licence": "MIT",
+  "skills": [
+   "review-reply-core",
+   "brand-voice-builder",
+   "review-reply-auto-repair",
+   "review-reply-salon-barber",
+   "review-reply-gym-studio",
+   "review-reply-clinic-dental",
+   "review-reply-cafe",
+   "review-reply-retail",
+   "review-reply-vet-pet",
+   "review-reply-hotel"
+  ]
+ },
+ {
+  "author": "Anthropic",
+  "source": "https://github.com/anthropics/knowledge-work-plugins",
+  "licence": "Apache-2.0",
+  "skills": [
+   "review-reputation",
+   "business-pulse",
+   "restock",
+   "inventory-planner",
+   "reactivate",
+   "speed-to-lead",
+   "seo-ai-visibility",
+   "lead-finder",
+   "lead-triage",
+   "outreach-composer",
+   "call-prep",
+   "call-summary",
+   "handle-objection",
+   "deal-review",
+   "deal-signals",
+   "win-loss-review",
+   "crm-autopilot",
+   "account-plan",
+   "renewal-radar",
+   "kb-article",
+   "ticket-deflector",
+   "customer-escalation",
+   "proposal-builder",
+   "invoice-chase",
+   "contract-review-anthropics",
+   "hiring-screener",
+   "job-post-builder",
+   "ap-processor",
+   "payroll-prep",
+   "reconciliation",
+   "variance-analysis",
+   "stakeholder-update",
+   "competitive-brief",
+   "inbox-manager",
+   "schedule-meeting",
+   "daily-briefing",
+   "process-doc",
+   "report-builder",
+   "grant-rfp-writer",
+   "analyze",
+   "explore-data",
+   "validate-data",
+   "build-dashboard",
+   "create-viz"
+  ]
+ },
+ {
+  "author": "Nexscope AI",
+  "source": "https://github.com/nexscope-ai/amazon-skills",
+  "licence": "MIT",
+  "skills": [
+   "amazon-product-research",
+   "amazon-niche-finder",
+   "amazon-keyword-research",
+   "amazon-listing-optimization",
+   "amazon-listing-images",
+   "amazon-a-plus-content",
+   "amazon-competitor-analysis",
+   "amazon-review-analyzer",
+   "amazon-ppc-campaign",
+   "amazon-negative-keywords",
+   "amazon-buy-box",
+   "amazon-profit-analyzer",
+   "amazon-fba-prep"
+  ]
+ },
+ {
+  "author": "Nexscope AI",
+  "source": "https://github.com/nexscope-ai/ecommerce-skills",
+  "licence": "MIT",
+  "skills": [
+   "product-differentiation-ebay",
+   "tiktok-shop-listing-optimization",
+   "ecommerce-growth-strategy",
+   "product-description-generator",
+   "competitor-price-analysis",
+   "ecommerce-email-marketing-builder",
+   "cross-border-ecommerce",
+   "product-review-analysis",
+   "warehouse-optimization",
+   "supply-chain-optimization-shopify",
+   "shopify-marketing"
+  ]
+ },
+ {
+  "author": "kangise",
+  "source": "https://github.com/kangise/ecommerce-ai-skills",
+  "licence": "CC0-1.0",
+  "skills": [
+   "ecom-customer-service",
+   "ecom-compliance",
+   "ecom-inventory"
+  ]
+ },
+ {
+  "author": "Affaan Mustafa",
+  "source": "https://github.com/affaan-m/ECC",
+  "licence": "MIT",
+  "skills": [
+   "returns-reverse-logistics",
+   "production-scheduling",
+   "quality-nonconformance",
+   "inventory-demand-planning",
+   "logistics-exception-management",
+   "carrier-relationship-management",
+   "customs-trade-compliance",
+   "energy-procurement"
+  ]
+ },
+ {
+  "author": "Corey Haines",
+  "source": "https://github.com/coreyhaines31/marketingskills",
+  "licence": "MIT",
+  "skills": [
+   "marketing-plan",
+   "copywriting",
+   "offers",
+   "customer-research",
+   "ads",
+   "ad-creative",
+   "cro",
+   "launch",
+   "emails",
+   "lead-magnets",
+   "referrals",
+   "pricing",
+   "reverse-engineer-marketing",
+   "seo-audit",
+   "ai-seo",
+   "programmatic-seo",
+   "site-architecture",
+   "link-building",
+   "competitors",
+   "cold-email",
+   "prospecting",
+   "sales-enablement",
+   "events"
+  ]
+ },
+ {
+  "author": "Daniel Agrici",
+  "source": "https://github.com/AgriciDaniel/claude-ads",
+  "licence": "MIT",
+  "skills": [
+   "ads-audit",
+   "ads-landing",
+   "ads-budget"
+  ]
+ },
+ {
+  "author": "Firecrawl",
+  "source": "https://github.com/firecrawl/firecrawl-workflows",
+  "licence": "ISC",
+  "skills": [
+   "firecrawl-seo-audit",
+   "firecrawl-deep-research",
+   "firecrawl-research-papers",
+   "firecrawl-market-research",
+   "firecrawl-fantasy-sports"
+  ]
+ },
+ {
+  "author": "Jake Schincariol",
+  "source": "https://github.com/Jakeschincariol/instagram-agent-skill",
+  "licence": "MIT",
+  "skills": [
+   "ig-plan",
+   "ig-reel",
+   "ig-caption",
+   "ig-dm",
+   "ig-audit",
+   "ig-viral"
+  ]
+ },
+ {
+  "author": "Jake Schincariol",
+  "source": "https://github.com/Jakeschincariol/linkedin-agent-skill",
+  "licence": "MIT",
+  "skills": [
+   "li-post",
+   "li-plan",
+   "li-dm",
+   "li-audit"
+  ]
+ },
+ {
+  "author": "ur-grue",
+  "source": "https://github.com/ur-grue/autopunk-media-skills",
+  "licence": "MIT",
+  "skills": [
+   "carousel-script-writer",
+   "thread-writer",
+   "hashtag-strategy-writer",
+   "short-form-video-brief",
+   "podcast-show-notes-writer",
+   "episode-concept-generator",
+   "guest-research-brief",
+   "guest-outreach-email",
+   "podcast-episode-script-writer",
+   "sponsorship-pitch-writer",
+   "podcast-media-kit-generator",
+   "hook-generator",
+   "full-script-writer",
+   "thumbnail-concept-brief",
+   "youtube-title-writer",
+   "youtube-chapters-writer",
+   "clip-selection-brief",
+   "content-calendar-planner",
+   "performance-report-writer",
+   "brand-deal-pitch-writer",
+   "edition-writer",
+   "newsletter-subject-line-writer",
+   "content-arc-planner",
+   "re-engagement-email-writer",
+   "news-article-writer",
+   "headline-writer",
+   "libel-check-brief",
+   "interview-transcript-editor",
+   "claim-origin-tracer",
+   "press-release-writer",
+   "statistics-fact-checker",
+   "correction-notice-writer",
+   "logline-writer",
+   "treatment-writer",
+   "beat-sheet-builder",
+   "scene-writer",
+   "b-roll-shot-list",
+   "call-sheet-writer",
+   "production-budget-estimator",
+   "release-form-writer",
+   "rights-clearance-checklist",
+   "festival-strategy-brief",
+   "grant-proposal-writer",
+   "rough-cut-notes"
+  ]
+ },
+ {
+  "author": "kajisho5",
+  "source": "https://github.com/kajisho5/ffmpeg-skill",
+  "licence": "MIT",
+  "skills": [
+   "ffmpeg-skill"
+  ]
+ },
+ {
+  "author": "Browser Use",
+  "source": "https://github.com/browser-use/video-use",
+  "licence": "MIT",
+  "skills": [
+   "video-use",
+   "manim-video"
+  ]
+ },
+ {
+  "author": "Nate Herk",
+  "source": "https://github.com/nateherkai/herk-edit-kit",
+  "licence": "MIT",
+  "skills": [
+   "edit-video",
+   "short-form-edit",
+   "video-storytelling",
+   "motion-showreel",
+   "website-to-hyperframes"
+  ]
+ },
+ {
+  "author": "Tal Siach",
+  "source": "https://github.com/talsiach/take-one",
+  "licence": "MIT",
+  "skills": [
+   "take-one"
+  ]
+ },
+ {
+  "author": "Frank Heijdenrijk",
+  "source": "https://github.com/social-media-skills/video-editing-skill",
+  "licence": "MIT",
+  "skills": [
+   "video-editing-skill"
+  ]
+ },
+ {
+  "author": "HeyGen",
+  "source": "https://github.com/heygen-com/skills",
+  "licence": "MIT",
+  "skills": [
+   "heygen-translate"
+  ]
+ },
+ {
+  "author": "SuperCMO",
+  "source": "https://github.com/SupercmoHQ/superCMO-skills",
+  "licence": "Apache-2.0",
+  "skills": [
+   "generating-storyboards",
+   "writing-video-scripts",
+   "generating-ugc-videos",
+   "writing-video-prompts",
+   "generating-product-photos",
+   "generating-image-ads",
+   "adapting-formats",
+   "analyzing-brand"
+  ]
+ },
+ {
+  "author": "HeyGen",
+  "source": "https://github.com/heygen-com/hyperframes",
+  "licence": "Apache-2.0",
+  "skills": [
+   "hyperframes",
+   "style-sampling",
+   "hyperframes-registry",
+   "slideshow",
+   "changelog-video",
+   "captions-overlay",
+   "seam-craft",
+   "cut-the-curve",
+   "motion-doctrine",
+   "remotion-to-hyperframes"
+  ]
+ },
+ {
+  "author": "Bang Tutorial",
+  "source": "https://github.com/bangtutorial/bang-motion",
+  "licence": "MIT",
+  "skills": [
+   "bang-motion"
+  ]
+ },
+ {
+  "author": "Tejashmakwana",
+  "source": "https://github.com/Tejashmakwana/motionmaxxing",
+  "licence": "Apache-2.0",
+  "skills": [
+   "motionmaxxing"
+  ]
+ },
+ {
+  "author": "Charlie Hills",
+  "source": "https://github.com/charlie947/motion-graphics-skills",
+  "licence": "MIT",
+  "skills": [
+   "brand-intake",
+   "launch-video",
+   "motion-effects",
+   "milestone-reveal",
+   "newsletter-promo",
+   "loop-cover",
+   "reel-export",
+   "reference-to-motion",
+   "motion-brief-writer"
+  ]
+ },
+ {
+  "author": "Vincent Schmalbach",
+  "source": "https://github.com/vincentsch/explainroo",
+  "licence": "MIT",
+  "skills": [
+   "explainroo"
+  ]
+ },
+ {
+  "author": "Varun Pratap Bhardwaj",
+  "source": "https://github.com/qualixar/brief2mp4",
+  "licence": "MIT",
+  "skills": [
+   "brief2mp4"
+  ]
+ },
+ {
+  "author": "staryone",
+  "source": "https://github.com/staryone/motlab",
+  "licence": "Apache-2.0",
+  "skills": [
+   "motlab",
+   "motlab-assets",
+   "motlab-styles"
+  ]
+ },
+ {
+  "author": "iart.ai",
+  "source": "https://github.com/iart-ai/motion-skills",
+  "licence": "MIT",
+  "skills": [
+   "javascript-animation",
+   "repo-launch-video",
+   "lower-thirds",
+   "animation-principles",
+   "motion-art-direction"
+  ]
+ },
+ {
+  "author": "iart.ai",
+  "source": "https://github.com/iart-ai/motion-design-skills",
+  "licence": "MIT",
+  "skills": [
+   "logo-animation",
+   "motion-background",
+   "beat-sync-editing",
+   "shot-composition",
+   "color-motion"
+  ]
+ },
+ {
+  "author": "Bart",
+  "source": "https://github.com/Barty-Bart/motion-graphics",
+  "licence": "MIT",
+  "skills": [
+   "motion-broll",
+   "sound-effects",
+   "explainer-default",
+   "explainer-high-energy",
+   "explainer-engaging"
+  ]
+ },
+ {
+  "author": "TEIN AI",
+  "source": "https://github.com/sirioberati/YouTube-AI-Motion-Graphics",
+  "licence": "MIT",
+  "skills": [
+   "explainer-board-brief",
+   "board-sync"
+  ]
+ },
+ {
+  "author": "Universaljojo",
+  "source": "https://github.com/Universaljojo/html-to-mp4",
+  "licence": "MIT",
+  "skills": [
+   "html-to-mp4"
+  ]
+ },
+ {
+  "author": "feicaiclub",
+  "source": "https://github.com/feicaiclub/video-spec-builder",
+  "licence": "MIT",
+  "skills": [
+   "video-spec-builder"
+  ]
+ },
+ {
+  "author": "Stickman Video Director contributors",
+  "source": "https://github.com/doorlessai/stickman-video-director",
+  "licence": "MIT",
+  "skills": [
+   "directing-stickman-videos"
+  ]
+ },
+ {
+  "author": "江哥是老登啊",
+  "source": "https://github.com/geeklee/srt-whiteboard-animation",
+  "licence": "MIT",
+  "skills": [
+   "srt-whiteboard-animation"
+  ]
+ },
+ {
+  "author": "Reedo",
+  "source": "https://github.com/reedodev/explainer-studio",
+  "licence": "MIT",
+  "skills": [
+   "explainer-studio"
+  ]
+ },
+ {
+  "author": "tuzhechen2005",
+  "source": "https://github.com/tuzhechen2005/opus-video-skills",
+  "licence": "MIT",
+  "skills": [
+   "painted-animation",
+   "kinetic-reel"
+  ]
+ },
+ {
+  "author": "Berryxia",
+  "source": "https://github.com/andyhuo520/vibe-knowledge",
+  "licence": "MIT",
+  "skills": [
+   "vibe-knowledge"
+  ]
+ },
+ {
+  "author": "Winhao",
+  "source": "https://github.com/wish-motion/skills",
+  "licence": "MIT",
+  "skills": [
+   "music-mv"
+  ]
+ },
+ {
+  "author": "iart.ai",
+  "source": "https://github.com/iart-ai/kinetic-typography-skills",
+  "licence": "MIT",
+  "skills": [
+   "kinetic-typography"
+  ]
+ },
+ {
+  "author": "JDhruv14",
+  "source": "https://github.com/JDhruv14/line-art-animation",
+  "licence": "MIT",
+  "skills": [
+   "line-art-animation"
+  ]
+ },
+ {
+  "author": "Upbrew",
+  "source": "https://github.com/upbrew-tech/svg-creator-skill",
+  "licence": "Apache-2.0",
+  "skills": [
+   "svg-creator-skill"
+  ]
+ },
+ {
+  "author": "dris1153",
+  "source": "https://github.com/dris1153/pixel-anims",
+  "licence": "MIT",
+  "skills": [
+   "pixel-anims"
+  ]
+ },
+ {
+  "author": "Diffusion Studio Inc",
+  "source": "https://github.com/diffusionstudio/lottie",
+  "licence": "MIT",
+  "skills": [
+   "text-to-lottie"
+  ]
+ },
+ {
+  "author": "Artem Novitckii",
+  "source": "https://github.com/artemnovitckii/claude-animation-skills",
+  "licence": "MIT",
+  "skills": [
+   "low-poly",
+   "stick-figure",
+   "graph",
+   "minimalistic-graphics",
+   "map-route",
+   "breakdown"
+  ]
+ },
+ {
+  "author": "Oil Video contributors",
+  "source": "https://github.com/oil-oil/oil-video",
+  "licence": "MIT",
+  "skills": [
+   "freeform-canvas"
+  ]
+ },
+ {
+  "author": "Adithya S Kolavi",
+  "source": "https://github.com/adithya-s-k/manim_skill",
+  "licence": "MIT",
+  "skills": [
+   "manim-composer",
+   "manimce-best-practices"
+  ]
+ },
+ {
+  "author": "Yusuke Miyashita",
+  "source": "https://github.com/Yusuke710/manim-skill",
+  "licence": "MIT",
+  "skills": [
+   "manim-skill"
+  ]
+ },
+ {
+  "author": "Anthropic",
+  "source": "https://github.com/anthropics/skills",
+  "licence": "Apache-2.0",
+  "skills": [
+   "algorithmic-art",
+   "office-docx",
+   "office-pdf",
+   "office-pptx",
+   "office-xlsx",
+   "slack-gif-creator"
+  ]
+ },
+ {
+  "author": "matinsizen",
+  "source": "https://github.com/matinsizen/ai-3d-animator-skill",
+  "licence": "MIT",
+  "skills": [
+   "ai-3d-animator-skill"
+  ]
+ },
+ {
+  "author": "Viettranx",
+  "source": "https://github.com/viettranx/3dviz-pro-max",
+  "licence": "MIT",
+  "skills": [
+   "3dviz-pro-max"
+  ]
+ },
+ {
+  "author": "the Cinematic City Blender contributors",
+  "source": "https://github.com/Prithvi-Web/cinematic-city-blender",
+  "licence": "MIT",
+  "skills": [
+   "cinematic-blender-shots"
+  ]
+ },
+ {
+  "author": "EL4CTEO",
+  "source": "https://github.com/EL4CTEO/blender-skills",
+  "licence": "MIT",
+  "skills": [
+   "blender-core",
+   "blender-stylized-npr",
+   "blender-animation",
+   "blender-lighting-lookdev",
+   "blender-camera-framing",
+   "blender-weather-fx",
+   "blender-simulation",
+   "blender-rendering",
+   "blender-video-editing",
+   "blender-hardsurface-modeling",
+   "blender-environment-kits",
+   "blender-pipeline-automation"
+  ]
+ },
+ {
+  "author": "blender-skills contributors",
+  "source": "https://github.com/arjun988/blender-skills",
+  "licence": "MIT",
+  "skills": [
+   "lowpoly-style",
+   "stylized-style",
+   "realistic-style",
+   "anime-style",
+   "voxel-style",
+   "isometric-style",
+   "horror-style"
+  ]
+ },
+ {
+  "author": "Claude Office Skills Contributors",
+  "source": "https://github.com/claude-office-skills/skills",
+  "licence": "MIT",
+  "skills": [
+   "pdf-converter",
+   "office-to-md",
+   "md-to-office",
+   "html-to-ppt",
+   "batch-convert",
+   "smart-ocr",
+   "data-extractor",
+   "pdf-merge-split",
+   "pdf-compress",
+   "pdf-watermark",
+   "pdf-form-filler",
+   "infographic",
+   "chart-designer",
+   "proposal-writer",
+   "invoice-generator",
+   "weekly-report",
+   "expense-report",
+   "contract-review-claude-office-skills",
+   "meeting-notes",
+   "email-classifier",
+   "suspicious-email",
+   "table-extractor",
+   "file-organizer",
+   "template-engine",
+   "contract-template"
+  ]
+ },
+ {
+  "author": "Converter Studio",
+  "source": "https://github.com/tariksucu/converter-studio",
+  "licence": "MIT",
+  "skills": [
+   "convert-files",
+   "extract-audio",
+   "web-ready-media"
+  ]
+ },
+ {
+  "author": "Huashu",
+  "source": "https://github.com/alchaincyf/huashu-md-html",
+  "licence": "MIT",
+  "skills": [
+   "huashu-md-html"
+  ]
+ },
+ {
+  "author": "markdown-converter contributors",
+  "source": "https://github.com/agent-tools-lab/markdown-converter",
+  "licence": "MIT",
+  "skills": [
+   "markdown-converter"
+  ]
+ },
+ {
+  "author": "yitianlian",
+  "source": "https://github.com/yitianlian/markitdown-skill",
+  "licence": "MIT",
+  "skills": [
+   "markitdown-skill"
+  ]
+ },
+ {
+  "author": "GoneTone",
+  "source": "https://github.com/GoneTone/pdfscribe",
+  "licence": "MIT",
+  "skills": [
+   "pdf-to-md"
+  ]
+ },
+ {
+  "author": "Nebutra",
+  "source": "https://github.com/Nebutra/MinerU-Skill",
+  "licence": "MIT",
+  "skills": [
+   "mineru"
+  ]
+ },
+ {
+  "author": "zouchenzhen",
+  "source": "https://github.com/zouchenzhen/docx-template-translator-skill",
+  "licence": "Apache-2.0",
+  "skills": [
+   "docx-template-translator"
+  ]
+ },
+ {
+  "author": "Rainman",
+  "source": "https://github.com/deusyu/translate-book",
+  "licence": "MIT",
+  "skills": [
+   "translate-book"
+  ]
+ },
+ {
+  "author": "Nik McFly",
+  "source": "https://github.com/nikmcfly/kindle-book-skill",
+  "licence": "MIT",
+  "skills": [
+   "kindle-book-skill"
+  ]
+ },
+ {
+  "author": "Lorch Labs LLC",
+  "source": "https://github.com/LorchZachery/pub-file-converter",
+  "licence": "MIT",
+  "skills": [
+   "pub-file-converter"
+  ]
+ },
+ {
+  "author": "YKLovePython",
+  "source": "https://github.com/YKLovePython/halfsize",
+  "licence": "MIT",
+  "skills": [
+   "halfsize"
+  ]
+ },
+ {
+  "author": "MarkusBitterman",
+  "source": "https://github.com/MarkusBitterman/claude-imagemagick-plugin",
+  "licence": "Apache-2.0",
+  "skills": [
+   "imagemagick",
+   "img-optimize"
+  ]
+ },
+ {
+  "author": "motiful",
+  "source": "https://github.com/motiful/product-shots",
+  "licence": "MIT",
+  "skills": [
+   "product-shots-main-image",
+   "product-shots-detail-page",
+   "product-shots-ad-creative",
+   "product-shots-social-post"
+  ]
+ },
+ {
+  "author": "Vivi",
+  "source": "https://github.com/Vivixiao980/exec-headshot-skill",
+  "licence": "MIT",
+  "skills": [
+   "exec-headshot-skill"
+  ]
+ },
+ {
+  "author": "Ferdinando Bonsegna",
+  "source": "https://github.com/ferdinandobons/brand-docs",
+  "licence": "MIT",
+  "skills": [
+   "brand-docx",
+   "brand-pptx"
+  ]
+ },
+ {
+  "author": "Emil Kowalski",
+  "source": "https://github.com/emilkowalski/skills",
+  "licence": "MIT",
+  "skills": [
+   "animation-vocabulary",
+   "improve-animations",
+   "choreograph",
+   "emil-design-eng",
+   "fix-layout-shift",
+   "break-ui",
+   "ui-research"
+  ]
+ },
+ {
+  "author": "Hallmark contributors",
+  "source": "https://github.com/Nutlope/hallmark",
+  "licence": "MIT",
+  "skills": [
+   "hallmark"
+  ]
+ },
+ {
+  "author": "Lin Zhihuang",
+  "source": "https://github.com/oil-oil/oil-motion",
+  "licence": "MIT",
+  "skills": [
+   "oil-motion"
+  ]
+ },
+ {
+  "author": "bitwize-music-studio",
+  "source": "https://github.com/bitwize-music-studio/claude-ai-music-skills",
+  "licence": "CC0-1.0",
+  "skills": [
+   "lyric-writer",
+   "lyric-reviewer",
+   "album-conceptualizer",
+   "album-art-director",
+   "plagiarism-checker",
+   "release-director",
+   "promo-writer"
+  ]
+ },
+ {
+  "author": "Nithin Kumar Peratla",
+  "source": "https://github.com/nkme2007/awesome-book-writing-suite",
+  "licence": "MIT",
+  "skills": [
+   "idea-stress-tester",
+   "book-architect",
+   "chapter-builder",
+   "beta-reader-simulator",
+   "editor-sharpener",
+   "book-launch-kit"
+  ]
+ },
+ {
+  "author": "Siqi Chen",
+  "source": "https://github.com/blader/humanizer",
+  "licence": "MIT",
+  "skills": [
+   "humanizer"
+  ]
+ },
+ {
+  "author": "Joe Amditis",
+  "source": "https://github.com/jamditis/claude-skills-journalism",
+  "licence": "MIT",
+  "skills": [
+   "source-verification",
+   "fact-check-workflow",
+   "foia-requests",
+   "data-journalism",
+   "story-pitch",
+   "interview-prep",
+   "editorial-workflow",
+   "crisis-communications",
+   "meeting-transcript-actions",
+   "deadline-and-reply-tracking"
+  ]
+ },
+ {
+  "author": "Composio Community",
+  "source": "https://github.com/composio-community/support-skills",
+  "licence": "Apache-2.0",
+  "skills": [
+   "ticket-triage",
+   "angry-customer-playbook",
+   "draft-reply",
+   "macro-builder",
+   "root-cause",
+   "refund-processor",
+   "customer-winback",
+   "handoff-notes",
+   "sla-monitor",
+   "translate-ticket",
+   "support-metrics"
+  ]
+ },
+ {
+  "author": "Ootto",
+  "source": "https://github.com/Ootto-AI/claude-support-skills",
+  "licence": "MIT",
+  "skills": [
+   "complaint-de-escalation",
+   "customer-health-check"
+  ]
+ },
+ {
+  "author": "Open Accountant",
+  "source": "https://github.com/openaccountant/skills",
+  "licence": "MIT",
+  "skills": [
+   "client-profitability",
+   "pricing-optimizer",
+   "month-end-close",
+   "smart-categorize",
+   "cash-flow-forecast",
+   "profit-loss",
+   "invoice-aging",
+   "break-even-calc",
+   "expense-optimizer",
+   "subscription-audit",
+   "runway-calculator",
+   "tax-prep",
+   "quarterly-taxes",
+   "mileage-tracker",
+   "insurance-audit",
+   "rental-property",
+   "debt-payoff",
+   "emergency-fund",
+   "zero-based-budget",
+   "spending-review",
+   "net-worth"
+  ]
+ },
+ {
+  "author": "Tuan Duc Tran",
+  "source": "https://github.com/tuanductran/hr-skills",
+  "licence": "MIT",
+  "skills": [
+   "hr-job-description",
+   "hr-candidate-sourcing",
+   "hr-interviewing",
+   "hr-candidate-assessment",
+   "hr-reference-checking",
+   "hr-offer-management",
+   "hr-onboarding",
+   "hr-offboarding",
+   "hr-performance-review",
+   "hr-conflict-resolution",
+   "hr-employee-engagement",
+   "hr-workforce-scheduling",
+   "hr-salary-benchmarking",
+   "hr-policy-management"
+  ]
+ },
+ {
+  "author": "Resume Skills",
+  "source": "https://github.com/Paramchoudhary/ResumeSkills",
+  "licence": "MIT",
+  "skills": [
+   "resume-tailor",
+   "resume-ats-optimizer",
+   "resume-bullet-writer",
+   "job-description-analyzer",
+   "cover-letter-generator",
+   "interview-prep-generator",
+   "salary-negotiation-prep",
+   "offer-comparison-analyzer",
+   "career-changer-translator",
+   "linkedin-profile-optimizer",
+   "application-form-filler",
+   "academic-cv-builder"
+  ]
+ },
+ {
+  "author": "Proficiently",
+  "source": "https://github.com/proficientlyjobs/proficiently-claude-skills",
+  "licence": "MIT",
+  "skills": [
+   "job-search",
+   "network-scan"
+  ]
+ },
+ {
+  "author": "Anthropic",
+  "source": "https://github.com/anthropics/financial-services",
+  "licence": "Apache-2.0",
+  "skills": [
+   "dcf-model",
+   "comps-analysis",
+   "earnings-analysis",
+   "earnings-preview",
+   "sector-overview",
+   "thesis-tracker",
+   "audit-xls",
+   "dd-checklist",
+   "ic-memo",
+   "client-review",
+   "kyc-doc-parse",
+   "pitch-deck-anthropics",
+   "clean-data-xls"
+  ]
+ },
+ {
+  "author": "ReFocus AI",
+  "source": "https://github.com/refocus-ai/refocus-ai-insurance-tools",
+  "licence": "MIT",
+  "skills": [
+   "insurance-quote-compare",
+   "personal-lines-proposal-builder"
+  ]
+ },
+ {
+  "author": "FDU-INS",
+  "source": "https://github.com/FDU-INS/Insurance-Skills",
+  "licence": "Apache-2.0",
+  "skills": [
+   "insurance-optimizer",
+   "claim",
+   "vehicle-appraiser",
+   "claims-workflow",
+   "cyber-insurance",
+   "farm-insurance-guide"
+  ]
+ },
+ {
+  "author": "The AI Career Lab",
+  "source": "https://github.com/alexclowe/awesome-copilot-cowork-plugins",
+  "licence": "MIT",
+  "skills": [
+   "renewal-letter",
+   "quick-offer-comparison",
+   "tenant-notice",
+   "vendor-outreach",
+   "extract-esg-data",
+   "event-proposal",
+   "run-event-workflow",
+   "worksheet",
+   "quick-parent-email",
+   "patient-education",
+   "prior-auth",
+   "hipaa-check",
+   "progress-note",
+   "incident-report",
+   "measure-therapy-outcomes",
+   "home-program",
+   "therapy-material",
+   "oral-health-education"
+  ]
+ },
+ {
+  "author": "Anthropic",
+  "source": "https://github.com/anthropics/claude-for-legal",
+  "licence": "Apache-2.0",
+  "skills": [
+   "nda-review",
+   "vendor-agreement-review",
+   "renewal-tracker",
+   "termination-review",
+   "chronology",
+   "client-intake",
+   "deadlines",
+   "marketing-claims-review",
+   "cease-desist",
+   "dsar-response",
+   "policy-drafting",
+   "legal-hold",
+   "saas-msa-review",
+   "plain-language-letters",
+   "demand-received",
+   "worker-classification",
+   "hiring-review",
+   "flashcards",
+   "study-plan",
+   "case-brief"
+  ]
+ },
+ {
+  "author": "Zubair Trabzada",
+  "source": "https://github.com/zubair-trabzada/ai-realestate-claude",
+  "licence": "MIT",
+  "skills": [
+   "realestate-comps",
+   "realestate-listing",
+   "realestate-neighborhood",
+   "realestate-compare",
+   "realestate-mortgage",
+   "realestate-rental",
+   "realestate-flip",
+   "realestate-invest",
+   "realestate-market",
+   "realestate-screen"
+  ]
+ },
+ {
+  "author": "Howard Ekundayo",
+  "source": "https://github.com/hsueing3/home-offer-analyst",
+  "licence": "MIT",
+  "skills": [
+   "home-offer-analyst"
+  ]
+ },
+ {
+  "author": "Charles J Dove",
+  "source": "https://github.com/charlesdove977/re-walkthrough-pro",
+  "licence": "MIT",
+  "skills": [
+   "re-walkthrough-pro"
+  ]
+ },
+ {
+  "author": "Avi Hacker, J.D. / The AI Consulting Network",
+  "source": "https://github.com/ahacker-1/cre-agent-skills",
+  "licence": "Apache-2.0",
+  "skills": [
+   "cre-underwriting",
+   "cre-due-diligence",
+   "cre-financing",
+   "cre-legal",
+   "cre-closing",
+   "cre-deal-sourcing",
+   "cre-leasing",
+   "cre-asset-management",
+   "cre-investor-reporting",
+   "cre-market-data",
+   "cre-retail",
+   "cre-office",
+   "cre-industrial",
+   "cre-development",
+   "cre-document-ingestion",
+   "cre-hospitality"
+  ]
+ },
+ {
+  "author": "Constructelligence",
+  "source": "https://github.com/constructelligence-lab/construction-agent-skills",
+  "licence": "CC BY 4.0",
+  "skills": [
+   "bid-go-no-go",
+   "takeoff-review-checklist",
+   "subcontract-scope-gap-check",
+   "change-order-pricing-narrative",
+   "daily-report-from-notes",
+   "rfi-drafting",
+   "punch-list-from-photos",
+   "lookahead-constraint-sweep",
+   "pay-application-check",
+   "jsha-from-task-description",
+   "weekly-progress-report",
+   "value-engineering-options",
+   "closeout-and-om-checklist",
+   "delay-time-impact-narrative",
+   "subcontractor-prequalification",
+   "design-brief-from-conversation",
+   "render-critique-before-client"
+  ]
+ },
+ {
+  "author": "dleerdefi",
+  "source": "https://github.com/dleerdefi/claude-code-construction",
+  "licence": "MIT",
+  "skills": [
+   "bid-tabulator",
+   "submittal-log-generator"
+  ]
+ },
+ {
+  "author": "Alpaca Labs, LLC",
+  "source": "https://github.com/AlpacaLabsLLC/skills-for-architects",
+  "licence": "MIT",
+  "skills": [
+   "site-visit-report",
+   "product-research",
+   "product-match",
+   "product-spec-bulk-fetch",
+   "drawing-quantity-extract",
+   "schedule-audit",
+   "environmental-analysis",
+   "occupancy-calculator",
+   "spec-writer"
+  ]
+ },
+ {
+  "author": "gitkvash",
+  "source": "https://github.com/gitkvash/home-design-toolkit",
+  "licence": "MIT",
+  "skills": [
+   "interior-schemes",
+   "layout-clearances",
+   "kitchen-planning",
+   "lighting-planning",
+   "renovation-decisions",
+   "finishes-and-quantities"
+  ]
+ },
+ {
+  "author": "Amir Barati Farimani",
+  "source": "https://github.com/BaratiLab/mechanical-engineering-skills",
+  "licence": "MIT",
+  "skills": [
+   "dfm-review",
+   "drawing-gdt-review",
+   "material-selection",
+   "tolerance-stackup",
+   "machine-element-sizing",
+   "engineering-calc-report",
+   "design-review-package"
+  ]
+ },
+ {
+  "author": "Daniel",
+  "source": "https://github.com/razackabbu1998/hotel-ops-skills",
+  "licence": "MIT",
+  "skills": [
+   "root-cause-pareto",
+   "safety-stock-review"
+  ]
+ },
+ {
+  "author": "Freight Right Global Logistics",
+  "source": "https://github.com/freight-right/agent-plugins",
+  "licence": "MIT",
+  "skills": [
+   "instant-pricing"
+  ]
+ },
+ {
+  "author": "Tornike Sirbiladze",
+  "source": "https://github.com/tsirbiladze/logisticshub",
+  "licence": "MIT",
+  "skills": [
+   "logisticshub"
+  ]
+ },
+ {
+  "author": "agenticluke",
+  "source": "https://github.com/agenticluke/customs-trade-compliance-plus",
+  "licence": "MIT",
+  "skills": [
+   "customs-trade-compliance-plus"
+  ]
+ },
+ {
+  "author": "Maximilian Ziermann",
+  "source": "https://github.com/Maxbase91/procurement-skills",
+  "licence": "MIT",
+  "skills": [
+   "spend-prism",
+   "bid-compass",
+   "redline-sentry",
+   "supplier-truthcheck"
+  ]
+ },
+ {
+  "author": "Emir Çobanoğlu",
+  "source": "https://github.com/emircbngl/claude-procurement-skill",
+  "licence": "MIT",
+  "skills": [
+   "claude-procurement-skill"
+  ]
+ },
+ {
+  "author": "Enrike",
+  "source": "https://github.com/w95/awesome-claude-corporate-skills",
+  "licence": "MIT",
+  "skills": [
+   "supplier-scorecard"
+  ]
+ },
+ {
+  "author": "Mike Blythe",
+  "source": "https://github.com/mikeblythe/farm-economics",
+  "licence": "MIT",
+  "skills": [
+   "farm-economics"
+  ]
+ },
+ {
+  "author": "Ariel Zajdband",
+  "source": "https://github.com/agronomist/agrostack",
+  "licence": "MIT",
+  "skills": [
+   "08-crop-protection-ipm",
+   "02-soil-biogeochem-nutrition",
+   "05-field-ops-logistics",
+   "07-tailgate-advisor"
+  ]
+ },
+ {
+  "author": "AI Automation Society",
+  "source": "https://github.com/yuevan10284/dealer-war-room",
+  "licence": "MIT",
+  "skills": [
+   "dealer-war-room"
+  ]
+ },
+ {
+  "author": "Dhanuka Fonseka",
+  "source": "https://github.com/fonsekadhanuka92-dotcom/hotel-group-rate-gauge",
+  "licence": "MIT",
+  "skills": [
+   "group-rate-gauge"
+  ]
+ },
+ {
+  "author": "skywain",
+  "source": "https://github.com/skywain/trip-planner-skill",
+  "licence": "MIT",
+  "skills": [
+   "trip-planner-skill"
+  ]
+ },
+ {
+  "author": "ScienJus",
+  "source": "https://github.com/ScienJus/japan-travel-skills",
+  "licence": "MIT",
+  "skills": [
+   "japan-travel-planner"
+  ]
+ },
+ {
+  "author": "tonyforr",
+  "source": "https://github.com/Crylikeabit/visa-application-skill",
+  "licence": "MIT",
+  "skills": [
+   "visa-application"
+  ]
+ },
+ {
+  "author": "sly9",
+  "source": "https://github.com/sly9/smart-spending-skills",
+  "licence": "MIT",
+  "skills": [
+   "hotel-optimizer",
+   "smart-shopping-optimizer"
+  ]
+ },
+ {
+  "author": "Anthropic",
+  "source": "https://github.com/anthropics/life-sciences",
+  "licence": "Apache-2.0",
+  "skills": [
+   "scientific-problem-selection"
+  ]
+ },
+ {
+  "author": "Nataliia  Moroz",
+  "source": "https://github.com/NataMoroz/nutrition-coach",
+  "licence": "MIT",
+  "skills": [
+   "nutrition-coach"
+  ]
+ },
+ {
+  "author": "Damian Malliaros",
+  "source": "https://github.com/Itsme23476/everyday-claude-skills",
+  "licence": "MIT",
+  "skills": [
+   "meal-planner",
+   "weekly-review"
+  ]
+ },
+ {
+  "author": "Nonprofit Skills",
+  "source": "https://github.com/archizzl/nonprofit-skills-gvp",
+  "licence": "MIT",
+  "skills": [
+   "nonprofit-grant-research",
+   "nonprofit-grant-writing",
+   "nonprofit-donor-retention",
+   "nonprofit-annual-appeals",
+   "nonprofit-volunteer-management",
+   "nonprofit-fundraising-events",
+   "nonprofit-corporate-sponsorships",
+   "nonprofit-budgeting",
+   "nonprofit-board-recruitment",
+   "nonprofit-storytelling",
+   "nonprofit-outcomes-measurement",
+   "nonprofit-donation-page-copy",
+   "nonprofit-annual-report"
+  ]
+ },
+ {
+  "author": "MEStudio",
+  "source": "https://github.com/mestudiohq/me-review",
+  "licence": "MIT",
+  "skills": [
+   "theory-of-change"
+  ]
+ },
+ {
+  "author": "Thomas Costello",
+  "source": "https://github.com/reachrightstudios/pastor-ai-skills",
+  "licence": "MIT",
+  "skills": [
+   "sermon-research",
+   "sermon-brainstorm",
+   "sermon-feedback",
+   "sermon-series",
+   "sunday-to-week",
+   "small-group-questions",
+   "funeral-prep",
+   "wedding-prep",
+   "announcement-script",
+   "church-email"
+  ]
+ },
+ {
+  "author": "Shawn Pang",
+  "source": "https://github.com/shawnpang/startup-founder-skills",
+  "licence": "MIT",
+  "skills": [
+   "pitch-deck-shawnpang",
+   "investor-research",
+   "fundraising-email",
+   "accelerator-application",
+   "mvp-scoping",
+   "data-room",
+   "user-research-synthesis",
+   "review-mining",
+   "board-update"
+  ]
+ },
+ {
+  "author": "Refound AI",
+  "source": "https://github.com/RefoundAI/lenny-skills",
+  "licence": "MIT",
+  "skills": [
+   "idea-validation",
+   "customer-interviews",
+   "measuring-pmf",
+   "roadmap-prioritization",
+   "high-stakes-decisions"
+  ]
+ },
+ {
+  "author": "K-Dense Inc",
+  "source": "https://github.com/K-Dense-AI/scientific-agent-skills",
+  "licence": "MIT",
+  "skills": [
+   "exploratory-data-analysis"
+  ]
+ },
+ {
+  "author": "fagemx",
+  "source": "https://github.com/fagemx/gstack-game",
+  "licence": "MIT",
+  "skills": [
+   "game-ideation",
+   "game-review",
+   "balance-review",
+   "playtest",
+   "player-experience",
+   "pitch-review"
+  ]
+ },
+ {
+  "author": "Arcos Labs",
+  "source": "https://github.com/rondorkerin/gamestack",
+  "licence": "MIT",
+  "skills": [
+   "level-design",
+   "narrative-and-quest-design",
+   "onboarding-and-teaching",
+   "game-feel-and-juice"
+  ]
+ },
+ {
+  "author": "aldegad",
+  "source": "https://github.com/aldegad/sprite-gen",
+  "licence": "Apache-2.0",
+  "skills": [
+   "sprite-gen"
+  ]
+ },
+ {
+  "author": "Zubair Trabzada",
+  "source": "https://github.com/zubair-trabzada/ai-finance-claude",
+  "licence": "MIT",
+  "skills": [
+   "finance-compare",
+   "finance-retirement"
+  ]
+ },
+ {
+  "author": "Nyxiflare",
+  "source": "https://github.com/Nyxiflare/shelfscout",
+  "licence": "MIT",
+  "skills": [
+   "shelfscout"
+  ]
+ },
+ {
+  "author": "Eric Porres",
+  "source": "https://github.com/ericporres/family-assistant-skill",
+  "licence": "MIT",
+  "skills": [
+   "family-assistant-skill"
+  ]
+ },
+ {
+  "author": "lukegeel101",
+  "source": "https://github.com/lukegeel101/grocery-shopping-agent-skill",
+  "licence": "MIT",
+  "skills": [
+   "grocery-shopping-agent-skill"
+  ]
+ },
+ {
+  "author": "Serge Bulaev",
+  "source": "https://github.com/sergebulaev/veterinary-social-media-skills",
+  "licence": "MIT",
+  "skills": [
+   "vet-content-planner",
+   "vet-post-writer",
+   "vet-pet-risk-radar"
+  ]
+ },
+ {
+  "author": "hunthung-code",
+  "source": "https://github.com/hunthung-code/fashion-director",
+  "licence": "MIT",
+  "skills": [
+   "trend-intelligence",
+   "lookbook-generator",
+   "seasonal-curation"
+  ]
+ },
+ {
+  "author": "Dawid Piaskowski",
+  "source": "https://github.com/googlarz/fashion-skill",
+  "licence": "CC BY 4.0",
+  "skills": [
+   "fashion-skill"
+  ]
+ },
+ {
+  "author": "VladShifter",
+  "source": "https://github.com/VladShifter/move-abroad-skill",
+  "licence": "CC BY 4.0",
+  "skills": [
+   "move-abroad-skill"
+  ]
+ },
+ {
+  "author": "Sumit Sakarkar",
+  "source": "https://github.com/sumit-sakarkar/visa-docs-checklist",
+  "licence": "MIT",
+  "skills": [
+   "visa-docs-checklist"
+  ]
+ }
+]

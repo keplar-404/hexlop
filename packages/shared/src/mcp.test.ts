@@ -1,6 +1,6 @@
 import { afterEach, expect, mock, test } from "bun:test";
 import { ensureToolkit } from "./composio-toolkits";
-import { mcpUrlError, pickedMcp } from "./mcp";
+import { mcpUrlError, pickedMcp, refusal } from "./mcp";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -26,6 +26,15 @@ test("only public https URLs without keys in them", () => {
 	expect(mcpUrlError("https://x.com/mcp?api_key=1")).toContain("key");
 	expect(mcpUrlError("https://localhost/mcp")).toContain("public");
 	expect(mcpUrlError("https://10.0.0.1/mcp")).toContain("public");
+});
+
+test("a wrong sign-in choice says what to pick; other refusals keep Composio's reason", () => {
+	const login = "Authentication failed. Please check your credentials.";
+	expect(refusal("none", login)).toContain("Choose API key or Sign in");
+	expect(
+		refusal("oauth", "Failed to fetch auth scheme from auth metadata URL x"),
+	).toContain("Choose No sign-in or API key");
+	expect(refusal("none", "Bad request.")).toContain("Bad request.");
 });
 
 function fakeComposio(...answers: [number, unknown][]) {
@@ -59,17 +68,15 @@ test("a shared toolkit is made with the chosen auth; keys stay on Composio", asy
 		],
 	});
 	const oauth = fakeComposio([200, { slug: "CUSTOM_NOTION" }]);
-	await ensureToolkit({
-		name: "notion",
-		url: "https://mcp.notion.com/mcp",
-		auth: "oauth",
-	});
+	await ensureToolkit(
+		{ name: "notion", url: "https://mcp.notion.com/mcp", auth: "oauth" },
+		async () => "https://login.notion.com/described-here",
+	);
 	expect(oauth[0].body).toMatchObject({
 		auth_schemes: [
 			{
 				mode: "DCR_OAUTH",
-				discovery_url:
-					"https://mcp.notion.com/.well-known/oauth-authorization-server",
+				discovery_url: "https://login.notion.com/described-here",
 			},
 		],
 	});
@@ -110,4 +117,25 @@ test("a URL another user added reuses its toolkit and its auth", async () => {
 		ensureToolkit({ name: "x", url: "https://x.com/mcp", auth: "none" }),
 	).rejects.toThrow("mcp_url must be reachable");
 	expect(refused[2].url).toEndWith("/custom/toolkits/CUSTOM_X");
+});
+
+test("a hidden leftover is cleared and the server added; a live toolkit is never deleted", async () => {
+	const acme = {
+		name: "acme",
+		url: "https://acme.com/mcp",
+		auth: "none",
+	} as const;
+	const taken = { error: { message: "Toolkit CUSTOM_ACME is already shared" } };
+	const sent = fakeComposio(
+		[409, taken],
+		[200, { items: [] }],
+		[404, null],
+		[404, null],
+		[200, { slug: "CUSTOM_ACME" }],
+	);
+	expect((await ensureToolkit(acme)).slug).toBe("CUSTOM_ACME");
+	expect(sent[3].url).toEndWith("/custom/toolkits/CUSTOM_ACME");
+	const live = fakeComposio([409, taken], [200, { items: [] }], [200, {}]);
+	await expect(ensureToolkit(acme)).rejects.toThrow("couldn't add");
+	expect(live.length).toBe(3);
 });
