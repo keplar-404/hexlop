@@ -31,7 +31,7 @@ test("words written down after the answer don't wait for another one", () => {
 	expect(turns.busy()).toBe(false);
 });
 
-test("a cough, or work begun without a word, isn't stuck", () => {
+test("a click, or work begun without a word, isn't stuck", () => {
 	const { turns, wait } = at();
 	turns.theySpeak();
 	wait(20);

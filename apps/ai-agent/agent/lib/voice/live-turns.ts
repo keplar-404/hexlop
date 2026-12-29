@@ -26,7 +26,7 @@ export function newTurns(now = Date.now) {
 		theySpeak() {
 			owed = true;
 		},
-		// Real words, not a cough. They can be written down after the answer: then nothing is owed.
+		// They finished. That can be told after the answer has begun: then nothing is owed.
 		theySaid() {
 			if (owed) expect();
 		},
