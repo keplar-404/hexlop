@@ -1,6 +1,6 @@
 // Credits module: reserve, track, settle. Delete to stop charging.
 // Reserve-then-settle (as LibreChat and LiteLLM do): a turn holds CHUNK credits before its first model
-// call and another chunk when it has spent them; at the end it pays the real cost and frees the rest.
+// call, and what it overspent plus another chunk when it has spent them; at the end it pays the real cost and frees the rest.
 // A paused turn (approval, sign-in) keeps its hold and resumes with the same turn id, so it settles
 // once, at the end; a hold that outlives its TTL is freed and the spend still settles from state.
 // About 2 database writes per turn. Holds are atomic, so parallel turns can't overspend one balance.
@@ -34,7 +34,8 @@ type Ctx = {
 	turn: { id: string } | null;
 };
 
-// Holds the next chunk; `out` stops the turn's next model call (agent.ts) when none is left.
+// Holds what the turn has spent past its hold, plus the next chunk: one call can cost far more than a chunk.
+// `out` stops the turn's next model call (agent.ts) when the balance can't cover that.
 async function holdMore(ctx: Ctx) {
 	const t = turnCredits.get();
 	if (!t.payer || !ctx.turn) return;
@@ -44,13 +45,13 @@ async function holdMore(ctx: Ctx) {
 		t.payer,
 		owner,
 		`${owner}:${t.chunks}`,
-		CHUNK,
+		Math.ceil(Math.max(0, t.spent - t.held)) + CHUNK,
 	);
 	turnCredits.update((s) => ({
 		...s,
 		held: s.held + got,
 		chunks: s.chunks + 1,
-		out: got === 0,
+		out: s.held + got <= s.spent,
 	}));
 }
 

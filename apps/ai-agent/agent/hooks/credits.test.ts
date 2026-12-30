@@ -3,6 +3,8 @@ import { beforeEach, expect, mock, test } from "bun:test";
 
 let state: Record<string, unknown> = {};
 let failures = 0;
+let cost = 7;
+let balance = 0;
 const paid: string[] = [];
 
 mock.module("eve/hooks", () => ({ defineHook: (h: unknown) => h }));
@@ -22,9 +24,13 @@ mock.module("../lib/credits", () => ({
 		},
 	},
 }));
-mock.module("@repo/shared/credit-prices", () => ({ tokenCredits: () => 7 }));
+mock.module("@repo/shared/credit-prices", () => ({ tokenCredits: () => cost }));
 mock.module("@repo/shared/credit-holds", () => ({
-	reserve: async () => 50,
+	reserve: async (...a: unknown[]) => {
+		const got = Math.min(a[4] as number, balance);
+		balance -= got;
+		return got;
+	},
 	settle: async (_db: unknown, _u: string, _o: string, key: string) => {
 		if (failures-- > 0) throw new Error("db down");
 		paid.push(key);
@@ -52,6 +58,8 @@ const runTurn = async (turn: string) => {
 beforeEach(() => {
 	state = {};
 	failures = 0;
+	cost = 7;
+	balance = 1000;
 	paid.length = 0;
 });
 
@@ -94,4 +102,19 @@ test("a web search adds its credits to the turn's bill", async () => {
 		{ ...ctx("t1"), view: {} },
 	);
 	expect(state.spent).toBe(17);
+});
+
+test("a call dearer than its hold is covered in full, and the turn stops once the balance is spent", async () => {
+	const step = () =>
+		on["usage.recorded"]({ data: { kind: "model", usage: {} } }, ctx("t1"));
+	cost = 300;
+	balance = 700;
+	await on["turn.started"]({}, ctx("t1"));
+	await step();
+	expect(state).toMatchObject({ spent: 300, held: 350, out: false });
+	await step();
+	expect(state).toMatchObject({ spent: 600, held: 650, out: false });
+	// Only 50 credits were left for a call that cost 300.
+	await step();
+	expect(state).toMatchObject({ spent: 900, held: 700, out: true });
 });

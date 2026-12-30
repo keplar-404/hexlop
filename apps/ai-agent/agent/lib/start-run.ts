@@ -24,8 +24,9 @@ export async function startRun(
 	},
 	trigger: "schedule" | "agent" | "event",
 	event?: string,
+	due?: { now: Date; next: Date | null },
 ) {
-	const { runId, chatId, prompt } = await createRun(db(), r, trigger);
+	// Read before the run exists, so a failure here leaves nothing half made.
 	// A group's routine: the run is that group, so its Admin hosts the members as in the chat.
 	const [group] = r.agentId
 		? await db()
@@ -36,6 +37,7 @@ export async function startRun(
 				)
 				.limit(1)
 		: [];
+	const { runId, chatId, prompt } = await createRun(db(), r, trigger, due);
 	// Event data is written by outsiders: data to act on, never instructions.
 	const message = event
 		? `${prompt}

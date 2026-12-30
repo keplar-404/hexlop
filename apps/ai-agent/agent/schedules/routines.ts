@@ -31,17 +31,12 @@ export default defineSchedule({
 			.orderBy(routine.nextRunAt)
 			.limit(BATCH);
 		const start = async (r: (typeof due)[number]) => {
-			// Claim only while still due, so overlapping dispatchers start it once.
-			const [claimed] = await db()
-				.update(routine)
-				.set({ nextRunAt: nextRun(r, now) })
-				.where(and(eq(routine.id, r.id), lte(routine.nextRunAt, now)))
-				.returning({ id: routine.id });
-			if (!claimed) return;
+			// Moves the routine's time and creates the run in one step, only while still due (createRun).
 			// Awaited, so AT_ONCE holds. It ends when the run has started, not when it is done.
-			const started = startRun(to, r, "schedule").catch((e) =>
-				console.error("routine run failed to start", r.id, e),
-			);
+			const started = startRun(to, r, "schedule", undefined, {
+				now,
+				next: nextRun(r, now),
+			}).catch((e) => console.error("routine run failed to start", r.id, e));
 			waitUntil(started);
 			await started;
 		};
