@@ -3,11 +3,10 @@
 
 import { nextRun } from "@repo/shared/routine-time";
 import { routine } from "@repo/shared/routines";
-import { and, eq, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, eq, isNotNull, lte } from "drizzle-orm";
 import { defineSchedule } from "eve/schedules";
 import { db } from "../lib/db";
-import { persistently } from "../lib/persistently";
-import { NotCreated, startRun } from "../lib/start-run";
+import { startRun } from "../lib/start-run";
 
 // Most runs one tick starts: 200 every 15 min is 19,200 a day. The rest wait for the next tick.
 const BATCH = 200;
@@ -32,32 +31,12 @@ export default defineSchedule({
 			.orderBy(routine.nextRunAt)
 			.limit(BATCH);
 		const start = async (r: (typeof due)[number]) => {
-			// Claim only while still due, so overlapping dispatchers start it once.
-			const next = nextRun(r, now);
-			const [claimed] = await db()
-				.update(routine)
-				.set({ nextRunAt: next })
-				.where(and(eq(routine.id, r.id), lte(routine.nextRunAt, now)))
-				.returning({ id: routine.id });
-			if (!claimed) return;
+			// Moves the routine's time and creates the run in one step, only while still due (createRun).
 			// Awaited, so AT_ONCE holds. It ends when the run has started, not when it is done.
-			const started = startRun(to, r, "schedule").catch(async (e) => {
-				console.error("routine run failed to start", r.id, e);
-				if (!(e instanceof NotCreated)) return;
-				// Due again at the next tick, unless the user changed or paused it meanwhile.
-				await persistently(`routine time not restored ${r.id}`, () =>
-					db()
-						.update(routine)
-						.set({ nextRunAt: r.nextRunAt })
-						.where(
-							and(
-								eq(routine.id, r.id),
-								eq(routine.enabled, true),
-								next ? eq(routine.nextRunAt, next) : isNull(routine.nextRunAt),
-							),
-						),
-				);
-			});
+			const started = startRun(to, r, "schedule", undefined, {
+				now,
+				next: nextRun(r, now),
+			}).catch((e) => console.error("routine run failed to start", r.id, e));
 			waitUntil(started);
 			await started;
 		};

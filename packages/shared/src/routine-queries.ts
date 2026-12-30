@@ -22,6 +22,8 @@ export async function runById(db: Db, runId: string, userId: string) {
 	return row ?? null;
 }
 
+// With `due` (the scheduler), the routine's time moves on in the same statement: a failure changes nothing,
+// so the next tick tries again, and of two schedulers only one gets the run.
 export async function createRun(
 	db: Db,
 	r: {
@@ -32,20 +34,28 @@ export async function createRun(
 		agentId?: string | null;
 	},
 	trigger: "schedule" | "test" | "agent" | "event",
+	due?: { now: Date; next: Date | null },
 ) {
 	const runId = crypto.randomUUID();
 	const chatId = crypto.randomUUID();
 	const when = new Date().toISOString().slice(0, 16).replace("T", " ");
-	await db.execute(sql`
-		with c as (
+	const from = due
+		? sql`update user_routine set next_run_at = ${due.next?.toISOString() ?? null}::timestamp
+			where id = ${r.id} and enabled and next_run_at <= ${due.now.toISOString()}::timestamp
+			returning id`
+		: sql`select 1`;
+	const made = await db.execute(sql`
+		with r as (${from}), c as (
 			-- The run shows its agent's face (the user's own agent only).
 			insert into chat (id, user_id, title, avatar)
-			values (${chatId}, ${r.userId}, ${`${r.name} · ${when}`},
-				(select a.avatar from chat a where a.id = ${r.agentId ?? null} and a.user_id = ${r.userId}))
+			select ${chatId}, ${r.userId}, ${`${r.name} · ${when}`},
+				(select a.avatar from chat a where a.id = ${r.agentId ?? null} and a.user_id = ${r.userId})
+			from r
 			returning id
 		)
 		insert into user_routine_run (id, routine_id, user_id, chat_id, trigger)
-		select ${runId}, ${r.id}, ${r.userId}, c.id, ${trigger} from c`);
+		select ${runId}, ${r.id}, ${r.userId}, c.id, ${trigger} from c returning id`);
+	if (!rowsOf(made).length) throw new Error("This run is no longer due.");
 	return { runId, chatId, prompt: r.instructions };
 }
 
