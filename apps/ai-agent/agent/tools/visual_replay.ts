@@ -10,13 +10,8 @@ import { z } from "zod";
 import { chatHistory } from "../lib/chat-history";
 import { appUserId, db } from "../lib/db";
 import { saveBytes } from "../lib/files";
-import {
-	holdMedia,
-	NO_CREDITS,
-	openrouter,
-	overQuota,
-	usageCost,
-} from "../lib/media";
+import { openrouter, usageCost } from "../lib/media";
+import { payFor } from "../lib/media-pay";
 import { notInPlan } from "../lib/mode";
 import { savedForModel } from "../lib/saved";
 
@@ -92,11 +87,9 @@ const tool = defineTool({
 		const history = (await chatHistory(target.id, userId)) ?? [];
 		if (history.length < 2)
 			return { error: "That chat has too little to replay yet." };
-		if (await overQuota(userId, "visual", 1))
-			return { error: "Daily replay limit reached. Try again tomorrow." };
 		// shortcut: holds a fixed estimate (cost is known only after); measure real replays and tune it.
-		const hold = await holdMedia(userId, 0.1);
-		if (!hold) return { error: NO_CREDITS };
+		const hold = await payFor(userId, 0.1, { kind: "visual", amount: 1 });
+		if ("error" in hold) return hold;
 		try {
 			const transcript = history
 				.map((m) => `${m.role}: ${m.text.slice(0, CHARS)}`)
@@ -114,6 +107,7 @@ const tool = defineTool({
 					],
 				},
 				180_000,
+				hold.key,
 			).catch(() => null);
 			if (!res?.ok)
 				return {

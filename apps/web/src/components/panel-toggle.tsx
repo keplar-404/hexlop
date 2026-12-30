@@ -1,5 +1,6 @@
 "use client";
 
+import { HOME, LIBRARY } from "@repo/shared/paths";
 import { PanelRightIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,14 +11,21 @@ import {
 } from "@/components/ui/tooltip";
 import { openPanelTab } from "@/lib/chat-ui";
 
-// Ctrl+Alt + D/F/R open Computer, Files, Routines (by physical key: Option changes e.key on a Mac).
+// The empty home (also behind Settings opened by its address) and an uploaded file's page: no right panel, no button for it.
+export const noPanel = (path: string) =>
+	path === HOME ||
+	path.startsWith(`${HOME}/settings`) ||
+	path.startsWith(LIBRARY);
+
+// Ctrl+Alt + D/F/R/G open Computer, Files, Routines, Graph (by physical key: Option changes e.key on a Mac).
 const TOOL_KEYS: Record<string, string> = {
 	KeyD: "computer",
 	KeyF: "files",
 	KeyR: "routines",
+	KeyG: "graph",
 };
 
-// Ctrl+Alt (⌃⌥ on a Mac) + B toggles the panel; + D/F/R and Ctrl+` open a tool in it. Browsers and
+// Ctrl+Alt (⌃⌥ on a Mac) + B toggles the panel; + D/F/R/G and Ctrl+` open a tool in it. Browsers and
 // operating systems leave Ctrl+Alt+letter/digit alone, unlike Ctrl+D/P/O. Here, not in the
 // panel, so it works while the panel is closed.
 export function usePanelKeys(state: {

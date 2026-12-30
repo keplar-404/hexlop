@@ -7,6 +7,7 @@ import {
 	HistoryIcon,
 	MonitorIcon,
 	SquareTerminalIcon,
+	WaypointsIcon,
 	XIcon,
 } from "lucide-react";
 import { TabsTrigger } from "@/components/ui/tabs";
@@ -37,6 +38,12 @@ export const TOOLS = {
 		hint: "This agent's routines, their runs and what needs you",
 		Icon: ClockIcon,
 		shortcut: "Ctrl Alt R",
+	},
+	graph: {
+		label: "Graph",
+		hint: "How the people and topics in your uploaded files connect",
+		Icon: WaypointsIcon,
+		shortcut: "Ctrl Alt G",
 	},
 } as const;
 

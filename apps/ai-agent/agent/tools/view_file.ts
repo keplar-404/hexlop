@@ -10,7 +10,12 @@ import {
 import { z } from "zod";
 import { appUserId } from "../lib/db";
 import { viewLink } from "../lib/files";
-import { holdMedia, NO_CREDITS, openrouter, usageCost } from "../lib/media";
+import {
+	holdMedia,
+	NO_CREDITS_PICK,
+	openrouter,
+	usageCost,
+} from "../lib/media";
 import { notInPlan } from "../lib/mode";
 import { ownCreds } from "../lib/own";
 import { userModel } from "../lib/providers";
@@ -86,7 +91,7 @@ const tool = defineTool({
 		}
 		// shortcut: holds a fixed estimate (cost is known only after); tune it from real vision calls.
 		const hold = userId ? await holdMedia(userId, 0.01) : null;
-		if (userId && !hold) return { error: NO_CREDITS };
+		if (userId && !hold) return { error: NO_CREDITS_PICK };
 		try {
 			const res = await openrouter("chat/completions", {
 				model: findVisionModel(attrs.vision).id,

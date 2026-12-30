@@ -32,10 +32,13 @@ export function brokenBy(e: LiveEvent) {
 // forbid training on data (NO_TRAINING can't be sent here).
 export const liveReady = () => !!process.env.OPENROUTER_REALTIME_KEY;
 
-export async function openLive(signal?: AbortSignal) {
+export async function openLive(
+	signal?: AbortSignal,
+	key = process.env.OPENROUTER_REALTIME_KEY,
+) {
 	// The headers are an addition of the server runtimes, unknown to the browser's types.
 	const options = {
-		headers: { authorization: `Bearer ${process.env.OPENROUTER_REALTIME_KEY}` },
+		headers: { authorization: `Bearer ${key}` },
 	};
 	const ws = new WebSocket(URL, options as unknown as string[]);
 	await new Promise<void>((done, fail) => {

@@ -1,7 +1,9 @@
 import { pickMediaModel } from "@repo/shared/models";
 import { type Ctx, saveBytes } from "./files";
-import { holdMedia, NO_CREDITS, openrouter, overQuota } from "./media";
-import { DAILY, source } from "./media-source";
+import { openrouter } from "./media";
+import { payFor } from "./media-pay";
+import { source } from "./media-source";
+import { music } from "./music";
 
 type Input = {
 	prompt?: string;
@@ -16,19 +18,25 @@ export async function speak(
 	prompt: string,
 	model?: string,
 ): Promise<{ mp3: Uint8Array } | { error: string }> {
-	// About 15 characters a second of speech.
-	if (await overQuota(userId, "speech", Math.ceil(prompt.length / 15)))
-		return { error: DAILY };
 	const m = pickMediaModel("speech", model);
-	const hold = await holdMedia(userId, prompt.length * m.price);
-	if (!hold) return { error: NO_CREDITS };
+	// About 15 characters a second of speech.
+	const hold = await payFor(userId, prompt.length * m.price, {
+		kind: "speech",
+		amount: Math.ceil(prompt.length / 15),
+	});
+	if ("error" in hold) return hold;
 	try {
-		const res = await openrouter("audio/speech", {
-			model: m.id,
-			input: prompt,
-			voice: m.voice,
-			response_format: "mp3",
-		});
+		const res = await openrouter(
+			"audio/speech",
+			{
+				model: m.id,
+				input: prompt,
+				voice: m.voice,
+				response_format: "mp3",
+			},
+			60_000,
+			hold.key,
+		);
 		if (!res.ok)
 			return {
 				error: `Speech failed (${res.status}): ${await res.text()}`,
@@ -59,12 +67,11 @@ export async function makeMusic(
 	{ prompt, model }: Input,
 ) {
 	if (!prompt) return { error: "music needs prompt" };
-	if (await overQuota(userId, "music", 1)) return { error: DAILY };
 	const m = pickMediaModel("music", model);
-	const hold = await holdMedia(userId, m.price);
-	if (!hold) return { error: NO_CREDITS };
+	const hold = await payFor(userId, m.price, { kind: "music", amount: 1 });
+	if ("error" in hold) return hold;
 	try {
-		const made = await music(prompt, model);
+		const made = await music(prompt, m.id, hold.key);
 		if ("error" in made) return made;
 		await hold.pay(m.price, `Music · ${m.id}`);
 		const saved = await saveBytes(ctx, "music.mp3", "audio/mpeg", made.mp3);
@@ -83,21 +90,26 @@ export async function transcribe(
 	if ("error" in audio) return audio;
 	if (!audio.type.startsWith("audio/") && !audio.type.startsWith("video/"))
 		return { error: `${audio.type} is not audio.` };
-	// shortcut: length estimated at 16 KB a second (128 kbps); read it with ffprobe if quotas matter more.
-	if (await overQuota(userId, "transcribe", Math.ceil(audio.size / 16_000)))
-		return { error: DAILY };
 	const t = pickMediaModel("transcribe", model);
-	const usd = (audio.size / 16_000) * t.price;
-	const hold = await holdMedia(userId, usd);
-	if (!hold) return { error: NO_CREDITS };
+	// shortcut: length estimated at 16 KB a second (128 kbps); read it with ffprobe if quotas matter more.
+	const seconds = Math.ceil(audio.size / 16_000);
+	const usd = seconds * t.price;
+	const limit = { kind: "transcribe", amount: seconds } as const;
+	const hold = await payFor(userId, usd, limit);
+	if ("error" in hold) return hold;
 	try {
-		const res = await openrouter("audio/transcriptions", {
-			model: t.id,
-			input_audio: {
-				data: Buffer.from(audio.bytes).toString("base64"),
-				format: audio.name.split(".").pop() ?? "mp3",
+		const res = await openrouter(
+			"audio/transcriptions",
+			{
+				model: t.id,
+				input_audio: {
+					data: Buffer.from(audio.bytes).toString("base64"),
+					format: audio.name.split(".").pop() ?? "mp3",
+				},
 			},
-		});
+			60_000,
+			hold.key,
+		);
 		if (!res.ok)
 			return {
 				error: `Transcription failed (${res.status}): ${await res.text()}`,
@@ -108,43 +120,4 @@ export async function transcribe(
 	} finally {
 		await hold.free();
 	}
-}
-
-// Lyria audio output is stream-only: base64 MP3 in delta.audio.data.
-async function music(prompt: string, model: string | undefined) {
-	const res = await openrouter(
-		"chat/completions",
-		{
-			model: pickMediaModel("music", model).id,
-			messages: [{ role: "user", content: prompt }],
-			modalities: ["text", "audio"],
-			audio: { format: "mp3" },
-			stream: true,
-		},
-		300_000,
-	);
-	if (!res.ok || !res.body)
-		return { error: `Music failed (${res.status}): ${await res.text()}` };
-	const chunks: string[] = [];
-	let lyrics = "";
-	let buffer = "";
-	const decoder = new TextDecoder();
-	for await (const part of res.body) {
-		buffer += decoder.decode(part, { stream: true });
-		const lines = buffer.split("\n");
-		buffer = lines.pop() ?? "";
-		for (const line of lines) {
-			const data = line.startsWith("data: ") ? line.slice(6).trim() : "";
-			if (!data || data === "[DONE]") continue;
-			const delta = JSON.parse(data).choices?.[0]?.delta;
-			if (delta?.audio?.data) chunks.push(delta.audio.data);
-			if (delta?.audio?.transcript) lyrics += delta.audio.transcript;
-			if (typeof delta?.content === "string") lyrics += delta.content;
-		}
-	}
-	if (!chunks.length) return { error: "The music model returned no audio." };
-	return {
-		mp3: new Uint8Array(Buffer.from(chunks.join(""), "base64")),
-		lyrics: lyrics.trim(),
-	};
 }

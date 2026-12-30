@@ -1,10 +1,9 @@
 "use client";
 
-import { effortNames } from "@repo/shared/effort-names";
+import { type Effort, effortNames } from "@repo/shared/effort-names";
 // The prompt bar's model pickers (chat, vision, image, video), one pop-up each,
 // laid out after T3 Chat's: a logo rail to narrow by maker, two-line rows with
 // cost and capability marks, a search box on top.
-import type { Effort } from "@repo/shared/models";
 import { models } from "@repo/shared/models-list";
 import {
 	ChevronDownIcon,
@@ -76,7 +75,7 @@ export function ModelStudio({
 				}
 				footer={(close) =>
 					m.efforts.length > 0 && (
-						<div className="flex shrink-0 items-center gap-3 border-t px-3.5 py-2.5">
+						<div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-t px-3.5 py-2.5">
 							<span className="shrink-0 text-xs text-muted-foreground">
 								Reasoning
 							</span>
@@ -89,14 +88,14 @@ export function ModelStudio({
 									if (v[0]) onEffort(v[0] as Effort);
 									close();
 								}}
-								className="w-full rounded-lg bg-foreground/5 p-0.5"
+								className="min-w-0 flex-1 basis-64 flex-wrap rounded-lg bg-foreground/5 p-0.5"
 							>
 								{m.efforts.map((x) => (
 									<ToggleGroupItem
 										key={x}
 										value={x}
 										title={x === m.defaultEffort ? "Default" : undefined}
-										className="h-6 flex-1 rounded-md px-1.5 text-xs data-[pressed]:bg-background data-[pressed]:shadow-xs"
+										className="h-6 flex-auto rounded-md px-1.5 text-xs data-[pressed]:bg-background data-[pressed]:shadow-xs"
 									>
 										{effortNames[x]}
 									</ToggleGroupItem>

@@ -21,6 +21,9 @@ jobs:
       - run: bun run typecheck
       # No secrets here: tests that need a real database skip themselves.
       - run: bun run test
+      # The Python service on Modal: tests without Modal or a GPU.
+      - uses: astral-sh/setup-uv@v7
+      - run: cd rag && uv run pytest -q
 
   # Railway waits for this whole workflow (checkSuites), so the database is migrated before the deploy.
   migrate:

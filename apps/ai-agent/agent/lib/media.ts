@@ -49,6 +49,8 @@ export const overQuota = (
 
 export const NO_CREDITS =
 	"You're out of credits for this. Choose a plan or buy a credit pack in Settings > Plan & usage.";
+// For media with a picker: a model of their own key needs no credits.
+export const NO_CREDITS_PICK = `${NO_CREDITS} Or pick a model of your own API key in the prompt bar.`;
 
 // Reserves a media call's expected cost before it runs (null = not enough credits), like a turn's hold.
 // pay() charges the real cost once; free() releases an unpaid hold and is a no-op after pay():

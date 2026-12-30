@@ -3,11 +3,11 @@ import { PACK } from "@repo/shared/credits";
 const QA: [string, string][] = [
 	[
 		"What is a credit?",
-		"Credits pay for what your agents use: model replies, web search, images, video, music and the cloud computer. A credit works on any of them. Plans refill every month, and on every plan, chat on your own API keys costs 0 credits.",
+		"Credits pay for what your agents use: model replies, web search, images, video, music and the cloud computer. A credit works on any of them. Plans refill every month. What runs on your own API keys costs 0 credits.",
 	],
 	[
 		"Can I use my own model keys?",
-		"Yes. Plug in your own API keys from OpenRouter, Anthropic, OpenAI, Google Gemini, DeepSeek, Mistral, or ≈50 supported providers. On every plan, chat using your own keys costs 0 credits.",
+		"Yes. Plug in your own API keys from OpenRouter, Anthropic, OpenAI, Google Gemini, DeepSeek, Mistral, or ≈50 supported providers. Chat, images and video on your own keys cost 0 credits and need no plan, and a saved OpenRouter key also covers speech, music, transcripts and calls. Web search, app actions and the cloud computer use credits.",
 	],
 	[
 		"Is my data safe?",
@@ -23,7 +23,7 @@ const QA: [string, string][] = [
 	],
 	[
 		"What happens when I run out of credits?",
-		`Agents stop until your plan refills next month, or add a pack of ${PACK.credits.toLocaleString("en-US")} credits for $${PACK.price}. On a plan, chat on your own API keys keeps working at 0 credits.`,
+		`Our models and paid tools stop until your plan refills next month, or add a pack of ${PACK.credits.toLocaleString("en-US")} credits for $${PACK.price}. Everything on your own API keys keeps working at 0 credits.`,
 	],
 	[
 		"Can agents act without asking me?",

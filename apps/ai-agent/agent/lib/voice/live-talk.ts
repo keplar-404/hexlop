@@ -1,3 +1,5 @@
+import { ownOpenRouterKey } from "@repo/shared/own-openrouter";
+import { db } from "../db";
 import { newEars } from "./ears";
 import { assertCanPay, newBill } from "./live-bill";
 import { brokenBy, type LiveEvent, openLive } from "./live-socket";
@@ -14,13 +16,16 @@ const BYE_MS = 1500;
 // The same call as talk(), held by a model that listens and speaks on one open line: it finds the pauses
 // and stops by itself when spoken over. Throws when the line can't be opened or breaks.
 export async function liveTalk(t: Talk) {
-	const opening = openLive(t.signal);
-	await assertCanPay(t.userId).catch((e) => {
+	// On the user's own OpenRouter key the call costs no credits.
+	const own = await ownOpenRouterKey(db(), t.userId);
+	const free = async () => {};
+	const opening = openLive(t.signal, own);
+	await (own ? free() : assertCanPay(t.userId)).catch((e) => {
 		opening.then((l) => l.close()).catch(() => {});
 		throw e;
 	});
 	const line = await opening;
-	const bill = newBill(t.userId);
+	const bill = own ? newBill(t.userId, free, free) : newBill(t.userId);
 	const ears = newEars();
 	const news: string[] = [];
 	let said = "";

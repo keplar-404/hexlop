@@ -1,6 +1,6 @@
+import type { Effort } from "@repo/shared/effort-names";
 import {
 	defaultModelId,
-	type Effort,
 	isPlatformImageId,
 	mediaModels,
 	videoModelId,

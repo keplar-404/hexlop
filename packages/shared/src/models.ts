@@ -1,9 +1,8 @@
 import { z } from "zod";
+import type { Effort } from "./effort-names";
 import { models } from "./models-list";
 
 // shortcut: static list, fetch the OpenRouter catalog if it must stay live.
-
-export type Effort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh";
 
 export type ModelOption = {
 	id: string;
@@ -20,7 +19,9 @@ export type ModelOption = {
 	vision?: false;
 	pdf?: false;
 	flagship?: true;
-	/** Required: USD per million tokens (input, output, cached input), from OpenRouter. */
+	/** Runs on Modal, not OpenRouter: the name of our endpoint there. */
+	modal?: string;
+	/** Required: USD per million tokens (input, output, cached input), from whoever runs it. */
 	price: [number, number, number];
 };
 export const defaultModelId = models[0].id;

@@ -64,8 +64,10 @@ export async function speakModel(
 	signal: AbortSignal,
 	// This function and nothing else, or no function at all.
 	only?: "look_up" | "none",
+	// The user's own OpenRouter key; else ours.
+	key?: string,
 ) {
-	const res = await openrouter("chat/completions", {
+	const body = {
 		model: MODEL.id,
 		stream: true,
 		max_tokens: 1500,
@@ -77,7 +79,8 @@ export async function speakModel(
 			tool_choice:
 				only === "none" ? only : { type: "function", function: { name: only } },
 		}),
-	});
+	};
+	const res = await openrouter("chat/completions", body, 60_000, key);
 	if (!res.ok || !res.body)
 		throw new Error(`The voice failed (${res.status}): ${await res.text()}`);
 	const calls: { name: string; args: string }[] = [];

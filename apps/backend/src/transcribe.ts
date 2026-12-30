@@ -1,5 +1,6 @@
 // Paid per second: 1 MB body, 1 call/2s/user, 30 min/user/day, 300/min total.
 
+import { ownOpenRouterKey } from "@repo/shared/own-openrouter";
 import { DAY_MS } from "@repo/shared/rate-limit";
 import {
 	MAX_AUDIO_BYTES,
@@ -39,7 +40,8 @@ export const transcribe = new Hono<Env>().use(requireUser).post(
 		if (audio.byteLength === 0) return c.json({ text: "" }, 200);
 		const seconds = secondsOf(audio.byteLength);
 		if (
-			await quota(`stt-day:${userId}`, VOICE_SECONDS_PER_DAY, DAY_MS, seconds)
+			!(await ownOpenRouterKey(db, userId)) &&
+			(await quota(`stt-day:${userId}`, VOICE_SECONDS_PER_DAY, DAY_MS, seconds))
 		)
 			return c.json({ error: "Today's voice limit is used up." }, 429);
 		const text = await speechToText(

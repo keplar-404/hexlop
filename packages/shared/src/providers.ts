@@ -1,4 +1,4 @@
-import type { Effort } from "./models";
+import type { Effort } from "./effort-names";
 import catalogJson from "./provider-catalog.json";
 
 export const ADAPTED_NPM = [
@@ -18,14 +18,6 @@ export const ADAPTED_NPM = [
 	"@ai-sdk/google-vertex",
 	"@ai-sdk/azure",
 ];
-export const EFFORTS = [
-	"none",
-	"minimal",
-	"low",
-	"medium",
-	"high",
-	"xhigh",
-] as const satisfies readonly Effort[];
 
 export type Kind =
 	| "key"

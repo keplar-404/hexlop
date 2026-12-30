@@ -9,3 +9,10 @@ export const runPath = (id: string, chatId: string) =>
 
 // Where a sign-in on another site may send the user back to: only pages of the app, so no open redirect.
 export const RETURN_TO = /^\/dh(\/[\w-]*)*$/;
+
+// The pages of files uploaded in Settings > Upload files.
+export const LIBRARY = `${HOME}/library`;
+export const filePath = (id: string) => `${LIBRARY}/${id}`;
+// What a source chip opens: the file, at the passage.
+export const passagePath = (fileId: string, n: number) =>
+	`${filePath(fileId)}/${n}`;

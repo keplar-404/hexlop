@@ -1,5 +1,6 @@
 import type { ModelOption } from "./models";
 import catalog from "./models-catalog.json";
+import { modalModels } from "./models-modal";
 
 // Hand-picked, with tuned efforts and copy. models[0] is the default.
 const picked: ModelOption[] = [
@@ -13,7 +14,7 @@ const picked: ModelOption[] = [
 		description: "Quick and light, good for everyday tasks",
 		provider: "Anthropic",
 		via: "OpenRouter",
-		efforts: ["none", "low", "medium", "high", "xhigh"],
+		efforts: ["none", "low", "medium", "high", "xhigh", "max"],
 		defaultEffort: "medium",
 	},
 	{
@@ -24,7 +25,7 @@ const picked: ModelOption[] = [
 		description: "Strong all-rounder for agents and code",
 		provider: "Anthropic",
 		via: "OpenRouter",
-		efforts: ["low", "medium", "high", "xhigh"],
+		efforts: ["low", "medium", "high", "xhigh", "max"],
 		defaultEffort: "high",
 		flagship: true,
 	},
@@ -36,7 +37,7 @@ const picked: ModelOption[] = [
 		description: "Deep reasoning for hard problems",
 		provider: "OpenAI",
 		via: "OpenRouter",
-		efforts: ["low", "medium", "high", "xhigh"],
+		efforts: ["low", "medium", "high", "xhigh", "max"],
 		defaultEffort: "medium",
 	},
 	{
@@ -47,7 +48,7 @@ const picked: ModelOption[] = [
 		description: "Fast, focused answers",
 		provider: "OpenAI",
 		via: "OpenRouter",
-		efforts: ["none", "low", "medium", "high", "xhigh"],
+		efforts: ["none", "low", "medium", "high", "xhigh", "max"],
 		defaultEffort: "medium",
 	},
 	{
@@ -58,7 +59,7 @@ const picked: ModelOption[] = [
 		description: "Text-only reasoning model",
 		provider: "Z.ai",
 		via: "OpenRouter",
-		efforts: ["low", "high"],
+		efforts: ["low", "high", "max"],
 		defaultEffort: "high",
 		vision: false,
 	},
@@ -70,7 +71,7 @@ const picked: ModelOption[] = [
 		description: "Low-cost reasoning and code",
 		provider: "DeepSeek",
 		via: "OpenRouter",
-		efforts: ["none", "low", "high"],
+		efforts: ["none", "low", "high", "max"],
 		defaultEffort: "high",
 	},
 	{
@@ -84,7 +85,7 @@ const picked: ModelOption[] = [
 		description: "The December 14 update: low-cost reasoning and code",
 		provider: "DeepSeek",
 		via: "OpenRouter",
-		efforts: ["none", "low", "high"],
+		efforts: ["none", "low", "high", "max"],
 		defaultEffort: "high",
 	},
 ];
@@ -100,4 +101,5 @@ export const models: ModelOption[] = [
 		return { ...m, endpoint, host, price, contextWindow };
 	}),
 	...synced.filter((c) => !picked.some((m) => m.id === c.id)),
+	...modalModels,
 ];

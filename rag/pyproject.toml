@@ -1,0 +1,30 @@
+[project]
+name = "hexlop-rag"
+version = "0.0.0"
+description = "Reads, embeds and ranks the files of the library, on Modal."
+requires-python = ">=3.12"
+dependencies = ["modal==1.7.1"]
+
+[dependency-groups]
+# What reader/images.py installs in the container that opens files, to test the same code here.
+dev = [
+	"pytest>=8",
+	"pypdfium2==5.16.1",
+	"pikepdf==10.20.1",
+	"python-calamine==0.12.0",
+	"msoffcrypto-tool==6.1.2",
+	"pillow>=12",
+	"pillow-heif>=1",
+	"lxml>=6",
+	"openpyxl==3.1.5",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 130
+
+[tool.ruff.lint.per-file-ignores]
+# The words of the model card, as they are.
+"reader/prompt.py" = ["E501"]

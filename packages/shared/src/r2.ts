@@ -26,7 +26,7 @@ export const s3 = () => {
 export const sdk = () => import("@aws-sdk/client-s3");
 export const presigner = () => import("@aws-sdk/s3-request-presigner");
 
-export type Head = { size: number; type: string; at: number };
+export type Head = { size: number; type: string; at: number; etag?: string };
 
 // A file's size, type, age and first bytes in one read; null when there is no such file (or it is empty).
 export async function startOf(
@@ -45,11 +45,11 @@ export async function startOf(
 			size: Number(r.ContentRange?.split("/")[1] ?? r.ContentLength ?? 0),
 			type: r.ContentType ?? "",
 			at: r.LastModified?.getTime() ?? Date.now(),
+			etag: r.ETag,
 			start: (await r.Body?.transformToByteArray()) ?? new Uint8Array(),
 		};
 	} catch (error) {
-		const { name } = error as Error;
-		if (name === "NoSuchKey" || name === "InvalidRange") return null;
+		if (/^(NoSuchKey|InvalidRange)$/.test((error as Error).name)) return null;
 		throw error;
 	}
 }

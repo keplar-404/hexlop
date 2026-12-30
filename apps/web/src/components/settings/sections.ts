@@ -2,6 +2,7 @@ import {
 	BrainIcon,
 	CpuIcon,
 	CreditCardIcon,
+	FilesIcon,
 	GaugeIcon,
 	LayoutGridIcon,
 	MailIcon,
@@ -25,6 +26,7 @@ export const GROUPS = [
 		label: "Assistant",
 		items: [
 			{ id: "memory", label: "Memory", icon: BrainIcon },
+			{ id: "files", label: "Upload files", icon: FilesIcon },
 			{ id: "apps", label: "Connected apps", icon: LayoutGridIcon },
 			{ id: "messaging", label: "Messaging", icon: SendIcon },
 			{ id: "monitor", label: "Resource monitor", icon: GaugeIcon },

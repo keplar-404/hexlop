@@ -20,6 +20,7 @@ export default defineConfig({
 		"../../packages/shared/src/messengers.ts",
 		"../../packages/shared/src/slack.ts",
 		"../../packages/shared/src/meetings.ts",
+		"../../packages/shared/src/library.ts",
 	],
 	// push only touches these tables
 	tablesFilter: [
@@ -48,6 +49,11 @@ export default defineConfig({
 		"slack_thread",
 		"meeting",
 		"meeting_line",
+		"library_file",
+		"library_job",
+		"library_passage",
+		"library_node",
+		"library_link",
 	],
 	out: "./drizzle",
 	dialect: "postgresql",

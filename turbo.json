@@ -20,6 +20,8 @@
 				"COMPOSIO_*",
 				"E2B_*",
 				"R2_*",
+				"RAG_URL",
+				"MODAL_*",
 				"SCREENSHOT_BUCKET",
 				"MCP_SECRET_KEY",
 				"PROVIDER_KEY_SECRET",

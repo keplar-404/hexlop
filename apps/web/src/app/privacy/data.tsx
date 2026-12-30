@@ -11,6 +11,11 @@ const COLLECTED: [string, string, string][] = [
 		"to run your agents and show your history when you come back.",
 	],
 	[
+		"Uploaded files",
+		"the files you upload in Settings, the text read from them, and the names and links found in them.",
+		"to answer from your files, show you the page, and draw the graph.",
+	],
+	[
 		"Voice typing",
 		"your recording, sent to be turned into text. We keep the text you send, not the recording.",
 		"to type what you said.",
@@ -62,6 +67,10 @@ const HELPERS = [
 	["Neon", "database and sign-in (Singapore)."],
 	["Railway", "servers that run Hexlop (Singapore)."],
 	["Cloudflare R2", "file storage."],
+	[
+		"Modal",
+		"runs our models that read and search the files you upload in Settings. It holds what passes through for up to 7 days. If you pick a chat model marked Modal, your messages go there too.",
+	],
 	["E2B", "the cloud computers your agents use."],
 	[
 		"OpenRouter and the model providers behind it",
