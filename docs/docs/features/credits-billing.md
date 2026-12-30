@@ -52,7 +52,7 @@ Work whose cost isn't known yet reserves credits first, as LibreChat and LiteLLM
 
 - `reserve(db, user, owner, id, want)`: one statement locks the user's `user_credit` row, frees expired holds, and grants up to `want` from `monthly + extra − held`. It's idempotent on `id`, so a retried call returns the first result. It uses PostgreSQL 18's `RETURNING old/new`.
 - `settle(db, user, owner, key, cost, reason)`: deletes the owner's holds and charges `cost` once (ledger key). Cost 0 only frees.
-- Chat (`agent/hooks/credits.ts`): `turn.started` holds 50 credits. Another 50 is held when the turn has spent its hold; none left stops the next model call. `turn.settled` and `session.ended` settle. Turn state is eve `defineState`. A paused turn keeps its hold.
+- Chat (`agent/hooks/credits.ts`): `turn.started` holds 50 credits. When the turn has spent its hold, it holds what it overspent plus another 50; if the balance can't cover that, the next model call is stopped (so a turn can overshoot by one call at most). `turn.settled` and `session.ended` settle. Turn state is eve `defineState`. A paused turn keeps its hold.
 - Media: `holdMedia` around each call.
 - Computer: `prepayComputer` refuses when `available` ≤ 0.
 - Voice typing (backend) still charges after the call with no check; its daily limit caps it at about 6 credits.

@@ -234,7 +234,7 @@ Automatically start every due routine, once, unattended, as the owning user in F
 **`schedules/routines.ts`** (eve `defineSchedule`): `cron: "*/15 * * * *"`, `timezone: "UTC"`. Every 15 minutes so Neon can sleep in between; runs start up to 15 min after their time. At most 200 starts per tick, longest overdue first, 20 at a time. On each tick:
 1. `now = new Date()`; select up to `BATCH = 200` routines, longest overdue first, `where enabled = true and next_run_at is not null and next_run_at <= now` (index `user_routine_due_idx`).
 2. For each: **claim** with `update user_routine set next_run_at = nextRun(r, now) where id = r.id and next_run_at <= now returning id`. If no row returned (another dispatcher already moved it) → skip. This is the double-fire prevention: single atomic UPDATE with the due predicate as optimistic lock (no explicit lock table/advisory lock). Note `nextRun(r, now)` is relative to *now*, so a routine that was due many intervals ago produces exactly **one** catch-up run and next_run_at jumps to the next future occurrence (no backlog replay). For `once`, claim sets `next_run_at = null`.
-3. `waitUntil(startRun(to, r, "schedule").catch(console.error))`: runs started concurrently in background for the invocation; failures only logged (no retry, no status update).
+3. `waitUntil(startRun(to, r, "schedule").catch(console.error))`: runs started concurrently in background for the invocation; a run that could not be created (`NotCreated`: nothing saved or sent) gets its old `next_run_at` back, so the next tick tries again. A run that was created but not sent is marked `failed` and not repeated.
 
 **`lib/start-run.ts` `startRun(to, r, trigger)`**: `createRun(db(), r, trigger)` then `to(routines, {runId, userId}).send(prompt, {...})` where options are:
 - `auth: { authenticator: "neon-auth", principalId: r.userId, principalType: "user", attributes: { mode: "full", routineRun: runId, tz: r.timezone } }` — the run impersonates the routine's owner; the agent treats it exactly like a signed-in user's session (so `appUserId()` returns the user id and Composio connections of that user are used).
@@ -277,7 +277,7 @@ Scheduled run is created by the server with the owner's principal id directly in
 
 ### 11. Edge cases / limitations
 - Granularity 15 min; runs start up to 15 min late. Batch cap 200 per tick, 20 at a time (remaining due rows are picked up next tick, 15 min later).
-- **No retry / missed-run recovery**: next_run_at is advanced *before* the session starts; if `startRun` throws, only `console.error` runs; the occurrence is lost and an orphan `running` run row (no session) may remain.
+- **Missed runs**: `next_run_at` is advanced *before* the run starts and put back if the run could not be created. A crash of the agent between the two still loses that occurrence.
 - Server downtime longer than an interval: one catch-up run, not N.
 - Hook keeps `needs_you`: the status is decided inside the update (`case when status = 'running' then 'ok'`), not from the 60-second `routineRunOf` cache (fixed 2026-12-09).
 - Hook handles only first turn; a run whose first turn is `paused/interaction` (not settled) won't finalize until it settles. Instructions forbid asking questions.
@@ -602,7 +602,7 @@ A routine can start when a connected app's event happens (new email, new row, ..
 - All endpoints, validators, limits and SQL in `apps/backend/src/routines.ts`.
 - All tables/columns/indexes (`packages/shared/src/routines.ts` and `0016_user_routines.sql`, which match each other; unique constraints on `chat_id` and `session_id` present in both).
 - `nextRun` / `zonedTime` / `needsUser` / `slugsIn` logic .
-- Scheduler claim/double-fire logic, batch size, cron expression, no-retry behaviour.
+- Scheduler claim/double-fire logic, batch size, cron expression.
 - Run start (`startRun`), channel, hook, gate, instructions, tools, notes tools, `request_approval`.
 - Approve/Cancel execution path via Composio in the backend; Cancel/approve of kind "chat".
 - All web routine files, pages, and mount points (sidebar group, right-panel tab; the latter via grep of the import lines and tab registration only).

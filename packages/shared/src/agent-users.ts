@@ -83,6 +83,10 @@ export async function sweepAgentUsers(db: Db, userId: string, sbx: Desktop) {
 		with recursive tree(id) as (
 			select eve_session_id from chat where user_id = ${userId} and eve_session_id is not null
 			union
+			-- A Slack thread's session is not in chat; the last one is the live one.
+			select sessions[cardinality(sessions)] from slack_thread
+			where user_id = ${userId} and cardinality(sessions) > 0
+			union
 			select e.data->>'sessionId' from agent_event e join tree t on e.session_id = t.id
 			where e.user_id = ${userId} and e.type = 'child.opened' and e.data->>'sessionId' is not null
 		)

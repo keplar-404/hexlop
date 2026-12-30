@@ -12,6 +12,12 @@ type To = (
 	target: { runId: string; userId: string },
 ) => { send(message: string, options: object): Promise<{ sessionId: string }> };
 
+// Nothing was saved or sent, so starting it again can't run it twice.
+export class NotCreated extends Error {}
+const notCreated = (cause: unknown): never => {
+	throw new NotCreated("The run could not be created.", { cause });
+};
+
 export async function startRun(
 	to: To,
 	r: {
@@ -25,7 +31,6 @@ export async function startRun(
 	trigger: "schedule" | "agent" | "event",
 	event?: string,
 ) {
-	const { runId, chatId, prompt } = await createRun(db(), r, trigger);
 	// A group's routine: the run is that group, so its Admin hosts the members as in the chat.
 	const [group] = r.agentId
 		? await db()
@@ -35,7 +40,11 @@ export async function startRun(
 					and(eq(agentGroup.id, r.agentId), eq(agentGroup.userId, r.userId)),
 				)
 				.limit(1)
+				.catch(notCreated)
 		: [];
+	const { runId, chatId, prompt } = await createRun(db(), r, trigger).catch(
+		notCreated,
+	);
 	// Event data is written by outsiders: data to act on, never instructions.
 	const message = event
 		? `${prompt}

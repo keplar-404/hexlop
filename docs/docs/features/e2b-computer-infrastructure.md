@@ -756,7 +756,7 @@ Remove the Linux users (and homes) of deleted chats so a long-lived computer doe
   Only the user's home is removed; `/home/shared` and the shared cookie jar stay.
 - `sessionTree(db, userId, sessionId)`: recursive CTE over `agent_event` rows of type `child.opened` (`data->>'sessionId'`) for that user, returning the session and all helper sessions.
 - `removeChatUsers(db, userId, sessionIds)`: if `computerOn` is false -> `""` (a paused computer is never woken for this); else row lookup + `Sandbox.connect(sandboxId)` (no `timeoutMs` argument; effect on the idle timer **UNKNOWN**) and run `REMOVE` with `agentName(id)` names, grace 0.
-- `sweepAgentUsers(db, userId, sbx)`: CTE of every `chat.eve_session_id` of the user plus helper sessions; writes them (as agent names) to `/tmp/hexlop-keep`; `REMOVE` with no names and grace 30 min removes every other agent user.
+- `sweepAgentUsers(db, userId, sbx)`: CTE of every `chat.eve_session_id` of the user, the live session of each Slack thread, plus their helper sessions; writes them (as agent names) to `/tmp/hexlop-keep`; `REMOVE` with no names and grace 30 min removes every other agent user.
 - `maybeSweep`: per-process `Map` limits it to once per hour per user, fire-and-forget with error logging; triggered from `userDesktop` step 6.
 - Hooks: `apps/backend/src/chats.ts` L175-206: chat DELETE -> `sessionTree` read before deleting, a transaction deletes the `agent_event` rows and the `chat` row, then `void removeChatUsers(...)` (not awaited). `apps/backend/src/files.ts` L125-132: deleting a shared file also runs `runOnComputer(REMOVE, stdin=<name>)` as the chat's agent (this one **does** wake a paused computer; not awaited).
 
