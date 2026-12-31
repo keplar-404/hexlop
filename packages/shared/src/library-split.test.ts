@@ -67,3 +67,11 @@ test("a table that goes on over the page is one table, with or without its heade
 	]);
 	expect(bare[0].text).toBe(table(["| a | 1 |", "| b | 2 |", "| c | 3 |"]));
 });
+
+test("a passage never runs over a page break, so its source opens the right page", () => {
+	const p = toPassages([text(1, "one"), text(2, "two"), text(2, "three")]);
+	expect(p.map((x) => [x.page, x.text])).toEqual([
+		[1, "one"],
+		[2, "two\n\nthree"],
+	]);
+});

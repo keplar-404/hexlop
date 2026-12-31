@@ -93,15 +93,15 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [x] Work side: the owner's agent does jobs with its normal tools during the meeting, each step after the owner's OK (section 4)
 - [x] Recall.ai removed: code, package, variables, docs, privacy page
 
-## 7. File library, graph and Modal (2026-12-30, `docs/docs/features/library-rag.md`)
-- [x] Deployed to Modal and read 8 hard files (39 pages: scan, photo, Word, Excel, PowerPoint, chart, invoices, a 29-page paper): no gaps, every checked number right, 8 of 8 questions found the right file first, 282 s in all
-- [x] Found and fixed: the main reader refused every page, dots could not be clicked in Brave, a busy facts model left a file without a graph
-- [ ] **Needs you:** Modal > Usage & Billing: usage limit above the free credits, and a spend limit above $0. Until then the four "(Modal)" chat models and the graph's facts model answer 429
-- [ ] After that: one real chat with each Modal model, and the first graph from real files (so far only seen with made-up data)
-- [ ] A real chat that answers from uploaded files with source chips, `related` facts and `explore_graph` (tools are tested, not through a chat)
-- [ ] Upload through Settings > Upload files in the browser against the live Modal service (the live test used the same backend code, not the page)
-- [ ] The owner decides: the price of a page. 1 credit (`PAGE_CREDITS`) loses money on small uploads; estimate $0.004 a page for 39 pages, under $0.001 in bulk; 3 credits suggested. Check it against Modal's bill first
-- [ ] The first search after a quiet time took 37 s (later ones about 4 s): wait for real use, then decide on a GPU that stays on (about $530 a month)
+## 7. File library and graph (2026-12-31, `docs/docs/features/library-rag.md`)
+- [x] Reading, embedding and the graph moved to OpenRouter; our GPU models and the "(Modal)" chat models are gone
+- [x] Files are opened by our own small server (`apps/file-opener`, Bun and packages), the backend's queue in front; Modal is gone
+- [x] Its Docker image built and tested in a container (2026-12-31); the network is cut off there too
+- [x] Uploads are free for the user, also at 0 credits
+- [x] 8 hard files (39 pages) read again: no gaps, every checked value right, 18 of 18 questions found the right passage first, first real graph
+- [x] A real chat answered from uploaded files with source chips, right on 4 of 4 (2026-12-31)
+- [ ] `related` facts and `explore_graph` were not seen in a real chat yet
+- [x] 11 large files (260 MB) uploaded through Settings > Upload files in the browser, 141 of 141 planted facts right
 - [ ] The same person written two ways ("Maria Lopez", "M. Lopez") is two dots
 - [ ] Handwriting was never tested
 
@@ -112,7 +112,6 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [ ] Not tried for real: a chat on an own key with exactly 0 credits
 
 ## 9. Before this goes live
-- [ ] **Needs you:** new Modal token (the first one was pasted into a chat) and a new password for the dev database
-- [ ] **Needs you:** on Railway, agent and backend: `RAG_URL`, `MODAL_KEY`, `MODAL_SECRET`, `MODAL_LLM_URL`
-- [ ] Merging to `main` runs migration `0046_library` on the production database (it turns on pgvector)
+- [ ] **Needs you:** later, on Railway: service `file-opener` with `PORT=8790` and `OPENER_TOKEN`; backend with the same `OPENER_TOKEN` and `OPENER_URL=http://file-opener.railway.internal:8790`
+- [ ] Merging to `main` runs migrations `0046_library` and `0047_library_no_call_id` on the production database (it turns on pgvector)
 - [ ] The price list has 84 models after the sync; the newly added ones were not each called once

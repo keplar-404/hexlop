@@ -108,7 +108,7 @@ export async function uploadAll(
 		try {
 			problems.push(...(await sendBatch(fine.slice(i, i + BATCH))));
 		} catch (e) {
-			// Out of credits or today's allowance: the rest would fail the same way.
+			// Today's allowance is used up: the rest would fail the same way.
 			problems.push((e as Error).message);
 			break;
 		}

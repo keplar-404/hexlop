@@ -30,22 +30,22 @@ const router = (fetch: typeof globalThis.fetch) =>
 	createOpenRouter({ apiKey: "k", fetch })("m", {
 		extraBody: { session_id: "s" },
 	});
-const modal = (fetch: typeof globalThis.fetch) =>
-	createOpenAICompatible({ name: "modal", baseURL: "https://x.test", fetch })(
+const compatible = (fetch: typeof globalThis.fetch) =>
+	createOpenAICompatible({ name: "own", baseURL: "https://x.test", fetch })(
 		"m",
 	);
 
-test("the picked level reaches OpenRouter and Modal, Max too", async () => {
+test("the picked level reaches OpenRouter and own providers, Max too", async () => {
 	for (const effort of ["none", "low", "xhigh", "max"] as const) {
 		const body = await sent(router, effort);
 		expect(body.reasoning).toEqual({ effort });
 		expect(body.session_id).toBe("s");
-		expect((await sent(modal, effort)).reasoning_effort).toBe(effort);
+		expect((await sent(compatible, effort)).reasoning_effort).toBe(effort);
 	}
 });
 
 test("no level, or a call that asks for none: the provider decides", async () => {
 	expect((await sent(router)).reasoning).toBeUndefined();
-	expect((await sent(modal)).reasoning_effort).toBeUndefined();
+	expect((await sent(compatible)).reasoning_effort).toBeUndefined();
 	expect((await sent(router, "max", false)).reasoning).toBeUndefined();
 });

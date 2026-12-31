@@ -1,7 +1,7 @@
-// Finds the passages that answer a question: by meaning and by exact words, then the re-ranker picks.
+// Finds the passages that answer a question: by meaning and by exact words, merged.
 import { sql } from "drizzle-orm";
 import { type Db, rowsOf } from "./db";
-import { embedQuery, ragReady, rerank } from "./rag-client";
+import { embedQuery } from "./library-embed";
 
 const CANDIDATES = 50;
 export type Hit = {
@@ -22,6 +22,26 @@ export const anyWord = (q: string) =>
 		.map((w) => `'${w}'`)
 		.join(" | ");
 
+// The words with a digit in them: INV-7694, HX-620, 1,847.50.
+export const codesOf = (q: string) =>
+	(q.match(/[\p{L}\p{N}][^\s?!"()]*/gu) ?? [])
+		.filter((w) => /\p{N}/u.test(w))
+		.map((w) => w.replace(/[^\p{L}\p{N}]+$/u, ""))
+		.slice(0, 10);
+
+// Meaning finds nearly everything but codes and numbers. Other words would only pull up long texts that
+// share "what did the" with the question; without the meaning they are all we have.
+function wordQuery(query: string, all: boolean) {
+	if (all) {
+		const words = anyWord(query);
+		return words ? sql`to_tsquery('simple', ${words})` : null;
+	}
+	const codes = codesOf(query).map(
+		(c) => sql`phraseto_tsquery('simple', ${c})`,
+	);
+	return codes.length ? sql.join(codes, sql` || `) : null;
+}
+
 // Exact search over the user's own rows. shortcut: no vector index; add HNSW when one user has
 // so many passages that this gets slow (past ~100,000).
 async function candidates(
@@ -32,7 +52,7 @@ async function candidates(
 	fileId?: string,
 ) {
 	const only = fileId ? sql`and p.file_id = ${fileId}` : sql``;
-	const words = anyWord(query);
+	const words = wordQuery(query, !vector);
 	const byMeaning = vector
 		? sql`select p.file_id, p.n, row_number() over (order by p.embedding <=> ${JSON.stringify(vector)}::halfvec) as place
 			from library_passage p where p.user_id = ${userId} and p.embedding is not null ${only}
@@ -40,7 +60,7 @@ async function candidates(
 		: sql`select null::text as file_id, null::int as n, null::bigint as place where false`;
 	const byWords = words
 		? sql`select p.file_id, p.n, row_number() over (order by ts_rank_cd(p.words, q) desc, p.file_id, p.n) as place
-			from library_passage p, to_tsquery('simple', ${words}) q
+			from library_passage p, (select ${words} as q) w
 			where p.user_id = ${userId} and p.words @@ q ${only}
 			order by place limit ${CANDIDATES}`
 		: sql`select null::text as file_id, null::int as n, null::bigint as place where false`;
@@ -65,27 +85,11 @@ export async function searchLibrary(
 	query: string,
 	{ limit = 10, fileId }: { limit?: number; fileId?: string } = {},
 ): Promise<{ hits: Hit[]; wordsOnly: boolean }> {
-	// The GPU may still be waking up: exact words answer alone rather than not at all.
-	const vector = ragReady()
-		? await embedQuery(query).catch((e) => {
-				console.error("library: search without meaning", e);
-				return null;
-			})
-		: null;
-	const found = await candidates(db, userId, query, vector, fileId);
-	if (!vector || found.length < 2)
-		return { hits: found.slice(0, limit), wordsOnly: !vector };
-	const scores = await rerank(
-		query,
-		found.map((h) => [h.name, h.heading, h.text].filter(Boolean).join("\n")),
-	).catch((e) => {
-		console.error("library: search without re-ranking", e);
+	// The embedding model may be down: exact words answer alone rather than not at all.
+	const vector = await embedQuery(query).catch((e) => {
+		console.error("library: search without meaning", e);
 		return null;
 	});
-	if (scores?.length !== found.length)
-		return { hits: found.slice(0, limit), wordsOnly: false };
-	const order = found
-		.map((hit, i) => ({ hit, score: scores[i] }))
-		.sort((a, b) => b.score - a.score);
-	return { hits: order.slice(0, limit).map((x) => x.hit), wordsOnly: false };
+	const found = await candidates(db, userId, query, vector, fileId);
+	return { hits: found.slice(0, limit), wordsOnly: !vector };
 }

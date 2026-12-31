@@ -1,113 +1,79 @@
-// The whole way of a file, with a stand-in for our models on Modal.
+// The whole way of a file, with stand-ins for the file-opener and OpenRouter.
 // Skipped unless TEST_DATABASE_URL; use a throwaway Neon branch, never production.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { fakeModal } from "./fake-modal";
+import { libraryUser } from "./library-user";
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)(
 	"a file goes into the library (TEST_DATABASE_URL)",
 	async () => {
-		process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
-		const { db, pool } = await import("../src/db");
+		const { db, router, userId, add, done, clean } = await libraryUser();
 		const lib = await import("@repo/shared/library");
 		const graph = await import("@repo/shared/library-graph");
 		const { searchLibrary } = await import("@repo/shared/library-search");
-		const { credits, creditLedger, userCredit } = await import(
-			"@repo/shared/credits"
-		);
-		const { creditHold } = await import("@repo/shared/credit-holds");
-		const { resume, wakeQueue } = await import("../src/library/queue");
-		const { addJobs } = await import("../src/library/work");
-		const { eq } = await import("drizzle-orm");
-		const modal = fakeModal();
-		const userId = `zz-library-${crypto.randomUUID()}`;
-		const file = { id: crypto.randomUUID(), userId };
-		const row = async () =>
-			(
-				await db
-					.select()
-					.from(lib.libraryFile)
-					.where(eq(lib.libraryFile.id, file.id))
-			)[0];
-		const until = async (
-			ok: (f: Awaited<ReturnType<typeof row>>) => boolean,
-		) => {
-			for (let i = 0; i < 80; i++) {
-				const f = await row();
-				if (ok(f)) return f;
-				await Bun.sleep(500);
-			}
-			throw new Error(`stuck: ${JSON.stringify(await row())}`);
-		};
+		const { credits, creditLedger } = await import("@repo/shared/credits");
+		const { runStep } = await import("../src/library/steps");
+		const { asc, eq } = await import("drizzle-orm");
+		let file = { id: "", userId };
 		beforeAll(async () => {
-			const url = `http://localhost:${modal.port}`;
-			Object.assign(process.env, {
-				RAG_URL: url,
-				MODAL_LLM_URL: `${url}/{name}`,
-				MODAL_KEY: "k",
-				MODAL_SECRET: "s",
-			});
 			await credits(db, userId);
-			await db.insert(lib.libraryFile).values({
-				...file,
-				name: "report.pdf",
-				type: "application/pdf",
-				size: 10,
-				status: "working",
-			});
-			await addJobs(file, "open", [{ from: 0, count: 0 }]);
-			void wakeQueue();
+			file = await add("report.pdf", "application/pdf");
 		});
-		afterAll(async () => {
-			await db
-				.delete(lib.libraryFile)
-				.where(eq(lib.libraryFile.userId, userId));
-			await db
-				.delete(lib.libraryNode)
-				.where(eq(lib.libraryNode.userId, userId));
-			await db.delete(creditLedger).where(eq(creditLedger.userId, userId));
-			await db.delete(creditHold).where(eq(creditHold.userId, userId));
-			await db.delete(userCredit).where(eq(userCredit.userId, userId));
-			modal.stop(true);
-			await pool.end();
-		});
+		afterAll(clean);
 
-		test("no credits: it waits and nothing is charged; then it goes on", async () => {
-			expect((await until((f) => f.status === "paused")).pagesDone).toBe(0);
-			await db
-				.update(userCredit)
-				.set({ extra: 100 })
-				.where(eq(userCredit.userId, userId));
-			await resume(userId);
-			const done = await until((f) => f.graphed);
-			expect(done).toMatchObject({ status: "ready", pages: 13, pagesDone: 13 });
-			expect(done.gaps).toEqual([13]);
-			// 13 pages, one unreadable: 12 credits, and no hold left behind.
+		test("reading a file is free, also with no credits at all", async () => {
+			const read = await done(file.id);
+			expect(read).toMatchObject({ status: "ready", pages: 13, pagesDone: 13 });
+			expect(read.gaps).toEqual([13]);
 			const me = await credits(db, userId);
-			expect([me.left, me.available]).toEqual([88, 88]);
+			expect(me.left).toBe(0);
+			const paid = await db
+				.select()
+				.from(creditLedger)
+				.where(eq(creditLedger.userId, userId));
+			expect(paid).toEqual([]);
 		}, 60_000);
 
-		test("a busy facts model: the piece waits, but not forever", async () => {
-			const { facts } = await import("../src/library/facts");
-			const f = await row();
-			const [job] = await db
+		test("a scan inside a Word file is read, in its place", async () => {
+			const { id } = await add("lease.docx", "application/octet-stream");
+			expect(await done(id)).toMatchObject({ pages: 3, pagesDone: 3 });
+			const got = await db
+				.select()
+				.from(lib.libraryPassage)
+				.where(eq(lib.libraryPassage.fileId, id))
+				.orderBy(asc(lib.libraryPassage.n));
+			expect([...new Set(got.map((p) => p.page))]).toEqual([1, 2, 3]);
+			expect(got.map((p) => p.text).join()).toContain("Berlin plant");
+			await db.delete(lib.libraryFile).where(eq(lib.libraryFile.id, id));
+		}, 30_000);
+
+		test("a busy model: the piece waits, but not forever", async () => {
+			const [{ id }] = await db
 				.select()
 				.from(lib.libraryJob)
-				.where(eq(lib.libraryJob.fileId, file.id))
-				.limit(1);
-			const url = process.env.MODAL_LLM_URL;
-			process.env.MODAL_LLM_URL = `http://localhost:${modal.port}/busy/{name}`;
-			expect(await facts(job, f)).toBe("busy");
-			const old = { ...f, createdAt: new Date(Date.now() - 3 * 3_600_000) };
-			await expect(facts(job, old)).rejects.toThrow("busy for too long");
-			process.env.MODAL_LLM_URL = url;
+				.where(eq(lib.libraryJob.id, `${file.id}:facts:0`));
+			const job = { id, fileId: file.id, userId, step: "facts" as const };
+			const piece = { ...job, from: 0, count: 6, tries: 0 };
+			router.down = 429;
+			expect(await runStep(piece)).toBe(60);
+			router.down = 400;
+			await expect(runStep(piece)).rejects.toThrow("400");
+			router.down = 429;
+			const old = new Date(Date.now() - 3 * 3_600_000);
+			await db
+				.update(lib.libraryFile)
+				.set({ createdAt: old })
+				.where(eq(lib.libraryFile.id, file.id));
+			await expect(runStep(piece)).rejects.toThrow("429");
+			router.down = 0;
 		}, 30_000);
 
 		test("found by meaning, by exact words, and never by another user", async () => {
 			const byMeaning = await searchLibrary(db, userId, "Which plant?");
 			expect(byMeaning.wordsOnly).toBe(false);
 			expect(byMeaning.hits[0]).toMatchObject({ page: 2, name: "report.pdf" });
-			process.env.RAG_URL = "";
+			router.down = 503;
 			const byWords = await searchLibrary(db, userId, "was INV-7731 paid?");
+			router.down = 0;
 			expect(byWords.wordsOnly).toBe(true);
 			expect(byWords.hits[0].page).toBe(12);
 			expect((await searchLibrary(db, "someone-else", "plant")).hits).toEqual(

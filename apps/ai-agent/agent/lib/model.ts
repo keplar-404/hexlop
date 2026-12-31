@@ -1,7 +1,5 @@
-import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { OutOfCredits } from "@repo/shared/credits";
-import { modalLlm } from "@repo/shared/modal-llm";
 import { findModel, NO_TRAINING, pickEffort } from "@repo/shared/models";
 import { decryptKey } from "@repo/shared/provider-keys";
 import {
@@ -59,20 +57,6 @@ export const agentModel: Extract<
 	}
 	const model = findModel(attrs.model);
 	const effort = pickEffort(model, attrs.reasoning);
-	if (model.modal)
-		return {
-			...withEffort(
-				createOpenAICompatible({
-					name: "modal",
-					...modalLlm(model.modal),
-					// Billing needs the token counts; the key keeps a chat on one server, so its cache stays warm.
-					includeUsage: true,
-					headers: { "Modal-Routing-Affinity-Key": ctx.session.id },
-				})(model.id.slice("modal/".length)),
-				effort,
-			),
-			modelContextWindowTokens: model.contextWindow,
-		};
 	return {
 		...withEffort(
 			openrouter(model.id, {

@@ -1,6 +1,5 @@
 import type { ModelOption } from "./models";
 import catalog from "./models-catalog.json";
-import { modalModels } from "./models-modal";
 
 // Hand-picked, with tuned efforts and copy. models[0] is the default.
 const picked: ModelOption[] = [
@@ -101,5 +100,4 @@ export const models: ModelOption[] = [
 		return { ...m, endpoint, host, price, contextWindow };
 	}),
 	...synced.filter((c) => !picked.some((m) => m.id === c.id)),
-	...modalModels,
 ];

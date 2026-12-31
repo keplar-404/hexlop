@@ -14,7 +14,6 @@
 			"!**/.turbo",
 			"!**/dist",
 			"!**/.eve",
-			"!rag",
 			"!.commandcode",
 			"!**/*.md",
 			"!skill-library",

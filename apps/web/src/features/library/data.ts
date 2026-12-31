@@ -31,7 +31,6 @@ export function useLibrary() {
 	}, []);
 	useEffect(() => {
 		void refresh();
-		void api.api.library.wake.$post().catch(() => {});
 	}, [refresh]);
 	const busy = !!data?.files.some(
 		(f) =>

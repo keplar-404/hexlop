@@ -1,0 +1,1 @@
+ALTER TABLE "library_job" DROP COLUMN "call_id";

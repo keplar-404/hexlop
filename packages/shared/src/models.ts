@@ -19,8 +19,6 @@ export type ModelOption = {
 	vision?: false;
 	pdf?: false;
 	flagship?: true;
-	/** Runs on Modal, not OpenRouter: the name of our endpoint there. */
-	modal?: string;
 	/** Required: USD per million tokens (input, output, cached input), from whoever runs it. */
 	price: [number, number, number];
 };

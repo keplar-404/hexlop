@@ -1,113 +1,120 @@
 // What each step does: open the file, read its pages, cut them into passages, embed those, find facts.
+import { drawPages, OpenerFull, openFile } from "@repo/shared/file-opener";
 import { libraryFile, libraryKey, libraryPrefix } from "@repo/shared/library";
+import { OpenRouterError } from "@repo/shared/openrouter";
 import { presignDownload, presignUpload } from "@repo/shared/r2-sign";
-import { startWork, workResult } from "@repo/shared/rag-client";
 import { eq } from "drizzle-orm";
 import { db } from "../db";
 import { facts } from "./facts";
 import { afterRead, fail, toIndex } from "./finish";
 import { embed, index } from "./passages";
+import { readPage } from "./read-page";
 import {
 	addJobs,
-	holdPages,
+	type File,
 	type Job,
 	markDone,
-	payPages,
 	type Step,
-	setCall,
+	saveResult,
 	setFile,
 } from "./work";
 
 const HOUR = 60 * 60;
-const PAGES_AT_ONCE = 10;
-
-export async function startOpen(
-	file: { id: string; userId: string; name: string },
-	password?: string,
-) {
-	const [url, put] = await Promise.all([
-		presignDownload(libraryKey(file), file.name, HOUR),
-		presignUpload(
-			`${libraryPrefix(file.userId, file.id)}view.pdf`,
-			{ name: "view.pdf", type: "application/pdf" },
-			HOUR,
-		),
-	]);
-	return startWork("open", { url, put, name: file.name, password });
-}
+// Pictures of pages are held in memory while they are read: few at a time.
+// ponytail: the opener downloads the whole file for each part; keep it there for a while if 100 MB files get common.
+const PAGES_AT_ONCE = 5;
+// A model that is busy or down is asked again for this long.
+const BUSY_MS = 2 * HOUR * 1000;
 
 const REFUSED = {
 	unreadable: "This file is damaged, or it is a kind we can't read.",
 	"too-big": "This file is too big to read. Split it and add the parts.",
+	"office-password":
+		"We can't open Office files with a password. Remove it in Word, Excel or PowerPoint and add the file again.",
 };
 
-const open: Step = async (job, file) => {
-	if (!job.callId) {
-		await setCall(job, await startOpen(file));
-		return "wait";
-	}
-	const r = await workResult("open", job.callId);
-	if (!r) return "wait";
+const parts = (pages: number) =>
+	Array.from({ length: Math.ceil(pages / PAGES_AT_ONCE) }, (_, i) => ({
+		from: i * PAGES_AT_ONCE + 1,
+		count: Math.min(PAGES_AT_ONCE, pages - i * PAGES_AT_ONCE),
+	}));
+
+/** `password`: only from the person, right now; it is never saved. */
+export async function open(
+	job: Pick<Job, "id" | "fileId">,
+	file: File,
+	password?: string,
+) {
+	const viewKey = `${libraryPrefix(file.userId, file.id)}view.pdf`;
+	const [url, put] = await Promise.all([
+		presignDownload(libraryKey(file), file.name, HOUR),
+		presignUpload(viewKey, { name: "view.pdf", type: "application/pdf" }, HOUR),
+	]);
+	const r = await openFile({ url, put, name: file.name, password });
 	if ("error" in r) {
-		if (!(await markDone(job))) return "over";
+		if (!(await markDone(job))) return;
 		if (r.error !== "password") await fail(job.fileId, REFUSED[r.error]);
 		else
 			await setFile(job.fileId, {
 				status: "locked",
 				note: "This file needs its password.",
 			});
-		return "over";
+		return;
 	}
 	if ("blocks" in r) {
-		if (await markDone(job, r.blocks)) {
-			const pages = Math.max(1, ...r.blocks.map((b) => b.page));
-			await setFile(job.fileId, { pages, pagesDone: pages });
-		}
-		await toIndex(file);
-		return "over";
+		// The text first, and done last: should this server stop in between, all of it is done again.
+		await saveResult(job, r.blocks);
+		const pages = [...r.blocks.map((b) => b.page), ...r.pictures].reduce(
+			(a, b) => Math.max(a, b),
+			1,
+		);
+		await setFile(job.fileId, {
+			pages,
+			pagesDone: Math.max(0, pages - r.pictures.length),
+		});
+		// A scan pasted into a Word file holds words too.
+		if (r.pictures.length)
+			await addJobs(file, "read", parts(r.pictures.length));
+		else await toIndex(file);
+		await markDone(job);
+		return;
 	}
 	await setFile(job.fileId, {
 		pages: r.pages,
-		viewKey: r.converted
-			? `${libraryPrefix(file.userId, file.id)}view.pdf`
-			: null,
+		viewKey: r.converted ? viewKey : null,
 	});
-	await addJobs(
-		file,
-		"read",
-		Array.from({ length: Math.ceil(r.pages / PAGES_AT_ONCE) }, (_, i) => ({
-			from: i * PAGES_AT_ONCE + 1,
-			count: Math.min(PAGES_AT_ONCE, r.pages - i * PAGES_AT_ONCE),
-		})),
-	);
+	await addJobs(file, "read", parts(r.pages));
 	await markDone(job);
-	return "over";
-};
+}
 
 const read: Step = async (job, file) => {
-	if (!job.callId) {
-		if (!(await holdPages(job, job.count))) return "over";
-		const key = file.viewKey ?? libraryKey(file);
-		const name = file.viewKey ? "view.pdf" : file.name;
-		const url = await presignDownload(key, name, HOUR);
-		const args = { url, name, start: job.from, count: job.count };
-		await setCall(job, await startWork("read", args));
-		return "wait";
-	}
-	const r = await workResult("read", job.callId);
-	if (!r) return "wait";
-	// A page nobody could read costs nothing.
-	await payPages(job, job.count - r.gaps.length, file.name);
-	await afterRead(job, file, r.blocks, r.gaps);
-	return "over";
+	const key = file.viewKey ?? libraryKey(file);
+	const url = await presignDownload(key, "file", HOUR);
+	const pages = await drawPages({ url, start: job.from, count: job.count });
+	const read = await Promise.all(pages.map(readPage));
+	const gaps = read.flatMap((blocks, i) => (blocks ? [] : [pages[i].page]));
+	const blocks = read.flatMap((b) => b ?? []);
+	await afterRead(job, file, blocks, gaps);
 };
 
 const STEPS: Record<Job["step"], Step> = { open, read, index, embed, facts };
 
-export async function runStep(job: Job) {
+/** Seconds until this piece should be asked for again; nothing when it is done. */
+export async function runStep(job: Job): Promise<number | undefined> {
 	const [file] = await db
 		.select()
 		.from(libraryFile)
 		.where(eq(libraryFile.id, job.fileId));
-	return file ? STEPS[job.step](job, file) : "over";
+	if (!file) return;
+	try {
+		await STEPS[job.step](job, file);
+	} catch (e) {
+		// Not the file's fault, so neither is a failed try. A long line in front of us is fine; a model
+		// that stays down is not.
+		// Opening asks again sooner than reading, so the pages of a big file don't keep a new one waiting.
+		if (e instanceof OpenerFull) return job.step === "open" ? 1 : 5;
+		const young = Date.now() - file.createdAt.getTime() < BUSY_MS;
+		if (young && e instanceof OpenRouterError && e.passing) return 60;
+		throw e;
+	}
 }

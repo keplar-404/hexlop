@@ -67,14 +67,10 @@ const HELPERS = [
 	["Neon", "database and sign-in (Singapore)."],
 	["Railway", "servers that run Hexlop (Singapore)."],
 	["Cloudflare R2", "file storage."],
-	[
-		"Modal",
-		"runs our models that read and search the files you upload in Settings. It holds what passes through for up to 7 days. If you pick a chat model marked Modal, your messages go there too.",
-	],
 	["E2B", "the cloud computers your agents use."],
 	[
 		"OpenRouter and the model providers behind it",
-		"receive the messages, files and voice recordings a model needs to answer.",
+		"receive the messages, files and voice recordings a model needs to answer. They also read the files you upload in Settings, and your questions about them.",
 	],
 	[
 		"Your own model provider",

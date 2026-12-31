@@ -8,6 +8,8 @@ export type Block = {
 	text: string;
 	box?: Box;
 	unsure?: boolean;
+	/** The line at the top or bottom of every page. */
+	edge?: boolean;
 };
 export type Mark = { page: number; box: Box };
 export type Passage = {
@@ -18,6 +20,8 @@ export type Passage = {
 	marks: Mark[];
 	unsure: boolean;
 };
+
+type Open = Omit<Passage, "n" | "heading">;
 
 const MAX = 1_600;
 
@@ -93,14 +97,8 @@ function joinTables(blocks: Block[]): (Block & { more: Mark[] })[] {
 export function toPassages(blocks: Block[]): Passage[] {
 	const out: Passage[] = [];
 	let heading = "";
-	let open: {
-		page: number;
-		text: string;
-		marks: Mark[];
-		unsure: boolean;
-	} | null = null;
-	const push = (p: NonNullable<typeof open>) =>
-		out.push({ n: out.length, heading, ...p });
+	let open: Open | null = null;
+	const push = (p: Open) => out.push({ n: out.length, heading, ...p });
 	const flush = () => {
 		if (open?.text) push(open);
 		open = null;
@@ -108,6 +106,8 @@ export function toPassages(blocks: Block[]): Passage[] {
 	for (const b of joinTables(blocks)) {
 		const text = b.text.trim();
 		if (!text) continue;
+		// A passage stays on its page: a source that opens the page before is a wrong source.
+		if (open && open.page !== b.page) flush();
 		const marks = [...(b.box ? [{ page: b.page, box: b.box }] : []), ...b.more];
 		const unsure = !!b.unsure;
 		if (b.kind === "title") {
@@ -127,7 +127,12 @@ export function toPassages(blocks: Block[]): Passage[] {
 				continue;
 			}
 			flush();
-			const next = { page: b.page, text: part, marks: [...marks], unsure };
+			const next: Open = {
+				page: b.page,
+				text: part,
+				marks: [...marks],
+				unsure,
+			};
 			if (b.kind === "table") push(next);
 			else open = next;
 		}

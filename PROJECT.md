@@ -70,7 +70,7 @@ Turborepo monorepo (bun workspaces), hosted on Railway: Next.js web UI, Hono API
    - `skills.ts` (`checkSkill`, `unzipSkill`, `skillPrefix` `u/<user>/s/<name>/`, list/find/get), `mcp.ts` (`mcpUrlError`: public https, no key in the URL; `listMcp`, `hiddenCustom`, `slugInUse`; Composio Custom MCP API: `ensureToolkit`, `deleteToolkit`, `toolkitTools`).
    - Tests: auth, models, memory, rate limit, files, skills, mcp.
 5. `.claude/skills`, `.agents/skills`, `.commandcode/skills`, `skills-lock.json` — installed agent skills (the same sets in each).
-6. `rag` — Python on Modal: opens files, reads pages, embeds and re-ranks (`rag/README.md`). Not a bun workspace.
+6. `apps/file-opener` — our own small server (Bun): opens files and draws their pages, no models, no secrets (its `README.md`).
 7. Root: `turbo.json`, `biome.json`, `bun.lock`, `AGENTS.md`, `README.md`, this file.
 
 ## 2. Done so far
@@ -144,15 +144,14 @@ Turborepo monorepo (bun workspaces), hosted on Railway: Next.js web UI, Hono API
 
 46. Billing fixes (2026-12-27): refunds of older payments, subscriptions replaced by an upgrade, and switching to a lower plan at the renewal (`docs/docs/features/credits-billing.md`). The renewal at the lower price was tested in the Whop sandbox on 2026-12-28.
 
-49. Library (2026-12-30, `docs/docs/features/library-rag.md`): the user's files, read page by page by our own models on Modal (`rag/`, Python), searchable by the agents (`search_files`, `read_document`, `explore_graph`) with chips that open the page and mark the place, and an Obsidian-like graph. Backend `src/library/`, web `src/features/library/`, shared `library*.ts` and `rag-client.ts`, migration `0046_library` (pgvector). Files come in only through Settings > Upload files (grid, 100 at a time), never from a chat attachment; the graph is a tab of the right panel with a full-screen pop-up; the agent has the file tools only when the user uploaded something.
+49. Library (2026-12-30, `docs/docs/features/library-rag.md`): the user's files, opened on our own server (`apps/file-opener`), read page by page and embedded by small models on OpenRouter, free for the user, searchable by the agents (`search_files`, `read_document`, `explore_graph`) with chips that open the page and mark the place, and an Obsidian-like graph. Backend `src/library/`, web `src/features/library/`, shared `library*.ts`, `openrouter.ts` and `file-opener.ts`, migrations `0046_library` (pgvector) and `0047`. Files come in only through Settings > Upload files (grid, 100 at a time), never from a chat attachment; the graph is a tab of the right panel with a full-screen pop-up; the agent has the file tools only when the user uploaded something.
 
-51. Chat models on Modal (2026-12-30): four open models (`packages/shared/src/models-modal.ts`, address in `modal-llm.ts`) in every model picker, marked "(Modal)", paid per token from the price list. `MODAL_LLM_URL`, `MODAL_KEY` and `MODAL_SECRET` must be set on the agent and backend. No answer seen yet: Modal's free credits don't pay for these, so the workspace needs a spend limit above $0 (`TODO.md` section 7).
 52. Thinking levels per model (2026-12-30): each model shows the levels it really takes, Off to Max (`packages/shared/src/effort-names.ts`). `scripts/levels.ts` reads them from OpenRouter when the lists are synced; the default never goes above High. `apps/ai-agent/agent/lib/effort.ts` puts the level into the call: before this the OpenRouter adapter dropped it, so every OpenRouter chat ran at the provider's own default.
 53. Own keys (2026-12-30, `docs/docs/features/model-providers-byok.md`): chat and media on the user's own key need no plan and no credits, and have no daily limit of ours. Media without a picker (speech, music, transcripts, voice typing, calls, asset finder, visual replay) uses a saved OpenRouter key by itself (`agent/lib/media-pay.ts`). At 0 credits the tools we pay for are denied in one place (`toolStops`, asked in `agent/lib/approval.ts`).
 
 ## 3. Not done yet
 
-50. Library: live on Modal; 8 hard files (39 pages) were read and found correctly on 2026-12-30. Still open: the graph's facts wait for a higher spend limit in Modal; 1 credit a page (`PAGE_CREDITS`) is too low for small uploads, because starting the GPUs costs more than reading (estimate: about $0.004 a page for 39 pages, under $0.001 in bulk); a real chat with these files. Limits in the feature doc.
+50. Library: works end to end with OpenRouter models (8 hard files, 39 pages, 2026-12-31), free for the user. Still open: a real chat with these files and an upload in the browser. Limits in the feature doc.
 
 47. No virus scanner: programs are refused, but a virus inside a document or ZIP isn't found (ClamAV would; left for later by choice).
 

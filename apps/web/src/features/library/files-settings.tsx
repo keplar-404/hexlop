@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { SectionHead } from "@/components/settings/layout";
-import { Button } from "@/components/ui/button";
 import {
 	Empty,
 	EmptyDescription,
@@ -12,7 +11,6 @@ import {
 } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api, errorOf } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { AddFiles } from "./add-files";
 import { useLibrary } from "./data";
@@ -44,11 +42,6 @@ export function FilesSettings() {
 				duration: 15_000,
 				className: "whitespace-pre-line",
 			});
-	}
-	async function resume() {
-		const res = await api.api.library.resume.$post().catch(() => undefined);
-		if (!res?.ok) toast.error(await errorOf(res, "Could not continue."));
-		void refresh();
 	}
 
 	const q = search.trim().toLowerCase();
@@ -87,14 +80,6 @@ export function FilesSettings() {
 			{data?.ready === false && (
 				<p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
 					Reading files is not set up yet, so files can't be added.
-				</p>
-			)}
-			{data?.files.some((f) => f.status === "paused") && (
-				<p className="flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-sm">
-					Reading stopped: you're out of credits.
-					<Button size="sm" className="ml-auto" onClick={resume}>
-						Continue
-					</Button>
 				</p>
 			)}
 			{!!data?.files.length && (

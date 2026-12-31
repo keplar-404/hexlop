@@ -30,12 +30,7 @@ async function startOne(file: File) {
 						eq(libraryFile.hash, hash),
 						ne(libraryFile.id, file.id),
 						// A failed one may be tried again.
-						inArray(libraryFile.status, [
-							"working",
-							"ready",
-							"locked",
-							"paused",
-						]),
+						inArray(libraryFile.status, ["working", "ready", "locked"]),
 					),
 				)
 				.limit(1)

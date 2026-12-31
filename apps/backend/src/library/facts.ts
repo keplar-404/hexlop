@@ -1,45 +1,13 @@
-// Finds who and what a file talks about and links them. The model runs on Modal.
+// Finds who and what a file talks about and links them. A small model on OpenRouter reads, we check.
 import { libraryLink, libraryNode, libraryPassage } from "@repo/shared/library";
 import { checkFacts, FACTS_PROMPT, normName } from "@repo/shared/library-facts";
-import { modalLlm } from "@repo/shared/modal-llm";
+import { askJson } from "@repo/shared/openrouter";
 import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 import { db } from "../db";
 import { afterFacts } from "./finish";
 import { markDone, type Step } from "./work";
 
-const MODEL = "Qwen/Qwen4-35B-A3B";
-// Hundreds of files at once meet the model's limit: they wait their turn this long.
-const BUSY_MS = 2 * 60 * 60_000;
-
-async function ask(text: string) {
-	const { baseURL, apiKey } = modalLlm("qwen4-35b-a3b");
-	const res = await fetch(`${baseURL}/chat/completions`, {
-		method: "POST",
-		headers: {
-			"content-type": "application/json",
-			authorization: `Bearer ${apiKey}`,
-		},
-		body: JSON.stringify({
-			model: MODEL,
-			temperature: 0,
-			max_tokens: 4_000,
-			response_format: { type: "json_object" },
-			chat_template_kwargs: { enable_thinking: false },
-			messages: [
-				{ role: "system", content: FACTS_PROMPT },
-				{ role: "user", content: text },
-			],
-		}),
-		// Under the queue's 2 minutes, so no second server starts the same piece.
-		signal: AbortSignal.timeout(90_000),
-	});
-	if (res.status === 429) return null;
-	if (!res.ok) throw new Error(`facts model: ${res.status}`);
-	const body = (await res.json()) as {
-		choices?: { message?: { content?: string } }[];
-	};
-	return body.choices?.[0]?.message?.content ?? "";
-}
+const MODEL = "qwen/qwen4-35b-a3b";
 
 type Thing = { name: string; kind: string };
 const keyOf = (t: Thing) => `${normName(t.name)}|${t.kind}`;
@@ -85,12 +53,17 @@ export const facts: Step = async (job, file) => {
 			),
 		)
 		.orderBy(asc(libraryPassage.n));
-	const reply = await ask(rows.map((r) => `[${r.n}]\n${r.text}`).join("\n\n"));
-	if (reply === null) {
-		if (Date.now() - file.createdAt.getTime() < BUSY_MS) return "busy";
-		throw new Error("facts model: busy for too long");
-	}
-	const found = checkFacts(reply, new Map(rows.map((r) => [r.n, r.text])));
+	const text = rows.map((r) => `[${r.n}]\n${r.text}`).join("\n\n");
+	const reply = await askJson(
+		MODEL,
+		[
+			{ role: "system", content: FACTS_PROMPT },
+			{ role: "user", content: text },
+		],
+		4_000,
+		90_000,
+	);
+	const found = checkFacts(reply.text, new Map(rows.map((r) => [r.n, r.text])));
 	if (!found) throw new Error("facts model: no JSON");
 	const said = [
 		...found.facts,
@@ -128,5 +101,4 @@ export const facts: Step = async (job, file) => {
 	}
 	await markDone(job);
 	await afterFacts(file.id);
-	return "over";
 };

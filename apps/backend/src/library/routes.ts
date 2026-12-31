@@ -1,10 +1,9 @@
 import { zValidator } from "@hono/zod-validator";
-import { credits, OutOfCredits } from "@repo/shared/credits";
 import { NO_PROGRAMS, programName } from "@repo/shared/file-guard";
+import { openerReady } from "@repo/shared/file-opener";
 import { cleanFileName, MAX_FILE_BYTES, typeOf } from "@repo/shared/files";
 import { libraryFile, libraryKey } from "@repo/shared/library";
 import { presignUpload } from "@repo/shared/r2-sign";
-import { ragReady, wakeSearch } from "@repo/shared/rag-client";
 import { overUploads, UPLOADS_USED_UP } from "@repo/shared/uploads";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { Hono } from "hono";
@@ -13,7 +12,6 @@ import { type Env, requireUser } from "../auth";
 import { db } from "../db";
 import { limited } from "../redis";
 import { oneFile } from "./file-routes";
-import { resume } from "./queue";
 import { startFiles } from "./start";
 
 // Many small requests would meet the write limit, so 20 files share one request (the web sends up to 100 files).
@@ -40,7 +38,7 @@ export const library = new Hono<Env>()
 			.where(eq(libraryFile.userId, c.get("user").id))
 			.orderBy(desc(libraryFile.createdAt), libraryFile.id)
 			.limit(MAX_FILES);
-		return c.json({ files, ready: ragReady() }, 200);
+		return c.json({ files, ready: openerReady() }, 200);
 	})
 	.post(
 		"/upload",
@@ -60,11 +58,10 @@ export const library = new Hono<Env>()
 		),
 		async (c) => {
 			const userId = c.get("user").id;
-			if (!ragReady())
+			if (!openerReady())
 				return c.json({ error: "Reading files is not set up yet." }, 503);
 			if (await limited(`library-upload:${userId}`, 60, 60_000))
 				return c.json({ error: "Too many requests. Wait a minute." }, 429);
-			if ((await credits(db, userId)).available <= 0) throw new OutOfCredits();
 			const asked = c.req.valid("json").files;
 			const bytes = asked.reduce((sum, f) => sum + f.size, 0);
 			if (await overUploads(db, userId, bytes, asked.length))
@@ -116,17 +113,4 @@ export const library = new Hono<Env>()
 			return c.json({ files: await startFiles(files) }, 200);
 		},
 	)
-	// After "out of credits".
-	.post("/resume", async (c) => {
-		const userId = c.get("user").id;
-		if ((await credits(db, userId)).available <= 0) throw new OutOfCredits();
-		await resume(userId);
-		return c.json({ ok: true }, 200);
-	})
-	// The page or a chat opened: get the search GPU ready before the first question.
-	.post("/wake", async (c) => {
-		const key = `library-wake:${c.get("user").id}`;
-		if (!(await limited(key, 1, 4 * 60_000))) void wakeSearch();
-		return c.json({ ok: true }, 200);
-	})
 	.route("/", oneFile);

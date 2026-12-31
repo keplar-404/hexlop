@@ -8,7 +8,6 @@ import {
 	type File,
 	type Job,
 	markDone,
-	payPages,
 	setFile,
 	stepOver,
 } from "./work";
@@ -31,7 +30,8 @@ export async function afterRead(
 		await db
 			.update(libraryFile)
 			.set({
-				pagesDone: sql`${libraryFile.pagesDone} + ${job.count}`,
+				// Pictures inside a text file can be more than its pages.
+				pagesDone: sql`least(${libraryFile.pages}, ${libraryFile.pagesDone} + ${job.count})`,
 				gaps: sql`${libraryFile.gaps} || ${`{${gaps.join(",")}}`}::integer[]`,
 			})
 			.where(eq(libraryFile.id, job.fileId));
@@ -44,14 +44,7 @@ export async function afterEmbed(
 	note?: string,
 ) {
 	if (!(await stepOver(file.id, "embed"))) return;
-	// Without a facts model nothing more will come, so nobody has to wait for it.
-	const graphed = !process.env.MODAL_LLM_URL;
-	await setFile(file.id, {
-		status: "ready",
-		graphed,
-		...(note ? { note } : {}),
-	});
-	if (graphed) return;
+	await setFile(file.id, { status: "ready", ...(note ? { note } : {}) });
 	const [{ passages }] = (
 		await db.execute<{ passages: number }>(
 			sql`select count(*)::int as passages from library_passage where file_id = ${file.id}`,
@@ -75,7 +68,7 @@ export async function afterFacts(fileId: string) {
 export async function giveUp(job: Job) {
 	const file = { id: job.fileId, userId: job.userId };
 	if (job.step === "read") {
-		await payPages(job, 0, "");
+		// ponytail: for pictures inside an Office file these are their numbers, not their pages
 		const pages = Array.from({ length: job.count }, (_, i) => job.from + i);
 		return afterRead(job, file, [], pages);
 	}

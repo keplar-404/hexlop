@@ -9,19 +9,15 @@ import { holdMedia, NO_CREDITS_PICK, openrouter, overQuota } from "./media";
 export const POLLS = 80;
 type Failed = { error: string };
 
-const request = (model: string, input: Input, key?: string) =>
-	openrouter(
-		"videos",
-		{
-			model,
-			prompt: input.prompt,
-			duration: input.seconds,
-			resolution: input.resolution,
-			aspect_ratio: input.aspectRatio,
-		},
-		60_000,
-		key,
-	);
+// Must not call openrouter() itself: the workflow bundle leaves out only what steps do, so a helper beside
+// them would bring Node code along and the agent would not build.
+const order = (model: string, input: Input) => ({
+	model,
+	prompt: input.prompt,
+	duration: input.seconds,
+	resolution: input.resolution,
+	aspect_ratio: input.aspectRatio,
+});
 
 // Return errors, don't throw: a retried submit pays for a second video.
 export async function submit(
@@ -43,7 +39,12 @@ export async function submit(
 		const key = await ownKey(userId);
 		if (typeof key !== "string") return key;
 		try {
-			const res = await request(own.model, input, key);
+			const res = await openrouter(
+				"videos",
+				order(own.model, input),
+				60_000,
+				key,
+			);
 			if (!res.ok)
 				return {
 					error: `Video request failed (${res.status}): ${await res.text()}`,
@@ -68,12 +69,9 @@ export async function submit(
 	input = fitVideo(m.id, input);
 	const usd = input.seconds * m.price[input.resolution];
 	const hold = await holdMedia(userId, usd);
-	if (!hold)
-		return {
-			error: NO_CREDITS_PICK,
-		};
+	if (!hold) return { error: NO_CREDITS_PICK };
 	try {
-		const res = await request(m.id, input);
+		const res = await openrouter("videos", order(m.id, input));
 		if (!res.ok)
 			return {
 				error: `Video request failed (${res.status}): ${await res.text()}`,

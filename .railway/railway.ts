@@ -55,6 +55,20 @@ export default defineRailway((ctx) => {
 		...SAFE,
 	});
 
+	// Opens the files people upload, away from everything with secrets. No public domain:
+	// only the backend calls it, and its queue (library_job in Neon) waits when this is full.
+	const fileOpener = service("file-opener", {
+		source,
+		build: {
+			builder: "DOCKERFILE",
+			dockerfilePath: "apps/file-opener/Dockerfile",
+			watchPatterns: ["apps/file-opener/**", "bun.lock"],
+		},
+		healthcheck: "/",
+		replicas: { [REGION]: 1 },
+		...SAFE,
+	});
+
 	// The eve agent, on its own so a web deploy never stops a running chat. No public domain.
 	// One replica: its local Workflow world lives on the volume (never a Postgres world).
 	const agent = service("agent", {
@@ -112,6 +126,6 @@ export default defineRailway((ctx) => {
 	// Secrets live in Railway (set with the CLI), never in this file.
 	return project("hexlop", {
 		variables: { managed: false },
-		resources: [backend, agent, web, sessions, cache],
+		resources: [backend, fileOpener, agent, web, sessions, cache],
 	});
 });

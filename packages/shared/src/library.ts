@@ -20,7 +20,6 @@ export type FileStatus =
 	| "working"
 	| "ready"
 	| "locked" // needs a password
-	| "paused" // out of credits
 	| "failed";
 
 export const libraryFile = pgTable(
@@ -33,7 +32,7 @@ export const libraryFile = pgTable(
 		size: integer("size").notNull(),
 		// R2's checksum of the bytes: the same file twice is read once.
 		hash: text("hash"),
-		// Office files are shown as the PDF we made from them.
+		// A PDF shown in place of the file: scans browsers can't show, and PDFs that had a password.
 		viewKey: text("view_key"),
 		status: text("status").$type<FileStatus>().notNull().default("uploading"),
 		note: text("note"),
@@ -53,7 +52,7 @@ const ofFile = () =>
 		.notNull()
 		.references(() => libraryFile.id, { onDelete: "cascade" });
 
-// One small piece of work. The id says what it is, so the same piece is never queued or charged twice.
+// One small piece of work. The id says what it is, so the same piece is never queued twice.
 export const libraryJob = pgTable(
 	"library_job",
 	{
@@ -63,12 +62,8 @@ export const libraryJob = pgTable(
 		step: text("step").$type<JobStep>().notNull(),
 		from: integer("from_n").notNull().default(0),
 		count: integer("count").notNull().default(0),
-		callId: text("call_id"),
 		result: jsonb("result").$type<Block[]>(),
-		status: text("status")
-			.$type<"todo" | "done" | "paused">()
-			.notNull()
-			.default("todo"),
+		status: text("status").$type<"todo" | "done">().notNull().default("todo"),
 		tries: integer("tries").notNull().default(0),
 		runAt: timestamp("run_at").defaultNow().notNull(),
 	},

@@ -1,7 +1,6 @@
 import { zValidator } from "@hono/zod-validator";
 import {
 	libraryFile,
-	libraryJob,
 	libraryKey,
 	libraryNode,
 	libraryPassage,
@@ -17,9 +16,7 @@ import type { Env } from "../auth";
 import { db } from "../db";
 import { uuidParam } from "../params";
 import { limited } from "../redis";
-import { wakeQueue } from "./queue";
-import { startOpen } from "./steps";
-import { setFile } from "./work";
+import { unlock } from "./unlock";
 
 const PASSAGES = 40;
 
@@ -106,16 +103,7 @@ export const oneFile = new Hono<Env>()
 			if (file?.status !== "locked") return c.json({ error: "Not found" }, 404);
 			if (await limited(`library-unlock:${file.id}`, 10, 60 * 60_000))
 				return c.json({ error: "Too many tries. Wait an hour." }, 429);
-			// Goes straight to the work; the password itself is never saved here.
-			const callId = await startOpen(file, c.req.valid("json").password);
-			await db
-				.update(libraryJob)
-				.set({ status: "todo", callId, runAt: sql`now()` })
-				.where(
-					and(eq(libraryJob.fileId, file.id), eq(libraryJob.step, "open")),
-				);
-			await setFile(file.id, { status: "working", note: null });
-			void wakeQueue();
+			await unlock(file, c.req.valid("json").password);
 			return c.json({ ok: true }, 200);
 		},
 	)

@@ -1,0 +1,8 @@
+{
+	"compilerOptions": {
+		"types": ["bun-types"],
+		"skipLibCheck": true,
+		"strict": true
+	},
+	"exclude": ["node_modules"]
+}
