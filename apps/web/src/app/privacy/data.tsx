@@ -11,6 +11,11 @@ const COLLECTED: [string, string, string][] = [
 		"to run your agents and show your history when you come back.",
 	],
 	[
+		"Your business",
+		"the page about your business, and the records your agents keep for it (such as customers, leads and posts). These can hold other people's names and contact details: make sure you may keep them.",
+		"so every agent works from the same facts and nothing is done twice.",
+	],
+	[
 		"Uploaded files",
 		"the files you upload in Settings, the text read from them, and the names and links found in them.",
 		"to answer from your files, show you the page, and draw the graph.",
@@ -78,7 +83,10 @@ const HELPERS = [
 	],
 	["Composio", "connections to your apps and MCP servers."],
 	["Firecrawl", "web search and page reading."],
-	["Telegram and Slack", "carry your chats with the bot, if you link them."],
+	[
+		"Telegram and Slack",
+		"carry your chats with the bot, your agents' approval requests and routine reports, if you link them.",
+	],
 	[
 		"MeetStream",
 		"joins and records the meetings you send an agent to, and carries the sound to and from our server.",

@@ -32,6 +32,8 @@ const PLAN_TOOLS = new Set([
 	"time",
 	"calculate",
 	"meeting_notes",
+	// Plan mode only gets its `find`.
+	"records",
 ]);
 const WRITE_TOOLS = new Set([
 	"browser",

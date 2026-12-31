@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -9,11 +10,11 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import type { RoutinePage as Page } from "./data";
+import type { Approval, Decide } from "./draft-actions";
+import { DraftEdit } from "./draft-edit";
+import { DraftFiles } from "./draft-files";
 
-type Approval = Page["approvals"][number];
-
-// A waiting draft in full, to approve or cancel.
+// A waiting draft in full, to change, approve or cancel.
 export function ReviewDraft({
 	review,
 	busy,
@@ -23,34 +24,67 @@ export function ReviewDraft({
 	review?: Approval;
 	busy: boolean;
 	onClose: () => void;
-	decide: (a: Approval, decision: "approve" | "cancel") => void;
+	decide: Decide<Approval>;
 }) {
 	return (
 		<Dialog open={!!review} onOpenChange={(o) => !o && onClose()}>
 			<DialogContent className="sm:max-w-xl">
-				<DialogHeader>
-					<DialogTitle>{review?.title}</DialogTitle>
-					<DialogDescription>{review?.summary}</DialogDescription>
-				</DialogHeader>
+				{review && (
+					<Draft key={review.id} review={review} busy={busy} decide={decide} />
+				)}
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+function Draft({
+	review,
+	busy,
+	decide,
+}: {
+	review: Approval;
+	busy: boolean;
+	decide: Decide<Approval>;
+}) {
+	const [edits, setEdits] = useState<Record<string, string>>();
+	return (
+		<>
+			<DialogHeader>
+				<DialogTitle>{review.title}</DialogTitle>
+				<DialogDescription>{review.summary}</DialogDescription>
+			</DialogHeader>
+			<DraftFiles files={review.files} />
+			{edits ? (
+				<DraftEdit texts={review.texts} edits={edits} onEdit={setEdits} />
+			) : (
 				<pre className="max-h-[50vh] overflow-auto rounded-md bg-muted p-3 text-sm whitespace-pre-wrap">
-					{review?.preview}
+					{review.preview}
 				</pre>
-				<DialogFooter>
+			)}
+			<DialogFooter>
+				<Button
+					variant="outline"
+					disabled={busy}
+					onClick={() => decide(review, "cancel")}
+				>
+					Cancel draft
+				</Button>
+				{!edits && review.texts.length > 0 && (
 					<Button
 						variant="outline"
 						disabled={busy}
-						onClick={() => review && decide(review, "cancel")}
+						onClick={() => setEdits({})}
 					>
-						Cancel draft
+						Edit
 					</Button>
-					<Button
-						disabled={busy}
-						onClick={() => review && decide(review, "approve")}
-					>
-						Approve
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+				)}
+				<Button
+					disabled={busy}
+					onClick={() => decide(review, "approve", edits)}
+				>
+					Approve
+				</Button>
+			</DialogFooter>
+		</>
 	);
 }

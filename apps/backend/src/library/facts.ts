@@ -5,7 +5,7 @@ import { askJson } from "@repo/shared/openrouter";
 import { and, asc, eq, gte, inArray, lt } from "drizzle-orm";
 import { db } from "../db";
 import { afterFacts } from "./finish";
-import { markDone, type Step } from "./work";
+import type { Step } from "./work";
 
 const MODEL = "qwen/qwen4-35b-a3b";
 
@@ -99,6 +99,5 @@ export const facts: Step = async (job, file) => {
 		if (links.length)
 			await db.insert(libraryLink).values(links).onConflictDoNothing();
 	}
-	await markDone(job);
-	await afterFacts(file.id);
+	await afterFacts(job);
 };

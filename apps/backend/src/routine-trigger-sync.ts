@@ -4,17 +4,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { composio } from "./composio";
 import { db } from "./db";
 
-// Called before a routine is deleted; its row goes with the routine (cascade).
-export async function dropRoutineTrigger(routineId: string) {
-	const [t] = await db
-		.select()
-		.from(routineTrigger)
-		.where(eq(routineTrigger.routineId, routineId));
-	if (t)
-		await composio()
-			.triggers.delete(t.triggerId)
-			.catch((e) => console.error("trigger not deleted", t.triggerId, e));
-}
+export const dropTrigger = async (triggerId: string) =>
+	composio().triggers.delete(triggerId);
 
 // Rows made before 0026 have no app: one Composio call reads their trigger names, saved for good.
 export async function fillTriggerApps(userId: string) {

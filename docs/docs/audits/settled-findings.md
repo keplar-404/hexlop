@@ -186,6 +186,12 @@ Last checked against code: 2026-12-12.
 | 178 | The agent did not build: Node code in the workflow bundle | **Fixed** (2026-12-31) | A helper beside the steps called `openrouter()`; CI now builds the agent. | `apps/ai-agent/agent/lib/video-job.ts` |
 | 179 | `xlsx` is installed from SheetJS's own address, not npm | By design | The npm copy stopped at 0.18.5, which has known security holes; its makers publish the fixed ones only there. The lockfile pins it. | `apps/file-opener/package.json` |
 | 180 | The sheet reader has no limit for a "ZIP bomb" | By design, contained | We unpack the file ourselves first, with a limit for each part, and hand it over unpacked. | `apps/file-opener/src/office/index.ts` |
+| 181 | Deleting an agent left its routines running where no list shows them | **Fixed** (2026-12-31) | `wipeChat` deletes the agent's routines with it (runs, drafts and Composio triggers too); `/clear` keeps them. Migration 0048 pauses those left from before. Tested in `agent-routines.test.ts`. | `packages/shared/src/routine-wipe.ts`, `chat-wipe.ts` |
+| 182 | A library file stayed on "working" when a failure hit just after a step was marked done | **Fixed** (2026-12-31) | `markDone` saves the end of a step and what follows it in one transaction, one at a time per file, so a failure leaves the piece to do. Tested in `library-work.test.ts`. | `apps/backend/src/library/work.ts`, `finish.ts` |
+| 183 | A memory update in an unattended routine run waited for ever | **Fixed** (2026-12-31) | `profile__update` and `chat__update` are refused while a run is going (`waitsForUser`). | `apps/ai-agent/agent/lib/routine.ts` |
+| 184 | An app-event run could carry library text out in a short `web_fetch` address | **Fixed** (2026-12-31) | `web_fetch` is off in runs started by an app event (`EVENT_OFF`); `web_search` and the library tools stay. | `apps/ai-agent/agent/lib/routine.ts` |
+| 185 | The connect-time private-address check of `publicFetch` never ran on the backend | **Fixed** (2026-12-31) | Bun swaps `undici` for its own, which ignores `dispatcher`; the real one is imported by file (`undici/index.js`). Tested in `public-fetch.test.ts`. | `packages/shared/src/public-fetch.ts` |
+| 186 | Approvals of a website chat also show in Telegram and Slack, its replies don't | By design (2026-12-31) | The user may have left the page; every reply would be noise. Slack channels keep their own card, only for the asker. Test: `messenger-targets.test.ts`. | `apps/ai-agent/agent/lib/messenger/push.ts` (`marked`) |
 
 ## Still open (minor)
 

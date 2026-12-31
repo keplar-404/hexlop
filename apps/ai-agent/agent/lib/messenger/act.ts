@@ -1,3 +1,4 @@
+import { runAppAction } from "@repo/shared/app-files";
 import type { Link } from "@repo/shared/messengers";
 import { decideDraft } from "@repo/shared/routine-decide";
 import { agentsOf } from "../addressed-agent";
@@ -53,11 +54,7 @@ async function draft(link: Link, data: string) {
 		choice === "a" ? "approve" : "cancel",
 		async (userId, action) => {
 			const { Composio } = await import("@composio/core");
-			return new Composio().tools.execute(action.tool, {
-				userId,
-				arguments: action.arguments,
-				dangerouslySkipVersionCheck: true,
-			});
+			return runAppAction(new Composio(), userId, action);
 		},
 	);
 	if (!done) return null;

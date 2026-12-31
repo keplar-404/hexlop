@@ -1,8 +1,9 @@
 import { installToken, removeInstall, slackApi } from "@repo/shared/slack";
+import { readStored } from "@repo/shared/stored-file";
 import { defineSlackRenderer, slackChannel } from "eve/channels/slack";
 import { call } from "eve/events";
 import { db } from "../lib/db";
-import { readSaved, savedFiles } from "../lib/saved-file";
+import { savedFiles } from "../lib/saved-file";
 import { slackAnswer, slackTurn } from "../lib/slack/turn";
 
 // Files an agent makes or shares go into the thread too.
@@ -15,7 +16,7 @@ const files = defineSlackRenderer({
 				call(ctx.view, event.data.callId)?.name,
 			)) {
 				try {
-					const data = await readSaved(file);
+					const data = (await readStored(file.key)).bytes;
 					await ctx.channel.slack.uploadFiles([
 						{ data, filename: file.name, mimeType: file.type },
 					]);

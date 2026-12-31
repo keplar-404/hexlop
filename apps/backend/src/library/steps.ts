@@ -52,14 +52,16 @@ export async function open(
 	]);
 	const r = await openFile({ url, put, name: file.name, password });
 	if ("error" in r) {
-		if (!(await markDone(job))) return;
-		if (r.error !== "password") await fail(job.fileId, REFUSED[r.error]);
-		else
-			await setFile(job.fileId, {
-				status: "locked",
-				note: "This file needs its password.",
-			});
-		return;
+		const { error } = r;
+		return markDone(job, (tx) =>
+			error !== "password"
+				? fail(job.fileId, REFUSED[error], tx)
+				: setFile(
+						job.fileId,
+						{ status: "locked", note: "This file needs its password." },
+						tx,
+					),
+		);
 	}
 	if ("blocks" in r) {
 		// The text first, and done last: should this server stop in between, all of it is done again.

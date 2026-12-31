@@ -12,7 +12,7 @@ import { db, httpDb } from "../lib/db";
 const MAX = 20;
 
 const tool = defineTool({
-	description: `Delete up to ${MAX} of the user's chat agents (each its chat, conversation and files), by the id and name list_agents returned. The user approves the whole list first. Only when the user asks to delete agents. The Admin chat can't be deleted.`,
+	description: `Delete up to ${MAX} of the user's chat agents (each its chat, conversation, files and routines), by the id and name list_agents returned. The user approves the whole list first. Only when the user asks to delete agents. The Admin chat can't be deleted.`,
 	inputSchema: z.object({
 		agents: z
 			.array(
@@ -33,7 +33,7 @@ const tool = defineTool({
 	approval: {
 		request: always(),
 		prompt: ({ input }) =>
-			`Delete ${input.agents.length === 1 ? "this chat agent" : `these ${input.agents.length} chat agents`} and their whole conversations? This can't be undone: ${input.agents.map((a) => `"${a.name}"`).join(", ")}.`,
+			`Delete ${input.agents.length === 1 ? "this chat agent" : `these ${input.agents.length} chat agents`} and their whole conversations and routines? This can't be undone: ${input.agents.map((a) => `"${a.name}"`).join(", ")}.`,
 	},
 	async execute({ agents }, ctx) {
 		const userId = await adminUser(ctx.session.auth.current);
@@ -87,6 +87,10 @@ const tool = defineTool({
 					]);
 				},
 				end: async () => {},
+				dropTrigger: async (id) => {
+					const { Composio } = await import("@composio/core");
+					return new Composio().triggers.delete(id);
+				},
 			});
 			deleted.push({ id: row.id, name: row.title });
 		}

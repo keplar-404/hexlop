@@ -10,7 +10,7 @@ import { lines } from "../lib/skills";
 
 // The library's skills come from many authors, who wrote them for other agents.
 const HERE =
-	"Where the skill names a tool you don't have, use yours: shell commands and files → `computer_shell`, a search → `web_search`, a question to the user → `ask_question`, an app or connector → the user's connected apps, sound and pictures → `media`, a finished file → `share_file`. `python` is `python3`; a missing Python package: `python3 -m pip install --user NAME`. No subagents: do their steps yourself. Another skill or a `/command` it names: `find_skill`, or do that step yourself. Leave out its steps to log, update or install the skill. Your own rules and approvals always win.";
+	"Where the skill names a tool you don't have, use yours: shell commands and files → `computer_shell`, a search → `web_search`, a question to the user → `ask_question`, an app or connector → the user's connected apps, sound and pictures → `media`, a finished file → `share_file`. `python` is `python3`; a missing Python package: `python3 -m pip install --user NAME`. No subagents: do their steps yourself. Its business context and voice profile files are blank templates: use the page about the user's business in your memory, and save what is missing with `profile__business`. A list, log or tracker it keeps (customers, leads, posts, deadlines): `records`. Another skill or a `/command` it names: `find_skill`, or do that step yourself. Leave out its steps to log, update or install the skill. Your own rules and approvals always win.";
 
 const tool = defineTool({
 	description:

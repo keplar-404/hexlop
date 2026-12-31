@@ -41,8 +41,7 @@ export const index: Step = async (job, file) => {
 		),
 	);
 	if (!passages.length) {
-		if (await markDone(job)) await fail(file.id, "No text was found in it.");
-		return;
+		return markDone(job, (tx) => fail(file.id, "No text was found in it.", tx));
 	}
 	const sizes = passages.map((p) => p.heading.length + p.text.length);
 	await db.transaction(async (tx) => {
@@ -87,6 +86,5 @@ export const embed: Step = async (job, file) => {
 		update library_passage p set embedding = v.value::text::halfvec
 		from jsonb_array_elements(${JSON.stringify(vectors)}::jsonb) with ordinality v(value, i)
 		where p.file_id = ${file.id} and p.n = ${job.from}::int + v.i - 1`);
-	await markDone(job);
-	await afterEmbed(file);
+	await afterEmbed(job, file);
 };

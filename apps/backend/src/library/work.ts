@@ -16,14 +16,17 @@ export type Job = {
 };
 export type File = typeof libraryFile.$inferSelect;
 export type Step = (job: Job, file: File) => Promise<void>;
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Conn = typeof db | Tx;
 
 export const addJobs = async (
 	file: Pick<File, "id" | "userId">,
 	step: JobStep,
 	parts: { from: number; count: number }[],
+	d: Conn = db,
 ) => {
 	for (let i = 0; i < parts.length; i += 500)
-		await db
+		await d
 			.insert(libraryJob)
 			.values(
 				parts.slice(i, i + 500).map((p) => ({
@@ -37,28 +40,37 @@ export const addJobs = async (
 			.onConflictDoNothing();
 };
 
-export const setFile = (id: string, change: Partial<File>) =>
-	db.update(libraryFile).set(change).where(eq(libraryFile.id, id));
+export const setFile = (id: string, change: Partial<File>, d: Conn = db) =>
+	d.update(libraryFile).set(change).where(eq(libraryFile.id, id));
 
 export const saveResult = (job: Pick<Job, "id">, result: Block[]) =>
 	db.update(libraryJob).set({ result }).where(eq(libraryJob.id, job.id));
 
-// True for one caller only, so what follows happens once.
-export const markDone = async (
-	job: Pick<Job, "id">,
+// Marks a piece done, saved together with what follows (`after`, once): should that fail or the server
+// stop, the piece is still to do and is tried again. Done first, its file would wait for ever.
+export const markDone = (
+	job: Pick<Job, "id" | "fileId">,
+	after?: (tx: Tx) => Promise<unknown>,
 	result?: typeof libraryJob.$inferInsert.result,
 ) =>
-	(
-		await db
+	db.transaction(async (tx) => {
+		// One at a time per file, so the last piece always sees that it is the last.
+		await tx
+			.select({ id: libraryFile.id })
+			.from(libraryFile)
+			.where(eq(libraryFile.id, job.fileId))
+			.for("no key update");
+		const done = await tx
 			.update(libraryJob)
 			.set({ status: "done", result })
 			.where(and(eq(libraryJob.id, job.id), eq(libraryJob.status, "todo")))
-			.returning({ id: libraryJob.id })
-	).length > 0;
+			.returning({ id: libraryJob.id });
+		if (done.length) await after?.(tx);
+	});
 
-export const stepOver = async (fileId: string, step: JobStep) =>
+export const stepOver = async (fileId: string, step: JobStep, d: Conn) =>
 	!(
-		await db
+		await d
 			.select({ id: libraryJob.id })
 			.from(libraryJob)
 			.where(

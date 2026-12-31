@@ -26,6 +26,7 @@ import { me } from "./me";
 import { messengers } from "./messengers";
 import { payments } from "./payments"; // test payments module
 import { providers } from "./providers";
+import { records } from "./records";
 import { routineTriggers } from "./routine-triggers"; // trigger module
 import { routines } from "./routines";
 import { skills } from "./skills";
@@ -79,6 +80,7 @@ const app = new Hono()
 	.route("/api/routine-triggers", routineTriggers) // trigger module
 	.route("/api/routines", routines)
 	.route("/api/groups", groups)
+	.route("/api/records", records)
 	.route("/api/me/avatars", avatars)
 	.route("/api/me/usage", usage) // credits module
 	.route("/api/me/test-payments", payments) // test payments module

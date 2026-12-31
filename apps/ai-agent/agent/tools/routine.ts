@@ -1,7 +1,12 @@
 import { routinePath, runPath } from "@repo/shared/paths";
 import { rowOrRefusal } from "@repo/shared/routine-queries";
-import { nextRun, validStart, validTimezone } from "@repo/shared/routine-time";
-import { REPEATS, routine } from "@repo/shared/routines";
+import {
+	nextRun,
+	TIME,
+	validStart,
+	validTimezone,
+} from "@repo/shared/routine-time";
+import { MAX_MORE_TIMES, REPEATS, routine } from "@repo/shared/routines";
 import { and, eq } from "drizzle-orm";
 import { defineTool } from "eve/tools";
 import { z } from "zod";
@@ -12,13 +17,23 @@ import { startRun } from "../lib/start-run";
 
 const tool = defineTool({
 	description:
-		"Create a routine for yourself: a job you run on a schedule as this chat's agent. Each run's result shows in this chat, and the user finds every run in the right panel's Routines tab. `create` needs name, instructions (what to do each run, written for yourself), startAt (YYYY-MM-DDTHH:mm in the user's time), repeat and timezone (IANA, e.g. Asia/Dhaka). `run_test` starts one run now (needs routineId). `list` shows this chat's routines (in a group chat: the group's, shared by every member). `pause` and `resume` turn one off or on (needs routineId). Confirm the time and repeat with the user first. For a routine that should run when something happens in an app (a new email, a new row...), use create_event_routine instead.",
+		"Create a routine for yourself: a job you run on a schedule as this chat's agent. Each run's result shows in this chat, and the user finds every run in the right panel's Routines tab. `create` needs name, instructions (what to do each run, written for yourself), startAt (YYYY-MM-DDTHH:mm in the user's time), repeat and timezone (IANA, e.g. Asia/Dhaka). For several days a week use repeat `weekly` with `days`; for several times a day add `times` (each run costs credits: no more often than the job needs). `run_test` starts one run now (needs routineId). `list` shows this chat's routines (in a group chat: the group's, shared by every member). `pause` and `resume` turn one off or on (needs routineId). Confirm the time and repeat with the user first. For a routine that should run when something happens in an app (a new email, a new row...), use create_event_routine instead.",
 	inputSchema: z.object({
 		action: z.enum(["create", "run_test", "list", "pause", "resume"]),
 		name: z.string().trim().min(1).max(60).optional(),
 		instructions: z.string().trim().min(1).max(4000).optional(),
 		startAt: z.string().refine(validStart, "YYYY-MM-DDTHH:mm").optional(),
 		repeat: z.enum(REPEATS).optional(),
+		days: z
+			.array(z.int().min(0).max(6))
+			.max(7)
+			.optional()
+			.describe("Weekly only: its weekdays, 0 is Sunday"),
+		times: z
+			.array(z.string().regex(TIME))
+			.max(MAX_MORE_TIMES)
+			.optional()
+			.describe("More times of the day (HH:mm), beside startAt's"),
 		timezone: z
 			.string()
 			.max(64)
@@ -42,7 +57,8 @@ const tool = defineTool({
 		const userId = appUserId(ctx.session.auth.current);
 		if (!userId) return { error: "Sign in to use routines." };
 		if (input.action === "create") {
-			const { name, instructions, startAt, repeat, timezone } = input;
+			const { name, instructions, startAt, repeat, timezone, days, times } =
+				input;
 			if (!name || !instructions || !startAt || !repeat || !timezone)
 				return {
 					error:
@@ -50,7 +66,7 @@ const tool = defineTool({
 				};
 			const owner = await newRoutineOwner(ctx.session.auth.current);
 			if ("error" in owner) return owner;
-			const timing = { startAt, repeat, timezone };
+			const timing = { startAt, repeat, timezone, days, times };
 			const row = await rowOrRefusal(
 				db()
 					.insert(routine)
@@ -89,6 +105,8 @@ const tool = defineTool({
 					name: routine.name,
 					startAt: routine.startAt,
 					repeat: routine.repeat,
+					days: routine.days,
+					times: routine.times,
 					timezone: routine.timezone,
 					enabled: routine.enabled,
 				})

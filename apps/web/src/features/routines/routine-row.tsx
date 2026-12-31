@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { AgentRun, RoutineItem } from "./data";
 import { RoutineTile } from "./routine-tile";
 import { Spark, STATUS } from "./run-card";
-import { describeTiming, type Repeat } from "./timing";
+import { describeTiming } from "./timing";
 
 // One routine in the agent's Routines tab: name, state, timing, last run, waiting approvals, 14-day spark.
 export function RoutineRow({ r, runs }: { r: RoutineItem; runs: AgentRun[] }) {
@@ -32,11 +32,7 @@ export function RoutineRow({ r, runs }: { r: RoutineItem; runs: AgentRun[] }) {
 					</Badge>
 				</span>
 				<span className="truncate text-xs text-muted-foreground">
-					{describeTiming({
-						startAt: r.startAt,
-						repeat: r.repeat as Repeat,
-						app: r.app,
-					})}
+					{describeTiming(r)}
 				</span>
 				<span className="flex min-w-0 items-center gap-2">
 					<Badge

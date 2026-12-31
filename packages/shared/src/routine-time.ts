@@ -54,19 +54,27 @@ export const START = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 
 export const validStart = (s: string) => START.test(s);
 
-export function nextRun(
-	r: { startAt: string; repeat: Repeat; timezone: string },
-	after: Date,
-): Date | null {
+export const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+type Timing = {
+	startAt: string;
+	repeat: Repeat;
+	timezone: string;
+	days?: number[];
+	times?: string[];
+};
+
+export function nextRun(r: Timing, after: Date): Date | null {
 	const m = START.exec(r.startAt);
 	if (!m) return null;
 	const [y, mo, d, h, mi] = m.slice(1).map(Number);
-	const at = (yy: number, mm: number, dd: number) =>
-		zonedTime(yy, mm, dd, h, mi, r.timezone);
-	const first = at(y, mo, d);
+	const first = zonedTime(y, mo, d, h, mi, r.timezone);
 	if (r.repeat === "once") return first > after ? first : null;
 	const startDay = Date.UTC(y, mo - 1, d);
-	const startWeekday = new Date(startDay).getUTCDay();
+	const weekdays = r.days?.length ? r.days : [new Date(startDay).getUTCDay()];
+	const times = [`${m[4]}:${m[5]}`, ...(r.times ?? [])]
+		.sort()
+		.map((t) => t.split(":").map(Number));
 	const today = Math.max(
 		startDay,
 		Date.UTC(after.getUTCFullYear(), after.getUTCMonth(), after.getUTCDate()) -
@@ -78,11 +86,20 @@ export function nextRun(
 		const ok =
 			r.repeat === "daily" ||
 			(r.repeat === "weekdays" && wd >= 1 && wd <= 5) ||
-			(r.repeat === "weekly" && wd === startWeekday) ||
+			(r.repeat === "weekly" && weekdays.includes(wd)) ||
 			(r.repeat === "monthly" && c.getUTCDate() === d);
 		if (!ok) continue;
-		const t = at(c.getUTCFullYear(), c.getUTCMonth() + 1, c.getUTCDate());
-		if (t > after && t >= first) return t;
+		for (const [hour, minute] of times) {
+			const t = zonedTime(
+				c.getUTCFullYear(),
+				c.getUTCMonth() + 1,
+				c.getUTCDate(),
+				hour,
+				minute,
+				r.timezone,
+			);
+			if (t > after && t >= first) return t;
+		}
 	}
 	return null;
 }

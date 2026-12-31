@@ -15,7 +15,7 @@ import type { RoutinePage as Page } from "./data";
 import { DeleteRoutine } from "./routine-delete";
 import { when } from "./routine-format";
 import { RoutineTile } from "./routine-tile";
-import { describeTiming, type Repeat } from "./timing";
+import { describeTiming } from "./timing";
 
 // The routine's card: name, state, timing, and Run test / Pause / Edit / Delete.
 export function RoutineCard({
@@ -57,12 +57,7 @@ export function RoutineCard({
 						</Badge>
 					</div>
 					<CardDescription className="truncate">
-						{describeTiming({
-							startAt: r.startAt,
-							repeat: r.repeat as Repeat,
-							app: r.app,
-						})}{" "}
-						· {r.timezone}
+						{describeTiming(r)} · {r.timezone}
 						{r.enabled && r.nextRunAt ? ` · next ${when(r.nextRunAt)}` : ""}
 					</CardDescription>
 					<button

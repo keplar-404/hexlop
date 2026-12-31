@@ -1,5 +1,4 @@
 import { zValidator } from "@hono/zod-validator";
-import { wipeRuns } from "@repo/shared/chat-wipe";
 import {
 	createRun,
 	ownAgent,
@@ -7,7 +6,8 @@ import {
 	rowOrRefusal,
 } from "@repo/shared/routine-queries";
 import { nextRun } from "@repo/shared/routine-time";
-import { routine, routineRun } from "@repo/shared/routines";
+import { wipeRoutines } from "@repo/shared/routine-wipe";
+import { routine } from "@repo/shared/routines";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -17,7 +17,7 @@ import { db } from "./db";
 import { uuidParam as id } from "./params";
 import { quota } from "./redis";
 import { fields } from "./routine-fields";
-import { dropRoutineTrigger } from "./routine-trigger-sync";
+import { dropTrigger } from "./routine-trigger-sync";
 import { mine } from "./routines-lib";
 
 export const routineEdit = new Hono<Env>()
@@ -63,22 +63,15 @@ export const routineEdit = new Hono<Env>()
 			return c.json(row, 200);
 		},
 	)
-	// Paused first, so the schedule can't start a run meanwhile.
 	.delete("/:id", id, async (c) => {
 		const userId = c.get("user").id;
 		const rid = c.req.valid("param").id;
-		const [r] = await db
-			.update(routine)
-			.set({ enabled: false, nextRunAt: null })
-			.where(mine(userId, rid))
-			.returning({ id: routine.id });
-		if (!r) return c.json({ error: "Not found" }, 404);
-		await dropRoutineTrigger(rid); // trigger module
-		const chatIds = await wipeRuns(db, userId, eq(routineRun.routineId, rid), {
+		const chatIds = await wipeRoutines(db, userId, eq(routine.id, rid), {
 			end: endSession(c, "Routine deleted by user"),
 			atomic: inTx,
+			dropTrigger,
 		});
-		await db.delete(routine).where(mine(userId, rid));
+		if (!chatIds) return c.json({ error: "Not found" }, 404);
 		return c.json({ ok: true, chatIds }, 200);
 	})
 	// The browser then starts the session and PATCHes its id.

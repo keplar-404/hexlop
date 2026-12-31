@@ -11,6 +11,11 @@ import { when } from "./routine-format";
 import { ReviewDraft } from "./routine-review";
 
 export type Approval = Page["approvals"][number] & { routineName?: string };
+export type Decide<A> = (
+	a: A,
+	decision: "approve" | "cancel",
+	edits?: Record<string, string>,
+) => void;
 
 // Approve or cancel a routine draft (one claimed update server-side, so a double click acts
 // once), with the Review dialog. Shared by the routine page, the inbox and the chat.
@@ -20,10 +25,14 @@ export function useDraftActions<A extends Approval>(
 ) {
 	const [review, setReview] = useState<A>();
 	const [busy, setBusy] = useState<string>();
-	async function decide(a: A, decision: "approve" | "cancel") {
+	async function decide(
+		a: A,
+		decision: "approve" | "cancel",
+		edits?: Record<string, string>,
+	) {
 		setBusy(a.id);
 		const res = await api.api.routines.approvals[":id"]
-			.$post({ param: { id: a.id }, json: { decision } })
+			.$post({ param: { id: a.id }, json: { decision, edits } })
 			.catch(() => undefined);
 		setBusy(undefined);
 		setReview(undefined);
@@ -42,7 +51,7 @@ export function useDraftActions<A extends Approval>(
 			review={review}
 			busy={!!busy}
 			onClose={() => setReview(undefined)}
-			decide={(a, d) => decide(a as A, d)}
+			decide={(a, d, edits) => decide(a as A, d, edits)}
 		/>
 	);
 	return { busy, decide, setReview, dialog };
@@ -80,7 +89,10 @@ export function DraftCard({
 			busy={busy ? "One moment…" : undefined}
 			evidence={{
 				head: "Draft",
-				rows: a.preview.split("\n").filter(Boolean).slice(0, 3),
+				rows: [
+					...a.files.map((f) => `📎 ${f.name}`),
+					...a.preview.split("\n").filter(Boolean),
+				].slice(0, 3),
 				chip: (
 					<>
 						<ClipboardCheckIcon className="size-3.5 text-primary" />

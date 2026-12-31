@@ -57,14 +57,13 @@ export const publicLookup = ((host, options, callback) =>
 type AllCallback = (err: null, addrs: LookupAddress[]) => void;
 
 let pinned: import("undici").Agent | undefined;
-export const publicFetch = async (
+// The second check, at the connection itself. By file: Bun swaps plain "undici" for its own, which
+// ignores `dispatcher` and so would skip the check without a word.
+export async function pinnedFetch(
 	input: RequestInfo | URL,
 	init?: RequestInit,
-): Promise<Response> => {
-	const url = new URL(input instanceof Request ? input.url : String(input));
-	if (url.protocol !== "https:" || !(await isPublicHost(url.hostname)))
-		throw new Error("That endpoint isn't a public https address.");
-	const { Agent, fetch } = await import("undici");
+): Promise<Response> {
+	const { Agent, fetch } = await import("undici/index.js");
 	// undici passes every tls.connect option, so `lookup` applies.
 	pinned ??= new Agent({ connect: { lookup: publicLookup } });
 	return (await fetch(input as Parameters<typeof fetch>[0], {
@@ -72,4 +71,14 @@ export const publicFetch = async (
 		redirect: "error",
 		dispatcher: pinned,
 	})) as unknown as Response;
+}
+
+export const publicFetch = async (
+	input: RequestInfo | URL,
+	init?: RequestInit,
+): Promise<Response> => {
+	const url = new URL(input instanceof Request ? input.url : String(input));
+	if (url.protocol !== "https:" || !(await isPublicHost(url.hostname)))
+		throw new Error("That endpoint isn't a public https address.");
+	return pinnedFetch(input, init);
 };

@@ -2,7 +2,7 @@
 
 import { chatPath } from "@repo/shared/paths";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { BotAvatar } from "@/components/bot-avatar";
 import {
@@ -16,12 +16,20 @@ import { Kbd } from "@/components/ui/kbd";
 import { SidebarMenuButton, SidebarMenuItem } from "@/components/ui/sidebar";
 import { api, notifyChatsChanged } from "@/lib/api";
 import { type AgentFields, AgentForm } from "./agent-form";
+import type { Job } from "./job-list";
+import { JobPicker } from "./job-picker";
 
 export function NewAgentButton() {
 	const router = useRouter();
 	const [open, setOpen] = useState(false);
 	// A new key per open: the form starts empty even if the dialog stayed mounted.
 	const [opens, setOpens] = useState(0);
+	const [job, setJob] = useState<Job>();
+	const show = useCallback(() => {
+		setOpens((n) => n + 1);
+		setJob(undefined);
+		setOpen(true);
+	}, []);
 	// Seeds the default face; a new one per open, like the form key.
 	const seed = `new-${opens}`;
 
@@ -30,12 +38,11 @@ export function NewAgentButton() {
 			// Autofill fires keydown events with no key.
 			if (e.key?.toLowerCase() !== "k" || !(e.ctrlKey || e.metaKey)) return;
 			e.preventDefault();
-			setOpens((n) => n + 1);
-			setOpen(true);
+			show();
 		};
 		window.addEventListener("keydown", onKey);
 		return () => window.removeEventListener("keydown", onKey);
-	}, []);
+	}, [show]);
 
 	async function create({ title, instructions, avatar }: AgentFields) {
 		const res = await api.api.chats
@@ -69,10 +76,7 @@ export function NewAgentButton() {
 				variant="outline"
 				tooltip="Hire new teammate"
 				className="h-10 rounded-lg bg-card shadow-sm group-data-[collapsible=icon]:[&>div]:size-7!"
-				onClick={() => {
-					setOpens((n) => n + 1);
-					setOpen(true);
-				}}
+				onClick={show}
 			>
 				{/* A fixed orange face: happy while the hire dialog is open. */}
 				<BotAvatar
@@ -94,8 +98,11 @@ export function NewAgentButton() {
 							it's doing.
 						</DialogDescription>
 					</DialogHeader>
+					<JobPicker picked={job} onPick={setJob} />
 					<AgentForm
-						key={opens}
+						// A picked job starts the form again, filled in.
+						key={`${opens}:${job?.title}`}
+						initial={job}
 						seed={seed}
 						submitLabel="Create"
 						onCancel={() => setOpen(false)}

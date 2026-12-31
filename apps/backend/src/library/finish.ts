@@ -2,9 +2,9 @@
 import { libraryFile } from "@repo/shared/library";
 import type { Block } from "@repo/shared/library-split";
 import { eq, sql } from "drizzle-orm";
-import { db } from "../db";
 import {
 	addJobs,
+	type Conn,
 	type File,
 	type Job,
 	markDone,
@@ -14,55 +14,64 @@ import {
 
 const FACTS_AT_ONCE = 6;
 
-export const fail = (fileId: string, note: string) =>
-	setFile(fileId, { status: "failed", note });
+export const fail = (fileId: string, note: string, d?: Conn) =>
+	setFile(fileId, { status: "failed", note }, d);
 
-export const toIndex = (file: Pick<File, "id" | "userId">) =>
-	addJobs(file, "index", [{ from: 0, count: 0 }]);
+export const toIndex = (file: Pick<File, "id" | "userId">, d?: Conn) =>
+	addJobs(file, "index", [{ from: 0, count: 0 }], d);
 
-export async function afterRead(
+export const afterRead = (
 	job: Job,
 	file: Pick<File, "id" | "userId">,
 	blocks: Block[],
 	gaps: number[],
-) {
-	if (await markDone(job, blocks))
-		await db
-			.update(libraryFile)
-			.set({
-				// Pictures inside a text file can be more than its pages.
-				pagesDone: sql`least(${libraryFile.pages}, ${libraryFile.pagesDone} + ${job.count})`,
-				gaps: sql`${libraryFile.gaps} || ${`{${gaps.join(",")}}`}::integer[]`,
-			})
-			.where(eq(libraryFile.id, job.fileId));
-	if (await stepOver(job.fileId, "read")) await toIndex(file);
-}
+) =>
+	markDone(
+		job,
+		async (tx) => {
+			await tx
+				.update(libraryFile)
+				.set({
+					// Pictures inside a text file can be more than its pages.
+					pagesDone: sql`least(${libraryFile.pages}, ${libraryFile.pagesDone} + ${job.count})`,
+					gaps: sql`${libraryFile.gaps} || ${`{${gaps.join(",")}}`}::integer[]`,
+				})
+				.where(eq(libraryFile.id, job.fileId));
+			if (await stepOver(job.fileId, "read", tx)) await toIndex(file, tx);
+		},
+		blocks,
+	);
 
 // Searchable now. The graph comes after, so nobody waits for it.
-export async function afterEmbed(
+export const afterEmbed = (
+	job: Job,
 	file: Pick<File, "id" | "userId">,
 	note?: string,
-) {
-	if (!(await stepOver(file.id, "embed"))) return;
-	await setFile(file.id, { status: "ready", ...(note ? { note } : {}) });
-	const [{ passages }] = (
-		await db.execute<{ passages: number }>(
-			sql`select count(*)::int as passages from library_passage where file_id = ${file.id}`,
-		)
-	).rows;
-	await addJobs(
-		file,
-		"facts",
-		Array.from({ length: Math.ceil(passages / FACTS_AT_ONCE) }, (_, i) => ({
-			from: i * FACTS_AT_ONCE,
-			count: FACTS_AT_ONCE,
-		})),
-	);
-}
+) =>
+	markDone(job, async (tx) => {
+		if (!(await stepOver(file.id, "embed", tx))) return;
+		await setFile(file.id, { status: "ready", ...(note ? { note } : {}) }, tx);
+		const [{ passages }] = (
+			await tx.execute<{ passages: number }>(
+				sql`select count(*)::int as passages from library_passage where file_id = ${file.id}`,
+			)
+		).rows;
+		await addJobs(
+			file,
+			"facts",
+			Array.from({ length: Math.ceil(passages / FACTS_AT_ONCE) }, (_, i) => ({
+				from: i * FACTS_AT_ONCE,
+				count: FACTS_AT_ONCE,
+			})),
+			tx,
+		);
+	});
 
-export async function afterFacts(fileId: string) {
-	if (await stepOver(fileId, "facts")) await setFile(fileId, { graphed: true });
-}
+export const afterFacts = (job: Job) =>
+	markDone(job, async (tx) => {
+		if (await stepOver(job.fileId, "facts", tx))
+			await setFile(job.fileId, { graphed: true }, tx);
+	});
 
 // Tried enough. One bad part must not take the whole file with it.
 export async function giveUp(job: Job) {
@@ -72,9 +81,13 @@ export async function giveUp(job: Job) {
 		const pages = Array.from({ length: job.count }, (_, i) => job.from + i);
 		return afterRead(job, file, [], pages);
 	}
-	await markDone(job);
 	if (job.step === "embed")
-		return afterEmbed(file, "Some parts are found by their exact words only.");
-	if (job.step === "facts") return afterFacts(job.fileId);
-	await fail(job.fileId, "Something went wrong while reading this file.");
+		return afterEmbed(
+			job,
+			file,
+			"Some parts are found by their exact words only.",
+		);
+	if (job.step === "facts") return afterFacts(job);
+	const note = "Something went wrong while reading this file.";
+	await markDone(job, (tx) => fail(job.fileId, note, tx));
 }

@@ -1,16 +1,12 @@
-import {
-	APPROVAL_TTL_MS,
-	routine,
-	routineApproval,
-	routineRun,
-} from "@repo/shared/routines";
+import { routine, routineApproval, routineRun } from "@repo/shared/routines";
 import { chat } from "@repo/shared/schema";
-import { and, count, desc, eq, getTableColumns, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import type { Env } from "./auth";
 import { statusSql } from "./chat-events";
 import { db } from "./db";
 import { uuidParam as id } from "./params";
+import { asDraft, draftColumns, waiting } from "./routine-drafts";
 import { mine } from "./routines-lib";
 
 export const routineDetail = new Hono<Env>().get("/:id", id, async (c) => {
@@ -51,28 +47,11 @@ export const routineDetail = new Hono<Env>().get("/:id", id, async (c) => {
 			.orderBy(desc(routineRun.startedAt))
 			.limit(50),
 		db
-			.select({
-				id: routineApproval.id,
-				runId: routineApproval.runId,
-				chatId: routineApproval.chatId,
-				title: routineApproval.title,
-				summary: routineApproval.summary,
-				preview: routineApproval.preview,
-				kind: sql<
-					"app" | "chat"
-				>`case when ${routineApproval.action} is null then 'chat' else 'app' end`,
-				createdAt: routineApproval.createdAt,
-			})
+			.select(draftColumns)
 			.from(routineApproval)
-			.where(
-				and(
-					eq(routineApproval.routineId, rid),
-					eq(routineApproval.userId, userId),
-					eq(routineApproval.status, "pending"),
-					gt(routineApproval.createdAt, new Date(Date.now() - APPROVAL_TTL_MS)),
-				),
-			)
-			.orderBy(desc(routineApproval.createdAt)),
+			.where(and(eq(routineApproval.routineId, rid), waiting(userId)))
+			.orderBy(desc(routineApproval.createdAt))
+			.then((rows) => rows.map(asDraft(userId))),
 	]);
 	const by = Object.fromEntries(stats.map((s) => [s.status, s.n]));
 	return c.json(

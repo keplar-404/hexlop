@@ -9,19 +9,29 @@ const brief = (text: string) =>
 export const tagsOf = (skills: LibrarySkill[]) =>
 	[...new Set(skills.flatMap((s) => s.tags))].sort();
 
-// Skills with any of the tags, those with the most of them first.
-export function findByTags(skills: LibrarySkill[], tags: string[]) {
+const wordsOf = (text: string) =>
+	new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
+
+// Skills with any of the tags: those with the most tags first, then those that share most words with the
+// task. Without the words, a big tag (video: over 100 skills) always hid the same ones past MOST.
+export function findByTags(skills: LibrarySkill[], tags: string[], task = "") {
 	const want = new Set(tags.map((t) => t.trim().toLowerCase()));
+	const words = wordsOf(task);
+	const fit = (s: LibrarySkill) =>
+		[...wordsOf(`${s.id} ${s.whenToUse}`)].filter((w) => words.has(w)).length;
 	const hits = skills
 		.map((s) => ({ s, n: s.tags.filter((t) => want.has(t)).length }))
 		.filter((h) => h.n > 0)
-		.sort((a, b) => b.n - a.n || a.s.id.localeCompare(b.s.id));
+		.map((h) => ({ ...h, fit: words.size ? fit(h.s) : 0 }))
+		.sort((a, b) => b.n - a.n || b.fit - a.fit || a.s.id.localeCompare(b.s.id));
 	return {
 		skills: hits
 			.slice(0, MOST)
 			.map(({ s }) => ({ id: s.id, when_to_use: brief(s.whenToUse) })),
 		...(hits.length > MOST
-			? { note: `${hits.length - MOST} more: add a tag to narrow it down.` }
+			? {
+					note: `${hits.length - MOST} more: add a tag, or say more in the task.`,
+				}
 			: {}),
 	};
 }

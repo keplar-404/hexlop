@@ -1,4 +1,3 @@
-import { presignDownload } from "@repo/shared/r2-sign";
 import type { SavedFile } from "./files";
 
 // Messengers take about one message a second; the rest is in the chat on the website.
@@ -15,12 +14,4 @@ export function savedFiles(output: unknown, tool?: string): SavedFile[] {
 			(f): f is SavedFile => typeof f?.key === "string" && !!f.name && !!f.type,
 		)
 		.slice(0, MOST);
-}
-
-export async function readSaved(file: SavedFile) {
-	const res = await fetch(await presignDownload(file.key, file.name), {
-		signal: AbortSignal.timeout(60_000),
-	});
-	if (!res.ok) throw new Error(`file not read (${res.status})`);
-	return res.arrayBuffer();
 }

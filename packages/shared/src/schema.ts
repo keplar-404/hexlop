@@ -73,6 +73,8 @@ export const agentEvent = pgTable(
 export const agentMemory = pgTable("agent_memory", {
 	userId: text("user_id").primaryKey(),
 	content: text("content").notNull().default(""),
+	// The user's business in their own words: what every agent and skill works from.
+	business: text("business").notNull().default(""),
 	updatedAt: timestamp("updated_at")
 		.defaultNow()
 		.$onUpdate(() => new Date())

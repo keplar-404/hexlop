@@ -15,7 +15,7 @@ The user makes a group (sidebar > Groups > **+**): a name and up to 10 of their 
 - The Admin hands work to members, in parallel, as helpers labelled with the member's name. A member's reply that asks another member is passed on by the Admin: that is how members talk to each other.
 - A member keeps its memory of the group: it is one helper for the whole group. `hooks/group-tasks.ts` records its `taskId`, the Admin sees it, and the approval policy refuses a hand-off that doesn't continue it.
 - **Edit** (pencil on the group's sidebar row): rename, add or remove agents (`PUT /api/groups/:id`). The Admin sees the change within 10 s.
-- **Delete** (same dialog, confirm): ends the eve session and its helper sessions, deletes events, files, the chat and the group rows (`DELETE /api/groups/:id`, reuses `wipeChat`).
+- **Delete** (same dialog, confirm): ends the eve session and its helper sessions, deletes its routines, events, files, the chat and the group rows (`DELETE /api/groups/:id`, reuses `wipeChat`).
 - The host labels its own part **Admin** and doesn't call memory tools (chat or global) in a group unless the user asks: global memory already reaches every agent.
 - **Plan mode** works in a group: hand-offs are allowed there (`agent.ts` plan check) because members inherit the chat's Plan mode, so they stay read-only.
 - The host never writes a member's reply itself; member words come only from its `agent` call.

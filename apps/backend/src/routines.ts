@@ -35,6 +35,8 @@ export const routines = new Hono<Env>()
 					// For the sidebar's "Daily · 9:00 AM" line; "" startAt = started by an event.
 					startAt: routine.startAt,
 					repeat: routine.repeat,
+					days: routine.days,
+					times: routine.times,
 					agentId: routine.agentId,
 					// Table-qualified on purpose: a bare "id" here would mean the subquery's own a.id.
 					needs: sql<number>`(select count(*)::int from user_routine_approval a where a.routine_id = "user_routine"."id" and a.status = 'pending')`,

@@ -1,4 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
+import { runAppAction } from "@repo/shared/app-files";
 import { ownChat } from "@repo/shared/own-chat";
 import { decideDraft } from "@repo/shared/routine-decide";
 import { routineRun } from "@repo/shared/routines";
@@ -46,21 +47,23 @@ export const routineApprovals = new Hono<Env>()
 	.post(
 		"/approvals/:id",
 		id,
-		zValidator("json", z.object({ decision: z.enum(["approve", "cancel"]) })),
+		zValidator(
+			"json",
+			z.object({
+				decision: z.enum(["approve", "cancel"]),
+				edits: z.record(z.string().max(200), z.string().max(50_000)).optional(),
+			}),
+		),
 		async (c) => {
 			const userId = c.get("user").id;
-			const { decision } = c.req.valid("json");
+			const { decision, edits } = c.req.valid("json");
 			const done = await decideDraft(
 				db,
 				userId,
 				c.req.valid("param").id,
 				decision,
-				(user, action) =>
-					composio().tools.execute(action.tool, {
-						userId: user,
-						arguments: action.arguments,
-						dangerouslySkipVersionCheck: true,
-					}),
+				(user, action) => runAppAction(composio(), user, action),
+				edits,
 			);
 			if (!done)
 				return c.json(

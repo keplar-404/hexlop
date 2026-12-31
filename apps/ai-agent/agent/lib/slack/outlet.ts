@@ -1,7 +1,7 @@
 import type { Link } from "@repo/shared/messengers";
+import { readStored } from "@repo/shared/stored-file";
 import { chunks } from "../messenger/chunks";
 import type { Outlet } from "../messenger/outlet";
-import { readSaved } from "../saved-file";
 import { slack } from "./api";
 import { buttonBlocks, textBlock } from "./blocks";
 
@@ -70,7 +70,7 @@ export function slackOutlet(link: Link, where?: Where): Outlet {
 			});
 			const sent = await fetch(upload_url, {
 				method: "POST",
-				body: await readSaved(file),
+				body: (await readStored(file.key)).bytes,
 				signal: AbortSignal.timeout(120_000),
 			});
 			if (!sent.ok) throw new Error(`Slack upload failed (${sent.status})`);
