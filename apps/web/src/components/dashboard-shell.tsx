@@ -1,6 +1,5 @@
 "use client";
 
-import { HOME } from "@repo/shared/paths";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { usePanelRef } from "react-resizable-panels";
@@ -23,7 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { usePanelDrag } from "./panel-drag";
 import { PanelSheet } from "./panel-sheet";
-import { PanelToggle, usePanelKeys } from "./panel-toggle";
+import { noPanel, PanelToggle, usePanelKeys } from "./panel-toggle";
 
 // Right panel only collapses, so the chat's eve stream never remounts.
 export function DashboardShell({ children }: { children: React.ReactNode }) {
@@ -58,9 +57,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
 	useEffect(() => {
 		if (viewFile || runChat || pickedRoutine) reveal();
 	}, [viewFile, runChat, pickedRoutine, isMobile, panel]);
-	// The empty home (also behind Settings opened by its address): no right panel and no button for it.
-	const path = usePathname();
-	const home = path === HOME || path.startsWith(`${HOME}/settings`);
+	const home = noPanel(usePathname());
 	useEffect(() => {
 		if (!home) return;
 		panel.current?.collapse();

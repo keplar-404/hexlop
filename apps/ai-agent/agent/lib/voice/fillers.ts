@@ -1,6 +1,6 @@
+import { newAloud } from "./aloud";
 import type { VoiceLine } from "./line";
 import type { Line } from "./prompt";
-import { speakModel } from "./speak-model";
 
 // What a person says while they look something up, so nobody sits in silence. Nothing before an ordinary
 // answer: "Let's see. I'm doing great" sounded fake to the owner (2026-12-28).
@@ -35,26 +35,15 @@ const WAIT_MS = 4500;
 // and with no delay.
 const clips = new Map<string, Buffer>();
 let making: Promise<unknown> | undefined;
-const plain = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, "");
 async function make(words: string) {
-	for (let tries = 0; tries < 3; tries++) {
-		const sound: Buffer[] = [];
-		const { said } = await speakModel(
-			[
-				{
-					role: "system",
-					content:
-						"You are a voice actor. Say the user's line word for word and nothing else, relaxed and friendly, as in the middle of a phone call.",
-				},
-				{ role: "user", content: words },
-			],
-			(piece) => sound.push(piece),
-			new AbortController().signal,
-			"none",
-		);
-		if (plain(said) === plain(words))
-			return void clips.set(words, Buffer.concat(sound));
-	}
+	const sound: Buffer[] = [];
+	const aloud = newAloud(
+		(piece) => sound.push(piece),
+		new AbortController().signal,
+	);
+	aloud.say(words);
+	await aloud.done();
+	clips.set(words, Buffer.concat(sound));
 }
 export const warmFillers = () => {
 	making ??= Promise.all(

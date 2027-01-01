@@ -1,6 +1,6 @@
 import type { Link } from "@repo/shared/messengers";
+import { readStored } from "@repo/shared/stored-file";
 import type { Outlet } from "../messenger/outlet";
-import { readSaved } from "../saved-file";
 import { sendText, telegram } from "./api";
 
 const MB = 1024 * 1024;
@@ -27,7 +27,9 @@ export const telegramOutlet = ({ externalId: chat_id }: Link): Outlet => ({
 			form.set(as, blob, file.name);
 			await telegram(how, form);
 		};
-		const blob = new Blob([await readSaved(file)], { type: file.type });
+		const blob = new Blob([(await readStored(file.key)).bytes], {
+			type: file.type,
+		});
 		// A picture with an odd shape is refused as a photo; as a document it always goes.
 		await send(method, field, blob).catch((e) => {
 			if (method === "sendDocument") throw e;

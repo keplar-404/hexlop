@@ -6,12 +6,14 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { getApps } from "@/components/chat/prompt-sources";
 import { AccountSettings } from "@/components/settings/account";
 import { AppsSettings } from "@/components/settings/apps";
+import { BusinessSettings } from "@/components/settings/business";
 import { ContactSettings } from "@/components/settings/contact";
 import { SectionHead } from "@/components/settings/layout";
 import { McpSettings } from "@/components/settings/mcp";
 import { MemorySettings } from "@/components/settings/memory";
 import { MessagingSettings } from "@/components/settings/messaging";
 import { ProvidersSettings } from "@/components/settings/providers";
+import { RecordsSettings } from "@/components/settings/records";
 import { GROUPS, type Section } from "@/components/settings/sections";
 import { useSettingsUrl } from "@/components/settings/settings-url";
 import { SkillsSettings } from "@/components/settings/skills";
@@ -21,6 +23,7 @@ import { Separator } from "@/components/ui/separator";
 import type { User } from "@/components/user-avatar";
 import { ResourceMonitor } from "@/features/computer/resource-monitor";
 import { PlanSettings } from "@/features/credits/plan";
+import { FilesSettings } from "@/features/library/files-settings";
 
 export function SettingsDialog({
 	open,
@@ -97,7 +100,10 @@ export function SettingsDialog({
 							<AccountSettings user={user} onLogOut={onLogOut} />
 						)}
 						{open && section === "plan" && <PlanSettings Head={SectionHead} />}
+						{open && section === "business" && <BusinessSettings />}
+						{open && section === "records" && <RecordsSettings />}
 						{open && section === "memory" && <MemorySettings />}
+						{open && section === "files" && <FilesSettings />}
 						{open && section === "apps" && <AppsSettings />}
 						{open && section === "messaging" && <MessagingSettings />}
 						{open && section === "monitor" && (

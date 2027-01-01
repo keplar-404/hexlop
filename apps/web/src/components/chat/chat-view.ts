@@ -1,7 +1,7 @@
 "use client";
 
 export const SUGGESTIONS = [
-	"Search the web for this week's top AI news.",
+	"Interview me about my business and save it.",
 	"What can you do?",
 	"Set up a routine that sends me a morning briefing.",
 ];

@@ -1,7 +1,8 @@
 import {
 	MAX_MEMORY_CHARS,
 	memoryFacts,
-	readMemory,
+	readShared,
+	replaceBusiness,
 	replaceMemory,
 } from "@repo/shared/memory";
 import { defineMemory, defineMemoryProvider } from "eve/memory";
@@ -21,7 +22,8 @@ const profileMemory = defineMemoryProvider({
 		async "turn.started"(ctx) {
 			const userId = userOf(ctx);
 			if (!userId) return null;
-			const facts = memoryFacts(await readMemory(db(), userId));
+			const { content, business } = await readShared(db(), userId);
+			const facts = memoryFacts(content);
 			return {
 				messages: [
 					{
@@ -29,6 +31,12 @@ const profileMemory = defineMemoryProvider({
 						content: facts.length
 							? `What you remember about the user:\n${facts.map((f) => `- ${f}`).join("\n")}`
 							: "You have nothing saved about the user yet.",
+					},
+					{
+						id: "business",
+						content: business
+							? `The user's business, in their words. It is also the "Business context" and "voice profile" that skills ask for:\n${business}`
+							: "The user has no business page yet. When a task or skill needs facts about their business or how they write, ask for them and save them with `profile__business`.",
 					},
 				],
 			};
@@ -47,6 +55,18 @@ const profileMemory = defineMemoryProvider({
 				approval: always(),
 				async execute({ content }) {
 					return { saved: await replaceMemory(db(), userId, content) };
+				},
+			}),
+			business: defineTool({
+				description:
+					"Replace the page about the user's business that all their agents and skills work from: what it is and sells, prices, customers, area and hours, rules (discounts, refunds, what never to promise) and how the owner writes (greeting, sign-off, words they never use). Only what the user told you or showed you, never a guess, and no passwords or account numbers. Send the whole page. The user must approve each call.",
+				inputSchema: z.object({
+					content: z.string().max(MAX_MEMORY_CHARS),
+				}),
+				label: { start: () => "Update the page about your business" },
+				approval: always(),
+				async execute({ content }) {
+					return { saved: await replaceBusiness(db(), userId, content) };
 				},
 			}),
 		};

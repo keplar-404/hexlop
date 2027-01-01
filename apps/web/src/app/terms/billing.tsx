@@ -35,11 +35,13 @@ export const BillingTerms = () => (
 			do not expire and are used after your plan's credits.
 		</li>
 		<li>
-			With a plan, chat on your own model keys costs no credits; your provider
-			bills you. The cloud computer always uses credits.
+			Chat and media on your own model keys need no plan and cost no credits;
+			your provider bills you. Web search, app actions, meetings and the cloud
+			computer always use credits.
 		</li>
 		<li>
-			When you run out, agents stop until your credits refill or you add more.
+			When you run out, our models and paid tools stop until your credits refill
+			or you add more. What runs on your own keys goes on.
 		</li>
 		<li>
 			Payments are processed by Whop. Paid plans renew automatically every 30

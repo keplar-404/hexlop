@@ -110,6 +110,7 @@ export function useChatSend({
 					vision: picks.vision,
 					image: picks.image,
 					video: picks.video,
+					music: picks.music,
 					tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
 					...(mcp.length ? { mcp } : {}),
 					...(chats.length ? { chats } : {}),

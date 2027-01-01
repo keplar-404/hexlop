@@ -11,12 +11,13 @@ export const memoryFacts = (content: string) =>
 		.map((l) => l.trim())
 		.filter(Boolean);
 
-export async function readMemory(db: Db, userId: string): Promise<string> {
+// What all of the user's agents share: facts about the user, and the page about their business.
+export async function readShared(db: Db, userId: string) {
 	const [row] = await db
-		.select({ content: agentMemory.content })
+		.select({ content: agentMemory.content, business: agentMemory.business })
 		.from(agentMemory)
 		.where(eq(agentMemory.userId, userId));
-	return row?.content ?? "";
+	return row ?? { content: "", business: "" };
 }
 
 export async function replaceMemory(db: Db, userId: string, content: string) {
@@ -29,6 +30,15 @@ export async function replaceMemory(db: Db, userId: string, content: string) {
 			set: { content: clean },
 		});
 	return clean;
+}
+
+export async function replaceBusiness(db: Db, userId: string, text: string) {
+	const business = text.trim();
+	await db
+		.insert(agentMemory)
+		.values({ userId, business })
+		.onConflictDoUpdate({ target: agentMemory.userId, set: { business } });
+	return business;
 }
 
 // One chat agent's own memory; every query is scoped to the owner.

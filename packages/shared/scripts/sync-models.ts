@@ -1,6 +1,7 @@
 // Run: cd packages/shared && bun scripts/sync-models.ts
 // Our OpenRouter chat models per lab (src/models-catalog.json), each pinned to one provider.
 import type { ModelOption } from "../src/models";
+import { levelsOf, type Reasoning } from "./levels";
 
 // Lab: OpenRouter author → name shown in the picker, and its own provider slug on OpenRouter.
 const LABS: Record<string, { name: string; own?: string }> = {
@@ -30,6 +31,7 @@ type Model = {
 	created: number;
 	architecture: { input_modalities: string[]; output_modalities: string[] };
 	supported_parameters?: string[];
+	reasoning?: Reasoning | null;
 };
 type Endpoint = {
 	tag: string;
@@ -111,8 +113,7 @@ for (const [author, lab] of Object.entries(LABS)) {
 			via: "OpenRouter",
 			endpoint: e.tag,
 			host: e.provider_name,
-			efforts: reasoning ? ["low", "medium", "high"] : [],
-			...(reasoning ? { defaultEffort: "medium" as const } : {}),
+			...levelsOf(m.reasoning),
 			// Some take a smaller prompt than their window, which also holds the reply.
 			contextWindow: Math.min(
 				e.context_length,

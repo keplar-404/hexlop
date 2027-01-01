@@ -1,0 +1,33 @@
+{
+	"name": "file-opener",
+	"license": "Apache-2.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "bun run --hot src/server.ts",
+		"start": "bun src/server.ts",
+		"test": "bun test",
+		"typecheck": "tsc --noEmit"
+	},
+	"dependencies": {
+		"@hyzyla/pdfium": "3.0.1",
+		"@kenjiuno/msgreader": "1.30.2",
+		"fflate": "0.8.4",
+		"heic-decode": "2.1.0",
+		"htmlparser2": "12.0.0",
+		"papaparse": "5.7.2",
+		"postal-mime": "4.3.1",
+		"sharp": "0.35.6",
+		"word-extractor": "1.0.4",
+		"xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@repo/shared": "workspace:*",
+		"@types/heic-decode": "^2.0.1",
+		"@types/papaparse": "^5.3.16",
+		"@types/word-extractor": "^1.0.6",
+		"bun-types": "1.4.4",
+		"typescript": "7.0.2"
+	}
+}

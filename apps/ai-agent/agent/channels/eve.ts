@@ -1,8 +1,10 @@
+import { falModel } from "@repo/shared/fal-models";
 import { soleMention } from "@repo/shared/groups-input";
 import { pickedMcp } from "@repo/shared/mcp";
 import {
 	findVisionModel,
 	isPlatformImageId,
+	mediaModels,
 	pickEffort,
 	videoModelId,
 } from "@repo/shared/models";
@@ -46,6 +48,7 @@ export default eveChannel({
 			vision,
 			image,
 			video,
+			music,
 			mcp,
 			tz,
 			chat: chatId,
@@ -92,9 +95,13 @@ export default eveChannel({
 						: {}),
 					...(videoPick.success
 						? { video: videoPick.data }
-						: parseMediaRef("video", video)
+						: falModel("video", video) || parseMediaRef("video", video)
 							? { video: video as string }
 							: {}),
+					...(falModel("music", music) ||
+					mediaModels.music.some((m) => m.id === music)
+						? { music: music as string }
+						: {}),
 					mcp: pickedMcp(mcp),
 					...(effort ? { reasoning: effort } : {}),
 					// One retry after the pinned provider failed: OpenRouter may use any provider.

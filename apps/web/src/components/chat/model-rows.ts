@@ -12,10 +12,11 @@ import {
 import { models } from "@repo/shared/models-list";
 import { useEffect, useState } from "react";
 import { useOwnMedia, useOwnModels } from "@/lib/providers";
+import { falImageRows, falVideoRows, musicRows, videoNote } from "./fal-rows";
 import { getImageModels, type ImageModel } from "./image-models";
 import type { Cap, Row } from "./picker-row";
 
-// The rows of the prompt bar's four pickers: ours plus the user's own-key models.
+// The rows of the prompt bar's pickers: ours plus the user's own-key models.
 export function useModelRows() {
 	const own = useOwnModels();
 	const media = useOwnMedia();
@@ -90,6 +91,7 @@ export function useModelRows() {
 		caps: [] as Cap[],
 	});
 	imageRows.push(
+		...(media.fal ? falImageRows : []),
 		...media.image.map(ownRow),
 		// An OpenRouter key runs any OpenRouter image model.
 		...(media.liveImage
@@ -108,13 +110,20 @@ export function useModelRows() {
 		.map((x) => ({
 			id: x.id,
 			name: x.name,
-			note: `${mediaCredits(x.price["480p"])} credits a second at 480p, ${mediaCredits(x.price["1080p"])} at 1080p`,
+			note: videoNote(x),
 			group: labOf(x.id),
 			logo: labOf(x.id),
 			caps: [] as Cap[],
 		}))
-		.concat(media.video.map(ownRow));
-	return { chatAll, chatRows, visionRows, imageRows, videoRows };
+		.concat(media.fal ? falVideoRows : [], media.video.map(ownRow));
+	return {
+		chatAll,
+		chatRows,
+		visionRows,
+		imageRows,
+		videoRows,
+		musicRows: musicRows(media.fal),
+	};
 }
 
 const labOf = (id: string) => id.split("/")[0];

@@ -51,6 +51,54 @@ test("nextRun", () => {
 	).toBe("2027-03-31T08:00:00.000Z");
 });
 
+test("nextRun on several weekdays and at several times", () => {
+	const utc = { startAt: "2026-12-01T09:00", timezone: "UTC" } as const;
+	const runs = (r: Parameters<typeof nextRun>[0], from: string, n: number) => {
+		const out: (string | undefined)[] = [];
+		for (let at = new Date(from); out.length < n; ) {
+			const next = nextRun(r, at) as Date;
+			out.push(iso(next)?.slice(0, 16));
+			at = next;
+		}
+		return out;
+	};
+	// 1 December 2026 is a Tuesday.
+	expect(
+		runs({ ...utc, repeat: "weekly", days: [5, 2] }, "2026-11-30", 3),
+	).toEqual(["2026-12-01T09:00", "2026-12-04T09:00", "2026-12-08T09:00"]);
+	// Times before the start's on the first day are past; order doesn't matter.
+	expect(
+		runs(
+			{ ...utc, repeat: "daily", times: ["17:30", "07:00"] },
+			"2026-11-30",
+			4,
+		),
+	).toEqual([
+		"2026-12-01T09:00",
+		"2026-12-01T17:30",
+		"2026-12-02T07:00",
+		"2026-12-02T09:00",
+	]);
+	// Across the clock change in New York each run keeps its local time.
+	expect(
+		runs(
+			{
+				startAt: "2026-03-07T09:00",
+				timezone: "America/New_York",
+				repeat: "daily",
+				times: ["22:00"],
+			},
+			"2026-03-07T00:00:00Z",
+			4,
+		),
+	).toEqual([
+		"2026-03-07T14:00",
+		"2026-03-08T03:00",
+		"2026-03-08T13:00",
+		"2026-03-09T02:00",
+	]);
+});
+
 test("needsUser and slugsIn", () => {
 	expect(needsUser("GMAIL_SEND_EMAIL")).toBe(true);
 	expect(needsUser("SLACK_CHAT_POST_MESSAGE")).toBe(true);

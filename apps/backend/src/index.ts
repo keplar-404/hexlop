@@ -2,7 +2,6 @@ import { ComputerMoving } from "@repo/shared/computer-boot";
 import { OutOfCredits } from "@repo/shared/credits";
 import * as Sentry from "@sentry/bun";
 import { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
 import { websocket } from "hono/bun";
 import { compress } from "hono/compress";
 import { cors } from "hono/cors";
@@ -13,6 +12,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { allowedOrigin } from "./auth";
 import { avatars } from "./avatars";
 import { billing, billingWebhook } from "./billing/routes"; // billing module
+import { bodySize, noNul } from "./body";
 import { chats } from "./chats";
 import { myComputer } from "./computer";
 import { computerSize } from "./computer-size";
@@ -20,33 +20,18 @@ import { computerWebhook } from "./computer-webhook"; // credits module
 import { usage } from "./credits"; // credits module
 import { files } from "./files";
 import { groups } from "./groups";
+import { library } from "./library/routes";
 import { mcp } from "./mcp";
 import { me } from "./me";
 import { messengers } from "./messengers";
 import { payments } from "./payments"; // test payments module
 import { providers } from "./providers";
+import { records } from "./records";
 import { routineTriggers } from "./routine-triggers"; // trigger module
 import { routines } from "./routines";
 import { skills } from "./skills";
 import { terminal } from "./terminal";
 import { transcribe } from "./transcribe";
-
-// A real NUL character in any string of a JSON body (not the text "\\u0000" someone typed).
-const hasNul = (text: string) => {
-	let found = false;
-	try {
-		JSON.parse(text, (_k, v) => {
-			if (typeof v === "string" && v.includes("\0")) found = true;
-			return v;
-		});
-	} catch {} // malformed JSON: the route's validator answers 400
-	return found;
-};
-
-const small = bodyLimit({ maxSize: 64 * 1024 });
-const webhookBody = bodyLimit({ maxSize: 1024 * 1024 });
-// A skill upload: 10 MB of files (skills.ts checks the real limits) plus form overhead.
-const skillUpload = bodyLimit({ maxSize: 11 * 1024 * 1024 });
 
 // Chained so the RPC client gets one inferred AppType (hono.dev/docs/guides/rpc).
 const app = new Hono()
@@ -73,28 +58,8 @@ const app = new Hono()
 		];
 		c.res = c.json({ error: "Invalid request.", fields }, 400);
 	})
-	// Largest real body is an 8,000-char memory note.
-	.use((c, next) =>
-		c.req.path === "/api/transcribe"
-			? next()
-			: // A provider's event can outgrow 64 KB (line items, risk data); a 413 would be retried forever.
-				c.req.path === "/api/billing/webhook"
-				? webhookBody(c, next)
-				: c.req.path === "/api/me/skills" && c.req.method === "POST"
-					? skillUpload(c, next)
-					: small(c, next),
-	)
-	// Postgres text can't hold NUL: refuse it up front (400) instead of a database error (500).
-	// Hono caches the body, so routes still read it.
-	.use(async (c, next) => {
-		if (
-			c.req.method !== "GET" &&
-			c.req.header("content-type")?.includes("application/json") &&
-			hasNul(await c.req.text())
-		)
-			return c.json({ error: "Invalid request." }, 400);
-		await next();
-	})
+	.use(bodySize)
+	.use(noNul)
 	.use(
 		"*",
 		cors({
@@ -107,6 +72,7 @@ const app = new Hono()
 	.route("/api/me/computer", myComputer)
 	.route("/api/me/computer", computerSize)
 	.route("/api/files", files)
+	.route("/api/library", library)
 	.route("/api/me/skills", skills)
 	.route("/api/me/mcp", mcp)
 	.route("/api/me/providers", providers)
@@ -114,6 +80,7 @@ const app = new Hono()
 	.route("/api/routine-triggers", routineTriggers) // trigger module
 	.route("/api/routines", routines)
 	.route("/api/groups", groups)
+	.route("/api/records", records)
 	.route("/api/me/avatars", avatars)
 	.route("/api/me/usage", usage) // credits module
 	.route("/api/me/test-payments", payments) // test payments module

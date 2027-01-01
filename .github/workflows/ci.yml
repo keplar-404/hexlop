@@ -19,6 +19,15 @@ jobs:
       - run: '! grep -rn --include=*.ts --include=*.tsx ''^("use client")'' apps packages'
       # Every package's `typecheck` script (web runs `next typegen` first: route types aren't checked in).
       - run: bun run typecheck
+      # eve refuses Node code in its workflow bundle, which neither types nor tests notice.
+      - run: bun run --filter ai-agent build
+      # The image Railway will run, tested inside itself: there each file must have a user of its own and no network.
+      - name: file-opener image
+        run: |
+          set -o pipefail
+          docker build -t file-opener -f apps/file-opener/Dockerfile .
+          docker run --rm file-opener bun test 2>&1 | tee opener.log
+          grep 'a user of its own, network cut off' opener.log
       # No secrets here: tests that need a real database skip themselves.
       - run: bun run test
 

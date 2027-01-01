@@ -1,4 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { falModel } from "@repo/shared/fal-models";
 import {
 	imagePrice,
 	isPlatformImageId,
@@ -7,12 +8,14 @@ import {
 } from "@repo/shared/models";
 import { parseMediaRef } from "@repo/shared/provider-media";
 import type { ImageModel } from "ai";
+import { falOn } from "./fal";
+import { falImage } from "./fal-image";
 import { type Ctx, saveBytes } from "./files";
 import {
 	canEditImages,
 	holdMedia,
 	isImageModel,
-	NO_CREDITS,
+	NO_CREDITS_PICK,
 	overQuota,
 } from "./media";
 import { DAILY, source } from "./media-source";
@@ -37,6 +40,9 @@ type Input = {
 export async function makeImage(ctx: Ctx, userId: string, input: Input) {
 	const { kind, prompt, path, fileId, model, aspect, picked } = input;
 	if (!prompt) return { error: `${kind} needs prompt` };
+	const fal = falOn() && falModel("image", picked);
+	if (fal)
+		return falImage(ctx, userId, fal, { kind, prompt, path, fileId, aspect });
 	const read = () =>
 		kind === "edit"
 			? source(ctx, { path, fileId }, 10 * 1024 * 1024)
@@ -60,14 +66,13 @@ export async function makeImage(ctx: Ctx, userId: string, input: Input) {
 			image.mediaType,
 			image.uint8Array,
 		);
-	// A model of the user's own key: their provider bills it, so no credits.
+	// A model of the user's own key: their provider bills it, so no credits and no daily limit of ours.
 	const own = parseMediaRef("image", picked);
 	if (own?.provider.id === "openrouter" && !(await isImageModel(own.model)))
 		return { error: `${own.model} isn't an OpenRouter image model.` };
 	if (own) {
 		const from = await read();
 		if (from && "error" in from) return from;
-		if (await overQuota(userId, "image", 1)) return { error: DAILY };
 		const creds = await ownCreds(userId, own.provider);
 		if ("error" in creds) return creds;
 		let image: Awaited<ReturnType<typeof draw>>;
@@ -97,7 +102,10 @@ export async function makeImage(ctx: Ctx, userId: string, input: Input) {
 	if (await overQuota(userId, "image", 1)) return { error: DAILY };
 	const price = imagePrice(imageModel);
 	const hold = await holdMedia(userId, price);
-	if (!hold) return { error: NO_CREDITS };
+	if (!hold)
+		return {
+			error: NO_CREDITS_PICK,
+		};
 	try {
 		const image = await draw(provider.imageModel(imageModel), from);
 		await hold.pay(price, `Image · ${imageModel}`);

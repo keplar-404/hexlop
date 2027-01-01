@@ -27,7 +27,7 @@
 | Tools | `apps/ai-agent/agent/tools/{list,create,edit,delete}_agent.ts` |
 | Per-agent memory | `apps/ai-agent/agent/memory/chat.ts`; queries `readChatMemory` / `replaceChatMemory` in `packages/shared/src/memory.ts` |
 | Chat instructions into the prompt | `apps/ai-agent/agent/instructions/chat.ts` |
-| Delete / clear | `packages/shared/src/chat-wipe.ts` (`wipeChat`; `wipeRuns` for `/clear` and the routine delete), used by `apps/backend/src/chats.ts` (`DELETE /:id`, `POST /:id/clear`) and `delete_agent` |
+| Delete / clear | `packages/shared/src/chat-wipe.ts` (`wipeChat`) and `routine-wipe.ts` (`wipeRuns` for `/clear`, `wipeRoutines` for deleting a routine or an agent), used by `apps/backend/src/chats.ts` (`DELETE /:id`, `POST /:id/clear`) and `delete_agent` |
 | Web | `apps/web/src/features/agents/*`, `/clear` in `components/chat/prompt-menu.tsx` + `chat.tsx` (`send`) |
 | DB | migrations `0017_chat_instructions`, `0018_chat_admin`, `0019_chat_memory` |
 
@@ -43,7 +43,7 @@
 - User edits: `PATCH /api/chats/:id` with `memory` **and** `memoryWas`; the update only applies if the stored memory still equals `memoryWas`, else 409 ("The agent changed its memory meanwhile").
 - Turn off: delete `agent/memory/chat.ts`. The global profile memory is unaffected.
 
-**`wipeChat` order** (shared by delete, clear and `delete_agent`): end the eve session (errors logged, not blocking) → delete the R2 prefix (failures logged) → read the session tree → in one transaction/batch delete `agent_event` rows and the chat row (or null its session id on clear) → remove agent Linux users in the background.
+**`wipeChat` order** (shared by delete, clear and `delete_agent`): on delete, the agent's routines first (`wipeRoutines`: paused, triggers, runs, rows) → end the eve session (errors logged, not blocking) → delete the R2 prefix (failures logged) → read the session tree → in one transaction/batch delete `agent_event` rows and the chat row (or null its session id on clear) → remove agent Linux users in the background.
 
 ## Security
 

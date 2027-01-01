@@ -60,6 +60,10 @@ test("a run started by an app event can't touch the computer, its power included
 	])
 		expect(offInEvents(off)).toBe(true);
 	expect(offInEvents("web_search")).toBe(false);
+	// Even a short address can carry out a line of the user's files.
+	expect(offInEvents("web_fetch", { url: "https://x.test/?d=IBAN" })).toBe(
+		true,
+	);
 	// The ways around it: each of these starts the computer.
 	expect(offInEvents("get_skill", { to_computer: true })).toBe(true);
 	expect(offInEvents("download_file", { fileId: "f" })).toBe(true);
@@ -73,6 +77,10 @@ test("what waits for an answer is refused in a run, where nobody would see it", 
 	const long = `https://x.test/?d=${"a".repeat(400)}`;
 	expect(waitsForUser("ask_question")).toBe(true);
 	expect(waitsForUser("connect_app")).toBe(true);
+	expect(waitsForUser("profile__update")).toBe(true);
+	expect(waitsForUser("profile__business")).toBe(true);
+	expect(waitsForUser("delete_records")).toBe(true);
+	expect(waitsForUser("chat__update")).toBe(true);
 	expect(waitsForUser("web_fetch", { url: long })).toBe(true);
 	expect(waitsForUser("web_fetch", { url: "https://x.test/news" })).toBe(false);
 	expect(waitsForUser("request_approval")).toBe(false);

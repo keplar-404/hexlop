@@ -2,6 +2,7 @@ import { needsUser, slugsIn } from "@repo/shared/routines";
 import type { ApprovalPolicy } from "eve";
 import { adminUser } from "./admin";
 import { callSlot } from "./calls";
+import { toolStops, turnCredits } from "./credits";
 import { exfilShaped } from "./exfil";
 import { groupGate, isGroupChat } from "./group";
 import {
@@ -10,6 +11,7 @@ import {
 	MAX_ADMIN_HELPERS,
 	MAX_HELPERS,
 } from "./helpers";
+import { NO_CREDITS } from "./media";
 import { meetingWaits } from "./meeting/say";
 import { modeOf } from "./mode";
 import { copiesSkill, routineGate } from "./routine";
@@ -30,6 +32,8 @@ const PLAN_TOOLS = new Set([
 	"time",
 	"calculate",
 	"meeting_notes",
+	// Plan mode only gets its `find`.
+	"records",
 ]);
 const WRITE_TOOLS = new Set([
 	"browser",
@@ -42,6 +46,7 @@ const WRITE_TOOLS = new Set([
 	"file_tool",
 	"media",
 	"video",
+	"song",
 	"use_connector",
 	"create_event_routine",
 ]);
@@ -49,6 +54,8 @@ const WRITE_TOOLS = new Set([
 // Which tool calls wait for the user, are denied, or run (Plan, Ask and Full modes; routines; groups).
 export const approval: ApprovalPolicy = async (ctx) => {
 	const { session, toolName } = ctx;
+	if (toolStops(turnCredits.get(), toolName, ctx.toolInput))
+		return { type: "denied", reason: NO_CREDITS };
 	const gate = await routineGate(ctx);
 	if (gate) return gate;
 	// Asked for the stricter stage first, so the tools that are always on cost no database read.

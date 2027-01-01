@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { Picker } from "./model-picker";
 import type { Row } from "./picker-row";
 
-// A vision, image or video model picker: an icon for its kind and the picked model's name.
+// A vision, image, video or music model picker: an icon for its kind and the picked model's name.
 export function MediaPicker({
 	kind,
 	rows,

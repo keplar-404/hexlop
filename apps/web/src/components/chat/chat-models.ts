@@ -1,6 +1,7 @@
+import type { Effort } from "@repo/shared/effort-names";
+import { falModel } from "@repo/shared/fal-models";
 import {
 	defaultModelId,
-	type Effort,
 	isPlatformImageId,
 	mediaModels,
 	videoModelId,
@@ -13,7 +14,7 @@ import { MODES } from "@/components/chat/chat-view";
 import { defaultMode } from "@/components/chat/pickers";
 import { modelIn, useOwnModels } from "@/lib/providers";
 
-// The prompt bar's picks, kept per browser: model, reasoning, vision/image/video models, mode.
+// The prompt bar's picks, kept per browser: model, reasoning, vision/image/video/music models, mode.
 export function useChatModels() {
 	const [model, setModel] = useStored(
 		"hexlop.model",
@@ -36,7 +37,15 @@ export function useChatModels() {
 	const [video, setVideo] = useStored(
 		"hexlop.video",
 		mediaModels.video[0].id,
-		(v) => videoModelId.safeParse(v).success || v.startsWith("byok:"),
+		(v) =>
+			videoModelId.safeParse(v).success ||
+			!!falModel("video", v) ||
+			v.startsWith("byok:"),
+	);
+	const [music, setMusic] = useStored(
+		"hexlop.music",
+		mediaModels.music[0].id,
+		(v) => mediaModels.music.some((m) => m.id === v) || !!falModel("music", v),
 	);
 	const current = modelIn(own, model);
 	const textOnly = current.vision === false;
@@ -55,6 +64,8 @@ export function useChatModels() {
 		setImage,
 		video,
 		setVideo,
+		music,
+		setMusic,
 		current,
 		textOnly,
 		mode,

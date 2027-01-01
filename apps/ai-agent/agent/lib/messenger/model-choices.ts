@@ -1,4 +1,5 @@
 import { effortNames } from "@repo/shared/effort-names";
+import { falModels } from "@repo/shared/fal-models";
 import type { Link } from "@repo/shared/messengers";
 import {
 	findVisionModel,
@@ -10,6 +11,7 @@ import {
 import { models } from "@repo/shared/models-list";
 import { ownMedia } from "@repo/shared/provider-media";
 import { modelRef, ownModels, resolveModel } from "@repo/shared/provider-refs";
+import { falOn } from "../fal";
 import { imageNames } from "../media";
 import { savedProviders } from "../own";
 
@@ -18,6 +20,7 @@ export const KINDS = {
 	reasoning: "Thinking",
 	image: "Image",
 	video: "Video",
+	music: "Music",
 	vision: "Vision",
 } as const;
 export type Kind = keyof typeof KINDS;
@@ -48,6 +51,7 @@ export function choicesOf(
 	const all = [...(images ?? mediaModels.image.map((m) => [m.id, m.id]))].map(
 		([id, name]) => ({ id, name }),
 	);
+	const fal = falOn() ? falModels : { image: [], video: [], music: [] };
 	return {
 		chat: [...models, ...onKey(own)],
 		reasoning: resolveModel(link.model).efforts.map((id) => ({
@@ -56,13 +60,15 @@ export function choicesOf(
 		})),
 		image: [
 			...all.filter((m) => isPlatformImageId(m.id)),
+			...fal.image,
 			...onKey(media.image),
 			// An OpenRouter key runs any OpenRouter image model.
 			...(media.liveImage
 				? onKey(all.map((m) => ({ ...m, id: modelRef("openrouter", m.id) })))
 				: []),
 		],
-		video: [...mediaModels.video, ...onKey(media.video)],
+		video: [...mediaModels.video, ...fal.video, ...onKey(media.video)],
+		music: [...mediaModels.music, ...fal.music],
 		vision: [...visionModels, ...onKey(own.filter((m) => m.vision !== false))],
 	};
 }
@@ -76,5 +82,6 @@ export const currentOf = ({
 	reasoning: pickEffort(resolveModel(model), picks.reasoning),
 	image: picks.image ?? mediaModels.image[0].id,
 	video: picks.video ?? mediaModels.video[0].id,
+	music: picks.music ?? mediaModels.music[0].id,
 	vision: picks.vision ?? findVisionModel(undefined).id,
 });

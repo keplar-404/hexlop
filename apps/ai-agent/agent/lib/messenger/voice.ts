@@ -1,3 +1,5 @@
+import { OutOfCredits } from "@repo/shared/credits";
+import { ownOpenRouterKey } from "@repo/shared/own-openrouter";
 import { DAY_MS, overLimit } from "@repo/shared/rate-limit";
 import {
 	secondsOf,
@@ -19,13 +21,14 @@ export async function spoken(
 			error: "That voice note is too long. Keep it under about 4 minutes.",
 		};
 	if (
-		await overLimit(
+		!(await ownOpenRouterKey(db(), userId)) &&
+		(await overLimit(
 			db(),
 			`stt-day:${userId}`,
 			VOICE_SECONDS_PER_DAY,
 			DAY_MS,
 			seconds,
-		)
+		))
 	)
 		return { error: "Today's voice limit is used up. Type instead." };
 	const text = await speechToText(
@@ -35,7 +38,11 @@ export async function spoken(
 		format,
 		"Voice note",
 		seconds,
-	);
+	).catch((e) => {
+		if (e instanceof OutOfCredits) return { error: e.message };
+		throw e;
+	});
+	if (text && typeof text === "object") return text;
 	if (text === null)
 		return {
 			error: "I can't listen to voice notes right now. Type it instead.",

@@ -11,6 +11,7 @@ import { endSession } from "./chat-delete";
 import { db } from "./db";
 import { mine, ownAgents, sameName } from "./groups-lib";
 import { uuidParam as groupId } from "./params";
+import { dropTrigger } from "./routine-trigger-sync";
 
 export const groupEdit = new Hono<Env>()
 	// Rename and set the members (add or remove). The Admin picks it up within a minute.
@@ -58,6 +59,7 @@ export const groupEdit = new Hono<Env>()
 					await tx.delete(agentGroup).where(mine(userId, id));
 				}),
 			end: endSession(c, "Group deleted by user"),
+			dropTrigger,
 		});
 		if (done === "not-found") {
 			// The chat is gone already (deleted from Recent): drop the leftover rows.

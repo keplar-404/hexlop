@@ -1,7 +1,12 @@
 import { FILE_URL_TTL_SECONDS, type FileMetadata } from "./files";
 import { config, presigner, s3, sdk } from "./r2";
 
-export async function presignUpload(key: string, meta: FileMetadata) {
+export async function presignUpload(
+	key: string,
+	// No size: our own services write files whose size isn't known yet. A browser's upload always has one.
+	meta: Omit<FileMetadata, "size"> & { size?: number },
+	expiresIn = 60,
+) {
 	const [{ PutObjectCommand }, { getSignedUrl }] = await Promise.all([
 		sdk(),
 		presigner(),
@@ -15,7 +20,7 @@ export async function presignUpload(key: string, meta: FileMetadata) {
 			ContentType: meta.type,
 		}),
 		{
-			expiresIn: 60,
+			expiresIn,
 			// Sign type and length so callers can't swap them.
 			signableHeaders: new Set(["content-length", "content-type"]),
 		},

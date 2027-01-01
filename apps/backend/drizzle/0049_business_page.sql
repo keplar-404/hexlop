@@ -1,0 +1,1 @@
+ALTER TABLE "agent_memory" ADD COLUMN "business" text DEFAULT '' NOT NULL;

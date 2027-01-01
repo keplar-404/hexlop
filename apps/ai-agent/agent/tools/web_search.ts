@@ -1,8 +1,6 @@
 import type { SearchOutput } from "@repo/shared/tools";
 import { defineTool } from "eve/tools";
 import { z } from "zod";
-import { turnCredits } from "../lib/credits";
-import { NO_CREDITS } from "../lib/media";
 import { searchWeb } from "../lib/search";
 
 // Replaces eve's built-in web_search with Firecrawl /search.
@@ -23,8 +21,6 @@ export default defineTool({
 	}),
 	label: { start: ({ query }) => `Search the web for “${query}”` },
 	async execute({ query, limit, recency, scrape }): Promise<SearchOutput> {
-		// An own-key chat runs on at 0 credits; searches are on our key, so they stop.
-		if (turnCredits.get().out) throw new Error(NO_CREDITS);
 		return searchWeb(query, { limit, recency, scrape });
 	},
 });

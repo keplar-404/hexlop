@@ -110,6 +110,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			await wipeChat(db, ann, agentId, {
 				keep: false,
 				end: async (s) => ended.push(s),
+				dropTrigger: async () => {},
 				atomic: (writes) =>
 					db.transaction(async (tx) => {
 						for (const q of writes(tx)) await q;

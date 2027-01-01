@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { EveMessage } from "eve/react";
-import { isBareCite, turnSources } from "./sources";
+import { domainOf, isBareCite, turnSources } from "./sources";
 
 const tool = (name: string, input: unknown, output?: unknown) =>
 	({ type: "tool", state: "completed", name, input, output }) as never;
@@ -23,6 +23,22 @@ test("cited pages first, then opened ones; unused results and unseen links are l
 			"See [B](https://b.dev/x#top), https://a.dev. And https://made-up.dev",
 		),
 	).toEqual(["https://b.dev/x", "https://a.dev/", "https://c.dev/doc"]);
+});
+
+test("a cited place in the user's files is a source, named as the library", () => {
+	const url = "https://app.dev/dh/library/f1/12";
+	const place = [{ url, title: "report.pdf, p. 3" }];
+	for (const [name, out] of [
+		["search_files", { results: place }],
+		["read_document", { results: place }],
+		["explore_graph", { facts: place }],
+		["explore_graph", { path: place }],
+		["explore_graph", { error: "not there" }],
+	] as const)
+		expect(
+			urls([tool(name, {}, out)], `It grew [report.pdf p. 3](${url}).`),
+		).toEqual("error" in out ? [] : [url]);
+	expect(domainOf(url)).toBe("Library");
 });
 
 test("one page's address inside another's is not a match", () => {

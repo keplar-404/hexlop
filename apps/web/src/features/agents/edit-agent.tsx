@@ -112,7 +112,7 @@ export function AgentMenu({
 							{editing || wantEdit
 								? "Its new name and instructions apply from the next message."
 								: onDelete
-									? "Change this chat's agent, or delete the chat."
+									? "Change this chat's agent, or delete the chat and its routines."
 									: "Change this chat's agent. It can't be deleted."}
 						</DialogDescription>
 					</DialogHeader>

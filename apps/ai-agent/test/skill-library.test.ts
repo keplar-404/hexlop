@@ -55,6 +55,21 @@ test("skills with any of the tags are found, most tags first", async () => {
 	expect(ids("pdf")).toEqual([]);
 });
 
+test("every skill of a big tag can be found by its own words", async () => {
+	const folder = libraryFolder() ?? "";
+	const skills = await Promise.all(
+		(await skillFolders(folder)).map((id) => readSkill(folder, id)),
+	);
+	const video = skills.filter((s) => s.tags.includes("video"));
+	expect(video.length).toBeGreaterThan(30);
+	for (const s of video)
+		expect(
+			findByTags(skills, ["video"], `${s.id} ${s.whenToUse}`).skills.map(
+				(f) => f.id,
+			),
+		).toContain(s.id);
+});
+
 test("the agent's context stays small", async () => {
 	const many = Array.from({ length: 300 }, (_, n) => `assets/${n}.png`);
 	expect(fileList(["a.md", "b/c.md"])).toEqual(["a.md", "b/c.md"]);

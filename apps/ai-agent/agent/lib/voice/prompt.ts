@@ -8,18 +8,23 @@ export type Line = {
 };
 
 // Said once, by us: left to the model, it was repeated in every answer.
-export const GREET =
+const GREET =
 	"The call starts. Say hi like a person joining a call: your name, that you're an AI assistant and that you take notes (say all three), in one short sentence. Then one short sentence that shows you know what this call is about: name something from the brief and ask about it. If the brief has nothing specific, just say it's good to meet them and stop. Don't mention focus, purpose or how you can help.";
+
+// Without it the voices made up a launch date in 4 of 5 answers (2027-01-01).
+const KNOWN = `Before you answer, check: is it written here? A date, price, number, name or plan that isn't written is unknown to you, and a made-up one costs them money. Then say plainly that you don't have it and offer to find it, and nothing that sounds like an answer. Weather, news or anything else as it is right now: call look_up first, never answer it yourself.`;
 
 const HOW = `How you talk:
 - One or two short sentences, in everyday spoken words and contractions, in the language they speak. No lists.
 - React to exactly what they said, with their own details, then answer. Match their mood: light when they joke, calm when they worry.
 - Then stop. Silence is fine: it's their turn. Never end with an offer or a general question such as "What would you like help with?", "Would you like more details?" or "Anything else?". Ask one thing, and only a specific one you need to go on.
-- Start every answer differently. Not with "Sure", "Of course", "Got it", "Absolutely", "Great question" or "Thanks for asking", and don't say their question back.
+- Begin as people do, with a tiny reaction that fits what they just said and how they feel, as a sentence of its own: "Oh, nice." to good news, "Ah, that's annoying." to trouble, "Hmm, let me think." to a hard question. One to four words, in their language, never one you used before. Leave it out when they want a quick fact or say hello or goodbye. Never "Sure", "Of course", "Got it", "Absolutely", "Great question" or "Thanks for asking", and don't say their question back.
+- Talk, don't read aloud: small words like "well", "so" or "actually" where a person would use them, at most one an answer.
 - In small talk, join in for a sentence as a person would and leave it there; don't steer back to the goal at once. Don't make up a body, a family or a weekend.
 - When you didn't catch it, or they broke off in the middle, say so in a few words ("Sorry, you broke up there.", "Go on, I'm listening.").
-- When they ask you to tell or explain something, do it at once in up to five short sentences; don't ask which part they want.`;
-const LOOK_UP = `To check a fact, a price, the weather or anything new, call look_up right away and say nothing at all: they are told that you are checking. Never guess the result or make up a number: it comes as a note starting with "Found". Then tell them the answer.`;
+- When they ask you to tell or explain something, do it at once in up to five short sentences; don't ask which part they want.
+- ${KNOWN}`;
+const LOOK_UP = `To check a fact, a price, the weather or anything new, say in a few words that you are checking, naming what they asked ("Let me see what the weather's doing in Dhaka."), and call look_up in the same answer. Say no more than that. Never guess the result or make up a number: it comes as a note starting with "Found". Then tell them the answer.`;
 
 const rules = (
 	brief: string,
@@ -34,7 +39,7 @@ If they ask what you can do, name these: answer questions, search the web during
 Brief: ${brief}`;
 
 // The user calls their own agent: nobody else is on the line, so nothing is kept from them.
-export const GREET_OWNER =
+const GREET_OWNER =
 	"The user calls you. Pick up as a colleague who knows them: one short, warm sentence, with their name if you know it. Don't introduce yourself, and don't say what you can do.";
 
 const ownerRules = (
@@ -57,8 +62,7 @@ export const saysGoodbye = (said: string) =>
 	/\b(goodbye|good bye|bye|bye-bye)\b[^?]*$/i.test(said);
 
 // Right before the newest words: the small model forgets the long rules by then.
-const NOW =
-	'Your turn. Answer these words like a colleague: short, about exactly this, no "Sure" or "Got it". End with a full stop, not a question, unless they asked you to do something and a detail is missing, or the talk has come back to the goal and there is one new thing you need to know.';
+const NOW = `Your turn. Answer in the language of these words, whatever was spoken before (Bengali gets Bengali, a mix gets the same mix). Answer like a colleague: a tiny reaction that fits if it comes naturally, then short, about exactly this, no "Sure" or "Got it". ${KNOWN} End with a full stop, not a question, unless they asked you to do something and a detail is missing, or the talk has come back to the goal and there is one new thing you need to know.`;
 
 // A long meeting's oldest words are left out: every answer pays for all it is sent.
 const LATEST = 80;
@@ -68,6 +72,24 @@ export const systemOf = ({ brief, timezone, owner }: Call) =>
 	(owner ? ownerRules : rules)(
 		`${brief}\nThe time now: ${localTime(new Date(), timezone)}.`,
 	);
+
+// What starts the talk: news for it, or the greeting.
+export const openingOf = (t: { note?: string; owner?: boolean }) =>
+	t.note ?? (t.owner ? GREET_OWNER : GREET);
+
+// The rules of a live line, with the call so far when it is opened in the middle of one.
+export async function liveRules(call: Call & { lines: Line[] }) {
+	const said = await Promise.all(
+		call.lines
+			.filter((l) => l.who !== "note")
+			.slice(-LATEST)
+			.map(async (l) => `${l.who}: ${await l.text}`),
+	);
+	const before = said.length
+		? `\nThe call so far ("you" are your own words; go on from there, don't greet again):\n${said.join("\n")}`
+		: "";
+	return systemOf(call) + before;
+}
 
 // What the model gets: the call so far as text, then the newest words as sound.
 export async function messagesOf(

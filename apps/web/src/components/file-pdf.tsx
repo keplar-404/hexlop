@@ -1,9 +1,11 @@
 "use client";
 
+import type { Mark } from "@repo/shared/library-split";
 import { useEffect, useRef, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
+import { Marks } from "@/features/library/marks";
 import { NotShown } from "./file-note";
 import { useKeepPlace } from "./file-zoom";
 
@@ -19,10 +21,12 @@ function LazyPage({
 	number,
 	width,
 	ratio,
+	marks,
 }: {
 	number: number;
 	width: number;
 	ratio: number;
+	marks: Mark[];
 }) {
 	const box = useRef<HTMLDivElement>(null);
 	const [near, setNear] = useState(false);
@@ -47,7 +51,8 @@ function LazyPage({
 				height: width * (height || ratio),
 				marginBottom: width * 0.03,
 			}}
-			className="mx-auto overflow-hidden bg-white"
+			data-page={number}
+			className="relative mx-auto overflow-hidden bg-white"
 		>
 			{near && (
 				<Page
@@ -57,11 +62,23 @@ function LazyPage({
 					onLoadSuccess={(p) => setHeight(p.originalHeight / p.originalWidth)}
 				/>
 			)}
+			<Marks marks={marks} page={number} />
 		</div>
 	);
 }
 
-export function PdfFile({ url, level }: { url: string; level: number }) {
+const NONE: Mark[] = [];
+
+export function PdfFile({
+	url,
+	level,
+	marks = NONE,
+}: {
+	url: string;
+	level: number;
+	// The places to show, from the library: the view goes to the first one.
+	marks?: Mark[];
+}) {
 	const box = useRef<HTMLDivElement>(null);
 	const [fit, setFit] = useState(0);
 	const width = fit * level;
@@ -74,6 +91,20 @@ export function PdfFile({ url, level }: { url: string; level: number }) {
 		return () => size.disconnect();
 	}, []);
 	useKeepPlace(box, level);
+	const ready = !!doc && fit > 0;
+	useEffect(() => {
+		const [first] = marks;
+		const el = box.current;
+		if (!ready || !first || !el) return;
+		const page = el.querySelector(`[data-page="${first.page}"]`);
+		if (!page) return;
+		const at = page.getBoundingClientRect();
+		el.scrollTop +=
+			at.top -
+			el.getBoundingClientRect().top +
+			(at.height * first.box[1]) / 1000 -
+			80;
+	}, [ready, marks]);
 	return (
 		<div
 			ref={box}
@@ -104,6 +135,7 @@ export function PdfFile({ url, level }: { url: string; level: number }) {
 							number={i + 1}
 							width={width}
 							ratio={doc.ratio}
+							marks={marks}
 						/>
 					))}
 			</Document>

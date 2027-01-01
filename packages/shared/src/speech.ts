@@ -1,7 +1,8 @@
 import { mediaCredits } from "./credit-prices";
-import { charge, VOICE_MARKUP } from "./credits";
+import { charge, credits, OutOfCredits, VOICE_MARKUP } from "./credits";
 import type { Db } from "./db";
 import { NO_TRAINING } from "./models";
+import { ownOpenRouterKey } from "./own-openrouter";
 
 // Whisper turbo wrote Bengali with some English down as Spanish and Turkish; this one got it right in the
 // same real call, faster (2026-12-28). It also reads the m4a files of Slack and Safari.
@@ -14,7 +15,8 @@ export const VOICE_SECONDS_PER_DAY = 30 * 60;
 // shortcut: length estimated at 4 KB a second (opus); decode it if quotas must be exact.
 export const secondsOf = (bytes: number) => Math.ceil(bytes / 4000);
 
-// Speech to text at VOICE_MARKUP times its cost. Null when the model failed.
+// Speech to text on the user's own OpenRouter key, else at VOICE_MARKUP times its cost (throws OutOfCredits
+// when there are none). Null when the model failed.
 export async function speechToText(
 	db: Db,
 	userId: string,
@@ -23,16 +25,19 @@ export async function speechToText(
 	label: string,
 	seconds = secondsOf(audio.byteLength),
 ) {
+	const own = await ownOpenRouterKey(db, userId);
+	if (!own && (await credits(db, userId)).available <= 0)
+		throw new OutOfCredits();
 	const res = await fetch("https://openrouter.ai/api/v1/audio/transcriptions", {
 		method: "POST",
 		headers: {
-			authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+			authorization: `Bearer ${own ?? process.env.OPENROUTER_API_KEY}`,
 			"content-type": "application/json",
 		},
 		body: JSON.stringify({
 			model: MODEL,
 			input_audio: { data: Buffer.from(audio).toString("base64"), format },
-			provider: NO_TRAINING,
+			...(own ? {} : { provider: NO_TRAINING }),
 		}),
 		signal: AbortSignal.timeout(60_000),
 	});
@@ -44,6 +49,7 @@ export async function speechToText(
 		text?: string;
 		usage?: { cost?: number };
 	};
+	if (own) return text?.trim() ?? "";
 	await charge(
 		db,
 		userId,

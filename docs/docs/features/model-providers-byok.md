@@ -570,7 +570,7 @@ User flow: attach image/PDF with a text-only model; the agent calls `view_file`;
 
 ## Credits
 
-Models on the user's own keys (`byok:` refs) cost 0 credits for tokens (`tokenCredits`); built-in models need a `price` in `models.ts`. The computer and media are still charged. See [credits-billing.md](./credits-billing.md).
+Models on the user's own keys (`byok:` refs) cost 0 credits for tokens (`tokenCredits`); built-in models need a `price` in `models.ts`. The computer is still charged; media on an own key is not (below). See [credits-billing.md](./credits-billing.md).
 
 ## Your key for media (2026-12-20)
 
@@ -581,7 +581,8 @@ The vision, image and video pickers list the user's own-key models next to Hexlo
   - image: `OWN_IMAGE` (OpenAI `gpt-image-2`, xAI `grok-imagine-image`; a hand list, a shortcut until a third provider needs syncing), or any OpenRouter image model id on an OpenRouter key.
   - video: our four priced ids (`videoModelId`), on an OpenRouter key only.
 - **Running them** (`apps/ai-agent/agent/lib/own.ts`): `ownCreds` reads the sealed key and decrypts it on the server; `ownImageModel` builds the AI SDK image model (OpenAI, xAI, OpenRouter). `media` (image/edit), `view_file` (vision, via `userModel` + `generateText`) and `video` (OpenRouter `videos` API with the user's key; poll and save re-read the key from the database in each step, so no secret sits in workflow state) take the own-key branch first.
-- **Billing**: no credit hold or charge (the provider bills the user); the daily quotas (images 20, videos 3) still apply.
+- **Billing** (2026-12-30): no credit hold or charge and none of our daily limits (the provider bills the user).
+- **No picker** (speech, music, transcripts, voice typing and voice notes, calls, finding assets, visual replay): a saved OpenRouter key is used by itself (`ownOpenRouterKey` in `packages/shared/src/own-openrouter.ts`, `payFor` in `agent/lib/media-pay.ts`); without one, credits pay. A web search made during a call always costs credits.
 - **Web**: `/api/me/providers` returns `media: { image, liveImage, video }` (`ownMedia`); `useOwnMedia()` feeds `model-studio.tsx`. The stored picks (`hexlop.vision`, `hexlop.image`, `hexlop.video`) accept `byok:` refs; the server re-checks them.
 - Tested by `packages/shared/src/providers.test.ts` ("your-key media refs…").
 - **Image ids are checked against OpenRouter's live list** (`isImageModel` in `agent/lib/media.ts`, cached a day per instance): a picked OpenRouter image id, Hexlop or own key, must be one of OpenRouter's image models, so a text model id never reaches the image API. If the list can't be fetched, only our priced defaults pass.

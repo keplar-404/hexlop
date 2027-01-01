@@ -52,12 +52,14 @@ export const routineTriggers = new Hono<Env>()
 		"/",
 		zValidator(
 			"json",
-			fields.omit({ startAt: true, repeat: true }).extend({
-				slug: z.string().regex(/^[A-Z0-9_]{3,120}$/),
-				config: z
-					.record(z.string().max(60), z.unknown())
-					.refine((v) => JSON.stringify(v).length <= 4000),
-			}),
+			fields
+				.omit({ startAt: true, repeat: true, days: true, times: true })
+				.extend({
+					slug: z.string().regex(/^[A-Z0-9_]{3,120}$/),
+					config: z
+						.record(z.string().max(60), z.unknown())
+						.refine((v) => JSON.stringify(v).length <= 4000),
+				}),
 		),
 		async (c) => {
 			const userId = c.get("user").id;

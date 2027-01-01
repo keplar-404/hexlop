@@ -40,7 +40,7 @@ test("our key never runs a free model; the user's own key may", () => {
 test("effort must be one the model supports", () => {
 	const sonnet = findModel("anthropic/claude-sonnet-5.5");
 	expect(pickEffort(sonnet, "low")).toBe("low");
-	expect(pickEffort(sonnet, "max")).toBe(sonnet.defaultEffort);
+	expect(pickEffort(sonnet, "max")).toBe("max");
 	expect(pickEffort(sonnet, "none")).toBe(sonnet.defaultEffort);
 	expect(pickEffort(findModel("byok-or-gone"), "none")).toBe("none");
 });

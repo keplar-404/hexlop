@@ -2,12 +2,25 @@ import { pickMediaModel, videoModelId } from "@repo/shared/models";
 import { fitVideo } from "@repo/shared/video-fit";
 import type { WorkflowStepToolContext } from "eve/tools";
 import type { Input } from "../tools/video";
-import { appUserId } from "./db";
+import { appUserId, db } from "./db";
 import { saveBytes } from "./files";
-import { holdMedia, NO_CREDITS, openrouter, overQuota } from "./media";
+import { holdMedia, NO_CREDITS_PICK, openrouter, overQuota } from "./media";
 
 export const POLLS = 80;
+export const VIDEO_LIMIT =
+	"You reached today's limit of 3 videos. Try again tomorrow.";
 type Failed = { error: string };
+
+// Must not call openrouter() itself: the workflow bundle leaves out only what steps do, so a helper beside
+// them would bring Node code along and the agent would not build.
+const order = (model: string, input: Input) => ({
+	model,
+	prompt: input.prompt,
+	duration: input.seconds,
+	resolution: input.resolution,
+	aspect_ratio: input.aspectRatio,
+});
+
 // Return errors, don't throw: a retried submit pays for a second video.
 export async function submit(
 	ctx: WorkflowStepToolContext,
@@ -16,11 +29,7 @@ export async function submit(
 	"use step";
 	const userId = appUserId(ctx.session.auth.current);
 	if (!userId) return { error: "Sign in to make videos." };
-	if (await overQuota(userId, "video", 1))
-		return {
-			error: "You reached today's limit of 3 videos. Try again tomorrow.",
-		};
-	// A model of the user's own OpenRouter key: they pay OpenRouter, so no credits.
+	// A model of the user's own OpenRouter key: they pay OpenRouter, so no credits and no daily limit of ours.
 	// Loaded inside the step: the workflow bundle can't import node:crypto.
 	const { parseMediaRef } = await import("@repo/shared/provider-media");
 	const own = parseMediaRef(
@@ -34,13 +43,7 @@ export async function submit(
 		try {
 			const res = await openrouter(
 				"videos",
-				{
-					model: own.model,
-					prompt: input.prompt,
-					duration: input.seconds,
-					resolution: input.resolution,
-					aspect_ratio: input.aspectRatio,
-				},
+				order(own.model, input),
 				60_000,
 				key,
 			);
@@ -56,6 +59,7 @@ export async function submit(
 			return { error: `Video request failed: ${String(error)}` };
 		}
 	}
+	if (await overQuota(userId, "video", 1)) return { error: VIDEO_LIMIT };
 	// The user's pick (checked again here) wins over the model's choice.
 	const picked = videoModelId.safeParse(
 		ctx.session.auth.current?.attributes.video,
@@ -64,15 +68,9 @@ export async function submit(
 	input = fitVideo(m.id, input);
 	const usd = input.seconds * m.price[input.resolution];
 	const hold = await holdMedia(userId, usd);
-	if (!hold) return { error: NO_CREDITS };
+	if (!hold) return { error: NO_CREDITS_PICK };
 	try {
-		const res = await openrouter("videos", {
-			model: m.id,
-			prompt: input.prompt,
-			duration: input.seconds,
-			resolution: input.resolution,
-			aspect_ratio: input.aspectRatio,
-		});
+		const res = await openrouter("videos", order(m.id, input));
 		if (!res.ok)
 			return {
 				error: `Video request failed (${res.status}): ${await res.text()}`,
@@ -93,16 +91,15 @@ export async function submit(
 	}
 }
 
-// Read-only, so a retry is safe.
 // The job's own key comes back from the database in each step, never through step state.
 async function ownKey(userId: string): Promise<string | Failed> {
-	const { catalog } = await import("@repo/shared/providers");
-	const { ownCreds } = await import("../lib/own");
-	const p = catalog.find((x) => x.id === "openrouter");
-	if (!p) return { error: "OpenRouter isn't available." };
-	const creds = await ownCreds(userId, p);
-	if ("error" in creds) return creds;
-	return creds.secret.apiKey ?? { error: "Your OpenRouter key is missing." };
+	const { ownOpenRouterKey } = await import("@repo/shared/own-openrouter");
+	return (
+		(await ownOpenRouterKey(db(), userId)) ?? {
+			error:
+				"Add your OpenRouter key in Settings > Model providers, or pick a Hexlop model.",
+		}
+	);
 }
 
 async function keyFor(ctx: WorkflowStepToolContext, own: boolean) {

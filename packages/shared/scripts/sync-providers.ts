@@ -1,10 +1,6 @@
 // Run: cd packages/shared && bun scripts/sync-providers.ts
-import {
-	ADAPTED_NPM,
-	type Catalog,
-	EFFORTS,
-	type Kind,
-} from "../src/providers";
+import { ADAPTED_NPM, type Catalog, type Kind } from "../src/providers";
+import { knownEfforts } from "./levels";
 import { ALLOW } from "./provider-allow";
 
 // Per-model packages the agent has adapters for (lib/providers.ts).
@@ -91,10 +87,8 @@ for (const id of ALLOW) {
 				m.limit?.context ?? Number.POSITIVE_INFINITY,
 				m.limit?.input ?? Number.POSITIVE_INFINITY,
 			);
-			const efforts = (
-				m.reasoning_options?.find((o) => o.type === "effort")?.values ?? []
-			).filter((e): e is (typeof EFFORTS)[number] =>
-				(EFFORTS as readonly string[]).includes(e),
+			const efforts = knownEfforts(
+				m.reasoning_options?.find((o) => o.type === "effort")?.values ?? [],
 			);
 			const input = m.modalities?.input ?? [];
 			return {

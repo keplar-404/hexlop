@@ -65,7 +65,7 @@ export function MessagingSettings() {
 							provider="telegram"
 							label="Telegram"
 							state={all.telegram}
-							hint="The same chat as here, and your routines report there. Press Start in Telegram to finish."
+							hint="The same chat as here. Approvals and routine reports come there too. Press Start in Telegram to finish."
 							onChange={load}
 						>
 							{(disabled) => (
@@ -83,7 +83,7 @@ export function MessagingSettings() {
 							provider="slack"
 							label="Slack"
 							state={all.slack}
-							hint="The same chat as here, and your routines report there. Type /hexlop for the menu, or mention it in a channel. Each teammate connects their own account."
+							hint="The same chat as here. Approvals and routine reports come there too. Type /hexlop for the menu, or mention it in a channel. Each teammate connects their own account."
 							onChange={load}
 						>
 							{(disabled) => (

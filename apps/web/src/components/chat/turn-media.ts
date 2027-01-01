@@ -9,6 +9,18 @@ type Made = { key?: unknown; name?: unknown; size?: unknown; type?: unknown };
 const ratio = (a: unknown) =>
 	typeof a === "string" && /^\d+:\d+$/.test(a) ? a : undefined;
 
+// What the loader of a `song` call says is being made; a song when not listed.
+const WHAT: Record<string, string> = {
+	instrumental: "instrumental",
+	soundtrack: "soundtrack",
+	add_track: "track",
+	split: "separate tracks",
+	read_lyrics: "lyrics",
+	describe: "description",
+	sheet_music: "sheet music",
+	lyrics_video: "lyrics video",
+};
+
 // A turn's files, media still being made, and replays: from its tool parts.
 export function turnMedia(parts: EveMessage["parts"]) {
 	const files = parts.flatMap((p) => {
@@ -53,6 +65,15 @@ export function turnMedia(parts: EveMessage["parts"]) {
 			const key = (p.output as { key?: unknown } | undefined)?.key;
 			if (RUNNING.has(p.state)) filming.push({ id: p.callId, aspect });
 			else if (typeof key === "string" && aspect) shapes.set(key, aspect);
+			continue;
+		}
+		if (p.name === "song") {
+			if (RUNNING.has(p.state))
+				sounding.push({
+					id: p.callId,
+					what:
+						WHAT[String((p.input as { action?: unknown })?.action)] ?? "song",
+				});
 			continue;
 		}
 		if (p.name !== "media") continue;

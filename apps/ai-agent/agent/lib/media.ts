@@ -12,7 +12,11 @@ export async function openrouter(
 	apiKey = process.env.OPENROUTER_API_KEY,
 ) {
 	const ours = apiKey === process.env.OPENROUTER_API_KEY;
-	const sent = ours && body ? { ...body, provider: NO_TRAINING } : body;
+	const { provider } = (body ?? {}) as { provider?: object };
+	const sent =
+		ours && body
+			? { ...body, provider: { ...provider, ...NO_TRAINING } }
+			: body;
 	for (let attempt = 1; ; attempt++) {
 		const res = await fetch(`https://openrouter.ai/api/v1/${path}`, {
 			method: sent === undefined ? "GET" : "POST",
@@ -33,6 +37,7 @@ const QUOTA = {
 	image: 20,
 	video: 3,
 	music: 10,
+	song: 30,
 	speech: 30 * 60,
 	transcribe: 60 * 60,
 	visual: 20,
@@ -49,6 +54,8 @@ export const overQuota = (
 
 export const NO_CREDITS =
 	"You're out of credits for this. Choose a plan or buy a credit pack in Settings > Plan & usage.";
+// For media with a picker: a model of their own key needs no credits.
+export const NO_CREDITS_PICK = `${NO_CREDITS} Or pick a model of your own API key in the prompt bar.`;
 
 // Reserves a media call's expected cost before it runs (null = not enough credits), like a turn's hold.
 // pay() charges the real cost once; free() releases an unpaid hold and is a no-op after pay():
@@ -57,13 +64,16 @@ export async function holdMedia(userId: string, usd: number) {
 	const owner = `media:${crypto.randomUUID()}`;
 	const need = mediaCredits(usd);
 	const got = need > 0 ? await reserve(db(), userId, owner, owner, need) : 0;
-	const free = () =>
-		settle(db(), userId, owner, owner, 0, "media").catch(() => {});
-	if (got < need) {
-		await free();
-		return null;
-	}
+	const hold = heldMedia(userId, owner, usd);
+	if (got >= need) return hold;
+	await hold.free();
+	return null;
+}
+
+// A hold by its owner: a workflow makes it in one step and pays in a later one.
+export function heldMedia(userId: string, owner: string, usd: number) {
 	return {
+		owner,
 		// `key` makes a retried step pay once.
 		// A missing or bad real cost (NaN) pays the held estimate, never 0.
 		pay: (realUsd: number, note: string, key = owner) =>
@@ -72,11 +82,11 @@ export async function holdMedia(userId: string, usd: number) {
 				userId,
 				owner,
 				key,
-				Number.isFinite(realUsd) ? mediaCredits(realUsd) : need,
+				mediaCredits(Number.isFinite(realUsd) ? realUsd : usd),
 				"media",
 				note,
 			),
-		free,
+		free: () => settle(db(), userId, owner, owner, 0, "media").catch(() => {}),
 	};
 }
 

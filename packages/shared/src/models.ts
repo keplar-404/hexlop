@@ -1,9 +1,8 @@
 import { z } from "zod";
+import type { Effort } from "./effort-names";
 import { models } from "./models-list";
 
 // shortcut: static list, fetch the OpenRouter catalog if it must stay live.
-
-export type Effort = "none" | "minimal" | "low" | "medium" | "high" | "xhigh";
 
 export type ModelOption = {
 	id: string;
@@ -20,7 +19,7 @@ export type ModelOption = {
 	vision?: false;
 	pdf?: false;
 	flagship?: true;
-	/** Required: USD per million tokens (input, output, cached input), from OpenRouter. */
+	/** Required: USD per million tokens (input, output, cached input), from whoever runs it. */
 	price: [number, number, number];
 };
 export const defaultModelId = models[0].id;
@@ -110,8 +109,8 @@ export const mediaModels = {
 		},
 	],
 	music: [
-		{ id: "google/lyria-3-clip-preview", price: 0.04 },
-		{ id: "google/lyria-3-pro-preview", price: 0.08 },
+		{ id: "google/lyria-3-clip-preview", name: "Lyria 3 Clip", price: 0.04 },
+		{ id: "google/lyria-3-pro-preview", name: "Lyria 3 Pro", price: 0.08 },
 	],
 };
 

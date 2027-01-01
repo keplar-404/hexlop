@@ -1,9 +1,9 @@
 import { type Meeting, notesAfter } from "@repo/shared/meetings";
 import { db } from "../db";
 import type { Ops } from "../send-to-chat";
+import { newBestTalk } from "../voice/best-talk";
 import { evenPieces } from "../voice/pieces";
 import type { Line } from "../voice/prompt";
-import { talk } from "../voice/talk";
 import { talkOn } from "../voice/talk-on";
 import type { Ears } from "../voice/talk-types";
 import { isForMe } from "./for-me";
@@ -11,6 +11,7 @@ import { leaveMeeting } from "./leave";
 import { meetingLine as mouth } from "./line";
 import { writeDown } from "./listen";
 import { sendTask } from "./owner";
+import { reactionTo } from "./reaction";
 import { pieceOf } from "./sound";
 
 // Every task starts a paid turn in the owner's chat, and anyone in the call can ask for one.
@@ -37,13 +38,17 @@ export function newLive(
 	let tasks = 0;
 	let chatAsked = false;
 	let ears: (Ears & { add: (pcm: Buffer) => void }) | undefined;
+	const alone = () => people <= 2 && speakers.size < 2;
 	// With one person it is always for the agent: waiting for the text would cost 1 to 3 seconds.
 	const forMe = (text: Promise<string> | string) =>
-		people <= 2 && speakers.size < 2
+		alone()
 			? true
-			: Promise.resolve(text).then((said) =>
-					isForMe(said, { name: m.name, lines, spokeAt }),
-				);
+			: Promise.resolve(text).then(async (said) => {
+					const turn = reactionTo(said, lines);
+					return (
+						(await isForMe(said, { name: m.name, lines, spokeAt })) && turn
+					);
+				});
 
 	const save = async ({ who, text }: Line) => {
 		const at = new Date();
@@ -71,6 +76,7 @@ export function newLive(
 		}
 	}, 2000);
 
+	const talk = newBestTalk(failed("live voice broke"));
 	const once = () =>
 		talk({
 			userId: m.userId,
@@ -95,6 +101,7 @@ export function newLive(
 			},
 			meeting: {
 				speaker: () => speaker,
+				alone,
 				forMe,
 			},
 			onLine: (line) => void save(line).catch(failed("line not saved")),

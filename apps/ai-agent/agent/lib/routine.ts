@@ -46,7 +46,8 @@ export async function routineRunOf(session: Session): Promise<Run> {
 export const forgetRoutineRun = (sessionId: string) => seen.delete(sessionId);
 
 const EVENT_OFF = new Set(
-	"browser app agent create_agent edit_agent delete_agent routine connect_app delete_file download_file share_file extract_assets split_file file_tool voice power_on_computer power_off_computer".split(
+	// web_fetch: an address of an outsider's choosing can carry out what the run read (mail, the file library).
+	"web_fetch browser app agent create_agent edit_agent delete_agent routine connect_app delete_file download_file share_file extract_assets split_file file_tool file_for_app voice power_on_computer power_off_computer".split(
 		" ",
 	),
 );
@@ -68,6 +69,11 @@ export const offInEvents = (tool: string, input?: unknown) =>
 export const waitsForUser = (tool: string, input?: unknown) =>
 	tool === "ask_question" ||
 	tool === "connect_app" ||
+	// Memory changes always ask the user (memory/*.ts).
+	tool === "delete_records" ||
+	tool === "profile__update" ||
+	tool === "profile__business" ||
+	tool === "chat__update" ||
 	(tool === "web_fetch" && exfilShaped(input));
 
 export async function routineGate(ctx: {

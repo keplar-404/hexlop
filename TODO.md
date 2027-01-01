@@ -92,3 +92,26 @@ A box is ticked only after the step was tested. What the test showed is written 
 - [ ] A real Google Meet hosted by the agent: needs the owner to sign in to Google on the agent's screen
 - [x] Work side: the owner's agent does jobs with its normal tools during the meeting, each step after the owner's OK (section 4)
 - [x] Recall.ai removed: code, package, variables, docs, privacy page
+
+## 7. File library and graph (2026-12-31, `docs/docs/features/library-rag.md`)
+- [x] Reading, embedding and the graph moved to OpenRouter; our GPU models and the "(Modal)" chat models are gone
+- [x] Files are opened by our own small server (`apps/file-opener`, Bun and packages), the backend's queue in front; Modal is gone
+- [x] Its Docker image built and tested in a container (2026-12-31); the network is cut off there too
+- [x] Uploads are free for the user, also at 0 credits
+- [x] 8 hard files (39 pages) read again: no gaps, every checked value right, 18 of 18 questions found the right passage first, first real graph
+- [x] A real chat answered from uploaded files with source chips, right on 4 of 4 (2026-12-31)
+- [ ] `related` facts and `explore_graph` were not seen in a real chat yet
+- [x] 11 large files (260 MB) uploaded through Settings > Upload files in the browser, 141 of 141 planted facts right
+- [ ] The same person written two ways ("Maria Lopez", "M. Lopez") is two dots
+- [ ] Handwriting was never tested
+
+## 8. The user's own keys (2026-12-30, `docs/docs/features/model-providers-byok.md`)
+- [x] Chat on an own key needs no plan and no credits: real reply on the owner's DeepSeek key, credits unchanged
+- [x] At 0 credits web search, app actions, connectors and file search stop (`stopped.test.ts`); media on an own key costs nothing and has no daily limit
+- [ ] Not tried for real, it costs the owner's OpenRouter money: an image, a video, speech, music, a transcript, voice typing and a call on an own OpenRouter key
+- [ ] Not tried for real: a chat on an own key with exactly 0 credits
+
+## 9. Before this goes live
+- [ ] **Needs you:** later, on Railway: service `file-opener` with `PORT=8790` and `OPENER_TOKEN`; backend with the same `OPENER_TOKEN` and `OPENER_URL=http://file-opener.railway.internal:8790`
+- [ ] Merging to `main` runs migrations `0046_library` and `0047_library_no_call_id` on the production database (it turns on pgvector)
+- [ ] The price list has 84 models after the sync; the newly added ones were not each called once

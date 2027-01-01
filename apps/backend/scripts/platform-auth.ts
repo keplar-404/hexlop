@@ -34,6 +34,8 @@ export async function authChecks() {
 		["POST", "/api/billing/change"],
 		["GET", "/api/me/memory"],
 		["PUT", "/api/me/memory"],
+		["GET", "/api/me/business"],
+		["PUT", "/api/me/business"],
 		["GET", "/api/me/apps/all"],
 		["POST", "/api/transcribe"],
 		["GET", "/api/routine-triggers/types?app=gmail"],

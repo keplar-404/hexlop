@@ -15,7 +15,7 @@ export type Messenger = "telegram" | "slack";
 
 // What the website sends with each message next to the chat model; unset = the default.
 export type Picks = Partial<
-	Record<"reasoning" | "image" | "video" | "vision", string>
+	Record<"reasoning" | "image" | "video" | "music" | "vision", string>
 >;
 
 // One person's Telegram (or Slack) account, joined to their Hexlop account.

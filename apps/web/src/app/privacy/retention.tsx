@@ -10,9 +10,9 @@ export const Retention = () => (
 			Files an agent makes for you stay until you delete them or the chat.
 		</li>
 		<li>
-			Deleting a chat deletes its messages and files. Clearing an agent wipes
-			its history, files and routine runs. Both delete our copy of its Slack
-			chats too; copies in Slack or Telegram stay there.
+			Deleting a chat deletes its messages, files and routines. Clearing an
+			agent wipes its history, files and routine runs. Both delete our copy of
+			its Slack chats too; copies in Slack or Telegram stay there.
 		</li>
 		<li>
 			The steps behind a reply (the agent's thinking and tool use) are deleted

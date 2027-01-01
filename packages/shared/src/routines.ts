@@ -1,15 +1,16 @@
 import {
 	boolean,
 	index,
+	integer,
 	jsonb,
 	pgTable,
 	text,
 	timestamp,
 } from "drizzle-orm/pg-core";
-import { REPEATS, type Repeat } from "./repeats";
+import { MAX_MORE_TIMES, REPEATS, type Repeat } from "./repeats";
 import { chat } from "./schema";
 
-export { REPEATS, type Repeat };
+export { MAX_MORE_TIMES, REPEATS, type Repeat };
 export const MAX_ROUTINES = 10;
 export const MAX_PER_AGENT = 5;
 export const MAX_NOTES = 2000;
@@ -23,6 +24,10 @@ export const routine = pgTable(
 		instructions: text("instructions").notNull(),
 		startAt: text("start_at").notNull(),
 		repeat: text("repeat").$type<Repeat>().notNull(),
+		// Weekly: its weekdays, 0 is Sunday; empty means the weekday it starts on.
+		days: integer("days").array().notNull().default([]),
+		// More times of the day (HH:mm), beside the start's own.
+		times: text("times").array().notNull().default([]),
 		timezone: text("timezone").notNull(),
 		nextRunAt: timestamp("next_run_at"),
 		enabled: boolean("enabled").notNull().default(true),

@@ -1,6 +1,9 @@
+import { filesIn } from "@repo/shared/app-files";
+import { nameOfKey } from "@repo/shared/files";
 import { linksOfUser } from "@repo/shared/messengers";
 import { runPath } from "@repo/shared/paths";
 import { routineApproval } from "@repo/shared/routines";
+import { storedFile } from "@repo/shared/stored-file";
 import { and, eq } from "drizzle-orm";
 import { db } from "../db";
 import type { Run } from "../routine";
@@ -32,7 +35,12 @@ export async function pushRun(
 		await out.say(
 			`**${routine.name}**\n${error ? `This run failed: ${error}` : report || "Done."}`,
 		);
-		for (const d of drafts)
+		for (const d of drafts) {
+			// The draft still comes when its file can't be shown here: it is on the website.
+			for (const key of filesIn(d.action?.arguments))
+				await sendFile(out, key, url).catch((e) =>
+					console.error("draft file not sent", run.id, e),
+				);
 			await out.say(`**${d.title}**\n${d.summary}\n\n${d.preview}`, [
 				[
 					{ text: "Approve", callback_data: `d:a:${d.id}` },
@@ -40,6 +48,7 @@ export async function pushRun(
 				],
 				...open,
 			]);
+		}
 	};
 	// One messenger that is down doesn't keep the report from the other.
 	await Promise.all(
@@ -47,4 +56,10 @@ export async function pushRun(
 			send(out).catch((e) => console.error("run not sent", run.id, e)),
 		),
 	);
+}
+
+async function sendFile(out: Outlet, key: string, page: string | null) {
+	const file = await storedFile(key);
+	if ("error" in file) throw new Error(file.error);
+	await out.file({ ...file, key, name: nameOfKey(key) }, page);
 }

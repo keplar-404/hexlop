@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { EFFORTS } from "./effort-names";
 import { defaultModelId, mediaModels } from "./models";
 import { decryptKey, encryptKey } from "./provider-keys";
 import { ownMedia, parseMediaRef } from "./provider-media";
@@ -8,7 +9,7 @@ import {
 	providerModels,
 	resolveModel,
 } from "./provider-refs";
-import { ADAPTED_NPM, catalog, EFFORTS } from "./providers";
+import { ADAPTED_NPM, catalog } from "./providers";
 
 process.env.PROVIDER_KEY_SECRET = Buffer.alloc(32, 7).toString("base64");
 
@@ -38,7 +39,7 @@ test("refs resolve to catalog models, or text-only live ones", () => {
 	);
 });
 
-test("the catalog only uses adapted packages and eve's efforts", () => {
+test("the catalog only uses adapted packages and known efforts", () => {
 	expect(catalog.length).toBeGreaterThan(0);
 	for (const p of catalog) {
 		expect(ADAPTED_NPM).toContain(p.npm);

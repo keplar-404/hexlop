@@ -67,7 +67,11 @@ export const providers = new Hono<Env>()
 				}),
 				models: ownModels(list.flatMap((p) => saved.get(p.id) ?? [])),
 				// Image and video models the user's own keys can run.
-				media: ownMedia(rows.map((r) => r.provider)),
+				media: {
+					...ownMedia(rows.map((r) => r.provider)),
+					// Our fal.ai models are only offered when this server can run them.
+					fal: !!process.env.FAL_KEY,
+				},
 			},
 			200,
 		);

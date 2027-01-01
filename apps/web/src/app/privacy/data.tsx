@@ -11,6 +11,16 @@ const COLLECTED: [string, string, string][] = [
 		"to run your agents and show your history when you come back.",
 	],
 	[
+		"Your business",
+		"the page about your business, and the records your agents keep for it (such as customers, leads and posts). These can hold other people's names and contact details: make sure you may keep them.",
+		"so every agent works from the same facts and nothing is done twice.",
+	],
+	[
+		"Uploaded files",
+		"the files you upload in Settings, the text read from them, and the names and links found in them.",
+		"to answer from your files, show you the page, and draw the graph.",
+	],
+	[
 		"Voice typing",
 		"your recording, sent to be turned into text. We keep the text you send, not the recording.",
 		"to type what you said.",
@@ -65,7 +75,11 @@ const HELPERS = [
 	["E2B", "the cloud computers your agents use."],
 	[
 		"OpenRouter and the model providers behind it",
-		"receive the messages, files and voice recordings a model needs to answer.",
+		"receive the messages, files and voice recordings a model needs to answer. They also read the files you upload in Settings, and your questions about them.",
+	],
+	[
+		"fal.ai and the makers of the models it runs (Mureka, Ideogram, Qwen, Kling, PixVerse)",
+		"receive your request, and the song, picture or video you want changed, when you use one of their models. We tell fal.ai to keep no history of it and to delete what it made after a day.",
 	],
 	[
 		"Your own model provider",
@@ -73,7 +87,10 @@ const HELPERS = [
 	],
 	["Composio", "connections to your apps and MCP servers."],
 	["Firecrawl", "web search and page reading."],
-	["Telegram and Slack", "carry your chats with the bot, if you link them."],
+	[
+		"Telegram and Slack",
+		"carry your chats with the bot, your agents' approval requests and routine reports, if you link them.",
+	],
 	[
 		"MeetStream",
 		"joins and records the meetings you send an agent to, and carries the sound to and from our server.",

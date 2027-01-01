@@ -1,6 +1,7 @@
-import { type Writes, wipeChat, wipeRuns } from "@repo/shared/chat-wipe";
+import { wipeChat } from "@repo/shared/chat-wipe";
 import type { Db } from "@repo/shared/db";
 import { agentGroup, groupMember } from "@repo/shared/groups";
+import { type Writes, wipeRuns } from "@repo/shared/routine-wipe";
 import { routine, routineRun } from "@repo/shared/routines";
 import { and, eq, inArray, or } from "drizzle-orm";
 import { type Context, Hono } from "hono";
@@ -8,6 +9,7 @@ import type { Env } from "./auth";
 import { eveUrl } from "./chat-fields";
 import { db } from "./db";
 import { uuidParam as chatId } from "./params";
+import { dropTrigger } from "./routine-trigger-sync";
 
 export const chatDelete = new Hono<Env>()
 	.delete("/:id", chatId, async (c) => {
@@ -89,4 +91,5 @@ const wipe = (c: Context<Env>, keep: boolean) =>
 					.where(and(eq(agentGroup.id, id), eq(agentGroup.userId, userId)));
 			}),
 		end: endSession(c, keep ? "Cleared by user" : "Deleted by user"),
+		dropTrigger,
 	});

@@ -2,6 +2,8 @@
 import dynamic from "next/dynamic";
 import { ComputerPanel } from "@/components/computer-panel";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { GraphDialog } from "@/features/library/graph-dialog";
+import { GraphView } from "@/features/library/graph-view";
 import { AgentRoutines, RunPanel } from "@/features/routines/agent-routines";
 import { RoutineEditPanel } from "@/features/routines/edit-panel";
 import {
@@ -63,6 +65,9 @@ export function RightPanel() {
 				className="max-h-[calc(100svh-7rem)] min-h-0 min-w-0 overflow-x-hidden overflow-y-auto md:max-h-[calc(100svh-4rem)] scrollbar-thin scrollbar-gutter-stable overscroll-contain [scrollbar-width:auto]!"
 			>
 				<AgentRoutines />
+			</TabsContent>
+			<TabsContent value="graph" className="min-h-0">
+				<GraphView action={<GraphDialog label="Full screen" />} />
 			</TabsContent>
 			<TabsContent value="run" className="flex min-h-0 min-w-0 flex-col">
 				<RunPanel />

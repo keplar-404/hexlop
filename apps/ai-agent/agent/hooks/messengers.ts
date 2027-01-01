@@ -7,16 +7,18 @@ import { site } from "../lib/site";
 
 type Target = Awaited<ReturnType<typeof targetsOf>>[number];
 
-// A turn asked in a messenger answers there too. Sending must never break the turn: it is saved anyway.
+// A turn asked in a messenger answers there too; what waits for the user (`asks`) also comes from website
+// chats. Sending must never break the turn: it is saved anyway.
 async function push(
 	ctx: HookContext,
 	send: (to: Target, chatId: unknown) => Promise<unknown>,
+	asks = false,
 ) {
 	if (ctx.session.parent) return;
 	const auth = ctx.session.auth.current;
 	const failed = (e: unknown) =>
 		console.error("not sent to the messenger", ctx.session.id, e);
-	const targets = await targetsOf(auth).catch(failed);
+	const targets = await targetsOf(auth, asks).catch(failed);
 	// Each on its own: one that is down must not hold back the other.
 	await Promise.all(
 		(targets ?? []).map((to) => send(to, auth?.attributes.chat).catch(failed)),
@@ -47,8 +49,10 @@ export default defineHook({
 			if (data.request.kind === "budget") return;
 			const callId = "callId" in data.subject ? data.subject.callId : undefined;
 			const asked = callId ? call(ctx.view, callId) : undefined;
-			return push(ctx, ({ out }, chatId) =>
-				pushRequest(out, data, asked, chatId),
+			return push(
+				ctx,
+				({ link, out }, chatId) => pushRequest(link, out, data, asked, chatId),
+				true,
 			);
 		},
 		"turn.settled": ({ data }, ctx) =>

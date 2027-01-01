@@ -22,7 +22,7 @@ import { api, errorOf } from "@/lib/api";
 import { refreshRoutines } from "./data";
 import { EventFields, eventConfig } from "./event-fields"; // trigger module
 import { TimeFields } from "./time-fields";
-import { timezone } from "./timing";
+import { timezone, timingOf } from "./timing";
 import { type When, WhenChip } from "./when-chip";
 
 const tomorrowNine = () => {
@@ -60,7 +60,7 @@ export function CreateRoutineDialog({
 					json: { ...base, slug: v.slug, config: eventConfig(v) },
 				})
 			: api.api.routines.$post({
-					json: { ...base, startAt: v.startAt, repeat: when },
+					json: { ...base, ...timingOf(v), repeat: when },
 				})
 		).catch(() => undefined);
 		if (!res?.ok) {

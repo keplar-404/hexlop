@@ -143,7 +143,7 @@ Provider secrets stay sealed in the session store; decrypted per call. BYOK requ
 
 ### 11 Errors / edge cases / limits
 - Unknown `attrs.model` -> `models[0]` (Claude Haiku 5.5, since 2026-12-23).
-- `attrs.reasoning` not supported by model -> model's default effort.
+- `attrs.reasoning` not supported by model -> model's default effort. The level goes out through `lib/effort.ts`: eve has no `max`, and the OpenRouter adapter ignores eve's `reasoning`.
 - Errors for BYOK misconfig are thrown from the dynamic model function and surface as run errors (web shows `agent.error.message` under the failed turn in `chat.tsx`).
 - Budget comment in code: "per chat, not per user per day; add a per-user spend limit before launch" (shortcut acknowledged).
 

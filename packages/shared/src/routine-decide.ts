@@ -1,6 +1,7 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import { charge } from "./credits";
 import type { Db } from "./db";
+import { editDraft } from "./draft-text";
 import {
 	APPROVAL_TTL_MS,
 	type ApprovalAction,
@@ -21,6 +22,7 @@ export async function decideDraft(
 	id: string,
 	decision: "approve" | "cancel",
 	execute: Execute,
+	edits: Record<string, string> = {},
 ) {
 	const [a] = await db
 		.update(routineApproval)
@@ -48,7 +50,8 @@ export async function decideDraft(
 		await settle();
 		return { status: a.status, chatId: a.chatId };
 	}
-	const r = await execute(userId, a.action).catch((e: Error) => ({
+	const action = editDraft(a.action, edits);
+	const r = await execute(userId, action).catch((e: Error) => ({
 		successful: false,
 		error: e.message,
 		data: null,
@@ -61,7 +64,7 @@ export async function decideDraft(
 		: String(r.error ?? "The action failed.").slice(0, 2000);
 	await db
 		.update(routineApproval)
-		.set({ status: ok ? "done" : "failed", result })
+		.set({ status: ok ? "done" : "failed", result, action })
 		.where(eq(routineApproval.id, a.id));
 	// Done only after the action worked; a failed action fails the run, so it shows.
 	if (ok) await settle();

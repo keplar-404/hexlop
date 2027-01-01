@@ -1,8 +1,8 @@
 import { openrouter } from "../media";
+import { newAloud, sentencesOf, withoutCalls } from "./aloud";
 
-// Hears, thinks and speaks in one call: about 1 s to the first sound (2026-12-26), half of what
-// speech to text, a text model and speech took together.
-const MODEL = { id: "openai/gpt-audio-mini", voice: "alloy" };
+// Gemini 3.5 Flash Lite made up a date in Bengali and wrote it in Latin letters (2027-01-01).
+const MODEL = "google/gemini-3.1-flash-lite";
 
 const text = (type: string) => ({ type, properties: {} as object });
 const fn = (name: string, description: string, field?: string) => ({
@@ -37,7 +37,6 @@ type Chunk = {
 	choices?: {
 		delta?: {
 			content?: string | null;
-			audio?: { data?: string; transcript?: string };
 			tool_calls?: {
 				index: number;
 				function?: { name?: string; arguments?: string };
@@ -56,32 +55,66 @@ export const argOf = (json: string) => {
 	}
 };
 
+// Hears the sound itself and writes the answer, which is spoken sentence by sentence (aloud.ts).
 // Speaks as it is written: each piece goes to `onSound` at once. Aborting stops it mid-word. `usd` is
 // missing (NaN) when it was cut off before the bill came.
 export async function speakModel(
 	messages: Message[],
 	onSound: (pcm: Buffer) => void,
 	signal: AbortSignal,
-	// This function and nothing else, or no function at all.
-	only?: "look_up" | "none",
+	{
+		only,
+		first,
+	}: {
+		// This function and nothing else, no function at all, or all but a search: asked again while one
+		// runs, it would search for the same thing for ever, but work asked for meanwhile must start.
+		only?: "look_up" | "none" | "no_search";
+		// Said at once, before the answer is there; the answer goes on from it.
+		first?: string;
+	} = {},
+	// The user's own OpenRouter key; else ours.
+	key?: string,
 ) {
-	const res = await openrouter("chat/completions", {
-		model: MODEL.id,
+	const aloud = newAloud(onSound, signal, key);
+	let said = "";
+	const say = (written: string) => {
+		const sentence = withoutCalls(written);
+		// The model may begin with the reaction again.
+		if (said && sentence === first) return;
+		said += `${sentence} `;
+		aloud.say(sentence);
+	};
+	if (first) say(first);
+	const body = {
+		model: MODEL,
 		stream: true,
 		max_tokens: 1500,
-		modalities: ["text", "audio"],
-		audio: { voice: MODEL.voice, format: "pcm16" },
-		messages,
-		tools: TOOLS,
-		...(only && {
-			tool_choice:
-				only === "none" ? only : { type: "function", function: { name: only } },
+		// Less thinking is no faster to notice, and it made up dates then (4 of 5; with "low" 0 of 6, 2027-01-01).
+		reasoning: { effort: "low" },
+		messages: first
+			? [
+					...messages.slice(0, -1),
+					{
+						role: "system",
+						content: `You have just said "${first}" to these words. Go on right after it, without another reaction.`,
+					},
+					...messages.slice(-1),
+				]
+			: messages,
+		tools:
+			only === "no_search"
+				? TOOLS.filter((t) => t.function.name !== "look_up")
+				: TOOLS,
+		...(only === "none" && { tool_choice: only }),
+		...(only === "look_up" && {
+			tool_choice: { type: "function", function: { name: only } },
 		}),
-	});
+	};
+	const res = await openrouter("chat/completions", body, 60_000, key);
 	if (!res.ok || !res.body)
 		throw new Error(`The voice failed (${res.status}): ${await res.text()}`);
 	const calls: { name: string; args: string }[] = [];
-	let said = "";
+	let unsaid = "";
 	let usd = Number.NaN;
 	let half = "";
 	const decoder = new TextDecoder();
@@ -94,8 +127,9 @@ export async function speakModel(
 			const chunk = JSON.parse(line.slice(6)) as Chunk;
 			usd = chunk.usage?.cost ?? usd;
 			const delta = chunk.choices?.[0]?.delta;
-			if (delta?.audio?.data) onSound(Buffer.from(delta.audio.data, "base64"));
-			said += delta?.audio?.transcript ?? "";
+			const { whole, rest } = sentencesOf(unsaid + (delta?.content ?? ""));
+			for (const sentence of whole) say(sentence);
+			unsaid = rest;
 			for (const c of delta?.tool_calls ?? []) {
 				calls[c.index] ??= { name: "", args: "" };
 				calls[c.index].name += c.function?.name ?? "";
@@ -103,8 +137,10 @@ export async function speakModel(
 			}
 		}
 	}
+	say(unsaid);
+	const spoken = await aloud.done();
 	return {
-		usd,
+		usd: usd + spoken,
 		said: said.trim(),
 		calls: signal.aborted
 			? []

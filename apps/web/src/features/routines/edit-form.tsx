@@ -14,7 +14,7 @@ import { api } from "@/lib/api";
 import { refreshRoutines, type useRoutine } from "./data";
 import { Note } from "./routine-note";
 import { TimeFields } from "./time-fields";
-import { type Repeat, timezone } from "./timing";
+import { type Repeat, timezone, timingOf } from "./timing";
 import { WhenChip } from "./when-chip";
 
 type Routine = NonNullable<ReturnType<typeof useRoutine>["data"]>["routine"];
@@ -30,7 +30,7 @@ export function EditForm({ r, onDone }: { r: Routine; onDone?: () => void }) {
 					name: v.name,
 					instructions: v.instructions,
 					// An event routine (trigger module) has no clock.
-					...(r.startAt && { startAt: v.startAt, repeat }),
+					...(r.startAt && { ...timingOf(v), repeat }),
 					timezone: timezone(),
 				},
 			})
@@ -73,6 +73,8 @@ export function EditForm({ r, onDone }: { r: Routine; onDone?: () => void }) {
 						}
 						repeat={repeat}
 						startAt={r.startAt}
+						days={r.days}
+						times={r.times}
 					/>
 				)}
 			</FieldGroup>

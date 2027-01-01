@@ -4,8 +4,10 @@
 import { catalogFor } from "./composio-catalog";
 import entry from "./index";
 import { startWorker } from "./jobs";
+import { wakeQueue } from "./library/queue";
 
 Bun.serve(entry);
 void startWorker(); // the job queue, when REDIS_URL is set
+void wakeQueue(); // library files a restart interrupted
 // Have the app list ready before anyone opens Connected apps.
 if (process.env.COMPOSIO_API_KEY) void catalogFor().catch(() => {});
