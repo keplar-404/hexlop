@@ -1,13 +1,11 @@
-import {
-	findRecords,
-	recordKinds,
-	saveRecords,
-} from "@repo/shared/record-queries";
-import { MAX_BATCH } from "@repo/shared/records";
+import { findRecords, recordKinds } from "@repo/shared/record-queries";
+import { saveRecords } from "@repo/shared/record-save";
+import { fitting, MAX_BATCH } from "@repo/shared/records";
 import { defineDynamic, defineTool } from "eve/tools";
 import { z } from "zod";
 import { appUserId, db } from "../lib/db";
 import { modeOf } from "../lib/mode";
+import { routineRunOf } from "../lib/routine";
 
 const kind = z
 	.string()
@@ -56,22 +54,37 @@ export default defineDynamic((ctx) => {
 			if (!userId) return { error: "Sign in to use records." };
 			if (action === "save") {
 				if (!records) return { error: "save needs records" };
-				const r = await saveRecords(db(), userId, records);
-				if ("error" in r || !r.full.length) return r;
-				return { ...r, note: "`full`: too many details, not changed." };
+				// Such a run reads outsiders' text with nobody watching: a mail must not change a customer.
+				const event =
+					(await routineRunOf(ctx.session))?.run.trigger === "event";
+				const r = await saveRecords(db(), userId, records, event);
+				if ("error" in r) return r;
+				const notes = [
+					r.full.length && "`full`: too many details, not saved.",
+					r.kept?.length &&
+						"`kept`: already there and left as they were, because a run started by an app event can only add. Tell the user what should change.",
+				].filter(Boolean);
+				return notes.length ? { ...r, note: notes.join(" ") } : r;
 			}
 			const [found, kinds] = await Promise.all([
 				findRecords(db(), userId, filter),
 				filter.kind ? undefined : recordKinds(db(), userId),
 			]);
-			return {
-				total: found.total,
-				...(kinds ? { kinds } : {}),
-				records: found.records.map((r) => ({
+			const shown = fitting(
+				found.records.map((r) => ({
 					...r,
 					// A Date isn't JSON: eve rejects the whole result.
 					updatedAt: r.updatedAt.toISOString(),
 				})),
+			);
+			const next = (filter.from ?? 0) + shown.length;
+			return {
+				total: found.total,
+				...(kinds ? { kinds } : {}),
+				records: shown,
+				...(shown.length && next < found.total
+					? { note: `More: the same find with from ${next}.` }
+					: {}),
 			};
 		},
 	});

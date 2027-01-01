@@ -34,9 +34,9 @@ export const records = new Hono<Env>()
 	)
 	.delete("/:id", id, async (c) => {
 		const gone = await deleteRecords(db, c.get("user").id, [
-			c.req.valid("param").id,
+			c.req.valid("param"),
 		]);
-		return gone
+		return gone.length
 			? c.json({ ok: true }, 200)
 			: c.json({ error: "Not found" }, 404);
 	});

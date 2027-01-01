@@ -7,6 +7,8 @@ import { saveBytes } from "./files";
 import { holdMedia, NO_CREDITS_PICK, openrouter, overQuota } from "./media";
 
 export const POLLS = 80;
+export const VIDEO_LIMIT =
+	"You reached today's limit of 3 videos. Try again tomorrow.";
 type Failed = { error: string };
 
 // Must not call openrouter() itself: the workflow bundle leaves out only what steps do, so a helper beside
@@ -57,10 +59,7 @@ export async function submit(
 			return { error: `Video request failed: ${String(error)}` };
 		}
 	}
-	if (await overQuota(userId, "video", 1))
-		return {
-			error: "You reached today's limit of 3 videos. Try again tomorrow.",
-		};
+	if (await overQuota(userId, "video", 1)) return { error: VIDEO_LIMIT };
 	// The user's pick (checked again here) wins over the model's choice.
 	const picked = videoModelId.safeParse(
 		ctx.session.auth.current?.attributes.video,

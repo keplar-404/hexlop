@@ -1,4 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { falModel } from "@repo/shared/fal-models";
 import {
 	imagePrice,
 	isPlatformImageId,
@@ -7,6 +8,8 @@ import {
 } from "@repo/shared/models";
 import { parseMediaRef } from "@repo/shared/provider-media";
 import type { ImageModel } from "ai";
+import { falOn } from "./fal";
+import { falImage } from "./fal-image";
 import { type Ctx, saveBytes } from "./files";
 import {
 	canEditImages,
@@ -37,6 +40,9 @@ type Input = {
 export async function makeImage(ctx: Ctx, userId: string, input: Input) {
 	const { kind, prompt, path, fileId, model, aspect, picked } = input;
 	if (!prompt) return { error: `${kind} needs prompt` };
+	const fal = falOn() && falModel("image", picked);
+	if (fal)
+		return falImage(ctx, userId, fal, { kind, prompt, path, fileId, aspect });
 	const read = () =>
 		kind === "edit"
 			? source(ctx, { path, fileId }, 10 * 1024 * 1024)

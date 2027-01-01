@@ -88,6 +88,8 @@ export function ComposerBar({
 				onImage={p.setImage}
 				video={p.video}
 				onVideo={p.setVideo}
+				music={p.music}
+				onMusic={p.setMusic}
 			/>
 			<ModePicker value={p.mode} onChange={p.setMode} />
 			<div className="ml-auto flex shrink-0 items-center gap-1">

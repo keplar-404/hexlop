@@ -19,9 +19,9 @@ Review → Edit shows the action's real top-level texts (`draftTexts`, `packages
 
 ## Records
 
-- `business_record`: kind, name, status, due day, details. `packages/shared/src/records.ts` and `record-queries.ts`.
-- Agent tools: `records` (`find`, `save`; Plan mode only finds) and `delete_records` (always asks, off in unattended runs). Settings > Records: search, filter by kind, delete. `GET /api/records`, `DELETE /api/records/:id`.
-- One record per kind and name (small letters), written in one statement, so two agents saving the same customer don't make two. Max 5,000 per user, 20,000 characters of details each.
+- `business_record`: kind, name, status, due day, details. `packages/shared/src/records.ts`, `record-queries.ts` and `record-save.ts`.
+- Agent tools: `records` (`find`, `save`; Plan mode only finds) and `delete_records` (always asks, off in unattended runs; a record goes only if the approved name is still its name). A run started by an app event can add records but not change one that is there: it reads outsiders' text with nobody watching. Settings > Records: search, filter by kind, delete. `GET /api/records`, `DELETE /api/records/:id`.
+- One record per kind and name (small letters), written in one statement, so two agents saving the same customer don't make two. Max 5,000 per user, 20,000 characters of details each; a full list still takes changes. One `find` gives the agent at most about 40,000 characters and says where to go on.
 
 ## Ready-made jobs
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { type Effort, effortNames } from "@repo/shared/effort-names";
-// The prompt bar's model pickers (chat, vision, image, video), one pop-up each,
+// The prompt bar's model pickers (chat, vision, image, video, music), one pop-up each,
 // laid out after T3 Chat's: a logo rail to narrow by maker, two-line rows with
 // cost and capability marks, a search box on top.
 import { models } from "@repo/shared/models-list";
@@ -10,6 +10,7 @@ import {
 	EyeIcon,
 	ImageIcon,
 	MessageSquareTextIcon,
+	MusicIcon,
 	VideoIcon,
 } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -28,6 +29,8 @@ export function ModelStudio({
 	onImage,
 	video,
 	onVideo,
+	music,
+	onMusic,
 }: {
 	model: string;
 	effort: string | undefined;
@@ -39,8 +42,10 @@ export function ModelStudio({
 	onImage: (v: string) => void;
 	video: string;
 	onVideo: (v: string) => void;
+	music: string;
+	onMusic: (v: string) => void;
 }) {
-	const { chatAll, chatRows, visionRows, imageRows, videoRows } =
+	const { chatAll, chatRows, visionRows, imageRows, videoRows, musicRows } =
 		useModelRows();
 	const m = chatAll.find((x) => x.id === model) ?? models[0];
 	const e = m.efforts.find((x) => x === effort) ?? m.defaultEffort;
@@ -128,6 +133,13 @@ export function ModelStudio({
 				value={video}
 				onChange={onVideo}
 				icon={<VideoIcon className="size-3.5" />}
+			/>
+			<MediaPicker
+				kind="Music"
+				rows={musicRows}
+				value={music}
+				onChange={onMusic}
+				icon={<MusicIcon className="size-3.5" />}
 			/>
 		</>
 	);

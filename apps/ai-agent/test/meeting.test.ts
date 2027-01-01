@@ -3,6 +3,7 @@ import { idOfKey, keyOf } from "../agent/lib/meeting/api";
 import { paidHours } from "../agent/lib/meeting/bill";
 import { chatOf, endOf, fromControl } from "../agent/lib/meeting/events";
 import { byRule } from "../agent/lib/meeting/for-me";
+import { turnOf } from "../agent/lib/meeting/reaction";
 import { pieceOf, resample } from "../agent/lib/meeting/sound";
 import { MEETING_URL } from "../agent/lib/meeting/url";
 
@@ -114,4 +115,19 @@ test("only Zoom, Meet and Teams links", () => {
 		"https://evil.com/?https://zoom.us/j/1",
 	])
 		expect(MEETING_URL.test(bad)).toBe(false);
+});
+
+test("a reaction is read, and nothing else is taken for one", () => {
+	const none = { first: "", check: false };
+	expect(turnOf("yes: Oh, congratulations!")).toEqual({
+		first: "Oh, congratulations!",
+		check: false,
+	});
+	expect(turnOf("check: দেখি ঢাকায় বৃষ্টি হচ্ছে কিনা।\nmore")).toEqual({
+		first: "দেখি ঢাকায় বৃষ্টি হচ্ছে কিনা।",
+		check: true,
+	});
+	expect(turnOf("yes:")).toEqual(none);
+	expect(turnOf(`yes: ${"word ".repeat(30)}`)).toEqual(none);
+	expect(turnOf("I can't tell")).toEqual(none);
 });

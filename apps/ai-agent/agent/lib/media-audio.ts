@@ -1,4 +1,6 @@
-import { pickMediaModel } from "@repo/shared/models";
+import { falModel } from "@repo/shared/fal-models";
+import { mediaModels, pickMediaModel } from "@repo/shared/models";
+import { falOn } from "./fal";
 import { type Ctx, saveBytes } from "./files";
 import { openrouter } from "./media";
 import { payFor } from "./media-pay";
@@ -64,10 +66,17 @@ export async function speech(
 export async function makeMusic(
 	ctx: Ctx,
 	userId: string,
-	{ prompt, model }: Input,
+	{ prompt, model, picked }: Input & { picked: unknown },
 ) {
 	if (!prompt) return { error: "music needs prompt" };
-	const m = pickMediaModel("music", model);
+	if (falOn() && falModel("music", picked))
+		return {
+			error:
+				"The user picked Mureka for music: use the `song` tool, and write the lyrics yourself.",
+		};
+	// The first model is only the default: with it the agent chooses a clip or a full song.
+	const own = picked !== mediaModels.music[0].id && typeof picked === "string";
+	const m = pickMediaModel("music", own ? picked : model);
 	const hold = await payFor(userId, m.price, { kind: "music", amount: 1 });
 	if ("error" in hold) return hold;
 	try {

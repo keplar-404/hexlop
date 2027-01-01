@@ -6,10 +6,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 	"business records (TEST_DATABASE_URL)",
 	async () => {
 		const { cleanup, db, inArray, users, as } = await routesSetup();
-		const { record } = await import("@repo/shared/records");
-		const { findRecords, saveRecords } = await import(
+		const { MAX_RECORDS, record } = await import("@repo/shared/records");
+		const { eq, sql } = await import("drizzle-orm");
+		const { deleteRecords, findRecords } = await import(
 			"@repo/shared/record-queries"
 		);
+		const { saveRecords } = await import("@repo/shared/record-save");
 		const [me, other] = users;
 		afterAll(async () => {
 			await db.delete(record).where(inArray(record.userId, users));
@@ -69,12 +71,48 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
 			});
 		});
 
+		test("a new one can't be larger either, and a large one can still change its status", async () => {
+			const details = Object.fromEntries(
+				Array.from({ length: 11 }, (_, i) => [`f${i}`, "x".repeat(2000)]),
+			);
+			expect(
+				await saveRecords(db, me, [{ kind: "job", name: "Big", details }]),
+			).toEqual({ saved: 0, full: ["Big"] });
+			await db.insert(record).values({
+				id: crypto.randomUUID(),
+				userId: me,
+				kind: "job",
+				name: "Big",
+				key: "big",
+				details,
+			});
+			expect(
+				await saveRecords(db, me, [
+					{ kind: "job", name: "Big", status: "done" },
+				]),
+			).toEqual({ saved: 1, full: [] });
+		});
+
+		test("a full list takes changes, but no new ones", async () => {
+			await db.execute(sql`
+				insert into business_record (id, user_id, kind, name, key)
+				select gen_random_uuid()::text, ${other}, 'lead', 'L' || g, 'l' || g
+				from generate_series(1, ${MAX_RECORDS}::int) g`);
+			const won = { kind: "lead", name: "L1", status: "won" };
+			expect(await saveRecords(db, other, [won])).toMatchObject({ saved: 1 });
+			expect(
+				await saveRecords(db, other, [won, { kind: "lead", name: "New" }]),
+			).toHaveProperty("error");
+			await db.delete(record).where(eq(record.userId, other));
+		});
+
 		test("another user neither sees nor deletes them", async () => {
 			const [{ id }] = await ana();
 			const theirs = await (await as(other, "/api/records")).json();
 			expect(theirs).toEqual({ records: [], total: 0, kinds: [] });
 			const del = { method: "DELETE" };
 			expect((await as(other, `/api/records/${id}`, del)).status).toBe(404);
+			expect(await deleteRecords(db, me, [])).toEqual([]);
 			expect(await ana()).toHaveLength(1);
 			expect((await as(me, `/api/records/${id}`, del)).status).toBe(200);
 			expect(await ana()).toHaveLength(0);

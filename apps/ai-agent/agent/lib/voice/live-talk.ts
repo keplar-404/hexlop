@@ -5,9 +5,9 @@ import { assertCanPay, newBill } from "./live-bill";
 import { brokenBy, type LiveEvent, openLive } from "./live-socket";
 import { newTurns } from "./live-turns";
 import { lookUp } from "./look-up";
-import { GREET_OWNER, type Line, saysGoodbye, systemOf } from "./prompt";
+import { type Line, liveRules, openingOf, saysGoodbye } from "./prompt";
 import { argOf } from "./speak-model";
-import type { Talk } from "./talk-types";
+import { OTHERS, type Talk } from "./talk-types";
 
 const SILENCE_MS = 60_000;
 // After hang_up it may still say its goodbye.
@@ -25,11 +25,13 @@ export async function liveTalk(t: Talk) {
 		throw e;
 	});
 	const line = await opening;
+	const rules = await liveRules(t);
 	const bill = own ? newBill(t.userId, free, free) : newBill(t.userId);
 	const ears = newEars();
 	const news: string[] = [];
 	let said = "";
 	let byeAt: number | undefined;
+	let task: string | undefined;
 	const turns = newTurns();
 	let finish = (_ended: string) => {};
 	let broke = (_e: unknown) => {};
@@ -59,18 +61,20 @@ export async function liveTalk(t: Talk) {
 		// Also a short "yes", and when the line never writes it down. A longer noise can end the live voice
 		// too: better than leaving somebody without an answer.
 		if (heard) turns.theySaid();
+		if (t.meeting?.alone() === false) return finish(OTHERS);
 		const now = Date.now();
 		if (talking || mouth.speaking()) return turns.active();
 		if (turns.stuck())
 			return broke(new Error("The live voice stopped answering"));
 		if (turns.busy()) return;
-		if (byeAt && now - byeAt > BYE_MS) return finish("they said goodbye");
+		if (byeAt && now - byeAt > BYE_MS)
+			return finish(task ? "work was handed over" : "they said goodbye");
 		if (now > t.until) return finish("time is up");
 		const text = news.shift();
 		if (text) {
 			turns.expect();
 			line.send({ type: "response.create", response: { instructions: text } });
-		} else if (turns.quietMs() > SILENCE_MS && !t.waiting?.())
+		} else if (turns.quietMs() > SILENCE_MS && !t.meeting && !t.waiting?.())
 			finish("nobody spoke for a minute");
 	};
 
@@ -80,7 +84,10 @@ export async function liveTalk(t: Talk) {
 			return "Say bye if you haven't.";
 		}
 		if (name === "look_up") return lookUp(t.userId, arg);
-		return t.handOver?.(arg) ?? "Not possible in this call.";
+		if (t.handOver) return t.handOver(arg);
+		task = arg;
+		byeAt = Date.now();
+		return "Say in a few words that you'll see to it.";
 	};
 	const onEvent = (e: LiveEvent) => {
 		const broken = brokenBy(e);
@@ -98,7 +105,8 @@ export async function liveTalk(t: Talk) {
 		) {
 			const words = e.transcript?.trim();
 			if (!words) return;
-			add("them", words);
+			const who = t.meeting?.speaker();
+			add("them", who ? `${who}: ${words}` : words);
 			turns.theySaid();
 		} else if (e.type === "response.function_call_arguments.done") {
 			turns.works();
@@ -125,14 +133,14 @@ export async function liveTalk(t: Talk) {
 	};
 
 	line.on(onEvent, (why) => broke(new Error(`The live voice broke: ${why}`)));
-	line.start(systemOf(t));
+	line.start(rules);
 	const hungUp = () => finish("hung up");
 	t.signal?.addEventListener("abort", hungUp);
 	if (t.signal?.aborted) hungUp();
-	if (!t.lines.length) tell(GREET_OWNER);
+	if (t.note || !t.lines.length) tell(openingOf(t));
 	const mouth = await t.open({ hear, tell });
 	try {
-		return { ended: await over };
+		return { ended: await over, task };
 	} finally {
 		t.signal?.removeEventListener("abort", hungUp);
 		line.close();

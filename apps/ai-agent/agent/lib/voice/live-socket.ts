@@ -1,8 +1,9 @@
+import { VOICE } from "./aloud";
 import { TOOLS } from "./speak-model";
 
 // Hears and speaks at the same time over one open line (OpenRouter's realtime API, alpha). Measured
-// 2026-12-28 with the same recordings: the answer starts 1.1 to 1.2 s after the last word, gpt-audio-mini
-// 1.4 to 1.9 s. Gemini 3.8 Live was as fast at twice the price, Live Duplex 1 at four times;
+// 2026-12-28 with the same recordings: the answer starts 1.1 to 1.2 s after the last word.
+// Gemini 3.8 Live was as fast at twice the price, Live Duplex 1 at four times;
 // gpt-realtime-2.1-mini took 2.3 s and more, and refused to hand over work.
 const URL = "wss://openrouter.ai/api/alpha/realtime?model=google/gemini-live-1";
 const OPEN_MS = 8000;
@@ -52,9 +53,10 @@ export async function openLive(
 			clearTimeout(timer);
 			done();
 		};
-		ws.onerror = ws.onclose = () => {
+		// An error is always followed by a close, which says why.
+		ws.onclose = (e) => {
 			clearTimeout(timer);
-			stop("refused")();
+			stop(`refused, ${e.code} ${e.reason}`)();
 		};
 	});
 	const send = (event: object) => {
@@ -76,7 +78,11 @@ export async function openLive(
 							format: { type: "audio/pcm", rate: 16_000 },
 							transcription: {},
 						},
-						output: { format: { type: "audio/pcm", rate: 24_000 } },
+						// The same person when the other voice takes over.
+						output: {
+							format: { type: "audio/pcm", rate: 24_000 },
+							voice: VOICE.voice,
+						},
 					},
 				},
 			}),

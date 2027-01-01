@@ -1,8 +1,12 @@
 // Paid: Ask mode confirms each call (agent.ts), 3 per user per day.
+import { falModel } from "@repo/shared/fal-models";
 import { videoModelId } from "@repo/shared/models";
 import { defineDynamic, defineWorkflowTool } from "eve/tools";
 import { sleep } from "eve/workflow";
 import { z } from "zod";
+import { falOn } from "../lib/fal";
+import { finishFal } from "../lib/fal-job";
+import { startFalVideo } from "../lib/fal-video";
 import { notInPlan } from "../lib/mode";
 import { savedForModel } from "../lib/saved";
 import { POLLS, poll, save, submit } from "../lib/video-job";
@@ -27,6 +31,11 @@ const tool = defineWorkflowTool({
 	toModelOutput: savedForModel,
 	async execute(input, ctx) {
 		"use workflow";
+		const fal = falModel("video", ctx.session.auth.current?.attributes.video);
+		if (fal && falOn()) {
+			const started = await startFalVideo(ctx, input, fal.id);
+			return "error" in started ? started : await finishFal(ctx, started);
+		}
 		const job = await submit(ctx, input);
 		if ("error" in job) return job;
 		for (let i = 0; i < POLLS; i++) {

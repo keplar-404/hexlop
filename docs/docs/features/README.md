@@ -27,6 +27,7 @@ This section consolidates Hexlop feature documentation by product area. Detailed
 | Routines & Scheduling | [routines-scheduling.md](./routines-scheduling.md) | web, backend, ai-agent, shared | Implemented / Partial |
 | Telegram, Slack & meetings | [messaging-and-meetings.md](./messaging-and-meetings.md) | ai-agent, backend, web, shared | Telegram and Slack tested for real in development; not live yet. Meetings: one short real call |
 | Business tools: files to apps, business page, records, jobs | [business-tools.md](./business-tools.md) | web, backend, ai-agent, shared | Implemented; tested with a real Gmail account 2026-12-31 |
+| fal.ai: Mureka songs, the music picker, more image and video models | [fal-music-and-media.md](./fal-music-and-media.md) | web, backend, ai-agent, shared | Configured but not verified (no real fal.ai call yet) |
 | Files, Storage & Media | [files-storage-media.md](./files-storage-media.md) | web, backend, ai-agent, shared | Implemented / Partial |
 | Library: file answers (RAG) & graph | [library-rag.md](./library-rag.md) | web, backend, ai-agent, shared, file-opener | Built; checked with real files 2026-12-31 |
 | Skills, Browser, Search & Shell | [skills-browser-search-shell.md](./skills-browser-search-shell.md) | web, backend, ai-agent, shared | Implemented / Partial |

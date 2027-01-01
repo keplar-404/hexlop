@@ -4,12 +4,12 @@ import { holdMedia, NO_CREDITS } from "../media";
 import { ownPays } from "../media-pay";
 import { speakModel } from "./speak-model";
 
-const USD = 0.002;
+const USD = 0.003;
 
 // One answer in a call, on the user's own OpenRouter key or paid in credits at its real cost; cut off before the bill came, at the estimate.
 export async function answer(
 	userId: string,
-	...[messages, onSound, signal, only]: Parameters<typeof speakModel>
+	...[messages, onSound, signal, how]: Parameters<typeof speakModel>
 ) {
 	const key = await ownOpenRouterKey(db(), userId);
 	const early: Buffer[] = [];
@@ -20,7 +20,7 @@ export async function answer(
 		messages,
 		(piece) => (paid ? onSound(piece) : early.push(piece)),
 		AbortSignal.any([signal, broke.signal]),
-		only,
+		how,
 		key,
 	);
 	reply.catch(() => {});

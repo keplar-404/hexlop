@@ -15,7 +15,7 @@ function listForModel({ files, folder, info, notes }: Listed) {
 	if (!files.length) return toolOutput.text(`No file was saved. ${more}`);
 	return toolOutput.text(
 		`${files.length} file(s) made and already shown to the user as download cards; don't repeat ids or links. ${more}
-(internal file ids, only for your later tool calls; the same files are on your computer in ${folder})
+(internal file ids, only for your later tool calls${folder ? `; the same files are on your computer in ${folder}` : ""})
 ${files.map((f) => `${f.name}: ${f.key}`).join("\n")}`,
 	);
 }

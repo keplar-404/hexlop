@@ -46,6 +46,7 @@ const WRITE_TOOLS = new Set([
 	"file_tool",
 	"media",
 	"video",
+	"song",
 	"use_connector",
 	"create_event_routine",
 ]);

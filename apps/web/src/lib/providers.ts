@@ -28,12 +28,17 @@ type OwnMedia = { id: string; name: string; provider: string };
 type State = {
 	providers: Provider[];
 	models: ModelOption[];
-	media: { image: OwnMedia[]; liveImage: string | null; video: OwnMedia[] };
+	media: {
+		image: OwnMedia[];
+		liveImage: string | null;
+		video: OwnMedia[];
+		fal: boolean;
+	};
 };
 const EMPTY: State = {
 	providers: [],
 	models: [],
-	media: { image: [], liveImage: null, video: [] },
+	media: { image: [], liveImage: null, video: [], fal: false },
 };
 
 const EVENT = "hexlop:providers-changed";
@@ -63,7 +68,7 @@ export function useOwnModels() {
 	return models;
 }
 
-// Image and video models of the user's own keys, for the media pickers.
+// Image and video models of the user's own keys, and whether we offer fal.ai's, for the media pickers.
 export function useOwnMedia() {
 	const [media, setMedia] = useState(EMPTY.media);
 	useEffect(() => {

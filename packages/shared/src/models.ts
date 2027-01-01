@@ -109,8 +109,8 @@ export const mediaModels = {
 		},
 	],
 	music: [
-		{ id: "google/lyria-3-clip-preview", price: 0.04 },
-		{ id: "google/lyria-3-pro-preview", price: 0.08 },
+		{ id: "google/lyria-3-clip-preview", name: "Lyria 3 Clip", price: 0.04 },
+		{ id: "google/lyria-3-pro-preview", name: "Lyria 3 Pro", price: 0.08 },
 	],
 };
 

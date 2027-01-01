@@ -1,13 +1,13 @@
+import type { Turn } from "../meeting/reaction";
 import { newEars, wav } from "./ears";
 import { newFillers } from "./fillers";
 import { newInbox } from "./inbox";
 import type { VoiceLine } from "./line";
 import { newSearch } from "./look-up";
 import {
-	GREET,
-	GREET_OWNER,
 	type Line,
 	messagesOf,
+	openingOf,
 	promisesToCheck,
 	saysGoodbye,
 } from "./prompt";
@@ -57,8 +57,7 @@ export async function talk(t: Talk) {
 	const quiet = () => !!line && !heard.talking;
 	const search = newSearch(userId, tell, add, fillers.say, quiet);
 	try {
-		if (t.note || !lines.length)
-			tell(t.note ?? (t.owner ? GREET_OWNER : GREET));
+		if (t.note || !lines.length) tell(openingOf(t));
 		while (Date.now() < t.until && !t.signal?.aborted) {
 			if (!(await inbox.wait(SILENCE_MS))) {
 				if (meeting || mouth.speaking() || t.waiting?.()) continue;
@@ -69,38 +68,48 @@ export async function talk(t: Talk) {
 			const heardAt = Date.now();
 			if (!pcm.length && !news) continue;
 			const sound = pcm.length ? wav(pcm) : undefined;
-			const messages = await messagesOf(t, sound);
+			const messages = messagesOf(t, sound);
+			let turn: Turn | undefined;
 			if (sound) {
 				const who = meeting?.speaker();
 				const text = words(userId, sound, pcm.length / 32_000);
 				const said = who ? text.then((t) => `${who}: ${t}`) : text;
 				add("them", said);
-				if (meeting && !news && !(await meeting.forMe(said))) continue;
+				const forMe = !meeting || news || (await meeting.forMe(said));
+				if (!forMe) continue;
+				if (forMe !== true) turn = forMe;
 			}
 			const mine = new AbortController();
 			cut = mine;
 			const thinking = fillers.thinking(sound && heardAt, mine.signal);
 			// The user's own words start work, never news: told of a failed job, it started it again (2026-12-28).
 			const only =
-				search.busy() || passedOn || (t.owner && !sound) ? "none" : undefined;
+				passedOn || (t.owner && !sound)
+					? "none"
+					: search.busy()
+						? "no_search"
+						: turn?.check
+							? "look_up"
+							: undefined;
 			const r = await answer(
 				userId,
-				messages,
+				await messages,
 				(piece) => {
 					thinking.stop();
 					if (!mine.signal.aborted) mouth.say(piece);
 				},
 				mine.signal,
-				// Asked again while one runs, it would search for the same thing for ever.
-				only,
+				{ only, first: turn?.first },
 			).finally(thinking.stop);
 			passedOn = false;
 			if (cut === mine) cut = undefined;
 			if (r.said)
 				add("you", r.said + (mine.signal.aborted ? " (cut off)" : ""));
-			if (!r.calls.length && !only && promisesToCheck(r.said))
+			if (!r.calls.length && !only && !turn?.first && promisesToCheck(r.said))
 				r.calls = (
-					await answer(userId, messages, () => {}, mine.signal, "look_up")
+					await answer(userId, await messages, () => {}, mine.signal, {
+						only: "look_up",
+					})
 				).calls;
 			for (const c of r.calls) {
 				if (c.name === "look_up") search.start(c.arg, r.said);

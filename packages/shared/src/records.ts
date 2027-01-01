@@ -13,6 +13,20 @@ export const MAX_BATCH = 50;
 export const PAGE = 50;
 // One record's details as JSON; keeps a routine that adds a field each run from growing it for ever.
 export const MAX_DETAILS = 20_000;
+// What makes two names the same record.
+export const keyOf = (name: string) => name.trim().toLowerCase();
+
+// What one look gives a model, as JSON: 50 large records are far more than a chat can hold.
+const MAX_FOUND = 40_000;
+
+// The first ones that fit together; always one, so reading on never stands still.
+export const fitting = <T>(rows: T[]) => {
+	let used = 0;
+	return rows.filter((r, i) => {
+		used += JSON.stringify(r).length;
+		return i === 0 || used <= MAX_FOUND;
+	});
+};
 
 export const record = pgTable(
 	"business_record",

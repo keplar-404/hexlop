@@ -5,11 +5,11 @@ import { runBrowser } from "../lib/browser";
 import { onComputer } from "../lib/computer";
 import { appUserId } from "../lib/db";
 import { notInPlan } from "../lib/mode";
+import { newBestTalk } from "../lib/voice/best-talk";
 import { endCall, keepCall } from "../lib/voice/call";
 import { openLine } from "../lib/voice/line";
 import type { Line } from "../lib/voice/prompt";
 import { SOUND_ON } from "../lib/voice/sound";
-import { talk } from "../lib/voice/talk";
 
 // The virtual microphone only carries the agent's own voice, so no site needs to ask for it.
 const ALLOW_MIC = `cdp("Browser.grantPermissions", permissions=["audioCapture"])`;
@@ -60,6 +60,7 @@ const tool = defineTool({
 			const lines = calls.get(ctx.session.id) ?? [];
 			setCapped(calls, ctx.session.id, lines, 200);
 			const from = lines.length;
+			const talk = newBestTalk((e) => console.error("live voice broke", e));
 			const r = await talk({
 				userId,
 				brief,

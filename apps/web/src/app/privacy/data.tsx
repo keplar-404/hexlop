@@ -78,6 +78,10 @@ const HELPERS = [
 		"receive the messages, files and voice recordings a model needs to answer. They also read the files you upload in Settings, and your questions about them.",
 	],
 	[
+		"fal.ai and the makers of the models it runs (Mureka, Ideogram, Qwen, Kling, PixVerse)",
+		"receive your request, and the song, picture or video you want changed, when you use one of their models. We tell fal.ai to keep no history of it and to delete what it made after a day.",
+	],
+	[
 		"Your own model provider",
 		"if you add your own key, your messages go to that provider under your account and its terms.",
 	],

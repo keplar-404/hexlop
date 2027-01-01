@@ -47,7 +47,11 @@ const tool = defineTool({
 				picked: ctx.session.auth.current?.attributes.image,
 			});
 		if (kind === "speech") return speech(ctx, userId, input);
-		if (kind === "music") return makeMusic(ctx, userId, input);
+		if (kind === "music")
+			return makeMusic(ctx, userId, {
+				...input,
+				picked: ctx.session.auth.current?.attributes.music,
+			});
 		return transcribe(ctx, userId, input);
 	},
 });

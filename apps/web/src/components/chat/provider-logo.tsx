@@ -54,6 +54,9 @@ const lobeSlug: Record<string, string> = {
 	qwen: "qwen",
 	Krea: "krea",
 	krea: "krea",
+	ideogram: "ideogram",
+	kling: "kling",
+	pixverse: "pixverse",
 	Meta: "meta",
 	"meta-llama": "meta",
 };
@@ -69,7 +72,7 @@ const LOBE = "https://unpkg.com/@lobehub/icons-static-svg@1.107.0/icons";
 export function ProviderLogo({ provider }: { provider: string }) {
 	const [broken, setBroken] = useState(false);
 	const lobe = lobeSlug[provider];
-	// No logo anywhere (Requesty, Sourceful…) or a failed load: the name's first letter.
+	// No logo anywhere (Requesty, Mureka…) or a failed load: the name's first letter.
 	if (broken || NO_LOGO.has(provider))
 		return (
 			<span
@@ -95,4 +98,10 @@ export function ProviderLogo({ provider }: { provider: string }) {
 	);
 }
 
-const NO_LOGO = new Set(["Requesty", "requesty", "Sourceful", "sourceful"]);
+const NO_LOGO = new Set([
+	"Requesty",
+	"requesty",
+	"Sourceful",
+	"sourceful",
+	"mureka",
+]);

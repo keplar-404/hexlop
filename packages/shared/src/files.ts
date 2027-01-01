@@ -83,6 +83,7 @@ export const FILE_TOOLS = [
 	"share_file",
 	"media",
 	"video",
+	"song",
 	"meeting_notes",
 	"extract_assets",
 	"split_file",

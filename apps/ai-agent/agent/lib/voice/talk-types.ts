@@ -1,5 +1,9 @@
+import type { Turn } from "../meeting/reaction";
 import type { VoiceLine } from "./line";
 import type { Line } from "./prompt";
+
+// A live voice answers all it hears, so a group needs the other one.
+export const OTHERS = "others joined";
 
 export type Ears = {
 	hear: (pcm: Buffer) => void;
@@ -24,7 +28,9 @@ export type Talk = {
 	// A meeting: silence doesn't end it, and not all that is said there is for the agent.
 	meeting?: {
 		speaker: () => string;
-		forMe: (text: Promise<string>) => Promise<boolean> | true;
+		// Nobody else is there, so every word is for the agent.
+		alone: () => boolean;
+		forMe: (text: Promise<string>) => Promise<Turn | false> | true;
 	};
 	// Something still runs beside the talk: silence is waiting, not the end.
 	waiting?: () => boolean;
